@@ -187,11 +187,11 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   `process.env.OPENROUTER_API_KEY` e sai com erro se não houver.
   O arquivo continua fora do push (C06) e fora do Git (`.gitignore`).
   **Verificado em 20/10/2026:** a chave **NUNCA** foi versionada
-  (`git log -S "sk-or-v1-cb22be"` sem resultado) e `.clasprc.json` também não.
+  (`git log -S "sk-or-v1-…" sem resultado) e `.clasprc.json` também não.
   A exposição foi local (arquivo em texto claro na pasta).
   **Pendente (ação do proprietário):** ainda assim **revogar/rotacionar** a
-  chave `sk-or-v1-cb22be…` no provedor — cópias da pasta podem ter circulado
-  fora do Git. Avaliar também o `refresh_token` de `.clasprc.json`.
+  chave do OpenRouter no provedor — cópias da pasta podem ter circulado
+  fora do Git. Avaliar também o token de refresh de `.clasprc.json`.
 
 - [x] **C06 — Push inseguro (backup/node_modules/test-router).**
   **Feito:** `.claspignore` (whitelist + exclusões) + `skipSubdirectories: true`.
