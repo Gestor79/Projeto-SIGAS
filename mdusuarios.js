@@ -5,8 +5,13 @@
 *   leituras devolvem URL servível via _fotoUrlServivel (helper GLOBAL no UTEIS v1.7).
 *   Helpers de Drive NÃO vivem aqui (estão no UTEIS).
 */
-function listarUsuarios() {
+/**
+ * ✅ C04 — LEITURA PROTEGIDA: exige sessão válida (ou execução no editor pelo
+ * proprietário). Sem autorização devolve lista vazia, nunca dados.
+ */
+function listarUsuarios(token) {
 try {
+if (!exigirLeitura(token).ok) return [];
 const d = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN).getDataRange().getValues();
 const l = [];
 for (let i = 1; i < d.length; i++) {
@@ -23,8 +28,9 @@ return l;
 throw new Error('Falha ao listar');
 }
 }
-function buscarUsuarioPorId(id) {
+function buscarUsuarioPorId(id, token) {
 try {
+if (!exigirLeitura(token).ok) return null;
 const d = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN).getDataRange().getValues();
 for (let i = 1; i < d.length; i++) {
 if (String(d[i][COL_LOGIN_ID]) === String(id)) {
@@ -181,8 +187,9 @@ registrarLog('ERRO', ator, 'resetarSenhaUsuario', 'ERRO', e.message, '');
 return { sucesso: false, mensagem: 'Erro ao resetar senha.' };
 }
 }
-function listarLogs() {
+function listarLogs(token) {
 try {
+if (!exigirLeitura(token).ok) return [];
 const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGS);
 if (!sh) return [];
 const d = sh.getDataRange().getValues();
@@ -224,8 +231,9 @@ return new Date(+parts[2], +parts[1] - 1, +parts[0], +timeParts[0] || 0, +timePa
 }
 return null;
 }
-function getLogOptions() {
+function getLogOptions(token) {
 try {
+if (!exigirLeitura(token).ok) return { usuarios: [], acoes: [] };
 const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGS);
 if (!sh) return { usuarios: [], acoes: [] };
 const d = sh.getDataRange().getValues();

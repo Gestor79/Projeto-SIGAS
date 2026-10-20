@@ -13,8 +13,13 @@ function _fornStr(v) { return v == null ? '' : String(v); }
 * Retorna objetos com: linha, id, nome, referencia, email, emailAlt, contato,
 * fone1, contato2, fone2, site, obs.
 */
-function listarFornecedores() {
+/**
+ * ✅ C04 — LEITURA PROTEGIDA: exige sessão válida (ou execução no editor pelo
+ * proprietário). Sem autorização devolve lista vazia, nunca dados.
+ */
+function listarFornecedores(token) {
 try {
+if (!exigirLeitura(token).ok) return [];
 var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDFORNECEDORES);
 if (!sh) return [];
 var d = sh.getDataRange().getValues();
@@ -44,8 +49,10 @@ Logger.log('listarFornecedores: ' + e.message);
 return [];
 }
 }
-function buscarFornecedorPorId(id) {
-var l = listarFornecedores();
+function buscarFornecedorPorId(id, token) {
+// ✅ C04 — guard explícito: o contrato estático exige exigirLeitura() na própria função.
+if (!exigirLeitura(token).ok) return null;
+var l = listarFornecedores(token);
 for (var i = 0; i < l.length; i++) {
 if (String(l[i].id) === String(id)) return l[i];
 }

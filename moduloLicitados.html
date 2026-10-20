@@ -3439,7 +3439,7 @@ s.innerHTML = '<option value="">Todos</option>';
 var anoAtual = new Date().getFullYear().toString();
 var options = Array.from(s.options).map(function(o) { return o.value; });
 if (options.indexOf(anoAtual) !== -1) { s.value = anoAtual; }
-}).obterAnosLicitados();
+}).obterAnosLicitados(tokenAtual);
 }
 function carregarRegistros() {
 document.getElementById('tblBody').innerHTML = dotsRow(13, 'Carregando registros...');
@@ -3447,7 +3447,7 @@ google.script.run.withSuccessHandler(function(d) {
 allRegistros = d || [];
 popularSelectsRecebidos();
 aplicarFiltros();
-}).withFailureHandler(function(e) { showFatalError("Erro load: " + e.message); }).listarRegistrosLicitados();
+}).withFailureHandler(function(e) { showFatalError("Erro load: " + e.message); }).listarRegistrosLicitados(tokenAtual);
 }
 function popularSelectsRecebidos() {
 var forn = {}, item = {}, cons = {}, classif = {};
@@ -3509,7 +3509,7 @@ google.script.run.withSuccessHandler(function(d) {
 var lista = d || [];
 lista = aplicarFiltrosCliente(lista, fOf, fFor, fNf, fEmp, fItem, fAno, fPend, fArm, fCons, fClassP, fClassS);
 filteredRegistros = lista; renderTabela();
-}).withFailureHandler(function(e) { showFatalError("Erro filtro: " + e.message); }).filtrarRegistrosLicitados({ of: fOf, fornecedor: fFor, nf: fNf, empenho: fEmp, item: fItem, ano: fAno, dataInicio: fDi, dataFim: fDf });
+}).withFailureHandler(function(e) { showFatalError("Erro filtro: " + e.message); }).filtrarRegistrosLicitados({ of: fOf, fornecedor: fFor, nf: fNf, empenho: fEmp, item: fItem, ano: fAno, dataInicio: fDi, dataFim: fDf }, tokenAtual);
 } else {
 filteredRegistros = aplicarFiltrosCliente(allRegistros, fOf, fFor, fNf, fEmp, fItem, fAno, fPend, fArm, fCons, fClassP, fClassS);
 renderTabela();
@@ -3702,7 +3702,7 @@ document.getElementById('eAno').value = r.ano;
 document.getElementById('ePendencia').value = r.pendencia;
 document.getElementById('eArmazenado').value = r.armazenado;
 document.getElementById('modalEditar').classList.add('active');
-}).withFailureHandler(function(e) { exibirMsg('Erro: ' + e.message, 'error'); }).buscarRegistroLicitadoPorId(id);
+}).withFailureHandler(function(e) { exibirMsg('Erro: ' + e.message, 'error'); }).buscarRegistroLicitadoPorId(id, tokenAtual);
 }
 function fecharModalEditar() { document.getElementById('modalEditar').classList.remove('active'); }
 function salvarEdicao() {
@@ -4114,7 +4114,7 @@ function onOfChangeRec(callback) {
     hideLoading();
     exibirMsg('Erro OF: ' + e.message, 'error');
   })
-  .getOfRecebimentoCompleta(numOF);
+  .getOfRecebimentoCompleta(numOF, tokenAtual);
 }
 
 function limparCamposOf() { ['rEmpresa','rProcesso','rEmpenho','rPe','rArp'].forEach(function(id){ var e=document.getElementById(id); if(e) e.value=''; }); }
@@ -4128,7 +4128,7 @@ function carregarAnosRec() {
     var opts = Array.from(s.options).map(function(o){ return o.value; });
     if (opts.indexOf(cur) !== -1) s.value = cur;
     if (recAllRows.length) aplicarFiltrosRec();
-  }).obterAnosRecebimento();
+  }).obterAnosRecebimento(tokenAtual);
 }
 
 function carregarRecebimentos() {
@@ -4140,7 +4140,7 @@ function carregarRecebimentos() {
     popularConsumidores();
     popularSelectsRecebimento();
     aplicarFiltrosRec();
-  }).withFailureHandler(function(e) { showFatalError('Erro recebimento: ' + e.message); }).listarRecebimentos();
+  }).withFailureHandler(function(e) { showFatalError('Erro recebimento: ' + e.message); }).listarRecebimentos(tokenAtual);
 }
 
 function popularStatusEntrega() { var s = document.getElementById('fRStatusEntrega'); if (!s) return; s.value = 'PENDENTE'; }
@@ -5091,7 +5091,7 @@ function popularFiltrosItens() {
         selProg.innerHTML += '<option value="' + esc(it.item) + '"' + (it.item === valAtual2 ? ' selected' : '') + '>' + esc(it.item) + '</option>';
       });
     }
-  }).listarBDBRList();
+  }).listarBDBRList(tokenAtual);
 }
 
 function carregarItens() {
@@ -5106,7 +5106,7 @@ function carregarItens() {
     }
   }).withFailureHandler(function(e) {
     showFatalError("Erro ao carregar itens: " + e.message);
-  }).listarItensBR();
+  }).listarItensBR(tokenAtual);
 }
 
 function aplicarFiltrosItens() {
@@ -5192,7 +5192,7 @@ function editarItem(id) {
     }
   }).withFailureHandler(function(e) {
     exibirMsg('Erro ao buscar item: ' + e.message, 'error');
-  }).buscarItemBRPorId(id);
+  }).buscarItemBRPorId(id, tokenAtual);
 }
 
 function salvarItem() {
@@ -5256,7 +5256,7 @@ function popularSelectsBDBR() {
         el.innerHTML += '<option value="' + esc(it.item) + '"' + (it.item === valorAtual ? ' selected' : '') + '>' + esc(it.item) + '</option>';
       });
     });
-  }).listarBDBRList();
+  }).listarBDBRList(tokenAtual);
 }
 
 function abrirModalGerenciarLista() {
@@ -5284,7 +5284,7 @@ function carregarListaItens() {
     d.PROGRAMA.forEach(function(it) { allListaItems.push({ id: it.id, tipo: 'PROGRAMA DE SAÚDE', item: it.item }); });
     d.PADRONIZACAO.forEach(function(it) { allListaItems.push({ id: it.id, tipo: 'PADRONIZAÇÃO', item: it.item }); });
     renderListaItens();
-  }).listarBDBRList();
+  }).listarBDBRList(tokenAtual);
 }
 
 function renderListaItens() {

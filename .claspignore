@@ -1,5 +1,5 @@
 # ============================================================================
-# SIGAS — Escopo de envio do clasp (v1 — 20/10/2026)
+# SIGAS — Escopo de envio do clasp (v2 — 20/10/2026)
 # ----------------------------------------------------------------------------
 # IMPORTANTE: quando este arquivo existe, ele SUBSTITUI a lista padrão do
 # clasp. Por isso o whitelist abaixo é explícito.
@@ -7,6 +7,14 @@
 # Regra: só entram arquivos que o Apps Script realmente compila/executa e que
 # fazem parte do sistema. Backups, dependências Node, credenciais e scripts de
 # teste externo ficam fora.
+#
+# ⚠️ ESTE ARQUIVO É A DEFESA CONTRA O ITEM C06 (push inseguro).
+# Sem ele, o clasp enviaria backup/** (com funções duplicadas que quebram o
+# projeto) e test-router.js (com `require`/`process`, proibidos no V8).
+#
+# VERIFICAÇÃO: rode  powershell -File verificar-escopo-clasp.ps1
+# O script confere que o conjunto de arquivos rastreados é exatamente o
+# esperado e falha (exit 1) se algo entrar ou sair da lista.
 # ============================================================================
 
 # 1) Bloqueia tudo...
@@ -26,13 +34,24 @@ package.json
 package-lock.json
 .clasprc.json
 .clasp.json
+.clasprc.json
+.claspignore
 .gitignore
+.gitattributes
 *.md
+*.log
+*.pem
+*.key
+*.env
+.env
+credentials*
 
 # ----------------------------------------------------------------------------
 # Fora do push por decisão consciente:
 # - sigasMemory.md  -> .md não é tipo aceito pelo Apps Script; o conteúdo viaja
 #                      no espelho sigasMemory.js (comentários //).
+# - README.md       -> documentação; o conteúdo relevante está em Agents.js.
 # - testeSistema.js -> PERMANECE no push: é um arquivo .js do projeto e removê-lo
 #                      do push o apagaria do projeto remoto no próximo update.
+# - .gitattributes   -> configuração do Git, irrelevante para o Apps Script.
 # ----------------------------------------------------------------------------

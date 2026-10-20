@@ -198,6 +198,37 @@ const FUNCOES_ESCRITA_COM_GUARD = [
   'salvarItemBDBRList', 'excluirItemBDBRList'
 ];
 
+// === C04 — CONTRATO DAS LEITURAS COM GUARD SERVER-SIDE ===
+// Toda função desta lista recebe um token como ÚLTIMO parâmetro e chama
+// exigirLeitura(token) antes de devolver qualquer dado da planilha.
+// Sem sessão válida => devolve o valor vazio (fail-closed), nunca dados.
+const FUNCOES_LEITURA_COM_GUARD = [
+  'buscarUsuario', 'listarUsuarios', 'buscarUsuarioPorId', 'listarLogs', 'getLogOptions',
+  'listarFornecedores', 'buscarFornecedorPorId',
+  'listarRegistrosLicitados', 'buscarRegistroLicitadoPorId', 'filtrarRegistrosLicitados',
+  'obterAnosLicitados', 'listarRecebimentos', 'getOfRecebimentoCompleta',
+  'obterAnosRecebimento', 'listarItensBR', 'buscarItemBRPorId', 'listarBDBRList',
+  'obterRelatorioDiagnostico'
+];
+
+// === C03 — CONTRATO DA MANUTENÇÃO DESTRUTIVA COM GUARD SERVER-SIDE ===
+// Toda função desta lista exige ADMIN (token) ou execução no editor pelo
+// proprietário. É o que impede que google.script.run acione reparos em massa.
+const FUNCOES_MANUTENCAO_COM_GUARD = [
+  'recalcularAgregadosTodos', 'recalcularAgregadosCodigoUnico',
+  'repararValoresNfZerados', 'reparoGeralBdProcessosV2',
+  'repararFotosUrl', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes',
+  'limparSessoesMortas'
+];
+
+// === C03/C04 — NÍVEIS E PROPRIEDADES DE AUTORIZAÇÃO ===
+// Nível mínimo das leituras: qualquer sessão válida (inclusive CONVIDADO).
+const NIVEL_MINIMO_LEITURA = PERMISSAO_CONVIDADO;
+// Nível mínimo da manutenção destrutiva: ADMIN.
+const NIVEL_MINIMO_MANUTENCAO = PERMISSAO_ADMIN;
+// Chave de Script Properties que guarda o e-mail do proprietário do script.
+const PROP_EMAIL_PROPRIETARIO = 'SIGAS_OWNER_EMAIL';
+
 // === STATUS DE SESSÃO ===
 const STATUS_SESSAO_ATIVA = 'ATIVA';
 const STATUS_SESSAO_EXPIRADA = 'EXPIRADA';
@@ -212,6 +243,9 @@ const MSG_SUCESSO_LOGIN = 'Login realizado com sucesso';
 // === SEGURANÇA / AUTORIZAÇÃO (C02) ===
 const MSG_SESSAO_INVALIDA = 'Sessão inválida ou expirada. Faça login novamente.';
 const MSG_SEM_PERMISSAO = 'Sem permissão para esta ação.';
+// === SEGURANÇA / AUTORIZAÇÃO (C03/C04) ===
+const MSG_SEM_PERMISSAO_MANUTENCAO = 'Operação restrita ao administrador. Execute no editor do Apps Script ou use uma sessão ADMIN.';
+const MSG_LEITURA_NEGADA = 'Leitura não autorizada. Faça login novamente.';
 
 // === VERSÃO DO SISTEMA ===
 const VERSAO_SISTEMA = '<i class="fa-solid fa-cubes"></i> SIGAS V.1.9.0';

@@ -1,9 +1,11 @@
 //===TESTESISTEMA.GS - INICIO ===================================================================//
 /**
- * SIGAS TEST SUITE — v1.1 (20/10/2026)
+ * SIGAS TEST SUITE — v1.2 (20/10/2026)
  * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
  * v1.1 — C02: autorização server-side (guard), contrato das 14 escritas e
  *        sessão temporária com teardown para os testes de CRUD.
+ * v1.2 — C04/C03: guard das leituras (fail-closed) e das manutenções
+ *        destrutivas; as leituras dos testes passam a usar token de sessão.
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -269,7 +271,7 @@ function testarAutorizacaoServidor(rel) {
     var resGuarda = salvarFornecedor({ nome: nomeGuarda, referencia: 'GUARD_C02' }, 'TOKEN_FALSO_C02');
     _assert(resGuarda && resGuarda.sucesso === false, 'salvarFornecedor com token inválido deve falhar', mod, rel);
 
-    var fornecedores = listarFornecedores();
+    var fornecedores = listarFornecedores(sessao.token);
     var criado = null;
     for (var i = 0; i < fornecedores.length; i++) {
       if (fornecedores[i].nome === nomeGuarda) { criado = fornecedores[i]; break; }
@@ -288,6 +290,103 @@ function testarAutorizacaoServidor(rel) {
 }
 
 // ####################################################################################
+// ############ MÓDULO 3C: GUARD DE LEITURAS E MANUTENÇÃO (C04/C03) ###################
+// ####################################################################################
+
+/**
+ * Regressão C04/C03: leituras e manutenções destrutivas não podem ser acionadas
+ * por quem não tem sessão válida (nem por um visitante anônimo).
+ */
+function testarGuardLeituraEManutencao(rel) {
+  var mod = 'GUARD_LEITURA_MANUTENCAO';
+
+  // 1. Contrato estático das leituras
+  if (typeof FUNCOES_LEITURA_COM_GUARD === 'undefined' || !Array.isArray(FUNCOES_LEITURA_COM_GUARD)) {
+    _assert(false, 'FUNCOES_LEITURA_COM_GUARD deve existir no CONFIG', mod, rel);
+  } else {
+    var g = (typeof globalThis !== 'undefined') ? globalThis : this;
+    FUNCOES_LEITURA_COM_GUARD.forEach(function (nome) {
+      var fn = g ? g[nome] : null;
+      if (typeof fn !== 'function') {
+        _assert(false, 'Função de leitura ' + nome + ' não existe no projeto', mod, rel);
+        return;
+      }
+      var src = '';
+      try { src = Function.prototype.toString.call(fn); } catch (e) {}
+      _assert(src.indexOf('exigirLeitura(') !== -1, nome + ' deve chamar exigirLeitura() antes de ler', mod, rel);
+    });
+  }
+
+  // 2. Contrato estático das manutenções
+  if (typeof FUNCOES_MANUTENCAO_COM_GUARD === 'undefined' || !Array.isArray(FUNCOES_MANUTENCAO_COM_GUARD)) {
+    _assert(false, 'FUNCOES_MANUTENCAO_COM_GUARD deve existir no CONFIG', mod, rel);
+  } else {
+    var g2 = (typeof globalThis !== 'undefined') ? globalThis : this;
+    FUNCOES_MANUTENCAO_COM_GUARD.forEach(function (nome) {
+      var fn = g2 ? g2[nome] : null;
+      if (typeof fn !== 'function') {
+        _assert(false, 'Função de manutenção ' + nome + ' não existe no projeto', mod, rel);
+        return;
+      }
+      var src = '';
+      try { src = Function.prototype.toString.call(fn); } catch (e) {}
+      var ok = (src.indexOf('exigirAdminManutencao(') !== -1) || (src.indexOf('exigirNivel(') !== -1) || (src.indexOf('_ehInvocacaoDeTrigger(') !== -1);
+      _assert(ok, nome + ' deve exigir autorização antes de alterar a planilha', mod, rel);
+    });
+  }
+
+  // 3. Runtime fail-closed das leituras (token vazio e token falso)
+  try {
+    var u1 = listarUsuarios('');
+    _assert(Array.isArray(u1) && u1.length === 0, 'listarUsuarios sem token deve devolver lista vazia', mod, rel);
+  } catch (e) { _assert(false, 'listarUsuarios sem token lançou: ' + e.message, mod, rel); }
+  try {
+    var u2 = listarUsuarios('TOKEN_FALSO_INEXISTENTE_C04');
+    _assert(Array.isArray(u2) && u2.length === 0, 'listarUsuarios com token falso deve devolver lista vazia', mod, rel);
+  } catch (e) { _assert(false, 'listarUsuarios com token falso lançou: ' + e.message, mod, rel); }
+  try {
+    var l1 = listarLogs('TOKEN_FALSO_INEXISTENTE_C04');
+    _assert(Array.isArray(l1) && l1.length === 0, 'listarLogs com token falso deve devolver lista vazia', mod, rel);
+  } catch (e) { _assert(false, 'listarLogs com token falso lançou: ' + e.message, mod, rel); }
+  try {
+    var f1 = listarFornecedores('TOKEN_FALSO_INEXISTENTE_C04');
+    _assert(Array.isArray(f1) && f1.length === 0, 'listarFornecedores com token falso deve devolver lista vazia', mod, rel);
+  } catch (e) { _assert(false, 'listarFornecedores com token falso lançou: ' + e.message, mod, rel); }
+  try {
+    var r1 = listarRegistrosLicitados('TOKEN_FALSO_INEXISTENTE_C04');
+    _assert(Array.isArray(r1) && r1.length === 0, 'listarRegistrosLicitados com token falso deve devolver lista vazia', mod, rel);
+  } catch (e) { _assert(false, 'listarRegistrosLicitados com token falso lançou: ' + e.message, mod, rel); }
+  try {
+    var rec1 = listarRecebimentos('TOKEN_FALSO_INEXISTENTE_C04');
+    _assert(Array.isArray(rec1) && rec1.length === 0, 'listarRecebimentos com token falso deve devolver lista vazia', mod, rel);
+  } catch (e) { _assert(false, 'listarRecebimentos com token falso lançou: ' + e.message, mod, rel); }
+
+  // 4. Runtime: a manutenção destrutiva precisa de autorização
+  try {
+    var m1 = recalcularAgregadosTodos('TOKEN_FALSO_INEXISTENTE_C03');
+    _assert(m1 && m1.sucesso === false, 'recalcularAgregadosTodos sem autorização deve ser recusado', mod, rel);
+  } catch (e) { _assert(false, 'recalcularAgregadosTodos sem autorização lançou: ' + e.message, mod, rel); }
+  try {
+    var m2 = reparoGeralBdProcessosV2(true, 'TOKEN_FALSO_INEXISTENTE_C03');
+    _assert(typeof m2 === 'string' && m2.indexOf('❌') === 0, 'reparoGeralBdProcessosV2 sem autorização deve ser recusado', mod, rel);
+  } catch (e) { _assert(false, 'reparoGeralBdProcessosV2 sem autorização lançou: ' + e.message, mod, rel); }
+  try {
+    var m3 = repararValoresNfZerados('TOKEN_FALSO_INEXISTENTE_C03');
+    _assert(typeof m3 === 'string' && m3.indexOf('❌') === 0, 'repararValoresNfZerados sem autorização deve ser recusado', mod, rel);
+  } catch (e) { _assert(false, 'repararValoresNfZerados sem autorização lançou: ' + e.message, mod, rel); }
+
+  // 5. O hash da senha nunca pode ser devolvido por função de leitura
+  try {
+    var bu = buscarUsuario('qualquer@exemplo.invalid', 'TOKEN_FALSO_INEXISTENTE_C04');
+    _assert(bu === null, 'buscarUsuario sem autorização deve devolver null', mod, rel);
+  } catch (e) { _assert(false, 'buscarUsuario sem autorização lançou: ' + e.message, mod, rel); }
+  try {
+    var bu2 = buscarUsuario('qualquer@exemplo.invalid', null);
+    _assert(bu2 === null || (typeof bu2 === 'object' && !bu2.senha), 'buscarUsuario nunca pode devolver o hash da senha', mod, rel);
+  } catch (e) { _assert(false, 'buscarUsuario lançou: ' + e.message, mod, rel); }
+}
+
+// ####################################################################################
 // ############ MÓDULO 4: LEITURA E CONSULTAS DO BANCO (SOMENTE LEITURA) ###############
 // ####################################################################################
 
@@ -297,74 +396,85 @@ function testarConsultasELeituras(rel) {
   // 1. Constantes e URL do Web App
   var versao = obterConstanteGlobal();
   _assertNaoNulo(versao, 'obterConstanteGlobal deve retornar a versão do sistema', mod, rel);
-  
+
   var urlApp = getScriptUrl();
   _assertNaoNulo(urlApp, 'getScriptUrl deve retornar a URL do serviço Web App', mod, rel);
 
-  // 2. Leitura de Fornecedores
+  // ✅ C04: as leituras agora exigem sessão. Sem token válido => vazio (fail-closed).
+  var sessao = _obterTokenTesteParaCrud();
+  if (!sessao.token) {
+    _assert(false, 'Não foi possível obter sessão para testar as leituras: ' + (sessao.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  var token = sessao.token;
   try {
-    var forns = listarFornecedores();
-    _assert(Array.isArray(forns), 'listarFornecedores deve retornar um Array', mod, rel);
-    if (forns.length > 0) {
-      _assertNaoNulo(forns[0].id, 'Primeiro fornecedor listado deve conter campo "id"', mod, rel);
-      _assertNaoNulo(forns[0].nome, 'Primeiro fornecedor listado deve conter campo "nome"', mod, rel);
+    // 2. Leitura de Fornecedores
+    try {
+      var forns = listarFornecedores(token);
+      _assert(Array.isArray(forns), 'listarFornecedores deve retornar um Array', mod, rel);
+      if (forns.length > 0) {
+        _assertNaoNulo(forns[0].id, 'Primeiro fornecedor listado deve conter campo "id"', mod, rel);
+        _assertNaoNulo(forns[0].nome, 'Primeiro fornecedor listado deve conter campo "nome"', mod, rel);
+      }
+    } catch (eForn) {
+      _assert(false, 'listarFornecedores lançou exceção: ' + eForn.message, mod, rel);
     }
-  } catch (eForn) {
-    _assert(false, 'listarFornecedores lançou exceção: ' + eForn.message, mod, rel);
-  }
 
-  // 3. Leitura de Registros Licitados (BDCAD-REC)
-  try {
-    var recs = listarRegistrosLicitados();
-    _assert(Array.isArray(recs), 'listarRegistrosLicitados deve retornar um Array', mod, rel);
-  } catch (eRec) {
-    _assert(false, 'listarRegistrosLicitados lançou exceção: ' + eRec.message, mod, rel);
-  }
+    // 3. Leitura de Registros Licitados (BDCAD-REC)
+    try {
+      var recs = listarRegistrosLicitados(token);
+      _assert(Array.isArray(recs), 'listarRegistrosLicitados deve retornar um Array', mod, rel);
+    } catch (eRec) {
+      _assert(false, 'listarRegistrosLicitados lançou exceção: ' + eRec.message, mod, rel);
+    }
 
-  // 4. Leitura de Recebimentos (BDPROCESSOS)
-  try {
-    var recebimentos = listarRecebimentos();
-    _assert(Array.isArray(recebimentos), 'listarRecebimentos deve retornar um Array', mod, rel);
-  } catch (eProc) {
-    _assert(false, 'listarRecebimentos lançou exceção: ' + eProc.message, mod, rel);
-  }
+    // 4. Leitura de Recebimentos (BDPROCESSOS)
+    try {
+      var recebimentos = listarRecebimentos(token);
+      _assert(Array.isArray(recebimentos), 'listarRecebimentos deve retornar um Array', mod, rel);
+    } catch (eProc) {
+      _assert(false, 'listarRecebimentos lançou exceção: ' + eProc.message, mod, rel);
+    }
 
-  // 5. Leitura de Itens BR e Listas Suspensas
-  try {
-    var itensBR = listarItensBR();
-    _assert(itensBR && itensBR.sucesso === true, 'listarItensBR deve retornar sucesso: true', mod, rel);
-    _assert(Array.isArray(itensBR.dados), 'listarItensBR deve retornar dados como Array', mod, rel);
+    // 5. Leitura de Itens BR e Listas Suspensas
+    try {
+      var itensBR = listarItensBR(token);
+      _assert(itensBR && itensBR.sucesso === true, 'listarItensBR deve retornar sucesso: true', mod, rel);
+      _assert(Array.isArray(itensBR.dados), 'listarItensBR deve retornar dados como Array', mod, rel);
 
-    var bdbrList = listarBDBRList();
-    _assert(bdbrList && bdbrList.sucesso === true, 'listarBDBRList deve retornar sucesso: true', mod, rel);
-    _assert(bdbrList.dados && Array.isArray(bdbrList.dados.CLASSIFICACAO), 'listarBDBRList deve conter array CLASSIFICACAO', mod, rel);
-    _assert(bdbrList.dados && Array.isArray(bdbrList.dados.PROGRAMA), 'listarBDBRList deve conter array PROGRAMA', mod, rel);
-    _assert(bdbrList.dados && Array.isArray(bdbrList.dados.PADRONIZACAO), 'listarBDBRList deve conter array PADRONIZACAO', mod, rel);
-  } catch (eItens) {
-    _assert(false, 'listarItensBR / listarBDBRList lançou exceção: ' + eItens.message, mod, rel);
-  }
+      var bdbrList = listarBDBRList(token);
+      _assert(bdbrList && bdbrList.sucesso === true, 'listarBDBRList deve retornar sucesso: true', mod, rel);
+      _assert(bdbrList.dados && Array.isArray(bdbrList.dados.CLASSIFICACAO), 'listarBDBRList deve conter array CLASSIFICACAO', mod, rel);
+      _assert(bdbrList.dados && Array.isArray(bdbrList.dados.PROGRAMA), 'listarBDBRList deve conter array PROGRAMA', mod, rel);
+      _assert(bdbrList.dados && Array.isArray(bdbrList.dados.PADRONIZACAO), 'listarBDBRList deve conter array PADRONIZACAO', mod, rel);
+    } catch (eItens) {
+      _assert(false, 'listarItensBR / listarBDBRList lançou exceção: ' + eItens.message, mod, rel);
+    }
 
-  // 6. Leitura e Opções de Logs
-  try {
-    var logs = listarLogs();
-    _assert(Array.isArray(logs), 'listarLogs deve retornar um Array', mod, rel);
+    // 6. Leitura e Opções de Logs
+    try {
+      var logs = listarLogs(token);
+      _assert(Array.isArray(logs), 'listarLogs deve retornar um Array', mod, rel);
 
-    var optLogs = getLogOptions();
-    _assert(optLogs && Array.isArray(optLogs.usuarios), 'getLogOptions deve retornar lista de usuários', mod, rel);
-    _assert(optLogs && Array.isArray(optLogs.acoes), 'getLogOptions deve retornar lista de ações', mod, rel);
-  } catch (eLog) {
-    _assert(false, 'listarLogs / getLogOptions lançou exceção: ' + eLog.message, mod, rel);
-  }
+      var optLogs = getLogOptions(token);
+      _assert(optLogs && Array.isArray(optLogs.usuarios), 'getLogOptions deve retornar lista de usuários', mod, rel);
+      _assert(optLogs && Array.isArray(optLogs.acoes), 'getLogOptions deve retornar lista de ações', mod, rel);
+    } catch (eLog) {
+      _assert(false, 'listarLogs / getLogOptions lançou exceção: ' + eLog.message, mod, rel);
+    }
 
-  // 7. Simulação de Roteamento doGet(e)
-  try {
-    var outLogin = doGet({ parameter: { page: 'login' } });
-    _assert(outLogin != null, 'doGet(?page=login) deve retornar objeto de saída HTML', mod, rel);
+    // 7. Simulação de Roteamento doGet(e)
+    try {
+      var outLogin = doGet({ parameter: { page: 'login' } });
+      _assert(outLogin != null, 'doGet(?page=login) deve retornar objeto de saída HTML', mod, rel);
 
-    var outFotoVazia = doGet({ parameter: { page: 'foto', id: 'id_invalido' } });
-    _assert(outFotoVazia != null, 'doGet(?page=foto&id=...) com ID inválido deve retornar fallback de imagem vazia', mod, rel);
-  } catch (eDoGet) {
-    _assert(false, 'doGet lançou exceção em teste de roteamento: ' + eDoGet.message, mod, rel);
+      var outFotoVazia = doGet({ parameter: { page: 'foto', id: 'id_invalido' } });
+      _assert(outFotoVazia != null, 'doGet(?page=foto&id=...) com ID inválido deve retornar fallback de imagem vazia', mod, rel);
+    } catch (eDoGet) {
+      _assert(false, 'doGet lançou exceção em teste de roteamento: ' + eDoGet.message, mod, rel);
+    }
+  } finally {
+    _limparSessaoTeste(sessao);
   }
 }
 
@@ -494,7 +604,7 @@ function testarCicloFornecedor(rel) {
     _assert(resCriacao && resCriacao.sucesso === true, 'salvarFornecedor deve salvar novo fornecedor com sucesso', mod, rel);
 
     // 3. Localizar o fornecedor criado
-    var todos = listarFornecedores();
+    var todos = listarFornecedores(token);
     var encontrado = null;
     for (var i = 0; i < todos.length; i++) {
       if (todos[i].nome === dadosNovo.nome) {
@@ -510,7 +620,7 @@ function testarCicloFornecedor(rel) {
       _assertNaoNulo(idCriado, 'Fornecedor criado deve receber um ID numérico gerado automaticamente', mod, rel);
 
       // 4. Buscar por ID
-      var porId = buscarFornecedorPorId(idCriado);
+      var porId = buscarFornecedorPorId(idCriado, token);
       _assert(porId != null && porId.nome === dadosNovo.nome, 'buscarFornecedorPorId deve retornar o registro correto', mod, rel);
     }
 
@@ -566,7 +676,7 @@ function testarCicloItensBR(rel) {
       idCriado = resCriacao.id;
 
       // 3. Buscar item criado por ID
-      var resBusca = buscarItemBRPorId(idCriado);
+      var resBusca = buscarItemBRPorId(idCriado, token);
       _assert(resBusca && resBusca.sucesso === true, 'buscarItemBRPorId deve encontrar o item cadastrado', mod, rel);
       if (resBusca && resBusca.dados) {
         _assertEqual(resBusca.dados.item, nomeItemTeste, 'buscarItemBRPorId deve trazer o nome exato cadastrado', mod, rel);
@@ -669,6 +779,7 @@ function testarSistemaCompleto() {
   // 2. Autenticação e Sessão
   testarAutenticacaoESessoes(relatorio);
   testarAutorizacaoServidor(relatorio);
+  testarGuardLeituraEManutencao(relatorio);
 
   // 3. Consultas e Leituras de Banco
   testarConsultasELeituras(relatorio);

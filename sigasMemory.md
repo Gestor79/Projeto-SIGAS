@@ -1,6 +1,6 @@
 # SIGAS — Memória de Correções
 
-**Versão:** v2 · **Criada em:** 20/10/2026 · **Atualizada em:** 20/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+**Versão:** v3 · **Criada em:** 20/10/2026 · **Atualizada em:** 20/10/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
 **Fonte canônica:** `sigasMemory.md`
 **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
 
@@ -11,8 +11,9 @@
 > conteúdo é o mesmo: recrie este `.md` removendo o prefixo `// ` de cada linha.
 >
 > **Numeração:** a reestruturação das abas está em **C01** (contrato de abas).
-> **C02** continua sendo autorização server-side. Se a sua numeração for outra,
-> ajuste aqui antes de continuar.
+> **C02** = autorização server-side das escritas · **C03** = manutenção
+> destrutiva · **C04** = leituras · **C05** = chave exposta · **C06** = escopo
+> do push. Se a sua numeração for outra, ajuste aqui antes de continuar.
 
 ---
 
@@ -30,12 +31,42 @@
 | Símbolo | Significado |
 |---|---|
 | `[ ]` | pendente |
-| `[~]` | em andamento |
+| `[~]` | em andamento / implementado, **aguardando validação no editor** |
 | `[x]` | feito e validado |
 | `[!]` | bloqueado (depende de decisão externa) |
 
 Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/segurança ·
 **P2** desempenho/escala · **P3** higiene/governança.
+
+---
+
+## 🔒 REGRAS DE NÃO-REGRESSÃO (ler antes de mexer em qualquer coisa)
+
+> Estas regras existem para **não voltarmos aos problemas já solucionados**.
+> Cada regra tem um guarda automático: se alguém quebrar, o diagnóstico ou a
+> suíte de testes acusam. **Nunca desligue um guarda; em vez disso, atualize-o
+> no mesmo ciclo da mudança legítima.**
+
+| # | Regra | Guarda automático | Falha se |
+|---|---|---|---|
+| R1 | Toda **escrita** chama `exigirSessao(token, PERMISSAO_COLAB)` antes de gravar | `sess_guard` (diagnóstico) + `FUNCOES_ESCRITA_COM_GUARD` (testeSistema) | escrita sem guard |
+| R2 | Toda **leitura** recebe `token` e chama `exigirLeitura(token)`; sem sessão devolve **vazio** (fail-closed) | `leit_guard` + `FUNCOES_LEITURA_COM_GUARD` | leitura sem guard ou sem fail-closed |
+| R3 | Todo **HTML** passa `tokenAtual` nas leituras (nenhum `.listarX()` sem argumento) | `html_guard` (diagnóstico, varre o source real dos HTMLs) | chamada de leitura sem token no HTML |
+| R4 | Toda **manutenção destrutiva** exige ADMIN (token) ou execução no editor pelo proprietário; o trigger tem caminho próprio | `manut_guard` + `FUNCOES_MANUTENCAO_COM_GUARD` | manutenção sem guard |
+| R5 | **Nenhuma função devolve o hash da senha.** Só `_autenticarUsuario` compara a senha | `GUARD_LEITURA_MANUTENCAO` (testeSistema) | hash exposto por função de leitura |
+| R6 | O **push do clasp** envia exatamente 15 arquivos (nem backup, nem Node, nem credencial) | `verificar-escopo-clasp.ps1` (local) + `.claspignore` + `skipSubdirectories: true` | arquivo fora da lista no push |
+| R7 | `COL_*` é posicional: coluna nova **só no fim**, com `config.js` no mesmo deploy | `infra_abas` (diagnóstico) | coluna fora de ordem / contrato violado |
+| R8 | `_codKey` preserva zeros à esquerda; código único nunca é normalizado | `proc_agreg` + teste `CODIGO_UNICO` | normalização de código |
+| R9 | `CANCELADO` é pegajoso: recálculo/reparo **nunca** sobrescreve | `proc_agreg` | status CANCELADO sobrescrito |
+| R10 | `doGet` só serve rotas de uma **whitelist**; o proxy de foto valida a pasta-mãe | `infra_rotas` | rota nova fora do contrato |
+| R11 | Toda função/aba/regra nova entra nos **contratos do diagnóstico** no mesmo ciclo | `infra_funcoes` + `ui_contratos` | função nova sem contrato |
+| R12 | Backups são **datados** e nunca sobrescritos (`backup/SIGAS_AAAA-MM-DD_desc/`) | revisão manual | backup sobrescrito |
+
+> **Regra de ouro:** se um guarda acusar regressão, **não desligue o guarda** —
+> corrija o código ou (se a mudança for legítima) atualize o guarda **e** este
+> quadro no mesmo commit.
+
+---
 
 ## Estado atual (20/10/2026)
 
@@ -52,26 +83,38 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
   serão corrigidos agora**; os dados serão atualizados manualmente depois.
   Os testes que os identificam permanecem ativos. Foco atual: **lógica e
   front-end**.
-- Escopo do clasp ajustado nesta rodada (C06).
-- C02: **implementado em 20/10/2026, aguardando validação no editor** —
-  `exigirSessao` + 14 escritas protegidas + `sess_guard` no diagnóstico +
-  módulo `AUTORIZACAO_SERVIDOR` no `testeSistema`.
-- **Próximo passo: validar C02** com `testarSistemaCompleto()` e
-  `diagnosticarSistema()`. Depois, seguir para C03. C42 e demais dados ficam
-  deferidos.
+- C06: **validado** — `clasp status` rastreia exatamente 15 arquivos;
+  `verificar-escopo-clasp.ps1` automatiza a conferência.
+- C02/C03/C04: **implementados em 20/10/2026, aguardando validação no editor.**
+  Servidor: `exigirLeitura`, `exigirAdminManutencao`, `exigirNivel`,
+  `_ehInvocacaoDeTrigger`, `_editorDoProprietario`; contratos
+  `FUNCOES_LEITURA_COM_GUARD` e `FUNCOES_MANUTENCAO_COM_GUARD`; 18 leituras e
+  8 manutenções protegidas; `buscarUsuario` deixou de devolver o hash;
+  `obterDadosUsuario` (enumeração de e-mail) foi **removida**.
+  Diagnóstico v4.5: 19 → **23 testes** (`leit_guard`, `manut_guard`,
+  `html_guard` novos). `testeSistema` v1.2: módulo `GUARD_LEITURA_MANUTENCAO`.
+  HTMLs: as 21 chamadas de leitura agora passam `tokenAtual`.
+- C05: a chave do OpenRouter **saiu do código** (`test-router.js` agora lê
+  apenas `process.env.OPENROUTER_API_KEY`). **Falta o proprietário revogar e
+  rotacionar a chave no provedor** — a credencial antiga pode estar ativa.
+- **Próximo passo:** validar C02/C03/C04 no editor — `testarSistemaCompleto()`
+  e `diagnosticarSistema()`; depois testar uma escrita normal e uma tentativa
+  com CONVIDADO. C42 e demais dados ficam deferidos.
 
 ## Push do clasp (a partir desta rodada)
 
-Entram: `appsscript.json`, `config.js`, `uteis.js`, `Agents.js`, `mdusuarios.js`,
-`mdFornecedores.js`, `mdlicitados.js`, `diagnosticos.js`, `testeSistema.js`,
-`sigasMemory.js`, `index.html`, `menuPrincipal.html`, `moduloUsuarios.html`,
-`moduloFornecedores.html`, `moduloLicitados.html`.
+Entram (15): `appsscript.json`, `config.js`, `uteis.js`, `Agents.js`,
+`mdusuarios.js`, `mdFornecedores.js`, `mdlicitados.js`, `diagnosticos.js`,
+`testeSistema.js`, `sigasMemory.js`, `index.html`, `menuPrincipal.html`,
+`moduloUsuarios.html`, `moduloFornecedores.html`, `moduloLicitados.html`.
 
 Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
-`.clasprc.json`, `*.md`.
+`.clasprc.json`, `*.md`, `verificar-escopo-clasp.ps1`.
 
 > `testeSistema.js` permanece no push de propósito: é `.js` do projeto; removê-lo
 > do push o apagaria do projeto remoto no próximo `updateContent`.
+>
+> **Antes de todo `clasp push`:** `powershell -File verificar-escopo-clasp.ps1`.
 
 ---
 
@@ -97,7 +140,7 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   para o primeiro teste do modal de recebimento (não bloqueia o contrato).
 
 - [~] **C02 — Autorização só no cliente.**
-  `obterEmailSessao` (`uteis.js:290`) devolvia `SESSAO_DESCONHECIDA` e a função continuava.
+  `obterEmailSessao` (`uteis.js`) devolvia `SESSAO_DESCONHECIDA` e a função continuava.
   **Feito (20/10/2026):** `exigirSessao(token, nivel)` em `uteis.js`;
   `FUNCOES_ESCRITA_COM_GUARD` no `config.js`; as 14 escritas de usuários,
   licitados e fornecedores exigem `PERMISSAO_COLAB` antes de gravar;
@@ -108,24 +151,53 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   **Pendente:** rodar `testarSistemaCompleto()` e `diagnosticarSistema()` no
   editor; testar uma escrita normal e uma tentativa com CONVIDADO.
 
-- [ ] **C03 — Manutenção destrutiva exposta sem token.**
+- [~] **C03 — Manutenção destrutiva exposta sem token.**
   `recalcularAgregadosTodos`, `repararValoresNfZerados`, `reparoGeralBdProcessosV2`,
-  `limparSessoesMortas` são invocáveis via `google.script.run`.
-  **Ação:** exigir ADMIN + confirmação explícita.
+  `recalcularAgregadosCodigoUnico`, `repararFotosUrl`, `instalarTriggerLimpezaSessoes`,
+  `desinstalarTriggerLimpezaSessoes` e `limparSessoesMortas` eram invocáveis
+  via `google.script.run`.
+  **Feito (20/10/2026):** `exigirAdminManutencao(token)` (ADMIN) com dois
+  caminhos legítimos — token ADMIN **ou** execução no editor pelo proprietário
+  (`_editorDoProprietario()`, via `Session.getActiveUser()`/`getEffectiveUser()`
+  + `SIGAS_OWNER_EMAIL` em Script Properties). O trigger de faxina tem caminho
+  próprio (`_ehInvocacaoDeTrigger(e)` confere o `triggerUid` contra os
+  triggers reais). `FUNCOES_MANUTENCAO_COM_GUARD` no `config.js`;
+  `manut_guard` no diagnóstico; asserções em `testeSistema`.
+  **Pendente:** validar no editor. Se o proprietário **não** for ADMIN na aba
+  LOGIN, rodar `configurarEmailProprietario()` 1x no editor.
 
-- [ ] **C04 — Leituras sem token.**
+- [~] **C04 — Leituras sem token.**
   `listarUsuarios`, `listarLogs`, `getLogOptions`, `listarFornecedores`,
-  `listarRegistrosLicitados`, `filtrarRegistrosLicitados`, `listarItensBR`,
-  `listarBDBRList`, `listarRecebimentos`.
-  **Ação:** aplicar `exigirSessao` também nas leituras.
+  `listarRegistrosLicitados`, `filtrarRegistrosLicitados`, `listarRecebimentos`,
+  `listarItensBR`, `listarBDBRList`, `obterRelatorioDiagnostico` e demais
+  leituras devolviam dados a qualquer visitante do Web App (`access: ANYONE`).
+  **Feito (20/10/2026):** as 18 leituras de `FUNCOES_LEITURA_COM_GUARD`
+  recebem `token` como último parâmetro e chamam `exigirLeitura(token)`;
+  sem sessão válida devolvem o **valor vazio** (fail-closed). Os 4 HTMLs de
+  módulo passaram a enviar `tokenAtual` nas 21 chamadas de leitura.
+  `obterRelatorioDiagnostico` agora é `(token, categoria)`.
+  **`buscarUsuario` deixou de devolver o hash da senha** e `obterDadosUsuario`
+  (enumeração de e-mail, sem autenticação) foi **removida** — ver C17.
+  Guardas: `leit_guard` + `html_guard` no diagnóstico, módulo
+  `GUARD_LEITURA_MANUTENCAO` no `testeSistema`.
+  **Pendente:** validar no editor (`testarSistemaCompleto()` + telas).
 
-- [ ] **C05 — Chave OpenRouter exposta em `test-router.js`.**
-  **Ação:** revogar/rotacionar a chave no provedor; manter o arquivo fora do clasp
-  (já ignorado); nunca versionar segredo.
+- [~] **C05 — Chave OpenRouter exposta em `test-router.js`.**
+  **Feito (20/10/2026):** a chave hardcoded foi removida; o script lê apenas
+  `process.env.OPENROUTER_API_KEY` e sai com erro se não houver.
+  O arquivo continua fora do push (C06) e fora do Git (`.gitignore`).
+  **Verificado em 20/10/2026:** a chave **NUNCA** foi versionada
+  (`git log -S "sk-or-v1-cb22be"` sem resultado) e `.clasprc.json` também não.
+  A exposição foi local (arquivo em texto claro na pasta).
+  **Pendente (ação do proprietário):** ainda assim **revogar/rotacionar** a
+  chave `sk-or-v1-cb22be…` no provedor — cópias da pasta podem ter circulado
+  fora do Git. Avaliar também o `refresh_token` de `.clasprc.json`.
 
 - [x] **C06 — Push inseguro (backup/node_modules/test-router).**
-  **Feito:** `.claspignore` com whitelist + `skipSubdirectories: true`.
-  **Confirmado em 20/10/2026:** `clasp push` enviou exatamente 15 arquivos.
+  **Feito:** `.claspignore` (whitelist + exclusões) + `skipSubdirectories: true`.
+  **Confirmado em 20/10/2026:** `clasp status` envia exatamente 15 arquivos.
+  **Reforçado em 20/10/2026:** `verificar-escopo-clasp.ps1` automatiza a
+  conferência (exit 1 se a lista divergir) — é o guarda da regra R6.
 
 - [ ] **C07 — Filtro de data desloca 1 dia.**
   `mdlicitados.js:370-385`: `new Date('AAAA-MM-DD')` é UTC e, em `America/Sao_Paulo`,
@@ -133,7 +205,7 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   **Ação:** parse manual (`new Date(ano, mes-1, dia)`) para início e fim.
 
 - [ ] **C08 — `registrarLog` com argumentos trocados.**
-  `mdlicitados.js:1073` (`'ITEM BR'` como status) e `:1242` (`'BDBRList'` como status).
+  `mdlicitados.js` (`'ITEM BR'` como status) e (`'BDBRList'` como status).
   **Ação:** `registrarLog(acao, ator, acesso, 'SUCESSO', detalhe, alteracao)`.
 
 - [!] **C42 — Agregados divergentes em BDPROCESSOS (12 linhas).**
@@ -146,16 +218,18 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   a atualização manual da planilha.
   **Ação futura:** corrigir 1109 na planilha; rodar `reparoGeralBdProcessosV2(true)`
   para simular; revisar o log; aplicar `false` somente com aprovação e backup.
+  ⚠️ Com o C03, `reparoGeralBdProcessosV2` agora exige ADMIN ou editor.
 
 ## P1 — Funcional e segurança
 
 - [ ] **C09 — Hash de senha sem sal + senha padrão repetida.**
-  `uteis.js:30`; literais `'123456'` em `mdusuarios.js:103,106,109`.
+  `uteis.js`; literais `'123456'` em `mdusuarios.js`.
   **Ação:** sal por usuário (coluna nova no fim de `LOGIN`) ou identidade Google;
   usar `SENHA_PADRAO` como fonte única.
+  ⚠️ O hash não pode mais **sair** de `_autenticarUsuario` (regra R5).
 
 - [ ] **C10 — Token de sessão previsível.**
-  `uteis.js:39-43` usa `Math.random()`.
+  `uteis.js` usa `Math.random()`.
   **Ação:** `Utilities.getUuid()` + entropia adequada.
 
 - [ ] **C11 — `SPREADSHEET_ID` calculado no escopo global.**
@@ -167,12 +241,12 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   **Ação:** lock de script nas três rotinas.
 
 - [ ] **C13 — Sessões `ATIVA` órfãs nunca são expurgadas.**
-  `limparSessoesMortas` (`uteis.js:303-317`) ignora `ATIVA`.
+  `limparSessoesMortas` ignora `ATIVA`.
   **Ação:** marcar vencidas como `EXPIRADA` e remover após a retenção.
 
 - [ ] **C14 — Versões divergentes.**
-  `diagnosticos.js` v4.3 / texto v4.0 / payload v4.1; `config.js` V.1.9.0;
-  `moduloLicitados.html` v2.3 com logs v2.4/v2.8.
+  `diagnosticos.js` v4.5 (payload v4.5, texto v4.5 — ok desde 20/10);
+  `config.js` V.1.9.0; `moduloLicitados.html` v2.3 com logs v2.4/v2.8.
   **Ação:** unificar e atualizar a tabela §4 do `Agents.js`.
 
 - [ ] **C15 — Fallback de DOM divergente.**
@@ -181,33 +255,42 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   **Ação:** alinhar ao contrato real ou remover o bloco.
 
 - [ ] **C16 — `innerHTML` com dados do servidor + token em `localStorage`.**
-  `exibirMsg` (`moduloLicitados.html:3272` e equivalentes) injeta `r.mensagem`/`e.message`.
+  `exibirMsg` injeta `r.mensagem`/`e.message`; `escJs` não escapa `"` e é usado
+  dentro de `onclick="..."` (XSS armazenado via nome de usuário).
   **Ação:** `textContent` ou sanitização; reavaliar persistência do token.
 
-- [ ] **C17 — `getDadosUsuario(email)` sem autenticação.**
-  `uteis.js:230` permite enumerar e-mails.
-  **Ação:** exigir sessão/perfil ou remover.
+- [x] **C17 — `obterDadosUsuario(email)` sem autenticação.**
+  Permitia enumerar e-mails de qualquer conta. **Removido em 20/10/2026**
+  (não tinha chamador). `obterDadosUsuarioFromToken(token)` é o caminho oficial.
+  A função `buscarUsuario` agora exige sessão e **não devolve o hash** (regra R5).
 
 - [ ] **C18 — Proxy de foto sem autenticação de aplicação.**
-  `config.js:226-239` (`?page=foto&id=...`) só valida a pasta no Drive.
+  `config.js` (`?page=foto&id=...`) só valida a pasta no Drive.
   **Ação:** exigir token ou descontinuar (Data URL já atende).
 
 - [ ] **C19 — `testeSistema.js` grava em produção.**
-  Cria fornecedor/item/lista reais e registra logs; `_obterTokenTesteParaCrud`
-  (`:291`) devolve token não registrado em `SESSOES`.
-  **Ação:** planilha de homologação ou limpeza garantida + token real de teste.
+  Cria fornecedor/item/lista reais e registra logs.
+  **Parcialmente tratado (20/10/2026):** `_obterTokenTesteParaCrud` agora
+  **registra** a sessão temporária em SESSOES (antes devolvia um token não
+  registrado, que o guard C02/C04 rejeitaria) e faz teardown.
+  **Pendente:** planilha de homologação ou limpeza garantida.
 
 - [ ] **C20 — Sem proteção contra força bruta.**
-  `processarLogin` (`uteis.js:182`) não limita tentativas.
+  `processarLogin` não limita tentativas.
   **Ação:** contador em cache + atraso/bloqueio temporário.
 
 - [ ] **C21 — `doGet` entrega HTML interno sem checar sessão.**
-  `config.js:240-271` serve `menu`, `usuarios`, `licitados`, `fornecedores` a qualquer um.
+  `config.js` serve `menu`, `usuarios`, `licitados`, `fornecedores` a qualquer um.
   **Ação:** validar sessão e redirecionar para `login` quando não houver.
+  **Nota (20/10/2026):** após o C04 os HTMLs são apenas "casca" — **nenhum dado
+  sai do servidor** sem sessão. Restam duas opções: (a) manter como está
+  (risco residual baixo) ou (b) passar o token pela URL
+  (`?page=menu&t=<token>`), o que grava o token no histórico do navegador.
+  **Decisão do proprietário necessária** antes de implementar.
 
-- [ ] **C39 — “Auton. Projetada” sem coluna de origem.**
+- [ ] **C39 — "Auton. Projetada" sem coluna de origem.**
   O campo lia `emBreve5` (antiga coluna 57), removida na reestruturação. O modal e
-  o PDF ainda exibem “Auton. Projetada”, agora vazio.
+  o PDF ainda exibem "Auton. Projetada", agora vazio.
   **Ação:** decidir entre remover do modal/PDF ou apontar para a nova coluna.
 
 ## P2 — Desempenho e escala
@@ -229,17 +312,16 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   **Ação:** `setValues` em lote e índice por `codigoUnico`.
 
 - [ ] **C26 — Ping de sessão grava a cada validação.**
-  `validarTokenSessao` (`uteis.js:128-143`) lê `SESSOES` inteira e escreve
-  `ULTIMA_ATIVIDADE` a cada chamada.
+  `validarTokenSessao` lê `SESSOES` inteira e escreve `ULTIMA_ATIVIDADE` a cada chamada.
   **Ação:** throttle de 1 min por token.
 
 - [ ] **C27 — Cache limitado a 100 KB e pouco usado.**
-  `_cacheSet` (`mdlicitados.js:611-617`) descarta acima de 100 KB; `listarRegistrosLicitados`
+  `_cacheSet` descarta acima de 100 KB; `listarRegistrosLicitados`
   não usa `_mapLicitacoes`.
   **Ação:** revisar TTL, tamanho e pontos de uso; invalidar em escrita.
 
 - [ ] **C28 — `LOGS` sem expurgo.**
-  `listarLogs` (`mdusuarios.js:176`) devolve a aba inteira.
+  `listarLogs` devolve a aba inteira.
   **Ação:** expurgo por idade + filtro/limite no servidor.
 
 - [ ] **C29 — Tabela sem paginação + CDNs sem SRI.**
@@ -258,18 +340,20 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
 
 - [ ] **C31 — `executeAs: USER_ACCESSING` + `access: ANYONE` + planilha compartilhada.**
   Qualquer usuário edita a planilha direto, fora do SIGAS.
-  **Ação:** revisar modelo de acesso e documentar.
+  **Mitigação parcial (20/10/2026):** com C02/C03/C04, um visitante anônimo
+  não consegue mais ler nem escrever pelo Web App. **Ação restante:** revisar
+  o modelo de acesso e documentar.
 
 - [ ] **C32 — Sem `SheetProtection`.**
   **Ação:** proteger `LOGIN.SENHA`, `LOGS` e colunas calculadas.
 
 - [x] **C33 — Credencial e backups na pasta.**
-  `.clasprc.json` e `backup/` agora estão no `.gitignore` (20/10/2026); a
+  `.clasprc.json` e `backup/` estão no `.gitignore` (20/10/2026); a
   credencial continua local de propósito e nunca deve ser versionada.
 
 - [~] **C34 — Artefatos Node no projeto.**
-  `package.json`, `package-lock.json` e `node_modules/` estão ignorados no Git,
-  mas ainda existem na pasta local (só o `test-router.js` os usa).
+  `package.json`, `package-lock.json` e `node_modules/` estão ignorados no Git
+  e fora do push, mas ainda existem na pasta local (só o `test-router.js` os usa).
 
 - [ ] **C35 — Backups sem retenção.**
   `backup/` está fora do Git, mas cresce sem expurgo; `testeSisitema.js` é
@@ -277,12 +361,12 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   **Ação:** política de retenção e remoção do duplicado.
 
 - [ ] **C36 — Tabela de arquivos do `Agents.js` desatualizada.**
-  Diz “cinco abas” e versões antigas.
-  **Ação:** atualizar após C14.
+  **Parcialmente tratada (20/10/2026):** §4 foi atualizada neste ciclo.
+  **Ação:** revisar de novo após C14.
 
 - [ ] **C37 — Funções sem chamador.**
-  `renovarSessao`, `avaliarSessaoLinha` e `removerFotoUsuario` não são chamadas
-  por HTML nem pelo server.
+  `renovarSessao` e `avaliarSessaoLinha` não são chamadas por HTML nem pelo server.
+  `obterDadosUsuario` foi **removida** em 20/10/2026 (C17).
   **Ação:** remover ou documentar como API.
 
 - [ ] **C38 — PDFs dependem de CDN e do logo no DOM.**
@@ -305,6 +389,11 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
 | 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | C01 validado no Apps Script (infra_abas OK; push 15 arquivos; versão 444); diagnosticada falha proc_agreg em 12 linhas (C42) | C02 |
 | 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | Decisão: erros de dados (C42/avisos) deferidos para atualização manual; testes mantidos; foco em lógica/front-end | C02 |
 | 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | C02 implementado: exigirSessao + FUNCOES_ESCRITA_COM_GUARD; 14 escritas protegidas; testeSistema v1.1 e diagnosticos v4.4 (sess_guard) | Validar C02 no editor |
+| 20/10/2026 | OpenCode / MiniMax M3.1 Flash | Memória v3: tabela de **regras de não-regressão** (R1–R12) com guard automático para cada item corrigido | — |
+| 20/10/2026 | OpenCode / MiniMax M3.1 Flash | C04 implementado: 18 leituras com `exigirLeitura` (fail-closed); 21 chamadas de leitura nos HTMLs passaram a enviar `tokenAtual`; `buscarUsuario` sem hash; `obterDadosUsuario` removida (C17) | Validar C04 no editor |
+| 20/10/2026 | OpenCode / MiniMax M3.1 Flash | C03 implementado: `exigirAdminManutencao` (token ADMIN ou editor/proprietário) + caminho de trigger; 8 manutenções protegidas | Validar C03 no editor |
+| 20/10/2026 | OpenCode / MiniMax M3.1 Flash | Diagnóstico v4.5 (19→23 testes: `leit_guard`, `manut_guard`, `html_guard`); `testeSistema` v1.2 (GUARD_LEITURA_MANUTENCAO) | Validar no editor |
+| 20/10/2026 | OpenCode / MiniMax M3.1 Flash | C05: chave do OpenRouter removida do código (chave nunca esteve no histórico Git); C06 reforçado com `verificar-escopo-clasp.ps1` (15 arquivos confirmados) | Revogar a chave no provedor |
 
 ## Definição de pronto (por item)
 
@@ -313,3 +402,4 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
 - Fluxo afetado testado manualmente + PDF gerado quando aplicável.
 - Item marcado `[x]`, histórico atualizado, `sigasMemory.js` regenerado.
 - `Agents.js` e contratos de `diagnosticos.js` atualizados no mesmo ciclo.
+- **Guarda da regra de não-regressão correspondente ativa e passando.**

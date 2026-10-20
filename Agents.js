@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.3 ===========================================
+// === INICIO DO AGENTS_SIGAS v5.4 ===========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,10 +21,11 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.3 — memória viva + C02 guard server-side (20/10/2026)
+// - Versão do documento: 5.4 — guard de leituras e manutenção + não-regressão (20/10/2026)
 // - Última revisão: 20/10/2026
-// - Último ciclo técnico registrado: v4.4 — C02 guard server-side +
-//   blindagem UI v4.1 (DENY-list/chamadores server-server/msg curta)
+// - Último ciclo técnico registrado: v4.5 — C03/C04 (guard de leitura fail-closed
+//   e de manutenção destrutiva) + C05 (chave removida) + C06 (escopo do push
+//   verificado por script) + memória v3 com REGRAS DE NÃO-REGRESSÃO (R1–R12)
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -128,6 +129,12 @@
 // - Banco: Google Sheets.
 // - Frontend: HtmlService em IFRAME.
 // - Login por e-mail/senha com três papéis.
+// - Autorização server-side em três camadas (C02/C03/C04, 20/10/2026):
+//   escritas (exigirSessao + PERMISSAO_COLAB), leituras (exigirLeitura,
+//   fail-closed) e manutenções destrutivas (exigirAdminManutencao: token ADMIN
+//   ou execução no editor pelo proprietário). O Web App é access:ANYONE —
+//   o guard de leitura é o que impede a exposição da planilha.
+// - Nenhum hash de senha sai do servidor; obterDadosUsuario(email) removida.
 // - Sessão v2.1: timeout configurado por TIMEOUT_INATIVIDADE_MINUTOS=20,
 //   validade de 24h, uma sessão ativa com autocura, modal de permanência de 20s,
 //   watchdog v2.6 e faxina diária às 05h.
@@ -140,7 +147,7 @@
 //   filtros, PDFs e regras de saldo/CANCELADO.
 // - Módulo Fornecedores: CRUD operativo, filtro dinâmico, modal de detalhes e
 //   PDF proporcional de 11 colunas.
-// - DIAGNOSTICOS Suite v4.3: 19 testes; PDF com tabelas estruturadas ordenadas
+// - DIAGNOSTICOS Suite v4.5: 23 testes; PDF com tabelas estruturadas ordenadas
 //   FALHA -> AVISO -> OK; auditoria de cards v2.9; leitura de HTML via
 //   getRawContent() (sem Apps Script API).
 //
@@ -197,30 +204,39 @@
 //
 // ### 3.2 Manutenção disponível
 //
-//   reparoGeralBdProcessosV2(true|false)
+// ⚠️ Desde 20/10/2026 (C03) as manutenções DESTRUTIVAS exigem ADMIN:
+//    um token de sessão ADMIN **ou** a execução no editor do Apps Script pelo
+//    proprietário. Se o proprietário não for ADMIN na aba LOGIN, rode
+//    configurarEmailProprietario() uma vez no editor.
+//
+//   reparoGeralBdProcessosV2(true|false)  // simula por padrão
 //   recalcularAgregadosTodos()
 //   repararValoresNfZerados()
-//   limparSessoesMortas()
-//   instalarTriggerLimpezaSessoes()       // executar uma vez
-//   repararFotosUrl()                     // executar uma vez
+//   limparSessoesMortas()                  // também é o handler do trigger
+//   instalarTriggerLimpezaSessoes()        // executar uma vez
+//   desinstalarTriggerLimpezaSessoes()
+//   repararFotosUrl()                      // executar uma vez
+//   configurarEmailProprietario()          // executar uma vez (só se precisar)
 //   diagnosticarSistema([categoria])
 //   diagnosticarCardsRecebimento(ano)
 //   testeFotoDataUrl()
-//   diagnosticarFotoAtual()
-//   listarLancamentosPorCodigo(cod)       // somente leitura
-//   diagnosticarReferenciasDuplicadas()   // somente leitura
+//   listarLancamentosPorCodigo(cod)        // somente leitura
+//   diagnosticarReferenciasDuplicadas()    // somente leitura
+//
+// ⚠️ `diagnosticarFotoAtual()` NÃO EXISTE no código (divergência do doc antigo).
 //
 // ### 3.3 Pós-deploy obrigatório
 //
 // 1. Publicar nova versão.
-// 2. Executar diagnosticarSistema() e obter ZERO FALHA.
-// 3. Executar diagnosticarCardsRecebimento(ano).
-// 4. Fazer Ctrl+F5.
-// 5. Verificar console sem Uncaught.
-// 6. Executar fumaça do fluxo alterado.
-// 7. Gerar PDF do módulo alterado.
-// 8. Gerar PDF Diagnóstico.
-// 9. Testar, conforme escopo: login; Usuários; PDFs de logs e diagnóstico;
+// 2. Executar testarSistemaCompleto() e obter ZERO FALHA.
+// 3. Executar diagnosticarSistema() e obter ZERO FALHA.
+// 4. Executar diagnosticarCardsRecebimento(ano).
+// 5. Fazer Ctrl+F5.
+// 6. Verificar console sem Uncaught.
+// 7. Executar fumaça do fluxo alterado.
+// 8. Gerar PDF do módulo alterado.
+// 9. Gerar PDF Diagnóstico.
+// 10. Testar, conforme escopo: login; Usuários; PDFs de logs e diagnóstico;
 //    Licitados; editar/armazenar/receber; PDFs; avatar/foto; Fornecedores;
 //    adicionar/editar/detalhes/filtrar/PDF/excluir; logs de fornecedor.
 //
@@ -230,20 +246,22 @@
 //
 // | Arquivo                | Versão viva              | Responsabilidade                                              |
 // |------------------------|--------------------------|---------------------------------------------------------------|
-// | CONFIG.GS              | v1.9                     | Constantes, índices, rotas, ID_PASTA_FOTOS_DRIVE, BDFORNECEDORES 11 cols, _fotoBlobVazio. |
-// | UTEIS.GS               | v1.9                     | Globais únicas, hash, sessões, logs, login, helpers Drive/foto, Data URL e reparo de fotos. |
-// | MDUSUARIOS.GS          | v2.6                     | CRUD de usuários, foto, exclusão com lixeira, logs e opções de log. |
-// | MDLICITADOS.GS         | v2.7                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo, CRUD, recálculo, reparos, cache e Recebimento. |
-// | MDFORNECEDORES.GS      | v1.0                     | CRUD exclusivo da tela; grava somente BDFORNECEDORES e LOGS. |
-// | DIAGNOSTICOS.GS        | v4.3                     | Suite de 19 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura. |
+// | CONFIG.GS              | v1.9                     | Constantes, índices, rotas, ID_PASTA_FOTOS_DRIVE, BDFORNECEDORES 11 cols, _fotoBlobVazio, contratos de guard (FUNCOES_ESCRITA/LEITURA/MANUTENCAO_COM_GUARD). |
+// | UTEIS.GS               | v1.9                     | Globais únicas, hash, sessões, logs, login, helpers Drive/foto, Data URL, reparo de fotos e AUTORIZAÇÃO (exigirSessao/exigirLeitura/exigirAdminManutencao/exigirNivel). |
+// | MDUSUARIOS.GS          | v2.6                     | CRUD de usuários, foto, exclusão com lixeira, logs e opções de log. Leituras com exigirLeitura(token). |
+// | MDLICITADOS.GS         | v2.7                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo, CRUD, recálculo, reparos, cache e Recebimento. Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). |
+// | MDFORNECEDORES.GS      | v1.0                     | CRUD exclusivo da tela; grava somente BDFORNECEDORES e LOGS. Leituras com exigirLeitura(token). |
+// | DIAGNOSTICOS.GS        | v4.5                     | Suite de 23 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura. |
 // | index.html             | v1.4                     | Login, modal de sessão, senhas, anti-loop e successState. |
 // | menuPrincipal.html     | v2.5                     | Menu por papel, watchdog v2.6, avatar Data URL e card Fornecedores. |
 // | moduloUsuarios.html    | v3.5 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B). |
 // | moduloLicitados.html   | v2.5 / w2.6              | Cinco abas, Recebimento restaurado, PDFs, loader guard, restore idempotente e watchdog. |
 // | moduloFornecedores.html| v1.4 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas e watchdog. |
-// | AGENTS.GS              | documento (v5.3)         | Somente comentários de linha; não usar /* ... */. |
-// | SIGASMEMORY.MD         | memória viva (v1)        | Checklist de correções; fonte canônica. Não é enviado pelo clasp (extensão .md). |
-// | SIGASMEMORY.JS         | espelho da memória (v1)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. |
+// | AGENTS.GS              | documento (v5.4)         | Somente comentários de linha; não usar /* ... */. |
+// | SIGASMEMORY.MD         | memória viva (v3)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO; fonte canônica. Não é enviado pelo clasp (extensão .md). |
+// | SIGASMEMORY.JS         | espelho da memória (v3)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1. |
+// | TESTESISTEMA.GS        | v1.2                     | Suíte de testes: parsers, regra de saldo, autorização (escritas, leituras e manutenção). Rodar no editor. |
+// | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, test-router.js, package*.json, node_modules/**, README.md, .clasprc.json. |
 //
 // ### 4.1 Regra de definição única
 //
@@ -291,6 +309,16 @@
 //   testeSistema.js e diagnosticos.js (sess_guard).
 //   alterarSenhaUsuario é pré-login: valida a senha atual e, se receber token,
 //   exige que ele pertença ao mesmo e-mail.
+// - C04: as 18 leituras de FUNCOES_LEITURA_COM_GUARD recebem token como último
+//   parâmetro e chamam exigirLeitura(token). Sem sessão válida devolvem VAZIO
+//   (fail-closed). Os HTMLs passam tokenAtual (ver html_guard).
+// - C03: as manutenções destrutivas de FUNCOES_MANUTENCAO_COM_GUARD exigem
+//   exigirAdminManutencao(token) — token ADMIN OU execução no editor pelo
+//   proprietário (_editorDoProprietario). O trigger de faxina tem caminho
+//   próprio (_ehInvocacaoDeTrigger, confere triggerUid real).
+// - C04/C17: NENHUMA função devolve o hash da senha. Só _autenticarUsuario
+//   compara a senha. buscarUsuario exige sessão e devolve o registro público.
+//   obterDadosUsuario(email) foi REMOVIDA (enumerava e-mails sem autenticação).
 // - Licitados: saldo, pendência e status ENTREGUE/PENDENTE/EXCEDENTE/CANCELADO;
 //   CANCELADO é pegajoso.
 // - Fornecedores: listarFornecedores carrega allFornecedores; filtro com debounce
@@ -427,16 +455,25 @@
 //
 // ### Segurança
 //
-// - Sal/pepper no SHA-256.
+// - Sal/pepper no SHA-256. (PENDENTE — C09)
 // - Guard server-side com exigirSessao (token + usuário + permissão) em todas as
 //   escritas; validarTokenSessao continua sendo a base, inclusive em fotos.
-// - Anti-força-bruta com janela móvel.
-// - Rotação de token ao alterar senha ou permissão.
-// - SheetProtection em LOGS e SESSOES.
+// - C04: guard server-side nas LEITURAS (exigirLeitura) — fail-closed, sem
+//   sessão o chamador recebe vazio, nunca dados. O Web App é access:ANYONE,
+//   então o guard de leitura é o que impede a exposição da planilha.
+// - C03: guard server-side nas MANUTENÇÕES destrutivas (exigirAdminManutencao):
+//   token ADMIN ou execução no editor pelo proprietário.
+// - Nenhum hash de senha sai do servidor: só _autenticarUsuario compara a
+//   senha; buscarUsuario devolve o registro público e exige sessão.
+// - Anti-força-bruta com janela móvel. (PENDENTE — C20)
+// - Rotação de token ao alterar senha ou permissão. (PENDENTE — C09)
+// - SheetProtection em LOGS e SESSOES. (PENDENTE — C32)
 // - Nunca registrar senha ou token.
 // - Whitelist em doGet.
 // - Rota de foto valida a pasta-mãe antes de servir.
-// - Remover obterDadosUsuario(email) quando não houver mais chamador.
+// - Chave do OpenRouter removida do código (C05); escopo do push travado por
+//   .claspignore + verificar-escopo-clasp.ps1 (C06).
+// - Regras de não-regressão: sigasMemory.md §"REGRAS DE NÃO-REGRESSÃO" (R1–R12).
 //
 // --------------------------------------------------------------------------
 //
@@ -466,6 +503,14 @@
 // - 20/10: C01 validado (infra_abas OK); C02 implementado — exigirSessao +
 //   FUNCOES_ESCRITA_COM_GUARD, 14 escritas protegidas, testeSistema v1.1
 //   (AUTORIZACAO_SERVIDOR) e diagnosticos v4.4 (sess_guard).
+// - 20/10: C03/C04/C05 + reforço do C06 — exigirLeitura (18 leituras, fail-closed)
+//   e exigirAdminManutencao (8 manutenções, com caminho de trigger e de editor);
+//   buscarUsuario deixou de devolver o hash; obterDadosUsuario removida (C17);
+//   21 chamadas de leitura nos HTMLs passaram a enviar tokenAtual;
+//   diagnosticos v4.5 (19→23 testes: leit_guard, manut_guard, html_guard);
+//   testeSistema v1.2 (GUARD_LEITURA_MANUTENCAO); chave do OpenRouter removida
+//   do código; verificar-escopo-clasp.ps1 e gerar-espelho-memoria.ps1 local;
+//   sigasMemory v3 com a tabela de REGRAS DE NÃO-REGRESSÃO (R1–R12).
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -582,4 +627,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.3 ===============================================
+// === FIM DO AGENTS_SIGAS v5.4 ===============================================

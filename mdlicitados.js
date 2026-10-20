@@ -115,8 +115,13 @@ function _pendStatusSaldo(qtdOrig, recebida, saldoCancelado) {
 // ############ BLOCO 2: RECEBIDOS (BACKEND) - CRUD / LEITURA #########################
 // ####################################################################################
 
-function listarRegistrosLicitados() {
+/**
+ * ✅ C04 — LEITURA PROTEGIDA: exige sessão válida (ou execução no editor pelo
+ * proprietário). Sem autorização devolve lista vazia, nunca dados.
+ */
+function listarRegistrosLicitados(token) {
   try {
+    if (!exigirLeitura(token).ok) return [];
     Logger.log('🔍 [listarRegistrosLicitados] Iniciando...');
     var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
     if (!sh) {
@@ -195,8 +200,9 @@ function listarRegistrosLicitados() {
   }
 }
 
-function buscarRegistroLicitadoPorId(id) {
+function buscarRegistroLicitadoPorId(id, token) {
   try {
+    if (!exigirLeitura(token).ok) return null;
     const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
     if (!sh) return null;
     const d = sh.getDataRange().getValues();
@@ -261,9 +267,9 @@ function atualizarRegistroLicitado(dados, token) {
     const estadoDepois = 'Fornecedor: ' + dados.fornecedor + ' | Item: ' + dados.item + ' | Qtd: ' + dados.qtd + ' | NF: ' + dados.nf + ' | Valor NF: ' + dados.valorNf + ' | Armazenado: ' + (dados.armazenado || 'NÃO');
     registrarLog('EDICAO_RECEBIDO', ator, 'SISTEMA', 'SUCESSO', estadoAntes, estadoDepois);
 
-    if (codAntigo) recalcularAgregadosCodigoUnico(codAntigo);
+    if (codAntigo) recalcularAgregadosCodigoUnico(codAntigo, token);
     var codNovo = String(dados.codigo || '').trim();
-    if (codNovo && codNovo !== codAntigo) recalcularAgregadosCodigoUnico(codNovo);
+    if (codNovo && codNovo !== codAntigo) recalcularAgregadosCodigoUnico(codNovo, token);
 
     return { sucesso: true, mensagem: 'Registro atualizado com sucesso!' };
   } catch (e) {
@@ -286,7 +292,7 @@ function excluirRegistroLicitado(id, token) {
         const codExcl = String(d[i][COL_REC_CODIGO] || '').trim();
         sh.deleteRow(i + 1);
         registrarLog('EXCLUSAO_RECEBIDO', ator, 'SISTEMA', 'SUCESSO', 'Excluído: ' + alvo, '');
-        if (codExcl) recalcularAgregadosCodigoUnico(codExcl);
+        if (codExcl) recalcularAgregadosCodigoUnico(codExcl, token);
         return { sucesso: true, mensagem: 'Registro excluído!' };
       }
     }
@@ -320,8 +326,9 @@ function armazenarItemLicitado(id, token) {
   }
 }
 
-function obterAnosLicitados() {
+function obterAnosLicitados(token) {
   try {
+    if (!exigirLeitura(token).ok) return [];
     const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
     if (!sh) return [];
     const d = sh.getDataRange().getValues();
@@ -346,9 +353,10 @@ function _converterDataBRParaDate(dataStr) {
   return isNaN(d.getTime()) ? null : d;
 }
 
-function filtrarRegistrosLicitados(filtros) {
+function filtrarRegistrosLicitados(filtros, token) {
   try {
-    const dados = listarRegistrosLicitados();
+    if (!exigirLeitura(token).ok) return [];
+    const dados = listarRegistrosLicitados(token);
     let resultados = dados;
     if (filtros.of) {
       const b = filtros.of.toUpperCase();
@@ -411,9 +419,13 @@ function _codKey(v) {
  * ✅ v2.7: recalcula UM código único (comparação exata) pela soma de BDCAD-REC,
  * respeitando SALDO CANCELADO via _pendStatusSaldo + TRAVA de CANCELADO.
  */
-function recalcularAgregadosCodigoUnico(codigo) {
+function recalcularAgregadosCodigoUnico(codigo, token) {
   var cod = _codKey(codigo);
   if (!cod) return;
+  // ✅ C03 — chamada interna (a partir de uma escrita já autorizada) ou
+  // execução no editor pelo proprietário. Chamada externa sem token: negada.
+  var g = exigirNivel(token || null, PERMISSAO_COLAB);
+  if (!g.ok) { Logger.log('recalcularAgregadosCodigoUnico bloqueado: ' + g.mensagem); return; }
   try {
     var shRec = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
     var shProc = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDPROCESSOS);
@@ -443,7 +455,10 @@ function recalcularAgregadosCodigoUnico(codigo) {
  * processa linhas com recebimento em BDCAD-REC OU SALDO CANCELADO > 0;
  * linhas sem recebimento e sem cancelamento são preservadas intactas.
  */
-function recalcularAgregadosTodos() {
+function recalcularAgregadosTodos(token) {
+  // ✅ C03 — manutenção destrutiva: exige ADMIN (token) ou editor/proprietário.
+  var g = exigirAdminManutencao(token || null);
+  if (!g.ok) return { sucesso: false, mensagem: g.mensagem };
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(60000)) {
     return { sucesso: false, mensagem: 'Já existe um processo em execução. Aguarde e tente novamente.' };
@@ -499,7 +514,10 @@ function recalcularAgregadosTodos() {
 /**
  * ✅ v2.6: repara VALOR NF = 0 em BDCAD-REC (V. Un. da BDLICITAÇÕES × QTD), chaves exatas.
  */
-function repararValoresNfZerados() {
+function repararValoresNfZerados(token) {
+  // ✅ C03 — manutenção destrutiva: exige ADMIN (token) ou editor/proprietário.
+  var g = exigirAdminManutencao(token || null);
+  if (!g.ok) return '❌ ' + g.mensagem;
   try {
     var shRec = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
     var shLic = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDLICITACOES);
@@ -543,7 +561,10 @@ function repararValoresNfZerados() {
  * ✅ v2.7 — Reparo autocontido (SIMULA por padrão; aplique com false),
  * chaves exatas + trava CANCELADO.
  */
-function reparoGeralBdProcessosV2(somenteSimular) {
+function reparoGeralBdProcessosV2(somenteSimular, token) {
+  // ✅ C03 — manutenção destrutiva: exige ADMIN (token) ou editor/proprietário.
+  var g = exigirAdminManutencao(token || null);
+  if (!g.ok) return '❌ ' + g.mensagem;
   var simular = (somenteSimular !== false);
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(120000)) return '❌ Outro processo em execução. Tente novamente.';
@@ -664,9 +685,10 @@ function _mapaFornecedores() {
   return map;
 }
 
-function getOfRecebimentoCompleta(numOF) {
+function getOfRecebimentoCompleta(numOF, token) {
   try {
-    var rows = listarRecebimentos().filter(function(r) { return r.numOF === numOF; });
+    if (!exigirLeitura(token).ok) return { of: null, itens: [] };
+    var rows = listarRecebimentos(token).filter(function(r) { return r.numOF === numOF; });
     if (!rows.length) return { of: null, itens: [] };
     var r0 = rows[0];
     var lic = _mapLicitacoes();
@@ -712,8 +734,13 @@ function getOfRecebimentoCompleta(numOF) {
 // ##############################################################################################
 // ############ BLOCO 5: RECEBIMENTO (BACKEND) - FLUXO DE ENTRADA  - INICIO #####################
 // ##############################################################################################
-function listarRecebimentos() {
+/**
+ * ✅ C04 — LEITURA PROTEGIDA: exige sessão válida (ou execução no editor pelo
+ * proprietário). Sem autorização devolve lista vazia, nunca dados.
+ */
+function listarRecebimentos(token) {
   try {
+    if (!exigirLeitura(token).ok) return [];
     var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDPROCESSOS);
     if (!sh) return [];
     var d = sh.getDataRange().getValues();
@@ -752,8 +779,9 @@ function listarRecebimentos() {
     return [];
   }
 }
-function getDadosOfRecebimento(numOF) {
-  var rows = listarRecebimentos().filter(function(r) { return r.numOF === numOF; });
+function getDadosOfRecebimento(numOF, token) {
+  if (!exigirLeitura(token).ok) return null;
+  var rows = listarRecebimentos(token).filter(function(r) { return r.numOF === numOF; });
   if (!rows.length) return null;
   var r0 = rows[0];
   var lic = _mapLicitacoes();
@@ -786,8 +814,9 @@ function getDadosOfRecebimento(numOF) {
     codigoUnico: r0.codigoUnico
   };
 }
-function getItensOfRecebimento(numOF) {
-  var rows = listarRecebimentos().filter(function(r) { return r.numOF === numOF; });
+function getItensOfRecebimento(numOF, token) {
+  if (!exigirLeitura(token).ok) return [];
+  var rows = listarRecebimentos(token).filter(function(r) { return r.numOF === numOF; });
   var lic = _mapLicitacoes();
   return rows.map(function(r) {
     var m = lic[r.codLicitacoes] || {};
@@ -882,9 +911,10 @@ function confirmarRecebimento(dados, token) {
     return { sucesso: false, mensagem: 'Erro: ' + e.message };
   }
 }
-function obterAnosRecebimento() {
+function obterAnosRecebimento(token) {
   try {
-    var rows = listarRecebimentos();
+    if (!exigirLeitura(token).ok) return [];
+    var rows = listarRecebimentos(token);
     var set = {};
     rows.forEach(function(r) {
       if (r.anoProcesso) set[r.anoProcesso] = 1;
@@ -912,8 +942,9 @@ function obterAnosRecebimento() {
  * Lista todos os itens da aba BDBR.
  * @returns {Array} Array de objetos com os dados dos itens.
  */
-function listarItensBR() {
+function listarItensBR(token) {
   try {
+    if (!exigirLeitura(token).ok) return { sucesso: false, mensagem: MSG_LEITURA_NEGADA, dados: [] };
     var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDBR);
     if (!sh) return { sucesso: false, mensagem: 'Aba BDBR não encontrada.' };
     var d = sh.getDataRange().getValues();
@@ -943,8 +974,9 @@ function listarItensBR() {
  * @param {string|number} id - ID do item.
  * @returns {Object} Dados do item ou null se não encontrado.
  */
-function buscarItemBRPorId(id) {
+function buscarItemBRPorId(id, token) {
   try {
+    if (!exigirLeitura(token).ok) return { sucesso: false, mensagem: MSG_LEITURA_NEGADA, dados: null };
     var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDBR);
     if (!sh) return { sucesso: false, mensagem: 'Aba BDBR não encontrada.' };
     var d = sh.getDataRange().getValues();
@@ -1126,8 +1158,9 @@ function _gerarProximoId(sh, colIndex) {
  * Lista todos os itens da BDBRList agrupados por TIPO-LISTA.
  * @returns {Object} {sucesso, dados:{CLASSIFICACAO:[], PROGRAMA:[], PADRONIZACAO:[]}}
  */
-function listarBDBRList() {
+function listarBDBRList(token) {
   try {
+    if (!exigirLeitura(token).ok) return { sucesso: false, mensagem: MSG_LEITURA_NEGADA, dados: { CLASSIFICACAO: [], PROGRAMA: [], PADRONIZACAO: [] } };
     var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDBR_LIST);
     if (!sh) return { sucesso: false, mensagem: 'Aba BDBRList não encontrada.' };
     var d = sh.getDataRange().getValues();

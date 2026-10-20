@@ -2145,7 +2145,7 @@ function carregarUsuarios() {
       __fotosMap = (r && r.fotos) ? r.fotos : {};
       aplicarFiltrosUsuarios();
     }).withFailureHandler(function() { __fotosMap = {}; aplicarFiltrosUsuarios(); }).obterFotosDataUrls(tokenAtual);
-  }).withFailureHandler(function(e) { showFatalError("Erro load: " + e.message); }).listarUsuarios();
+  }).withFailureHandler(function(e) { showFatalError("Erro load: " + e.message); }).listarUsuarios(tokenAtual);
 }
 function aplicarFiltrosUsuarios() {
   var n = document.getElementById('filterNome').value.trim().toLowerCase(), p = document.getElementById('filterPermissao').value;
@@ -2240,7 +2240,7 @@ function editarUser(id) {
       }).obterFotoDataUrlPorId(u.id, tokenAtual);
     }
     document.getElementById('modalFormUsuario').classList.add('active');
-  }).buscarUsuarioPorId(id);
+  }).buscarUsuarioPorId(id, tokenAtual);
 }
 function cancelarForm() {
   document.getElementById('modalFormUsuario').classList.remove('active');
@@ -2303,14 +2303,14 @@ function togglePasswordVisibility(id) { var i = document.getElementById(id), ic 
 // ✅ v3.4 — loader DOTS padrão (BLOCO: LOADING HELPERS)
 function carregarLogs() {
   document.getElementById('tblLogsBody').innerHTML = dotsRow(6);
-  google.script.run.withSuccessHandler(function(o) { logOptions = o || { usuarios: [], acoes: [] }; popularSelectsLogs(); }).getLogOptions();
-  google.script.run.withSuccessHandler(function(d) { allLogs = d || []; logsInicializado = true; aplicarFiltrosLogs(); }).withFailureHandler(function(e) { showFatalError("Erro logs: " + e.message); }).listarLogs();
+  google.script.run.withSuccessHandler(function(o) { logOptions = o || { usuarios: [], acoes: [] }; popularSelectsLogs(); }).getLogOptions(tokenAtual);
+  google.script.run.withSuccessHandler(function(d) { allLogs = d || []; logsInicializado = true; aplicarFiltrosLogs(); }).withFailureHandler(function(e) { showFatalError("Erro logs: " + e.message); }).listarLogs(tokenAtual);
   document.getElementById('btnFiltrarLogs').onclick = aplicarFiltrosLogs;
   document.getElementById('btnLimparLogs').onclick = function() { document.getElementById('logDataIni').value = ''; document.getElementById('logDataFim').value = ''; jQuery('#logUsuario').val('').trigger('change'); jQuery('#logAcao').val('').trigger('change'); filteredLogs = allLogs.slice(); renderLogs(filteredLogs); exibirMsg('Filtros limpos.', 'success'); };
   document.getElementById('btnAtualizarLogs').onclick = atualizarLogs;
   document.getElementById('btnGerarPdfLogs').onclick = gerarPdfLogs;
 }
-function atualizarLogs() { google.script.run.withSuccessHandler(function(d) { allLogs = d || []; aplicarFiltrosLogs(); }).listarLogs(); }
+function atualizarLogs() { google.script.run.withSuccessHandler(function(d) { allLogs = d || []; aplicarFiltrosLogs(); }).listarLogs(tokenAtual); }
 function iniciarAutoRefreshLogs() { if (logsAutoRefresh) return; logsAutoRefresh = setInterval(function() { if (document.getElementById('viewLogs').classList.contains('active') && logsInicializado) atualizarLogs(); }, 60000); }
 function popularSelectsLogs() {
   var su = jQuery('#logUsuario'), sa = jQuery('#logAcao');
@@ -2539,7 +2539,7 @@ var s = Math.floor((Date.now() - t0) / 1000);
 __diagConClk.textContent = __diagConFmt2(Math.floor(s / 60)) + ':' + __diagConFmt2(s % 60);
 }, 1000);
 __diagConLn('ln-title', '▸ SIGAS DIAGNOSTIC SUITE — execução iniciada');
-__diagConLn('ln-info', "> consultando server: obterRelatorioDiagnostico('')...");
+__diagConLn('ln-info', "> consultando server: obterRelatorioDiagnostico(token, '')...");
 }
 google.script.run.withSuccessHandler(function (r) {
 if (btn) { btn.disabled = false; btn.innerHTML = orig; }
@@ -2731,7 +2731,7 @@ __diagConPararClock();
 __diagConLn('ln-err', '❌ falha na chamada server: ' + (e && e.message ? e.message : String(e)));
 __diagConLn('ln-dim', '▸ console permanece aberto — clique em "Sair" para fechar.');
 exibirMsg('Erro ao consultar a suite: ' + e.message, 'error');
-}).obterRelatorioDiagnostico('');
+}).obterRelatorioDiagnostico(tokenAtual, '');
 }
 var __btnPdfDiag = document.getElementById('btnGerarPdfDiagnostico');
 if (__btnPdfDiag) __btnPdfDiag.onclick = gerarPdfDiagnosticoCliente;

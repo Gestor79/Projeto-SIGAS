@@ -985,7 +985,7 @@ function carregarFornecedores() {
     allFornecedores = d || [];
     fornInicializado = true;
     aplicarFiltrosForn();
-  }).withFailureHandler(function(e) { showFatalError("Erro load fornecedores: " + e.message); }).listarFornecedores();
+  }).withFailureHandler(function(e) { showFatalError("Erro load fornecedores: " + e.message); }).listarFornecedores(tokenAtual);
 }
 function aplicarFiltrosForn() {
   var n = document.getElementById('fFornNome').value.trim().toLowerCase();
@@ -1076,7 +1076,7 @@ function editarFornecedor(id) {
     document.getElementById('foSite').value = u.site || '';
     document.getElementById('foObs').value = u.obs || '';
     document.getElementById('modalFormFornecedor').classList.add('active');
-  }).withFailureHandler(function(e){ exibirMsg('Erro: ' + e.message, 'error'); }).buscarFornecedorPorId(id);
+  }).withFailureHandler(function(e){ exibirMsg('Erro: ' + e.message, 'error'); }).buscarFornecedorPorId(id, tokenAtual);
 }
 function cancelarFormForn() { document.getElementById('modalFormFornecedor').classList.remove('active'); }
 function salvarFornecedorModal() {

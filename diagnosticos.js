@@ -1,7 +1,11 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE — v4.4 (20/10/2026) — SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE — v4.5 (20/10/2026) — SOMENTE LEITURA (não grava nas abas)
  * ARQUIVO ÚNICO: este conteúdo NÃO pode existir em outro .gs (busca global antes de colar).
+ *
+ * v4.5 — C03/C04: guard de manutenção (manut_guard), guard de leitura (leit_guard),
+ *        guard de HTML (html_guard) e suite 19 → 23 testes.
+ *        `obterRelatorioDiagnostico` agora exige token (token, categoria).
  *
  * v4.4 — C02: sess_guard (token vazio/falso + contrato estático das 14 escritas).
  *
@@ -34,7 +38,7 @@
  * COMO RODAR (editor):
  *   diagPing() / diagConst()            → provas de vida
  *   diagnosticarSistema([cat])          → relatório em texto + Logger
- *   obterRelatorioDiagnostico([cat])    → JSON estruturado p/ o PDF client-side (jsPDF)
+ *   obterRelatorioDiagnostico(token, [cat]) → JSON estruturado p/ o PDF client-side (jsPDF)
  *   diagnosticarCardsRecebimento(ano)   → auditoria fina legacy (bloco marcado abaixo)
  *   listarLancamentosPorCodigo(cod)     → apoio P1 (somente leitura)
  *   diagnosticarReferenciasDuplicadas() → apoio REFERENCIAS (somente leitura)
@@ -96,7 +100,7 @@ function _dgTsHumano() { return Utilities.formatDate(new Date(), Session.getScri
 function _dgRotuloStatus(st) { return st === 'ok' ? 'OK' : (st === 'warn' ? 'AVISO' : 'FALHA'); }
 // ############################# PROVAS DE VIDA #############################
 function diagPing() {
-  return '✅ DIAGNOSTICOS v4.0 carregou (' + new Date().toISOString() + ')';
+  return '✅ DIAGNOSTICOS v4.5 carregou (' + new Date().toISOString() + ')';
 }
 function diagConst() {
   try {
@@ -120,10 +124,10 @@ function _dgContratoAbas() {
 }
 function _dgContratoFuncoes() {
   return {
-    'core/auth': ['getScriptUrl', 'obterConstanteGlobal', 'processarLogin', 'processarLoginForcado', 'validarToken', 'obterDadosUsuarioFromToken', 'exigirSessao', 'alterarSenhaUsuario', 'encerrarSessao', 'obterEmailSessao'],
-    'sessoes': ['obterParametrosSessao', 'renovarSessao', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'avaliarSessaoLinha'],
+    'core/auth': ['getScriptUrl', 'obterConstanteGlobal', 'processarLogin', 'processarLoginForcado', 'validarToken', 'obterDadosUsuarioFromToken', 'exigirSessao', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'configurarEmailProprietario', 'alterarSenhaUsuario', 'encerrarSessao', 'obterEmailSessao'],
+    'sessoes': ['obterParametrosSessao', 'renovarSessao', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'avaliarSessaoLinha'],
     'fotos': ['_extrairIdDriveDeUrl', '_fotoUrlServivel', '_uploadFotoParaDrive', '_deletarFotoAntigaDoDrive', '_fotoSniffMime', '_fotoBlobParaDataUrl', '_fotoBlobDoDrive', 'obterMinhaFotoDataUrl', 'obterFotoDataUrlPorId', 'obterFotosDataUrls', 'repararFotosUrl'],
-    'usuarios': ['listarUsuarios', 'buscarUsuarioPorId', 'salvarUsuario', 'excluirUsuario', 'resetarSenhaUsuario', 'removerFotoUsuario', 'listarLogs', 'getLogOptions'],
+    'usuarios': ['listarUsuarios', 'buscarUsuario', 'buscarUsuarioPorId', 'salvarUsuario', 'excluirUsuario', 'resetarSenhaUsuario', 'removerFotoUsuario', 'listarLogs', 'getLogOptions'],
     'licitados': ['listarRegistrosLicitados', 'buscarRegistroLicitadoPorId', 'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado', 'obterAnosLicitados', 'filtrarRegistrosLicitados', 'listarRecebimentos', 'getOfRecebimentoCompleta', 'confirmarRecebimento', 'obterAnosRecebimento', 'listarItensBR', 'buscarItemBRPorId', 'salvarItemBR', 'excluirItemBR', 'listarBDBRList', 'salvarItemBDBRList', 'excluirItemBDBRList'],
     'fornecedores': ['listarFornecedores', 'buscarFornecedorPorId', 'salvarFornecedor', 'excluirFornecedor'],
     'manutencao': ['recalcularAgregadosCodigoUnico', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas'],
@@ -236,6 +240,85 @@ function _dtSessGuard() {
   if (semGuard.length) probs.push('📄 Escritas sem exigirSessao(): ' + semGuard.join(', '));
   if (probs.length) return _dgFail('Guard server-side com ' + probs.length + ' problema(s).', probs);
   return _dgOk('Guard OK: token vazio/falso rejeitado; ' + listaGuard.length + ' escrita(s) chamam exigirSessao().');
+}
+/**
+ * ✅ C04 (20/10/2026) — CONTRATO DAS LEITURAS.
+ * 1) Toda função de FUNCOES_LEITURA_COM_GUARD chama exigirLeitura(token).
+ * 2) Runtime: leitura com token vazio/falso devolve vazio (fail-closed).
+ */
+function _dtLeitGuard() {
+  var probs = [];
+  var lista = (typeof FUNCOES_LEITURA_COM_GUARD === 'undefined') ? [] : FUNCOES_LEITURA_COM_GUARD;
+  if (!lista.length) probs.push('📄 CONFIG.GS: FUNCOES_LEITURA_COM_GUARD ausente ou vazia.');
+  var semGuard = [];
+  lista.forEach(function (nome) {
+    var fn = null;
+    try { fn = (typeof globalThis !== 'undefined' ? globalThis : this)[nome]; } catch (e) {}
+    if (typeof fn !== 'function') { semGuard.push(nome + ' (ausente)'); return; }
+    var src = '';
+    try { src = Function.prototype.toString.call(fn); } catch (e) {}
+    if (src.indexOf('exigirLeitura(') === -1) semGuard.push(nome);
+  });
+  if (semGuard.length) probs.push('📄 Leituras sem exigirLeitura(): ' + semGuard.join(', '));
+  try {
+    var vazio = listarUsuarios('');
+    if (!Array.isArray(vazio) || vazio.length !== 0) probs.push('📄 listarUsuarios com token vazio deveria devolver lista vazia.');
+  } catch (e) { probs.push('📄 listarUsuarios com token vazio lançou: ' + e.message); }
+  try {
+    var falso = listarFornecedores('TOKEN_FALSO_INEXISTENTE_C04');
+    if (!Array.isArray(falso) || falso.length !== 0) probs.push('📄 listarFornecedores com token falso deveria devolver lista vazia.');
+  } catch (e) { probs.push('📄 listarFornecedores com token falso lançou: ' + e.message); }
+  if (probs.length) return _dgFail('Guard de leitura com ' + probs.length + ' problema(s).', probs);
+  return _dgOk('Guard de leitura OK: ' + lista.length + ' leitura(s) com exigirLeitura(); fail-closed confirmado.');
+}
+/**
+ * ✅ C03 (20/10/2026) — CONTRATO DA MANUTENÇÃO DESTRUTIVA.
+ * Toda função de FUNCOES_MANUTENCAO_COM_GUARD precisa de exigirAdminManutencao(),
+ * exigirNivel() ou da checagem de trigger (_ehInvocacaoDeTrigger).
+ */
+function _dtManutGuard() {
+  var probs = [];
+  var lista = (typeof FUNCOES_MANUTENCAO_COM_GUARD === 'undefined') ? [] : FUNCOES_MANUTENCAO_COM_GUARD;
+  if (!lista.length) probs.push('📄 CONFIG.GS: FUNCOES_MANUTENCAO_COM_GUARD ausente ou vazia.');
+  var semGuard = [];
+  lista.forEach(function (nome) {
+    var fn = null;
+    try { fn = (typeof globalThis !== 'undefined' ? globalThis : this)[nome]; } catch (e) {}
+    if (typeof fn !== 'function') { semGuard.push(nome + ' (ausente)'); return; }
+    var src = '';
+    try { src = Function.prototype.toString.call(fn); } catch (e) {}
+    if (src.indexOf('exigirAdminManutencao(') === -1 && src.indexOf('exigirNivel(') === -1 && src.indexOf('_ehInvocacaoDeTrigger(') === -1) {
+      semGuard.push(nome);
+    }
+  });
+  if (semGuard.length) probs.push('📄 Manutenções sem guard: ' + semGuard.join(', '));
+  if (probs.length) return _dgFail('Guard de manutenção com ' + probs.length + ' problema(s).', probs);
+  return _dgOk('Guard de manutenção OK: ' + lista.length + ' manutenção(ões) protegidas.');
+}
+/**
+ * ✅ C04 (20/10/2026) — OS HTMLs PASSAM TOKEN NAS LEITURAS.
+ * Se um HTML chamar .listarUsuarios() sem argumento, o guard server-side bloqueia
+ * a tela. Este teste detecta a regressão ANTES do deploy.
+ */
+function _dtHtmlGuard() {
+  var probs = [];
+  var lista = (typeof FUNCOES_LEITURA_COM_GUARD === 'undefined') ? [] : FUNCOES_LEITURA_COM_GUARD;
+  var arqs = Object.keys(_dgContratoUi());
+  arqs.forEach(function (arq) {
+    var src = _dgFonteHtml(arq);
+    if (src == null) return;
+    lista.forEach(function (fn) {
+      var semToken = 0;
+      var re = new RegExp('\\.' + fn + '\\s*\\(\\s*\\)', 'g');
+      var m;
+      while ((m = re.exec(src)) !== null) { semToken++; }
+      if (semToken) {
+        probs.push('📄 ' + arq + '.html chama .' + fn + '() sem token (' + semToken + 'x) — o guard server-side vai bloquear a tela.');
+      }
+    });
+  });
+  if (probs.length) return _dgFail(probs.length + ' chamada(s) de leitura sem token no HTML.', probs);
+  return _dgOk('HTMLs OK: nenhuma leitura é chamada sem token.');
 }
 function _dtSessoesSaude() {
   var sh = _dgSheet(ABA_SESSOES);
@@ -547,6 +630,9 @@ function _dgSuite() {
     { id: 'versao', cat: 'infra', nome: 'Versão divulgada às telas', fn: _dtVersao },
     { id: 'sess_param', cat: 'sessoes', nome: 'Parâmetros de sessão (contrato do watchdog)', fn: _dtSessoesParametros },
     { id: 'sess_guard', cat: 'sessoes', nome: 'Guard server-side das escritas (C02)', fn: _dtSessGuard },
+    { id: 'leit_guard', cat: 'sessoes', nome: 'Guard server-side das leituras (C04)', fn: _dtLeitGuard },
+    { id: 'manut_guard', cat: 'sessoes', nome: 'Guard das manutenções destrutivas (C03)', fn: _dtManutGuard },
+    { id: 'html_guard', cat: 'infra', nome: 'HTMLs passam token nas leituras (C04)', fn: _dtHtmlGuard },
     { id: 'sess_saude', cat: 'sessoes', nome: 'Saúde de SESSOES + trigger da faxina', fn: _dtSessoesSaude },
     { id: 'usr_integ', cat: 'usuarios', nome: 'Integridade de LOGIN (ids/emails/permissões/hash)', fn: _dtUsuariosIntegridade },
     { id: 'fotos_saude', cat: 'usuarios', nome: 'Saúde das fotos de perfil (coluna F + Drive)', fn: _dtFotosSaude },
@@ -589,7 +675,7 @@ function diagnosticarSistema(categoria) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.4 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.5 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');
@@ -619,14 +705,20 @@ function diagnosticarSistema(categoria) {
  * ESTRUTURADO da suite, incluindo o payload `tabela` (proc_agreg / proc_regras /
  * rec_integ) que o client-side renderiza como TABELA colorida por status.
  * ✅ v4.1 (I4): campo `suite` no payload p/ a linha de meta do PDF ("Suite: v4.1").
+ * ✅ C04 (20/10/2026): exige sessão válida — o relatório revela estrutura interna
+ * da planilha e não pode ser obtido por visitante anônimo.
  */
-function obterRelatorioDiagnostico(categoria) {
+function obterRelatorioDiagnostico(token, categoria) {
+  var g = exigirLeitura(token);
+  if (!g.ok) {
+    return { erro: g.mensagem, testes: null, resumo: { ok: 0, warn: 0, fail: 0 } };
+  }
   try {
     var exec = _dgExecutar(categoria);
     return {
       geradoEm: _dgTsHumano(),
       versao: String(obterConstanteGlobal() || '').replace(/<[^>]*>/g, ''),
-      suite: 'v4.1',
+      suite: 'v4.5',
       escopo: categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes',
       resumo: exec.resumo,
       testes: exec.testes.map(function (t) {
@@ -988,7 +1080,7 @@ function _dtFnOrfas() {
       try { if (typeof G[f2] === 'function') serverSrc += '\n' + G[f2].toString(); } catch (e2) { }
     });
   });
-  var manutencao = ['reparoGeralBdProcessosV2', 'recalcularAgregadosTodos', 'recalcularAgregadosCodigoUnico', 'repararValoresNfZerados', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'repararFotosUrl', 'diagnosticarSistema', 'diagnosticarCardsRecebimento', 'testeFotoDataUrl', 'testeAvatarCompleto', 'diagPing', 'diagConst', 'obterRelatorioDiagnostico', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas'];
+  var manutencao = ['reparoGeralBdProcessosV2', 'recalcularAgregadosTodos', 'recalcularAgregadosCodigoUnico', 'repararValoresNfZerados', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'repararFotosUrl', 'diagnosticarSistema', 'diagnosticarCardsRecebimento', 'testeFotoDataUrl', 'testeAvatarCompleto', 'diagPing', 'diagConst', 'obterRelatorioDiagnostico', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas', 'configurarEmailProprietario', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'buscarUsuario'];
   var orfas = [];
   Object.keys(contrato).forEach(function (grupo) {
     (contrato[grupo] || []).forEach(function (fn) {

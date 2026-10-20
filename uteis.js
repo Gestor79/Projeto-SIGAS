@@ -5,27 +5,69 @@
 *        a URL servível (?page=foto&id=...) é montada na leitura (_fotoUrlServivel).
 *        Inclui BLOCO: HELPERS DRIVE + FOTO (GLOBAL) ao final.
 */
-function buscarUsuario(email) {
-try {
-const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
-const dados = sheet.getDataRange().getValues();
-for (let i = 1; i < dados.length; i++) {
-if (dados[i][COL_LOGIN_EMAIL] === email) {
-return {
-id: dados[i][COL_LOGIN_ID],
-usuario: dados[i][COL_LOGIN_USUARIO],
-email: dados[i][COL_LOGIN_EMAIL],
-senha: dados[i][COL_LOGIN_SENHA],
-permissao: dados[i][COL_LOGIN_PERMISSAO],
-foto: _fotoUrlServivel(dados[i][COL_LOGIN_FOTO]) // ✅ v1.7: URL servível
-};
+/**
+ * ✅ C04 — LEITURA PROTEGIDA DO REGISTRO DE USUÁRIO.
+ * Fora do servidor (chamada via google.script.run) exige sessão válida ou
+ * execução no editor pelo proprietário e NUNCA devolve o hash da senha.
+ * O hash é lido exclusivamente por _autenticarUsuario (que compara a senha).
+ */
+function buscarUsuario(email, token) {
+  var g = exigirLeitura(token);
+  if (!g.ok) return null;
+  try {
+    const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
+    const dados = sheet.getDataRange().getValues();
+    for (let i = 1; i < dados.length; i++) {
+      if (dados[i][COL_LOGIN_EMAIL] === email) {
+        return {
+          id: dados[i][COL_LOGIN_ID],
+          usuario: dados[i][COL_LOGIN_USUARIO],
+          email: dados[i][COL_LOGIN_EMAIL],
+          permissao: dados[i][COL_LOGIN_PERMISSAO],
+          foto: _fotoUrlServivel(dados[i][COL_LOGIN_FOTO]) // ✅ v1.7: URL servível
+        };
+      }
+    }
+    return null;
+  } catch (erro) {
+    registrarLog('ERRO', 'SISTEMA', 'buscarUsuario', 'ERRO', erro.message, '');
+    throw new Error('Erro ao buscar usuário');
+  }
 }
-}
-return null;
-} catch (erro) {
-registrarLog('ERRO', 'SISTEMA', 'buscarUsuario', 'ERRO', erro.message, '');
-throw new Error('Erro ao buscar usuário');
-}
+/**
+ * ✅ C04 — AUTENTICAÇÃO POR SENHA (único ponto que toca o hash).
+ * Devolve { ok, motivo, usuario }; o hash NUNCA sai daqui.
+ * motivo: 'NAO_ENCONTRADO' | 'SENHA_INVALIDA' | null.
+ * Exceção deliberada à regra de definição única, justificada pela prioridade
+ * de segurança (AGENTS §0.1): nenhum hash pode sair do servidor.
+ */
+function _autenticarUsuario(email, senha) {
+  try {
+    const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
+    const dados = sheet.getDataRange().getValues();
+    for (let i = 1; i < dados.length; i++) {
+      if (dados[i][COL_LOGIN_EMAIL] === email) {
+        if (!validarSenha(senha, dados[i][COL_LOGIN_SENHA])) {
+          return { ok: false, motivo: 'SENHA_INVALIDA', usuario: null };
+        }
+        return {
+          ok: true,
+          motivo: null,
+          usuario: {
+            id: dados[i][COL_LOGIN_ID],
+            usuario: dados[i][COL_LOGIN_USUARIO],
+            email: dados[i][COL_LOGIN_EMAIL],
+            permissao: dados[i][COL_LOGIN_PERMISSAO],
+            foto: _fotoUrlServivel(dados[i][COL_LOGIN_FOTO])
+          }
+        };
+      }
+    }
+    return { ok: false, motivo: 'NAO_ENCONTRADO', usuario: null };
+  } catch (erro) {
+    registrarLog('ERRO', 'SISTEMA', '_autenticarUsuario', 'ERRO', erro.message, '');
+    return { ok: false, motivo: 'ERRO', usuario: null };
+  }
 }
 function gerarHashSHA256(texto) {
 const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, texto);
@@ -181,15 +223,14 @@ Logger.log('Erro ao registrar log: ' + erro.message);
 }
 function processarLogin(email, senha, dispositivo) {
 try {
-const usuario = buscarUsuario(email);
-if (!usuario) {
-registrarLog('LOGIN', email, dispositivo, 'FALHA', MSG_ERRO_USUARIO_NAO_ENCONTRADO, '');
-return { sucesso: false, mensagem: MSG_ERRO_USUARIO_NAO_ENCONTRADO };
+// ✅ C04: _autenticarUsuario é o único ponto que compara o hash.
+const auth = _autenticarUsuario(email, senha);
+if (!auth.ok) {
+const msg = (auth.motivo === 'SENHA_INVALIDA') ? MSG_ERRO_SENHA_INCORRETA : MSG_ERRO_USUARIO_NAO_ENCONTRADO;
+registrarLog('LOGIN', email, dispositivo, 'FALHA', msg, '');
+return { sucesso: false, mensagem: msg };
 }
-if (!validarSenha(senha, usuario.senha)) {
-registrarLog('LOGIN', email, dispositivo, 'FALHA', MSG_ERRO_SENHA_INCORRETA, '');
-return { sucesso: false, mensagem: MSG_ERRO_SENHA_INCORRETA };
-}
+const usuario = auth.usuario;
 const sessaoAtiva = verificarSessaoAtiva(email);
 if (sessaoAtiva) {
 registrarLog('LOGIN', email, dispositivo, 'BLOQUEADO', MSG_ERRO_SESSAO_ATIVA, 'Sessão ativa: ' + sessaoAtiva.idSessao);
@@ -205,9 +246,12 @@ return { sucesso: false, mensagem: 'Erro interno do sistema' };
 }
 function processarLoginForcado(email, senha, dispositivo) {
 try {
-const usuario = buscarUsuario(email);
-if (!usuario) return { sucesso: false, mensagem: MSG_ERRO_USUARIO_NAO_ENCONTRADO };
-if (!validarSenha(senha, usuario.senha)) return { sucesso: false, mensagem: MSG_ERRO_SENHA_INCORRETA };
+const auth = _autenticarUsuario(email, senha);
+if (!auth.ok) {
+const msg = (auth.motivo === 'SENHA_INVALIDA') ? MSG_ERRO_SENHA_INCORRETA : MSG_ERRO_USUARIO_NAO_ENCONTRADO;
+registrarLog('LOGIN', email, dispositivo, 'FALHA', msg, '');
+return { sucesso: false, mensagem: msg };
+}
 encerrarSessoesAnteriores(email);
 const token = gerarTokenSessao(email);
 registrarSessao(email, token, dispositivo);
@@ -227,27 +271,16 @@ return { valida: false };
 return { valida: false };
 }
 }
-function obterDadosUsuario(email) {
-try {
-const usuario = buscarUsuario(email);
-if (!usuario) return { erro: 'Usuário não encontrado' };
-return {
-nome: usuario.usuario,
-email: usuario.email,
-permissao: usuario.permissao,
-foto: usuario.foto || '',
-sucesso: true
-};
-} catch (erro) {
-registrarLog('ERRO', email, 'obterDadosUsuario', 'ERRO', erro.message, '');
-return { erro: 'Falha ao carregar dados' };
-}
-}
+/**
+ * ✅ C04 — REMOVIDA (20/10/2026): obterDadosUsuario(email).
+ * Permitia enumerar e-mails de qualquer conta sem autenticação (item C17).
+ * Não tinha chamador; use obterDadosUsuarioFromToken(token).
+ */
 function obterDadosUsuarioFromToken(token) {
 try {
 const sessao = validarTokenSessao(token);
 if (!sessao) return { sucesso: false };
-const usuario = buscarUsuario(sessao.email);
+const usuario = buscarUsuario(sessao.email, token);
 if (!usuario) return { sucesso: false };
 return {
 nome: usuario.usuario,
@@ -270,11 +303,11 @@ if (sessao.email !== String(email || '').trim().toLowerCase()) {
 return { sucesso: false, mensagem: 'A sessão não corresponde ao e-mail informado.' };
 }
 }
-const usuario = buscarUsuario(email);
-if (!usuario) return { sucesso: false, mensagem: 'Usuário não encontrado.' };
-if (!validarSenha(senhaAtual, usuario.senha)) {
-registrarLog('ALTERACAO_SENHA', email, 'SISTEMA', 'FALHA', 'Senha atual incorreta', '');
-return { sucesso: false, mensagem: 'Senha atual incorreta.' };
+const auth = _autenticarUsuario(email, senhaAtual);
+if (!auth.ok) {
+const msg = (auth.motivo === 'SENHA_INVALIDA') ? 'Senha atual incorreta.' : 'Usuário não encontrado.';
+registrarLog('ALTERACAO_SENHA', email, 'SISTEMA', 'FALHA', msg, '');
+return { sucesso: false, mensagem: msg };
 }
 if (!novaSenha || novaSenha.length < 6) {
 return { sucesso: false, mensagem: 'A nova senha deve ter pelo menos 6 caracteres.' };
@@ -359,8 +392,134 @@ function exigirSessao(token, nivelMinimo) {
     return { ok: false, mensagem: MSG_SESSAO_INVALIDA };
   }
 }
-function limparSessoesMortas() {
+// ############################################################
+// ############ BLOCO: AUTORIZAÇÃO SERVER-SIDE (C03/C04) - INÍCIO #
+// ############################################################
+/**
+ * ✅ C03/C04 — E-mail do usuário ativo.
+ * O Apps Script só expõe o e-mail do usuário ativo ao proprietário do script
+ * (no editor e no web app acessado por ele). Para qualquer outro visitante
+ * o e-mail vem vazio — é isso que fecha o acesso anônimo às manutenções.
+ */
+function _emailDoUsuarioAtivo() {
+  try {
+    var u = Session.getActiveUser();
+    if (!u) return '';
+    var em = String(u.getEmail() || '').trim().toLowerCase();
+    if (em) return em;
+  } catch (e) { }
+  try {
+    var e2 = Session.getEffectiveUser();
+    if (!e2) return '';
+    return String(e2.getEmail() || '').trim().toLowerCase();
+  } catch (e2) { }
+  return '';
+}
+/**
+ * ✅ C03/C04 — O e-mail informado é ADMIN na aba LOGIN?
+ */
+function _ehAdminNoLogin(email) {
+  try {
+    var em = String(email || '').trim().toLowerCase();
+    if (!em) return false;
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
+    if (!sh) return false;
+    var d = sh.getDataRange().getValues();
+    for (var i = 1; i < d.length; i++) {
+      var emLinha = String(d[i][COL_LOGIN_EMAIL] || '').trim().toLowerCase();
+      var pe = String(d[i][COL_LOGIN_PERMISSAO] || '').trim().toUpperCase();
+      if (emLinha === em && pe === PERMISSAO_ADMIN) return true;
+    }
+    return false;
+  } catch (e) { return false; }
+}
+/**
+ * ✅ C03/C04 — A execução está vindo do editor, pelo proprietário do script?
+ * Caminhos aceitos:
+ *   1) e-mail ativo == SIGAS_OWNER_EMAIL (Script Properties);
+ *   2) e-mail ativo é ADMIN do LOGIN (auto-configura a propriedade na 1ª vez).
+ * Visitante anônimo, ou usuário sem e-mail exposto => NEGADO.
+ */
+function _editorDoProprietario() {
+  try {
+    var em = _emailDoUsuarioAtivo();
+    if (!em) return { ok: false, email: '' };
+    var props = PropertiesService.getScriptProperties();
+    var dono = String(props.getProperty(PROP_EMAIL_PROPRIETARIO) || '').trim().toLowerCase();
+    if (dono) return { ok: (em === dono), email: em };
+    if (_ehAdminNoLogin(em)) {
+      try { props.setProperty(PROP_EMAIL_PROPRIETARIO, em); } catch (e2) { }
+      return { ok: true, email: em };
+    }
+    return { ok: false, email: em };
+  } catch (e) { return { ok: false, email: '' }; }
+}
+/**
+ * ✅ C03 — Grava o e-mail do proprietário (rodar 1x no editor do Apps Script).
+ * Necessário apenas se o proprietário NÃO for ADMIN na aba LOGIN.
+ */
+function configurarEmailProprietario() {
+  var em = _emailDoUsuarioAtivo();
+  if (!em) return '❌ Não foi possível identificar o usuário ativo. Rode esta função no EDITOR do Apps Script (não pelo Web App).';
+  try {
+    PropertiesService.getScriptProperties().setProperty(PROP_EMAIL_PROPRIETARIO, em);
+    return '✅ Proprietário configurado: ' + em;
+  } catch (e) {
+    return '❌ Erro ao gravar Script Properties: ' + e.message;
+  }
+}
+/**
+ * ✅ C03/C04 — Autorização por nível, com dois caminhos legítimos:
+ *   1) token de sessão com permissão >= nivel;
+ *   2) execução no editor do Apps Script pelo proprietário (sem token).
+ * Qualquer outro chamador é NEGADO (fail-closed).
+ */
+function exigirNivel(token, nivel) {
+  var s = exigirSessao(token, nivel);
+  if (s.ok) return { ok: true, via: 'TOKEN', email: s.email, permissao: s.permissao, nome: s.nome };
+  var ed = _editorDoProprietario();
+  if (ed.ok) return { ok: true, via: 'EDITOR', email: ed.email, permissao: PERMISSAO_ADMIN, nome: ed.email };
+  var alvo = String(nivel || '').trim().toUpperCase();
+  return { ok: false, mensagem: (alvo === PERMISSAO_ADMIN) ? MSG_SEM_PERMISSAO_MANUTENCAO : MSG_LEITURA_NEGADA };
+}
+/**
+ * ✅ C04 — Autorização de LEITURA. Sem sessão válida => o chamador NÃO recebe dados.
+ */
+function exigirLeitura(token) {
+  return exigirNivel(token, NIVEL_MINIMO_LEITURA);
+}
+/**
+ * ✅ C03 — Autorização de MANUTENÇÃO (escrita destrutiva). Exige ADMIN.
+ */
+function exigirAdminManutencao(token) {
+  return exigirNivel(token, NIVEL_MINIMO_MANUTENCAO);
+}
+/**
+ * ✅ C03 — A chamada veio de um trigger realmente instalado (e não de um cliente)?
+ * O evento do trigger carrega triggerUid; conferimos contra os triggers reais.
+ */
+function _ehInvocacaoDeTrigger(e) {
+  if (!e || !e.triggerUid) return false;
+  try {
+    var ts = ScriptApp.getProjectTriggers();
+    for (var i = 0; i < ts.length; i++) {
+      if (String(ts[i].getUniqueId()) === String(e.triggerUid)) return true;
+    }
+  } catch (err) { }
+  return false;
+}
+// ############################################################
+// ############ BLOCO: AUTORIZAÇÃO SERVER-SIDE (C03/C04) - FINAL #
+// ############################################################
+function limparSessoesMortas(e) {
 try {
+// ✅ C03 — a faxina só roda pelo trigger realmente instalado ou por ADMIN
+// (sessão ADMIN ou execução no editor pelo proprietário).
+if (!_ehInvocacaoDeTrigger(e)) {
+var token = (e && typeof e === 'object' && !e.triggerUid) ? (e.token || null) : null;
+var gMan = exigirAdminManutencao(token);
+if (!gMan.ok) return '❌ ' + gMan.mensagem;
+}
 const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
 if (!sheet) return '❌ Aba SESSOES não encontrada.';
 const dados = sheet.getDataRange().getValues();
@@ -382,8 +541,10 @@ Logger.log('limparSessoesMortas: ' + e.message);
 return '❌ Erro: ' + e.message;
 }
 }
-function instalarTriggerLimpezaSessoes() {
+function instalarTriggerLimpezaSessoes(token) {
 try {
+var g = exigirAdminManutencao(token || null);
+if (!g.ok) return '❌ ' + g.mensagem;
 const existentes = ScriptApp.getProjectTriggers();
 for (let i = 0; i < existentes.length; i++) {
 if (existentes[i].getHandlerFunction() === 'limparSessoesMortas') ScriptApp.deleteTrigger(existentes[i]);
@@ -395,8 +556,10 @@ return '✅ Trigger diário de limpeza instalado (05h).';
 return '❌ Erro ao instalar trigger: ' + e.message;
 }
 }
-function desinstalarTriggerLimpezaSessoes() {
+function desinstalarTriggerLimpezaSessoes(token) {
 try {
+var g = exigirAdminManutencao(token || null);
+if (!g.ok) return '❌ ' + g.mensagem;
 const existentes = ScriptApp.getProjectTriggers();
 let n = 0;
 for (let i = 0; i < existentes.length; i++) {
@@ -467,8 +630,10 @@ return file.getId(); // ✅ v1.7: salva só o ID; a URL servível é montada na 
 * (aceita lh3/thumbnail/uc/file/URL-proxy/ID). Não mexe em compartilhamento
 * (o proxy não depende dele).
 */
-function repararFotosUrl() {
+function repararFotosUrl(token) {
 try {
+var g = exigirAdminManutencao(token || null);
+if (!g.ok) return '❌ ' + g.mensagem;
 var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
 if (!sh) return '❌ Aba LOGIN não encontrada.';
 var d = sh.getDataRange().getValues();
@@ -590,7 +755,7 @@ function obterMinhaFotoDataUrl(token) {
 try {
 var sessao = validarTokenSessao(token);
 if (!sessao) return { sucesso: false, foto: '' };
-var usuario = buscarUsuario(sessao.email);
+var usuario = buscarUsuario(sessao.email, token);
 if (!usuario) return { sucesso: false, foto: '' };
 var id = _extrairIdDriveDeUrl(usuario.foto);
 if (!id) return { sucesso: true, foto: '' };
@@ -607,7 +772,7 @@ return { sucesso: false, foto: '' };
 function obterFotoDataUrlPorId(idUsuario, token) {
 try {
 if (!validarTokenSessao(token)) return { sucesso: false, foto: '' };
-var u = buscarUsuarioPorId(idUsuario);
+var u = buscarUsuarioPorId(idUsuario, token);
 if (!u) return { sucesso: false, foto: '' };
 var id = _extrairIdDriveDeUrl(u.foto);
 if (!id) return { sucesso: true, foto: '' };
@@ -624,7 +789,7 @@ return { sucesso: false, foto: '' };
 function obterFotosDataUrls(token) {
 try {
 if (!validarTokenSessao(token)) return { sucesso: false, fotos: {} };
-var usuarios = listarUsuarios();
+var usuarios = listarUsuarios(token);
 var out = {};
 for (var i = 0; i < usuarios.length; i++) {
 var id = _extrairIdDriveDeUrl(usuarios[i].foto);
@@ -647,7 +812,7 @@ return { sucesso: false, fotos: {} };
 */
 function testeFotoDataUrl() {
 try {
-var usuarios = listarUsuarios();
+var usuarios = listarUsuarios(null);
 for (var i = 0; i < usuarios.length; i++) {
 var id = _extrairIdDriveDeUrl(usuarios[i].foto);
 if (!id) continue;
