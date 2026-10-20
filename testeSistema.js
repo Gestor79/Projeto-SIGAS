@@ -1,7 +1,9 @@
 //===TESTESISTEMA.GS - INICIO ===================================================================//
 /**
- * SIGAS TEST SUITE — v1.0
+ * SIGAS TEST SUITE — v1.1 (20/10/2026)
  * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
+ * v1.1 — C02: autorização server-side (guard), contrato das 14 escritas e
+ *        sessão temporária com teardown para os testes de CRUD.
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -200,6 +202,92 @@ function testarAutenticacaoESessoes(rel) {
 }
 
 // ####################################################################################
+// ############ MÓDULO 3B: AUTORIZAÇÃO SERVER-SIDE (C02) ##############################
+// ####################################################################################
+
+function testarAutorizacaoServidor(rel) {
+  var mod = 'AUTORIZACAO_SERVIDOR';
+
+  // 1. Hierarquia pura de permissões
+  _assert(_permissaoSuficiente(PERMISSAO_ADMIN, PERMISSAO_ADMIN), 'ADMIN deve satisfazer ADMIN', mod, rel);
+  _assert(_permissaoSuficiente(PERMISSAO_ADMIN, PERMISSAO_COLAB), 'ADMIN deve satisfazer COLAB', mod, rel);
+  _assert(_permissaoSuficiente(PERMISSAO_COLAB, PERMISSAO_COLAB), 'COLAB deve satisfazer COLAB', mod, rel);
+  _assert(_permissaoSuficiente(PERMISSAO_COLAB, PERMISSAO_CONVIDADO), 'COLAB deve satisfazer CONVIDADO', mod, rel);
+  _assert(!_permissaoSuficiente(PERMISSAO_CONVIDADO, PERMISSAO_COLAB), 'CONVIDADO NÃO deve satisfazer COLAB', mod, rel);
+  _assert(!_permissaoSuficiente('DESCONHECIDA', PERMISSAO_CONVIDADO), 'Permissão desconhecida deve ser negada', mod, rel);
+
+  // 2. Token vazio e token inexistente devem ser rejeitados
+  var rVazio = exigirSessao('', PERMISSAO_COLAB);
+  _assert(rVazio && rVazio.ok === false, 'exigirSessao com token vazio deve retornar ok:false', mod, rel);
+  var rFalso = exigirSessao('TOKEN_FALSO_INEXISTENTE_C02', PERMISSAO_COLAB);
+  _assert(rFalso && rFalso.ok === false, 'exigirSessao com token inexistente deve retornar ok:false', mod, rel);
+
+  // 3. Contrato estático: TODAS as escritas da lista devem chamar exigirSessao()
+  if (typeof FUNCOES_ESCRITA_COM_GUARD === 'undefined' || !Array.isArray(FUNCOES_ESCRITA_COM_GUARD)) {
+    _assert(false, 'FUNCOES_ESCRITA_COM_GUARD deve existir no CONFIG', mod, rel);
+  } else {
+    var g = (typeof globalThis !== 'undefined') ? globalThis : this;
+    FUNCOES_ESCRITA_COM_GUARD.forEach(function(nome) {
+      var fn = g ? g[nome] : null;
+      if (typeof fn !== 'function') {
+        _assert(false, 'Função de escrita ' + nome + ' não existe no projeto', mod, rel);
+        return;
+      }
+      var src = '';
+      try { src = Function.prototype.toString.call(fn); } catch (e) {}
+      _assert(src.indexOf('exigirSessao(') !== -1, nome + ' deve chamar exigirSessao() antes de escrever', mod, rel);
+    });
+  }
+
+  // 4. Sessão real: token válido, e-mail e permissão
+  var sessao = _obterTokenTesteParaCrud();
+  if (!sessao.token) {
+    _assert(false, 'Não foi possível obter sessão ADMIN/COLAB para testar o guard: ' + (sessao.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  try {
+    var ok = exigirSessao(sessao.token, PERMISSAO_CONVIDADO);
+    _assert(ok && ok.ok === true, 'exigirSessao com sessão válida deve retornar ok:true', mod, rel);
+    _assertEqual(ok && ok.email, sessao.email, 'exigirSessao deve devolver o e-mail da sessão normalizado', mod, rel);
+
+    var okColab = exigirSessao(sessao.token, PERMISSAO_COLAB);
+    _assert(okColab && okColab.ok === true, 'Sessão ADMIN/COLAB deve satisfazer o nível COLAB', mod, rel);
+    _assertEqual(okColab && okColab.permissao, sessao.permissao, 'exigirSessao deve devolver a permissão real do usuário', mod, rel);
+
+    var okAdmin = exigirSessao(sessao.token, PERMISSAO_ADMIN);
+    var esperadoAdmin = (sessao.permissao === PERMISSAO_ADMIN);
+    _assert((okAdmin && okAdmin.ok) === esperadoAdmin, 'Nível ADMIN deve ser exigido quando o usuário não é ADMIN', mod, rel);
+
+    // 4B. alterarSenhaUsuario: token opcional precisa ser da mesma conta
+    var resSenhaOutro = alterarSenhaUsuario('outra_conta_inexistente@sigas.local', 'x', '123456', sessao.token);
+    _assert(resSenhaOutro && resSenhaOutro.sucesso === false, 'alterarSenhaUsuario deve recusar token de outra conta', mod, rel);
+    var resSenhaTokenFalso = alterarSenhaUsuario(sessao.email, 'x', '123456', 'TOKEN_FALSO_C02');
+    _assert(resSenhaTokenFalso && resSenhaTokenFalso.sucesso === false, 'alterarSenhaUsuario deve recusar token inválido quando enviado', mod, rel);
+
+    // 5. Escrita representativa com token inválido: deve falhar SEM gravar
+    var nomeGuarda = '[TESTE_AUTO] Guarda C02 ' + new Date().getTime();
+    var resGuarda = salvarFornecedor({ nome: nomeGuarda, referencia: 'GUARD_C02' }, 'TOKEN_FALSO_C02');
+    _assert(resGuarda && resGuarda.sucesso === false, 'salvarFornecedor com token inválido deve falhar', mod, rel);
+
+    var fornecedores = listarFornecedores();
+    var criado = null;
+    for (var i = 0; i < fornecedores.length; i++) {
+      if (fornecedores[i].nome === nomeGuarda) { criado = fornecedores[i]; break; }
+    }
+    _assert(criado === null, 'salvarFornecedor com token inválido NÃO pode gravar registro', mod, rel);
+
+    // Se uma regressão futura gravar, remove o resíduo com a sessão válida.
+    if (criado) {
+      try { excluirFornecedor(criado.id, sessao.token); } catch (eLimpa) { Logger.log('⚠️ Teardown guard: ' + eLimpa.message); }
+    }
+  } catch (e) {
+    _assert(false, 'Erro inesperado no teste de autorização: ' + e.message, mod, rel);
+  } finally {
+    _limparSessaoTeste(sessao);
+  }
+}
+
+// ####################################################################################
 // ############ MÓDULO 4: LEITURA E CONSULTAS DO BANCO (SOMENTE LEITURA) ###############
 // ####################################################################################
 
@@ -285,25 +373,81 @@ function testarConsultasELeituras(rel) {
 // ####################################################################################
 
 /**
- * Helper interno para obter um token válido para os testes funcionais de CRUD.
- * Busca a primeira sessão ATIVA existente; se não houver, registra uma temporária para o teste.
+ * Helper interno para obter um token VÁLIDO (ADMIN/COLAB) para os testes de CRUD.
+ * 1. Reutiliza uma sessão ATIVA existente cujo usuário ainda tenha COLAB/ADMIN.
+ * 2. Se não houver, cria uma sessão temporária para o primeiro ADMIN/COLAB do LOGIN.
+ * 3. O teardown (_limparSessaoTeste) remove somente a sessão criada pela suíte.
  */
 function _obterTokenTesteParaCrud() {
   try {
     var shSess = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
-    if (shSess) {
-      var d = shSess.getDataRange().getValues();
-      for (var i = 1; i < d.length; i++) {
-        if (d[i][COL_SESSAO_STATUS] === STATUS_SESSAO_ATIVA && d[i][COL_SESSAO_TOKEN]) {
-          return { token: String(d[i][COL_SESSAO_TOKEN]), criadoParaTeste: false };
-        }
+    var shLogin = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
+    if (!shSess || !shLogin) return { token: '', criadoParaTeste: false, erro: 'Abas SESSOES/LOGIN ausentes.' };
+
+    // 1. Sessão ativa que ainda passa pelo guard (token + usuário + permissão).
+    var dSess = shSess.getDataRange().getValues();
+    for (var i = 1; i < dSess.length; i++) {
+      if (String(dSess[i][COL_SESSAO_STATUS] || '').trim().toUpperCase() !== STATUS_SESSAO_ATIVA) continue;
+      var tok = String(dSess[i][COL_SESSAO_TOKEN] || '');
+      if (!tok) continue;
+      var guard = exigirSessao(tok, PERMISSAO_COLAB);
+      if (guard && guard.ok) {
+        return { token: tok, criadoParaTeste: false, email: guard.email, permissao: guard.permissao };
       }
     }
-  } catch (e) { }
 
-  // Cria token efêmero de teste
-  var tokenEfêmero = gerarTokenSessao('teste_suite@sigas.local');
-  return { token: tokenEfêmero, criadoParaTeste: true };
+    // 2. Nenhuma sessão ativa utilizável: cria uma para o primeiro ADMIN/COLAB.
+    var dLogin = shLogin.getDataRange().getValues();
+    var escolhido = null;
+    for (var k = 1; k < dLogin.length; k++) {
+      var em = String(dLogin[k][COL_LOGIN_EMAIL] || '').trim().toLowerCase();
+      var pe = String(dLogin[k][COL_LOGIN_PERMISSAO] || '').trim().toUpperCase();
+      if (em && (pe === PERMISSAO_ADMIN || pe === PERMISSAO_COLAB)) {
+        escolhido = { email: em, permissao: pe };
+        break;
+      }
+    }
+    if (!escolhido) return { token: '', criadoParaTeste: false, erro: 'Nenhum usuário ADMIN/COLAB cadastrado no LOGIN.' };
+
+    var tokenTeste = gerarTokenSessao(escolhido.email);
+    var idSessao = registrarSessao(escolhido.email, tokenTeste, 'Teste Automatizado');
+    var guardCriado = exigirSessao(tokenTeste, PERMISSAO_COLAB);
+    if (!guardCriado || !guardCriado.ok) {
+      try {
+        var shLimpa = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+        var dLimpa = shLimpa.getDataRange().getValues();
+        for (var l = dLimpa.length - 1; l >= 1; l--) {
+          if (String(dLimpa[l][COL_SESSAO_TOKEN] || '') === tokenTeste) { shLimpa.deleteRow(l + 1); break; }
+        }
+      } catch (eLimpa) { }
+      return { token: '', criadoParaTeste: false, erro: 'Sessão temporária criada, mas o guard não a reconheceu.' };
+    }
+    return { token: tokenTeste, criadoParaTeste: true, email: guardCriado.email, permissao: guardCriado.permissao, idSessao: idSessao };
+  } catch (e) {
+    return { token: '', criadoParaTeste: false, erro: e.message };
+  }
+}
+
+/**
+ * Remove a sessão temporária criada por _obterTokenTesteParaCrud.
+ * Sessões pré-existentes reutilizadas NÃO são removidas.
+ */
+function _limparSessaoTeste(sessao) {
+  if (!sessao || !sessao.criadoParaTeste || !sessao.token) return;
+  try {
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+    if (!sh) return;
+    var d = sh.getDataRange().getValues();
+    for (var i = d.length - 1; i >= 1; i--) {
+      if (String(d[i][COL_SESSAO_TOKEN] || '') === String(sessao.token)) {
+        sh.deleteRow(i + 1);
+        Logger.log('🧹 Teardown: sessão temporária ' + (sessao.idSessao || '') + ' removida.');
+        return;
+      }
+    }
+  } catch (e) {
+    Logger.log('⚠️ Falha ao remover sessão temporária: ' + e.message);
+  }
 }
 
 /**
@@ -320,6 +464,11 @@ function testarCicloFornecedor(rel) {
   var sessaoTeste = _obterTokenTesteParaCrud();
   var token = sessaoTeste.token;
   var idCriado = null;
+
+  if (!token) {
+    _assert(false, 'Não foi possível obter sessão ADMIN/COLAB para o CRUD: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
 
   try {
     // 1. Cenário Negativo: Validação de campo obrigatório (Nome)
@@ -377,6 +526,7 @@ function testarCicloFornecedor(rel) {
         Logger.log('⚠️ Falha ao remover fornecedor de teste ID ' + idCriado + ': ' + eLimpeza.message);
       }
     }
+    _limparSessaoTeste(sessaoTeste);
   }
 }
 
@@ -394,6 +544,11 @@ function testarCicloItensBR(rel) {
   var sessaoTeste = _obterTokenTesteParaCrud();
   var token = sessaoTeste.token;
   var idCriado = null;
+
+  if (!token) {
+    _assert(false, 'Não foi possível obter sessão ADMIN/COLAB para o CRUD: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
 
   try {
     // 1. Cenário Negativo: Salvar sem ITEM
@@ -430,6 +585,7 @@ function testarCicloItensBR(rel) {
         Logger.log('⚠️ Falha ao remover Item BDBR de teste ID ' + idCriado + ': ' + eLimpeza.message);
       }
     }
+    _limparSessaoTeste(sessaoTeste);
   }
 }
 
@@ -447,6 +603,11 @@ function testarCicloBDBRList(rel) {
   var sessaoTeste = _obterTokenTesteParaCrud();
   var token = sessaoTeste.token;
   var idCriado = null;
+
+  if (!token) {
+    _assert(false, 'Não foi possível obter sessão ADMIN/COLAB para o CRUD: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
 
   try {
     // 1. Cenário Negativo: Salvar com tipo ou item vazio
@@ -480,6 +641,7 @@ function testarCicloBDBRList(rel) {
         Logger.log('⚠️ Falha ao remover Item BDBRList de teste ID ' + idCriado + ': ' + eLimpeza.message);
       }
     }
+    _limparSessaoTeste(sessaoTeste);
   }
 }
 
@@ -506,6 +668,7 @@ function testarSistemaCompleto() {
 
   // 2. Autenticação e Sessão
   testarAutenticacaoESessoes(relatorio);
+  testarAutorizacaoServidor(relatorio);
 
   // 3. Consultas e Leituras de Banco
   testarConsultasELeituras(relatorio);

@@ -1,7 +1,9 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE — v4.3 (12/10/2026) — SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE — v4.4 (20/10/2026) — SOMENTE LEITURA (não grava nas abas)
  * ARQUIVO ÚNICO: este conteúdo NÃO pode existir em outro .gs (busca global antes de colar).
+ *
+ * v4.4 — C02: sess_guard (token vazio/falso + contrato estático das 14 escritas).
  *
  * v4.0 — LEITURA DE SOURCE DOS HTMLs (requisito 08/10):
  *   • 3 testes novos que LEEM O SOURCE REAL dos HTMLs via
@@ -118,7 +120,7 @@ function _dgContratoAbas() {
 }
 function _dgContratoFuncoes() {
   return {
-    'core/auth': ['getScriptUrl', 'obterConstanteGlobal', 'processarLogin', 'processarLoginForcado', 'validarToken', 'obterDadosUsuarioFromToken', 'alterarSenhaUsuario', 'encerrarSessao', 'obterEmailSessao'],
+    'core/auth': ['getScriptUrl', 'obterConstanteGlobal', 'processarLogin', 'processarLoginForcado', 'validarToken', 'obterDadosUsuarioFromToken', 'exigirSessao', 'alterarSenhaUsuario', 'encerrarSessao', 'obterEmailSessao'],
     'sessoes': ['obterParametrosSessao', 'renovarSessao', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'avaliarSessaoLinha'],
     'fotos': ['_extrairIdDriveDeUrl', '_fotoUrlServivel', '_uploadFotoParaDrive', '_deletarFotoAntigaDoDrive', '_fotoSniffMime', '_fotoBlobParaDataUrl', '_fotoBlobDoDrive', 'obterMinhaFotoDataUrl', 'obterFotoDataUrlPorId', 'obterFotosDataUrls', 'repararFotosUrl'],
     'usuarios': ['listarUsuarios', 'buscarUsuarioPorId', 'salvarUsuario', 'excluirUsuario', 'resetarSenhaUsuario', 'removerFotoUsuario', 'listarLogs', 'getLogOptions'],
@@ -210,6 +212,30 @@ function _dtSessoesParametros() {
   if (p.timeoutMin <= 0) return _dgFail('📄 CONFIG.GS: TIMEOUT_INATIVIDADE_MINUTOS <= 0 — sessão expiraria imediatamente.');
   if (p.avisoSeg >= p.timeoutMin * 60) return _dgWarn('📄 CONFIG.GS: AVISO_EXPIRACAO_SEGUNDOS (' + p.avisoSeg + 's) >= janela total (' + (p.timeoutMin * 60) + 's) — o modal de permanência nunca abriria.');
   return _dgOk('Contrato watchdog OK: timeout=' + p.timeoutMin + 'min | aviso=' + p.avisoSeg + 's | validade=' + p.validadeHoras + 'h.');
+}
+function _dtSessGuard() {
+  var probs = [];
+  var vazio = exigirSessao('', PERMISSAO_COLAB);
+  if (!vazio || vazio.ok !== false) probs.push('exigirSessao com token vazio deveria retornar ok:false.');
+  var falso = exigirSessao('TOKEN_FALSO_INEXISTENTE_C02', PERMISSAO_COLAB);
+  if (!falso || falso.ok !== false) probs.push('exigirSessao com token inexistente deveria retornar ok:false.');
+  if (!_permissaoSuficiente(PERMISSAO_ADMIN, PERMISSAO_COLAB)) probs.push('Hierarquia: ADMIN deveria satisfazer COLAB.');
+  if (!_permissaoSuficiente(PERMISSAO_COLAB, PERMISSAO_COLAB)) probs.push('Hierarquia: COLAB deveria satisfazer COLAB.');
+  if (_permissaoSuficiente(PERMISSAO_CONVIDADO, PERMISSAO_COLAB)) probs.push('Hierarquia: CONVIDADO NÃO deveria satisfazer COLAB.');
+  var semGuard = [];
+  var listaGuard = (typeof FUNCOES_ESCRITA_COM_GUARD === 'undefined') ? [] : FUNCOES_ESCRITA_COM_GUARD;
+  if (!listaGuard.length) probs.push('FUNCOES_ESCRITA_COM_GUARD ausente ou vazia no CONFIG.');
+  listaGuard.forEach(function (nome) {
+    var fn = null;
+    try { fn = (typeof globalThis !== 'undefined' ? globalThis : this)[nome]; } catch (e) {}
+    if (typeof fn !== 'function') { semGuard.push(nome + ' (ausente)'); return; }
+    var src = '';
+    try { src = Function.prototype.toString.call(fn); } catch (e) {}
+    if (src.indexOf('exigirSessao(') === -1) semGuard.push(nome);
+  });
+  if (semGuard.length) probs.push('📄 Escritas sem exigirSessao(): ' + semGuard.join(', '));
+  if (probs.length) return _dgFail('Guard server-side com ' + probs.length + ' problema(s).', probs);
+  return _dgOk('Guard OK: token vazio/falso rejeitado; ' + listaGuard.length + ' escrita(s) chamam exigirSessao().');
 }
 function _dtSessoesSaude() {
   var sh = _dgSheet(ABA_SESSOES);
@@ -520,6 +546,7 @@ function _dgSuite() {
     { id: 'infra_cache', cat: 'infra', nome: 'CacheService round-trip', fn: _dtInfraCache },
     { id: 'versao', cat: 'infra', nome: 'Versão divulgada às telas', fn: _dtVersao },
     { id: 'sess_param', cat: 'sessoes', nome: 'Parâmetros de sessão (contrato do watchdog)', fn: _dtSessoesParametros },
+    { id: 'sess_guard', cat: 'sessoes', nome: 'Guard server-side das escritas (C02)', fn: _dtSessGuard },
     { id: 'sess_saude', cat: 'sessoes', nome: 'Saúde de SESSOES + trigger da faxina', fn: _dtSessoesSaude },
     { id: 'usr_integ', cat: 'usuarios', nome: 'Integridade de LOGIN (ids/emails/permissões/hash)', fn: _dtUsuariosIntegridade },
     { id: 'fotos_saude', cat: 'usuarios', nome: 'Saúde das fotos de perfil (coluna F + Drive)', fn: _dtFotosSaude },
@@ -562,7 +589,7 @@ function diagnosticarSistema(categoria) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.0 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.4 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');

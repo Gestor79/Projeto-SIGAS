@@ -53,7 +53,11 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
   Os testes que os identificam permanecem ativos. Foco atual: **lógica e
   front-end**.
 - Escopo do clasp ajustado nesta rodada (C06).
-- **Próximo passo: C02 (autorização server-side).** C42 e demais dados ficam
+- C02: **implementado em 20/10/2026, aguardando validação no editor** —
+  `exigirSessao` + 14 escritas protegidas + `sess_guard` no diagnóstico +
+  módulo `AUTORIZACAO_SERVIDOR` no `testeSistema`.
+- **Próximo passo: validar C02** com `testarSistemaCompleto()` e
+  `diagnosticarSistema()`. Depois, seguir para C03. C42 e demais dados ficam
   deferidos.
 
 ## Push do clasp (a partir desta rodada)
@@ -92,11 +96,17 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   editor. A conferência visual de `trocaMarca`, `cartaTroca` e `emBreve1` fica
   para o primeiro teste do modal de recebimento (não bloqueia o contrato).
 
-- [ ] **C02 — Autorização só no cliente.**
-  `obterEmailSessao` (`uteis.js:290`) devolve `SESSAO_DESCONHECIDA`, mas a função continua.
-  Não há checagem de perfil no servidor.
-  **Ação:** criar `exigirSessao(token, nivel)` em `uteis.js` e abortar toda escrita
-  inválida/sem permissão.
+- [~] **C02 — Autorização só no cliente.**
+  `obterEmailSessao` (`uteis.js:290`) devolvia `SESSAO_DESCONHECIDA` e a função continuava.
+  **Feito (20/10/2026):** `exigirSessao(token, nivel)` em `uteis.js`;
+  `FUNCOES_ESCRITA_COM_GUARD` no `config.js`; as 14 escritas de usuários,
+  licitados e fornecedores exigem `PERMISSAO_COLAB` antes de gravar;
+  CONVIDADO fica somente leitura; `alterarSenhaUsuario` é pré-login e aceita
+  token opcional da mesma conta. `testeSistema.js` v1.1 (AUTORIZACAO_SERVIDOR)
+  e `diagnosticos.js` v4.4 (`sess_guard`) cobrem token vazio/falso, hierarquia
+  de permissão, contrato estático das escritas e não-gravação com token inválido.
+  **Pendente:** rodar `testarSistemaCompleto()` e `diagnosticarSistema()` no
+  editor; testar uma escrita normal e uma tentativa com CONVIDADO.
 
 - [ ] **C03 — Manutenção destrutiva exposta sem token.**
   `recalcularAgregadosTodos`, `repararValoresNfZerados`, `reparoGeralBdProcessosV2`,
@@ -115,7 +125,7 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
 
 - [x] **C06 — Push inseguro (backup/node_modules/test-router).**
   **Feito:** `.claspignore` com whitelist + `skipSubdirectories: true`.
-  **Pendente:** confirmar no próximo `clasp push` que só os 15 arquivos listados sobem.
+  **Confirmado em 20/10/2026:** `clasp push` enviou exatamente 15 arquivos.
 
 - [ ] **C07 — Filtro de data desloca 1 dia.**
   `mdlicitados.js:370-385`: `new Date('AAAA-MM-DD')` é UTC e, em `America/Sao_Paulo`,
@@ -294,6 +304,7 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
 | 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | BDPROCESSOS realinhada (41/42, bloco +2, Em Breve 4/5 removidas); BDLICITAÇÕES conferida (20); payload ajustado | C02 |
 | 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | C01 validado no Apps Script (infra_abas OK; push 15 arquivos; versão 444); diagnosticada falha proc_agreg em 12 linhas (C42) | C02 |
 | 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | Decisão: erros de dados (C42/avisos) deferidos para atualização manual; testes mantidos; foco em lógica/front-end | C02 |
+| 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | C02 implementado: exigirSessao + FUNCOES_ESCRITA_COM_GUARD; 14 escritas protegidas; testeSistema v1.1 e diagnosticos v4.4 (sess_guard) | Validar C02 no editor |
 
 ## Definição de pronto (por item)
 

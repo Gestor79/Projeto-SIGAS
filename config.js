@@ -186,6 +186,18 @@ const PERMISSAO_ADMIN = 'ADMIN';
 const PERMISSAO_COLAB = 'COLAB';
 const PERMISSAO_CONVIDADO = 'CONVIDADO';
 
+// === C02 — CONTRATO DAS ESCRITAS COM GUARD SERVER-SIDE ===
+// Toda função desta lista deve chamar exigirSessao(token, PERMISSAO_COLAB)
+// antes de qualquer setValue/appendRow/deleteRow. O testeSistema e o diagnóstico
+// inspecionam o source dessas funções para impedir regressão.
+const FUNCOES_ESCRITA_COM_GUARD = [
+  'salvarUsuario', 'excluirUsuario', 'removerFotoUsuario', 'resetarSenhaUsuario',
+  'salvarFornecedor', 'excluirFornecedor',
+  'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado',
+  'confirmarRecebimento', 'salvarItemBR', 'excluirItemBR',
+  'salvarItemBDBRList', 'excluirItemBDBRList'
+];
+
 // === STATUS DE SESSÃO ===
 const STATUS_SESSAO_ATIVA = 'ATIVA';
 const STATUS_SESSAO_EXPIRADA = 'EXPIRADA';
@@ -196,6 +208,10 @@ const MSG_ERRO_USUARIO_NAO_ENCONTRADO = 'Usuário não encontrado';
 const MSG_ERRO_SENHA_INCORRETA = 'Senha incorreta';
 const MSG_ERRO_SESSAO_ATIVA = 'Você já está logado em outro dispositivo';
 const MSG_SUCESSO_LOGIN = 'Login realizado com sucesso';
+
+// === SEGURANÇA / AUTORIZAÇÃO (C02) ===
+const MSG_SESSAO_INVALIDA = 'Sessão inválida ou expirada. Faça login novamente.';
+const MSG_SEM_PERMISSAO = 'Sem permissão para esta ação.';
 
 // === VERSÃO DO SISTEMA ===
 const VERSAO_SISTEMA = '<i class="fa-solid fa-cubes"></i> SIGAS V.1.9.0';

@@ -226,7 +226,9 @@ function buscarRegistroLicitadoPorId(id) {
 }
 
 function atualizarRegistroLicitado(dados, token) {
-  const ator = obterEmailSessao(token);
+  const sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  const ator = sessao.email;
   try {
     const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
     if (!sh) return { sucesso: false, mensagem: 'Aba não encontrada' };
@@ -271,7 +273,9 @@ function atualizarRegistroLicitado(dados, token) {
 }
 
 function excluirRegistroLicitado(id, token) {
-  const ator = obterEmailSessao(token);
+  const sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  const ator = sessao.email;
   try {
     const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
     if (!sh) return { sucesso: false, mensagem: 'Aba não encontrada' };
@@ -294,7 +298,9 @@ function excluirRegistroLicitado(id, token) {
 }
 
 function armazenarItemLicitado(id, token) {
-  const ator = obterEmailSessao(token);
+  const sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  const ator = sessao.email;
   try {
     const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
     if (!sh) return { sucesso: false, mensagem: 'Aba não encontrada' };
@@ -797,7 +803,9 @@ function getItensOfRecebimento(numOF) {
  *  - COMPARAÇÃO EXATA do Código Único (_codKey) — zeros à esquerda preservados.
  */
 function confirmarRecebimento(dados, token) {
-  var ator = obterEmailSessao(token);
+  var sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  var ator = sessao.email;
   try {
     var shRec = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
     var shProc = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDPROCESSOS);
@@ -980,7 +988,9 @@ function buscarItemBRPorId(id) {
  * Salva um item (cria ou edita).
  */
 function salvarItemBR(id, codigoBR, item, apresentacao, classificacao, programa, padronizacao, brAnterior, token) {
-  var ator = obterEmailSessao(token);
+  var sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  var ator = sessao.email;
   try {
     if (!_str(item).trim()) {
       return { sucesso: false, mensagem: 'O campo ITEM é obrigatório.' };
@@ -1047,7 +1057,9 @@ function salvarItemBR(id, codigoBR, item, apresentacao, classificacao, programa,
  * @returns {Object} Resultado da operação.
  */
 function excluirItemBR(id, token) {
-  var ator = obterEmailSessao(token);
+  var sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  var ator = sessao.email;
   try {
     var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDBR);
     if (!sh) return { sucesso: false, mensagem: 'Aba BDBR não encontrada.' };
@@ -1150,7 +1162,9 @@ function listarBDBRList() {
  * Salva um item na BDBRList (cria ou edita).
  */
 function salvarItemBDBRList(id, tipo, item, token) {
-  var ator = obterEmailSessao(token);
+  var sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  var ator = sessao.email;
   try {
     if (!_str(tipo).trim()) return { sucesso: false, mensagem: 'Tipo da lista é obrigatório.' };
     if (!_str(item).trim()) return { sucesso: false, mensagem: 'Item da lista é obrigatório.' };
@@ -1215,7 +1229,9 @@ function salvarItemBDBRList(id, tipo, item, token) {
  * Exclui um item da BDBRList (exclusão física).
  */
 function excluirItemBDBRList(id, token) {
-  var ator = obterEmailSessao(token);
+  var sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  var ator = sessao.email;
   try {
     var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDBR_LIST);
     if (!sh) return { sucesso: false, mensagem: 'Aba BDBRList não encontrada.' };

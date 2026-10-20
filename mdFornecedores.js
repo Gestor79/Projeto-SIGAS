@@ -60,7 +60,9 @@ return null;
 * SALVA FORNECEDOR (cria ou atualiza).
 */
 function salvarFornecedor(dados, token) {
-  var ator = obterEmailSessao(token);
+  var sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  var ator = sessao.email;
   try {
     if (!dados || !_fornStr(dados.nome).trim()) return { sucesso: false, mensagem: 'Nome do fornecedor é obrigatório.' };
     var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDFORNECEDORES);
@@ -117,7 +119,9 @@ function salvarFornecedor(dados, token) {
 * EXCLUI FORNECEDOR por ID (com log de autoria e snapshot do registro excluído).
 */
 function excluirFornecedor(id, token) {
-var ator = obterEmailSessao(token);
+var sessao = exigirSessao(token, PERMISSAO_COLAB);
+if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+var ator = sessao.email;
 try {
 var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDFORNECEDORES);
 if (!sh) return { sucesso: false, mensagem: 'Aba BDFornecedores não encontrada.' };

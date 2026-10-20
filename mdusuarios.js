@@ -49,7 +49,9 @@ return null;
 * SALVA USUÁRIO (COM FOTO OPCIONAL EM DRIVE).
 */
 function salvarUsuario(id, nome, email, senha, perm, token, fotoBase64, fotoMime, fotoNome, manterFotoAtual) {
-  const ator = obterEmailSessao(token);
+  const sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  const ator = sessao.email;
   try {
     const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
     const d = sh.getDataRange().getValues();
@@ -113,7 +115,9 @@ function salvarUsuario(id, nome, email, senha, perm, token, fotoBase64, fotoMime
   }
 }
 function excluirUsuario(id, token) {
-const ator = obterEmailSessao(token);
+const sessao = exigirSessao(token, PERMISSAO_COLAB);
+if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+const ator = sessao.email;
 try {
 const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
 const d = sh.getDataRange().getValues();
@@ -135,7 +139,9 @@ return { sucesso: false, mensagem: 'Erro ao excluir' };
 }
 }
 function removerFotoUsuario(id, token) {
-const ator = obterEmailSessao(token);
+const sessao = exigirSessao(token, PERMISSAO_COLAB);
+if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+const ator = sessao.email;
 try {
 const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
 const d = sh.getDataRange().getValues();
@@ -155,7 +161,9 @@ return { sucesso: false, mensagem: 'Erro ao remover foto: ' + e.message };
 }
 }
 function resetarSenhaUsuario(id, token) {
-const ator = obterEmailSessao(token);
+const sessao = exigirSessao(token, PERMISSAO_COLAB);
+if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+const ator = sessao.email;
 try {
 const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
 const d = sh.getDataRange().getValues();

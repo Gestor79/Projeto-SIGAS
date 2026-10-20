@@ -260,8 +260,16 @@ sucesso: true
 return { sucesso: false };
 }
 }
-function alterarSenhaUsuario(email, senhaAtual, novaSenha) {
+function alterarSenhaUsuario(email, senhaAtual, novaSenha, token) {
 try {
+// ✅ C02: pré-login continua válido pela senha atual; se houver token, ele precisa ser da mesma conta.
+if (token) {
+const sessao = exigirSessao(token, PERMISSAO_CONVIDADO);
+if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+if (sessao.email !== String(email || '').trim().toLowerCase()) {
+return { sucesso: false, mensagem: 'A sessão não corresponde ao e-mail informado.' };
+}
+}
 const usuario = buscarUsuario(email);
 if (!usuario) return { sucesso: false, mensagem: 'Usuário não encontrado.' };
 if (!validarSenha(senhaAtual, usuario.senha)) {
@@ -299,6 +307,57 @@ return 'SESSAO_DESCONHECIDA';
 Logger.log('obterEmailSessao: ' + e.message);
 return 'SESSAO_DESCONHECIDA';
 }
+}
+/**
+ * ✅ C02 — PESO DA PERMISSÃO (hierarquia ADMIN > COLAB > CONVIDADO).
+ * Qualquer valor desconhecido vale 0 e é negado.
+ */
+function _permissaoPeso(permissao) {
+  const p = String(permissao || '').trim().toUpperCase();
+  if (p === PERMISSAO_ADMIN) return 3;
+  if (p === PERMISSAO_COLAB) return 2;
+  if (p === PERMISSAO_CONVIDADO) return 1;
+  return 0;
+}
+/**
+ * ✅ C02 — Verifica se a permissão atende ao nível mínimo.
+ * Sem nível explícito, exige apenas sessão autenticada (CONVIDADO+).
+ */
+function _permissaoSuficiente(permissao, nivelMinimo) {
+  const alvo = String(nivelMinimo || PERMISSAO_CONVIDADO).trim().toUpperCase();
+  const peso = _permissaoPeso(permissao);
+  return peso > 0 && peso >= _permissaoPeso(alvo);
+}
+/**
+ * ✅ C02 — GUARD SERVER-SIDE PARA ESCRITAS.
+ * Valida token + usuário + permissão ANTES de qualquer setValue/appendRow/deleteRow.
+ * Retorna { ok, email, permissao, nome, mensagem }; nunca grava.
+ *
+ * Uso nas escritas:
+ *   const sessao = exigirSessao(token, PERMISSAO_COLAB);
+ *   if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+ *   const ator = sessao.email;
+ *
+ * ⚠️ obterEmailSessao() continua existindo para logs/legado, mas NÃO autoriza.
+ */
+function exigirSessao(token, nivelMinimo) {
+  try {
+    if (!token) return { ok: false, mensagem: MSG_SESSAO_INVALIDA };
+    const dados = obterDadosUsuarioFromToken(token);
+    if (!dados || !dados.sucesso) return { ok: false, mensagem: MSG_SESSAO_INVALIDA };
+    const permissao = String(dados.permissao || '').trim().toUpperCase();
+    if (!_permissaoSuficiente(permissao, nivelMinimo)) {
+      return { ok: false, mensagem: MSG_SEM_PERMISSAO };
+    }
+    return {
+      ok: true,
+      email: String(dados.email || '').toLowerCase(),
+      permissao: permissao,
+      nome: dados.nome || ''
+    };
+  } catch (e) {
+    return { ok: false, mensagem: MSG_SESSAO_INVALIDA };
+  }
 }
 function limparSessoesMortas() {
 try {

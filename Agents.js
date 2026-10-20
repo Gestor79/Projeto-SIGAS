@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.2 ===========================================
+// === INICIO DO AGENTS_SIGAS v5.3 ===========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,9 +21,9 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.2 — memória viva + reestruturação BDPROCESSOS (20/10/2026)
+// - Versão do documento: 5.3 — memória viva + C02 guard server-side (20/10/2026)
 // - Última revisão: 20/10/2026
-// - Último ciclo técnico registrado: v4.3 — console do diagnóstico +
+// - Último ciclo técnico registrado: v4.4 — C02 guard server-side +
 //   blindagem UI v4.1 (DENY-list/chamadores server-server/msg curta)
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
@@ -151,7 +151,8 @@
 //   Decisão 20/10/2026: os dados serão atualizados manualmente depois; manter os
 //   testes como detectores. Corrigir o #REF! da linha 1109 antes de qualquer
 //   reparoGeralBdProcessosV2(false) no futuro.
-// - P0 (próximo): C02 — autorização server-side (`exigirSessao`).
+// - P0 (em validação): C02 — guard server-side implementado; rodar
+//   testarSistemaCompleto() e diagnosticarSistema() no editor.
 // - P1: investigar linhas 2092/3073 com listarLancamentosPorCodigo.
 // - P2: decidir semântica de CANCELADO — recomendação atual: adiar e preencher
 //   SALDO no módulo de cancelamento.
@@ -240,7 +241,7 @@
 // | moduloUsuarios.html    | v3.5 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B). |
 // | moduloLicitados.html   | v2.5 / w2.6              | Cinco abas, Recebimento restaurado, PDFs, loader guard, restore idempotente e watchdog. |
 // | moduloFornecedores.html| v1.4 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas e watchdog. |
-// | AGENTS.GS              | documento (v5.2)         | Somente comentários de linha; não usar /* ... */. |
+// | AGENTS.GS              | documento (v5.3)         | Somente comentários de linha; não usar /* ... */. |
 // | SIGASMEMORY.MD         | memória viva (v1)        | Checklist de correções; fonte canônica. Não é enviado pelo clasp (extensão .md). |
 // | SIGASMEMORY.JS         | espelho da memória (v1)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. |
 //
@@ -282,7 +283,14 @@
 //
 // ### 5.3 Usuários, Licitados e Fornecedores
 //
-// - Usuários: autoria via obterEmailSessao(token); CONVIDADO não acessa o módulo.
+// - Usuários: autoria via exigirSessao(token, PERMISSAO_COLAB); CONVIDADO não
+//   acessa o módulo. obterEmailSessao(token) é só log/legado e NÃO autoriza.
+// - C02: as 14 escritas de usuários/licitados/fornecedores chamam
+//   exigirSessao(token, PERMISSAO_COLAB) antes de qualquer gravação.
+//   FUNCOES_ESCRITA_COM_GUARD (CONFIG) é o contrato verificado por
+//   testeSistema.js e diagnosticos.js (sess_guard).
+//   alterarSenhaUsuario é pré-login: valida a senha atual e, se receber token,
+//   exige que ele pertença ao mesmo e-mail.
 // - Licitados: saldo, pendência e status ENTREGUE/PENDENTE/EXCEDENTE/CANCELADO;
 //   CANCELADO é pegajoso.
 // - Fornecedores: listarFornecedores carrega allFornecedores; filtro com debounce
@@ -420,7 +428,8 @@
 // ### Segurança
 //
 // - Sal/pepper no SHA-256.
-// - Guard server-side com validarTokenSessao, inclusive em funções de foto.
+// - Guard server-side com exigirSessao (token + usuário + permissão) em todas as
+//   escritas; validarTokenSessao continua sendo a base, inclusive em fotos.
 // - Anti-força-bruta com janela móvel.
 // - Rotação de token ao alterar senha ou permissão.
 // - SheetProtection em LOGS e SESSOES.
@@ -454,6 +463,9 @@
 // - 12a/10: consolidação estrutural do moduloUsuarios.html — CSS do console
 //   reposicionado como <style> próprio antes de </head> (removido o lixo
 //   sintático `< !--` malformado e o </style> órfão). Zero mudança funcional.
+// - 20/10: C01 validado (infra_abas OK); C02 implementado — exigirSessao +
+//   FUNCOES_ESCRITA_COM_GUARD, 14 escritas protegidas, testeSistema v1.1
+//   (AUTORIZACAO_SERVIDOR) e diagnosticos v4.4 (sess_guard).
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -570,4 +582,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.2 ===============================================
+// === FIM DO AGENTS_SIGAS v5.3 ===============================================
