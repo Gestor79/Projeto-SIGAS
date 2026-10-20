@@ -1,0 +1,1091 @@
+<!-- ===MENUPRINCIPAL.HTML | v2.5 - card Fornecedores ativo (navega p/ moduloFornecedores) - INICIO === -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,user-scalable=yes">
+  <title>SIGAS | Menu</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    :root {
+  --brand: #2563eb;
+  --brand-dark: #1e40af;
+  --bg: #f8fafc;
+  --text: #1e293b;
+  --muted: #64748b;
+  --white: #fff;
+  --sb-width: 280px;
+  --r-md: 12px;
+  --r-lg: 20px;
+  --shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+  --color-users: #ef4444;
+  --color-licitados: #3b82f6;
+  --color-fornec: #10b981;
+  --color-sancoes: #f59e0b;
+
+  /* SVG convertido para Data URL válido no CSS (os '#' viraram '%23') */
+  --img-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 257 199' role='img' aria-label='SIGAS'%3E%3Cdefs%3E%3Cmask id='co' maskUnits='userSpaceOnUse' x='0' y='0' width='257' height='199'%3E%3Crect width='257' height='199' fill='%23fff' /%3E%3Cpath d='M143 100 L26 25 L26 175 Z' fill='%23000' /%3E%3Cpath d='M143 100 L246 86 L246 114 Z' fill='%23000' /%3E%3C/mask%3E%3C/defs%3E%3Ccircle cx='143' cy='100' r='86' fill='none' stroke='%23fff' stroke-width='17' mask='url(%23co)' /%3E%3Cpath d='M105.4 48.4 C102.7 45.5 106 43.2 110.3 45 L224.1 95.1 C228.6 97.1 228.9 100.4 224 102.4 L111 151.9 C105.7 154.2 102.5 151.2 105.2 146.8 L138.1 98.7 Z' fill='%23fff' /%3E%3Cpath d='M138.1 98.7 L224 102.4 L111 151.9 C105.7 154.2 102.5 151.2 105.2 146.8 Z' fill='%23fff' opacity='.75' /%3E%3Crect x='21.5' y='56' width='20' height='19.3' rx='.8' fill='%23fff' /%3E%3Crect x='51.8' y='73.5' width='20.5' height='19.6' rx='.8' fill='%23fff' opacity='.85' /%3E%3Crect x='28.1' y='99.5' width='14.8' height='14' rx='.6' fill='%23fff' opacity='.7' /%3E%3Crect x='86.7' y='90.6' width='20.6' height='20' rx='.8' fill='%23fff' opacity='.9' /%3E%3Crect x='57.2' y='110.2' width='18' height='17.6' rx='.8' fill='%23fff' opacity='.8' /%3E%3C/svg%3E");
+}
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      outline: none;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+      min-height: 100vh;
+      display: flex;
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    #error-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.95);
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      color: #fff;
+      text-align: center;
+    }
+
+    #error-overlay h2 {
+      color: #ef4444;
+      margin-bottom: 1rem;
+      font-size: 1.5rem;
+    }
+
+    #error-overlay pre {
+      background: #1e293b;
+      padding: 1rem;
+      border-radius: 8px;
+      max-width: 800px;
+      overflow-x: auto;
+      font-size: .85rem;
+      color: #fca5a5;
+      text-align: left;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    #error-overlay button {
+      margin-top: 1.5rem;
+      padding: .75rem 1.5rem;
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .sidebar {
+      width: var(--sb-width);
+      min-height: 100vh;
+      background: rgba(5, 15, 28, 0.85);
+      backdrop-filter: blur(14px);
+      color: #fff;
+      padding: 2rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 10;
+    }
+
+    .sidebar-header {
+      text-align: center;
+      margin-bottom: 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .sidebar-logo {
+      font-size: 2.5rem;
+      color: #60a5fa;
+      margin-bottom: 0.5rem;
+    }
+
+    .sidebar-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .sidebar-subtitle {
+      font-size: 0.75rem;
+      color: rgba(255, 255, 255, 0.6);
+      margin-top: 0.5rem;
+      line-height: 1.4;
+    }
+
+    .user-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--r-lg);
+      padding: 1.5rem;
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .user-avatar {
+      width: 70px;
+      height: 70px;
+      background: rgba(96, 165, 250, 0.2);
+      border: 2px solid rgba(96, 165, 250, 0.4);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1rem;
+      font-size: 1.8rem;
+      color: #60a5fa;
+    }
+
+    .user-name {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .user-role {
+      font-size: 0.75rem;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 4px 12px;
+      border-radius: 20px;
+      display: inline-block;
+      color: rgba(255, 255, 255, 0.8);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-logout {
+      width: 100%;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      padding: 12px;
+      border-radius: var(--r-md);
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .btn-logout:hover {
+      background: rgba(239, 68, 68, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .sidebar-footer {
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      text-align: center;
+      font-size: 0.7rem;
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    .main-content {
+      margin-left: var(--sb-width);
+      flex: 1;
+      padding: 3rem 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .main-title {
+      color: #fff;
+      font-size: 50px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .loader-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      padding: 2.5rem 0;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .loader-dots {
+      display: flex;
+      gap: 12px;
+    }
+
+    .loader-dots .dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 14px rgba(255, 255, 255, .5);
+      animation: dotPulse 1.2s infinite ease-in-out;
+    }
+
+    .loader-dots .dot:nth-child(2) {
+      animation-delay: .2s;
+    }
+
+    .loader-dots .dot:nth-child(3) {
+      animation-delay: .4s;
+    }
+
+    @keyframes dotPulse {
+
+      0%,
+      80%,
+      100% {
+        transform: scale(.55);
+        opacity: .35;
+      }
+
+      40% {
+        transform: scale(1.15);
+        opacity: 1;
+      }
+    }
+
+    .loader-text {
+      color: rgba(255, 255, 255, .85);
+      font-size: .95rem;
+      font-weight: 500;
+      letter-spacing: .5px;
+    }
+
+    .loader-retry {
+      background: rgba(255, 255, 255, .15);
+      border: 1px solid rgba(255, 255, 255, .35);
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-family: 'Poppins', sans-serif;
+      font-size: .8rem;
+      font-weight: 600;
+      transition: all .2s;
+    }
+
+    .loader-retry:hover {
+      background: rgba(255, 255, 255, .3);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.5rem;
+      width: 100%;
+      max-width: 900px;
+    }
+
+    .card {
+      background: var(--white);
+      border-radius: var(--r-lg);
+      padding: 2rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 200px;
+    }
+
+    .card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.2);
+    }
+
+    .card:active {
+      transform: scale(0.98);
+    }
+
+    .card-icon-wrap {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.2rem;
+      font-size: 1.8rem;
+      color: white;
+      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+      transition: transform 0.3s ease;
+    }
+
+    .card:hover .card-icon-wrap {
+      transform: scale(1.1) rotate(360deg);
+    }
+
+    .card.users .card-icon-wrap {
+      background: var(--color-users);
+    }
+
+    .card.licitados .card-icon-wrap {
+      background: var(--color-licitados);
+    }
+
+    .card.fornecedores .card-icon-wrap {
+      background: var(--color-fornec);
+    }
+
+    .card.sancoes .card-icon-wrap {
+      background: var(--color-sancoes);
+    }
+
+    .card h3 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+    }
+
+    .card p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .card-badge-soon {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fff;
+      font-size: .6rem;
+      font-weight: 700;
+      letter-spacing: .8px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .card.soon .card-icon-wrap {
+      filter: saturate(0.55);
+      opacity: .85;
+    }
+
+    .card.soon:hover .card-icon-wrap {
+      transform: scale(1.05);
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    body.logging-out {
+      animation: fadeOut 0.5s forwards;
+    }
+
+    @keyframes fadeOut {
+      to {
+        opacity: 0;
+        visibility: hidden;
+      }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .6);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      padding: 2rem;
+      border-radius: var(--r-lg);
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+      animation: popIn .3s forwards;
+    }
+
+    @keyframes popIn {
+      from {
+        transform: scale(.9);
+        opacity: 0;
+      }
+
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .modal-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1rem;
+      font-size: 1.5rem;
+    }
+
+    .modal-icon.soon {
+      background: #fef3c7;
+      color: #d97706;
+    }
+
+    .modal h3 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: .5rem;
+    }
+
+    .modal p {
+      font-size: .9rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+      line-height: 1.5;
+    }
+
+    .modal p strong {
+      color: var(--text);
+    }
+
+    .btn-understood {
+      width: 100%;
+      padding: .8rem;
+      background: #475569;
+      color: #fff;
+      border: none;
+      border-radius: var(--r-md);
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    .btn-understood:hover {
+      background: #334155;
+    }
+
+    @media(max-width: 900px) {
+      body {
+        flex-direction: column;
+      }
+
+      .sidebar {
+        width: 100%;
+        min-height: auto;
+        position: relative;
+        padding: 1.5rem;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        border-right: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .sidebar-header {
+        margin-bottom: 0;
+        padding-bottom: 0;
+        border-bottom: none;
+        text-align: left;
+        flex: 1;
+        min-width: 200px;
+      }
+
+      .sidebar-logo {
+        font-size: 1.8rem;
+        margin-bottom: 0;
+        display: inline-block;
+        vertical-align: middle;
+        margin-right: 10px;
+      }
+
+      .sidebar-title {
+        font-size: 1rem;
+        display: inline-block;
+        vertical-align: middle;
+      }
+
+      .sidebar-subtitle {
+        display: none;
+      }
+
+      .user-card {
+        background: transparent;
+        border: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-align: left;
+      }
+
+      .user-avatar {
+        width: 40px;
+        height: 40px;
+        font-size: 1rem;
+        margin: 0;
+      }
+
+      .user-name {
+        font-size: 0.9rem;
+        margin-bottom: 0;
+      }
+
+      .user-role {
+        font-size: 0.65rem;
+        padding: 2px 8px;
+      }
+
+      .btn-logout {
+        width: auto;
+        padding: 8px 16px;
+        margin-top: 0;
+        font-size: 0.8rem;
+      }
+
+      .sidebar-footer {
+        display: none;
+      }
+
+      .main-content {
+        margin-left: 0;
+        padding: 2rem 1rem;
+        min-height: auto;
+        flex: 1;
+      }
+
+      .main-title {
+        font-size: 32px;
+        padding: 10px;
+      }
+
+      .cards-grid {
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 1rem;
+      }
+
+      .card {
+        padding: 1.5rem 1rem;
+        min-height: 160px;
+      }
+
+      .card-icon-wrap {
+        width: 50px;
+        height: 50px;
+        font-size: 1.4rem;
+        margin-bottom: 0.8rem;
+      }
+
+      .card h3 {
+        font-size: 0.95rem;
+      }
+
+      .card p {
+        font-size: 0.75rem;
+      }
+
+      .card-badge-soon {
+        top: 8px;
+        right: 8px;
+        font-size: .55rem;
+        padding: 3px 8px;
+      }
+    }
+
+    @media(max-width: 480px) {
+      .sidebar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1rem;
+      }
+
+      .sidebar-header {
+        text-align: center;
+      }
+
+      .user-card {
+        justify-content: center;
+        text-align: center;
+      }
+
+      .btn-logout {
+        width: 100%;
+      }
+
+      .cards-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="error-overlay">
+    <h2>⚠️ Erro ao Carregar o Menu</h2>
+    <p>Ocorreu um problema durante a inicialização. Detalhes abaixo:</p>
+    <pre id="error-msg">Erro desconhecido.</pre>
+    <button onclick="location.reload()">Tentar Novamente</button>
+  </div>
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo" style="width:60px;height:60px;margin:0 auto;">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 257 199" role="img" aria-label="SIGAS"
+          style="width:100%;height:100%">
+          <defs>
+            <mask id="co" maskUnits="userSpaceOnUse" x="0" y="0" width="257" height="199">
+              <rect width="257" height="199" fill="#fff" />
+              <path d="M143 100 L26 25 L26 175 Z" fill="#000" />
+              <path d="M143 100 L246 86 L246 114 Z" fill="#000" />
+            </mask>
+          </defs>
+          <circle cx="143" cy="100" r="86" fill="none" stroke="#fff" stroke-width="17" mask="url(#co)" />
+          <path
+            d="M105.4 48.4 C102.7 45.5 106 43.2 110.3 45 L224.1 95.1 C228.6 97.1 228.9 100.4 224 102.4 L111 151.9 C105.7 154.2 102.5 151.2 105.2 146.8 L138.1 98.7 Z"
+            fill="#fff" />
+          <path d="M138.1 98.7 L224 102.4 L111 151.9 C105.7 154.2 102.5 151.2 105.2 146.8 Z" fill="#fff"
+            opacity=".75" />
+          <rect x="21.5" y="56" width="20" height="19.3" rx=".8" fill="#fff" />
+          <rect x="51.8" y="73.5" width="20.5" height="19.6" rx=".8" fill="#fff" opacity=".85" />
+          <rect x="28.1" y="99.5" width="14.8" height="14" rx=".6" fill="#fff" opacity=".7" />
+          <rect x="86.7" y="90.6" width="20.6" height="20" rx=".8" fill="#fff" opacity=".9" />
+          <rect x="57.2" y="110.2" width="18" height="17.6" rx=".8" fill="#fff" opacity=".8" />
+        </svg>
+      </div>
+      <div class="sidebar-title">SIGAS</div>
+      <div class="sidebar-subtitle">
+        <h3>Sistema Integrado de Gestão de Aquisição e Suprimentos</h3><br>
+        <p>Gerencie atas e processos com segurança, rapidez e eficiência em uma plataforma unificada.</p>
+      </div>
+    </div>
+    <div class="user-card">
+      <div class="user-avatar"><i class="fa-solid fa-at"></i></div>
+      <div>
+        <div class="user-name" id="userNameDisplay">Carregando...</div>
+        <div class="user-role" id="userRoleDisplay">...</div>
+      </div>
+    </div>
+    <button class="btn-logout hidden" id="btnLogout" onclick="sair()">
+<i class="fa-solid fa-right-from-bracket"></i> Encerrar Sessão
+</button>
+    <div class="sidebar-footer">
+      <i class="fa-solid fa-cubes"></i><br>
+      <span id="systemVersionDisplay">SIGAS V...</span><br>
+      <span>&copy; 2023 - AST | ETI - Estudos da tecnologia da Informação.</span>
+    </div>
+  </aside>
+  <main class="main-content">
+    <img style="--img-svg: var(--img-svg);position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 300px; height: auto; opacity: 0.1; z-index: 0; pointer-events: none;">
+    <h1 class="main-title">MÓDULOS</h1>
+    <div class="loader-wrap" id="loaderWrap">
+      <div class="loader-dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+      <p class="loader-text" id="loaderText">Preparando ambiente...</p>
+      <button class="loader-retry hidden" id="loaderRetry" onclick="location.reload()">Tentar novamente</button>
+    </div>
+    <div class="cards-grid hidden" id="cardsGrid">
+      <div class="card users hidden" id="cardAdmin" onclick="navegar('usuarios')">
+        <div class="card-icon-wrap"><i class="fa-solid fa-users-gear"></i></div>
+        <h3>Usuários</h3>
+        <p>Gerencie acessos e permissões do sistema.</p>
+      </div>
+      <div class="card licitados" onclick="navegar('licitados')">
+        <div class="card-icon-wrap"><i class="fa-solid fa-file-contract"></i></div>
+        <h3>Gestão de Licitados</h3>
+        <p>Controle de atas, processos, Ofs e recebimentos.</p>
+      </div>
+      <!-- ✅ v2.5: card Fornecedores ATIVO (navega para moduloFornecedores) -->
+      <div class="card fornecedores" onclick="navegar('fornecedores')">
+        <div class="card-icon-wrap"><i class="fa-solid fa-truck-field"></i></div>
+        <h3>Gestão de Fornecedores</h3>
+        <p>Cadastro, Cobranças e contatos.</p>
+      </div>
+      <div class="card sancoes soon" onclick="abrirModalEmBreve('Notificações e Sanções')">
+        <span class="card-badge-soon">Em Breve</span>
+        <div class="card-icon-wrap"><i class="fa-solid fa-gavel"></i></div>
+        <h3>Notificações e Sanções</h3>
+        <p>Registro de penalidades e advertências.</p>
+      </div>
+    </div>
+  </main>
+  <div class="modal-overlay" id="modalEmBreve">
+    <div class="modal">
+      <div class="modal-icon soon"><i class="fa-solid fa-hammer"></i></div>
+      <h3>Módulo em Desenvolvimento</h3>
+      <p id="modalEmBreveMsg">Este módulo ainda está em construção.</p>
+      <button class="btn-understood" onclick="fecharModalEmBreve()">Entendi</button>
+    </div>
+  </div>
+  <!-- ############################################################ -->
+  <!-- ############ BLOCO: SESSÃO WATCHDOG - INÍCIO ############### -->
+  <!-- ############################################################ -->
+  <style>
+    .sigas-wd-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .65);
+      backdrop-filter: blur(4px);
+      z-index: 1200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .sigas-wd-overlay.active {
+      display: flex;
+    }
+
+    .sigas-wd-box {
+      background: #fff;
+      padding: 2rem;
+      border-radius: 16px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgb(0 0 0 / .35);
+      animation: sigasWdPop .25s ease;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    @keyframes sigasWdPop {
+      from {
+        transform: scale(.92);
+        opacity: 0;
+      }
+
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .sigas-wd-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1rem;
+      font-size: 1.6rem;
+    }
+
+    .sigas-wd-icon.warn {
+      background: #fffbeb;
+      color: #d97706;
+    }
+
+    .sigas-wd-icon.exp {
+      background: #fef2f2;
+      color: #dc2626;
+    }
+
+    .sigas-wd-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: .4rem;
+    }
+
+    .sigas-wd-text {
+      font-size: .88rem;
+      color: #64748b;
+      margin-bottom: 1.2rem;
+      line-height: 1.5;
+    }
+
+    .sigas-wd-count {
+      font-weight: 700;
+      color: #dc2626;
+    }
+
+    .sigas-wd-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .sigas-wd-btn {
+      flex: 1;
+      padding: .7rem 1rem;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Poppins', sans-serif;
+      font-size: .85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sigas-wd-btn.stay {
+      background: #2563eb;
+      color: #fff;
+    }
+
+    .sigas-wd-btn.stay:hover {
+      background: #1e40af;
+    }
+
+    .sigas-wd-btn.exit {
+      background: #f1f5f9;
+      color: #1e293b;
+      border: 1px solid #e2e8f0;
+    }
+
+    .sigas-wd-btn.ok {
+      background: #2563eb;
+      color: #fff;
+    }
+
+    .user-info .user-icon img,
+    .user-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .user-info .user-icon,
+    .user-avatar {
+      overflow: hidden;
+    }
+  </style>
+  <div class="sigas-wd-overlay" id="sigasWdWarn">
+    <div class="sigas-wd-box">
+      <div class="sigas-wd-icon warn"><i class="fa-solid fa-hourglass-half"></i></div>
+      <div class="sigas-wd-title">Sua sessão expira em <span class="sigas-wd-count" id="sigasWdCount">20</span> segundos
+      </div>
+      <p class="sigas-wd-text">Detectamos inatividade. Deseja permanecer conectado?</p>
+      <div class="sigas-wd-actions">
+        <button class="sigas-wd-btn exit" id="sigasWdExit">Sair agora</button>
+        <button class="sigas-wd-btn stay" id="sigasWdStay">Permanecer</button>
+      </div>
+    </div>
+  </div>
+  <div class="sigas-wd-overlay" id="sigasWdExp">
+    <div class="sigas-wd-box">
+      <div class="sigas-wd-icon exp"><i class="fa-solid fa-clock"></i></div>
+      <div class="sigas-wd-title">Sessão expirada</div>
+      <p class="sigas-wd-text" id="sigasWdExpText">Por segurança, sua sessão foi encerrada. Faça login novamente.</p>
+      <div class="sigas-wd-actions"><button class="sigas-wd-btn ok" id="sigasWdOk">OK, ir para o login</button></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+'use strict';
+var WD = window.__sigasWd = { v: 2.6, params: { timeoutMin: 15, avisoSeg: 20 }, lastInteraction: Date.now(), lastPing: 0, warned: false, expiredShown: false, cdTimer: null,
+log: function (m) { console.log('[SIGAS WD v2.6] ' + m); } };
+function tok() { try { return localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao'); } catch (e) { return null; } }
+function clearTok() { try { localStorage.removeItem('token_sessao'); sessionStorage.removeItem('token_sessao'); } catch (e) {} }
+function el(id) { return document.getElementById(id); }
+function goLogin() { google.script.run.withSuccessHandler(function (u) { window.top.location.href = u + '?page=login&expired=1'; }).withFailureHandler(function () { window.top.location.href = '?page=login&expired=1'; }).getScriptUrl(); }
+function showExpired(msg) { if (WD.expiredShown) return; WD.expiredShown = true; hideWarn(); if (msg) el('sigasWdExpText').textContent = msg; el('sigasWdExp').classList.add('active'); WD.log('modal SESSÃO EXPIRADA exibido'); }
+window.sigasSessaoExpirada = function (msg) { clearTok(); showExpired(msg); };
+function doExpire() { WD.log('expirando: timeout do modal'); var t = tok(); clearTok(); if (t) { try { google.script.run.encerrarSessao(t); } catch (e) {} } goLogin(); }
+function hideWarn() { WD.warned = false; if (WD.cdTimer) clearInterval(WD.cdTimer); el('sigasWdWarn').classList.remove('active'); }
+function showWarn() { if (WD.warned || WD.expiredShown) return; WD.warned = true; var left = WD.params.avisoSeg; el('sigasWdCount').textContent = left; el('sigasWdWarn').classList.add('active'); WD.log('modal AVISO exibido (' + left + 's)');
+WD.cdTimer = setInterval(function () { left--; el('sigasWdCount').textContent = Math.max(left, 0); if (left <= 0) { clearInterval(WD.cdTimer); doExpire(); } }, 1000); }
+function ping(reason) { var t = tok(); if (!t || WD.warned || WD.expiredShown) return; WD.lastPing = Date.now();
+google.script.run.withSuccessHandler(function (r) { WD.log('ping(' + reason + ') valida=' + !!(r && r.valida)); if (!r || !r.valida) { showExpired('Sua sessão expirou. Faça login novamente.'); } }).withFailureHandler(function (e) { WD.log('ping falhou: ' + e.message); }).validarToken(t); }
+try { google.script.run.withSuccessHandler(function (p) { if (p && p.timeoutMin) { WD.params = p; WD.log('params servidor: ' + JSON.stringify(p)); } }).withFailureHandler(function () { WD.log('sem obterParametrosSessao; defaults 15/20'); }).obterParametrosSessao(); } catch (e) {}
+var t0 = tok();
+if (t0) { google.script.run.withSuccessHandler(function (r) { WD.log('validação inicial valida=' + !!(r && r.valida)); if (!r || !r.valida) { clearTok(); showExpired('Sua sessão expirou ou é inválida. Faça login novamente.'); } }).withFailureHandler(function (e) { WD.log('validação inicial falhou: ' + e.message); }).validarToken(t0); }
+function mark() { WD.lastInteraction = Date.now(); if (!WD.warned && !WD.expiredShown && (Date.now() - WD.lastPing) >= 20000) ping('interação'); }
+['click','keydown','scroll','touchstart','mousemove'].forEach(function (ev) {
+document.addEventListener(ev, function () { if (ev === 'mousemove' && (Date.now() - WD.lastInteraction) < 5000) return; mark(); }, { passive: true, capture: true });
+});
+setInterval(function () {
+var t = tok(); if (!t || WD.expiredShown) return;
+if (document.visibilityState !== 'visible') return;
+var idle = Date.now() - WD.lastInteraction;
+var limit = WD.params.timeoutMin * 60000;
+var warnAt = limit - WD.params.avisoSeg * 1000;
+if (!WD.warned && idle >= warnAt) { showWarn(); return; }
+if (!WD.warned && idle < 30000 && (Date.now() - WD.lastPing) >= 60000) ping('heartbeat');
+}, 5000);
+el('sigasWdStay').addEventListener('click', function () { hideWarn(); mark(); ping('permanecer'); });
+el('sigasWdExit').addEventListener('click', doExpire);
+el('sigasWdOk').addEventListener('click', function () { clearTok(); goLogin(); });
+WD.log('watchdog v2.6 iniciado');
+})();
+// ✅ v2.6 — AVATAR DO TOPO via DATA URL + object-fit INLINE (imunidade a CSS ausente)
+(function () {
+function aplicarAvatarTopo() {
+var token = localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao');
+if (!token) return;
+google.script.run.withSuccessHandler(function (r) {
+if (!r || !r.sucesso || !r.foto) return;
+var alvos = document.querySelectorAll('.user-icon, .user-avatar');
+for (var i = 0; i < alvos.length; i++) {
+(function (elAlvo) {
+if (elAlvo.querySelector('img')) return;
+var img = document.createElement('img');
+img.src = r.foto;
+img.alt = 'Foto do usuário';
+img.style.cssText = 'width:100%;height:100%;object-fit:cover;object-position:center;border-radius:50%;display:block;';
+img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); var ic = elAlvo.querySelector('i'); if (ic) ic.style.display = ''; };
+var icone = elAlvo.querySelector('i');
+if (icone) icone.style.display = 'none';
+elAlvo.appendChild(img);
+})(alvos[i]);
+}
+}).withFailureHandler(function () {}).obterMinhaFotoDataUrl(token);
+}
+window.aplicarAvatarTopo = aplicarAvatarTopo;
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', aplicarAvatarTopo);
+else aplicarAvatarTopo();
+})();
+  </script>
+  <!-- ############################################################ -->
+  <!-- ############ BLOCO: SESSÃO WATCHDOG - FINAL ################ -->
+  <!-- ############################################################ -->
+  <script>
+    function showFatalError(msg) {
+console.error("FATAL:", msg);
+document.getElementById('error-msg').textContent = msg;
+document.getElementById('error-overlay').style.display = 'flex';
+}
+var loaderWatchdog = setTimeout(function () {
+console.warn("⏳ [SIGAS MENU] Watchdog: carregamento lento detectado (20s).");
+var t = document.getElementById('loaderText');
+if (t) t.textContent = 'Isso está levando mais que o esperado... verifique sua conexão.';
+var r = document.getElementById('loaderRetry');
+if (r) r.classList.remove('hidden');
+}, 20000);
+function ocultarLoader() {
+clearTimeout(loaderWatchdog);
+var l = document.getElementById('loaderWrap');
+if (l) l.classList.add('hidden');
+}
+document.addEventListener('DOMContentLoaded', function () {
+try {
+google.script.run.withSuccessHandler(function (v) {
+var versionEl = document.getElementById('systemVersionDisplay');
+if (versionEl) versionEl.textContent = String(v || '').replace(/<[^>]*>/g, '');
+}).obterConstanteGlobal();
+var token = localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao');
+if (!token) { redirecionarPara('login'); return; }
+google.script.run
+.withSuccessHandler(function (r) {
+if (!r.valida) {
+localStorage.removeItem('token_sessao'); sessionStorage.removeItem('token_sessao');
+if (window.sigasSessaoExpirada) { window.sigasSessaoExpirada('Sua sessão expirou. Faça login novamente.'); return; }
+redirecionarComAviso('login', 'expired=1');
+return;
+}
+google.script.run.withSuccessHandler(function (d) {
+if (d && d.sucesso) {
+document.getElementById('userNameDisplay').textContent = d.nome || 'Usuário';
+document.getElementById('userRoleDisplay').textContent =
+(d.permissao === 'ADMIN') ? 'Administrador(a)' :
+(d.permissao === 'CONVIDADO' ? 'Convidado(a)' : 'Colaborador(a)');
+if (d.permissao === 'ADMIN') {
+var cardAdmin = document.getElementById('cardAdmin');
+cardAdmin.classList.remove('hidden');
+cardAdmin.style.animation = 'fadeIn 0.5s ease-out forwards';
+}
+ocultarLoader();
+document.getElementById('cardsGrid').classList.remove('hidden');
+document.getElementById('btnLogout').classList.remove('hidden');
+document.getElementById('cardsGrid').style.animation = 'fadeIn 0.5s ease-out forwards';
+document.getElementById('btnLogout').style.animation = 'fadeIn 0.5s ease-out forwards';
+} else {
+localStorage.removeItem('token_sessao'); sessionStorage.removeItem('token_sessao');
+redirecionarComAviso('login', 'expired=1');
+}
+}).withFailureHandler(function (err) {
+showFatalError("Erro ao carregar usuário: " + err.message);
+}).obterDadosUsuarioFromToken(token);
+})
+.withFailureHandler(function (err) {
+showFatalError("Erro na validação da sessão: " + err.message);
+})
+.validarToken(token);
+} catch (e) { showFatalError(e.message || "Erro init."); }
+});
+function abrirModalEmBreve(nomeModulo) {
+document.getElementById('modalEmBreveMsg').innerHTML = 'O módulo <strong>' + nomeModulo + '</strong> ainda está em construção.<br>Em breve estará disponível para uso.';
+document.getElementById('modalEmBreve').classList.add('active');
+}
+function fecharModalEmBreve() { document.getElementById('modalEmBreve').classList.remove('active'); }
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecharModalEmBreve(); });
+function navegar(page) {
+google.script.run.withSuccessHandler(function (url) {
+window.top.location.href = url + '?page=' + page;
+}).getScriptUrl();
+}
+function sair() {
+document.body.classList.add('logging-out');
+var t = localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao');
+localStorage.removeItem('token_sessao'); sessionStorage.removeItem('token_sessao');
+if (t) {
+google.script.run.withSuccessHandler(function () { redirecionarPara('login'); }).encerrarSessao(t);
+} else {
+redirecionarPara('login');
+}
+}
+function redirecionarPara(page) {
+google.script.run.withSuccessHandler(function (url) {
+window.top.location.href = url + '?page=' + page;
+}).getScriptUrl();
+}
+function redirecionarComAviso(page, params) {
+google.script.run.withSuccessHandler(function (url) {
+var finalUrl = url + '?page=' + page + (params ? '&' + params : '');
+window.top.location.href = finalUrl;
+}).getScriptUrl();
+}
+  </script>
+</body>
+
+</html>
+<!-- ===MENUPRINCIPAL.HTML | v2.5 - card Fornecedores ativo (navega p/ moduloFornecedores) - FINAL === -->

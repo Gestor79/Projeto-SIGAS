@@ -1,0 +1,560 @@
+// === INICIO DO AGENTS_SIGAS v5.1 ===========================================
+//
+// # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
+//
+// > Fonte de verdade do projeto. Este documento deve ser atualizado no mesmo
+// > commit de qualquer mudança de regra, contrato, estrutura de dados, fluxo,
+// > diagnóstico ou comportamento protegido.
+// >
+// > Regra de segurança: a IA deve consultar este documento antes de propor ou
+// > aplicar alterações. Se houver conflito entre este documento, o código e
+// > uma mensagem recente, a alteração não deve ser presumida: o conflito deve
+// > ser identificado e confirmado pelo proprietário.
+// > REGRA DE LEITURA: Você vai ler os anexos e textos enviados linha por linha,
+// > caractere por caractere. Nunca vai deduzir ou imaginar nada, pois os backups
+// > e cópias que envio dos arquivos são copiados diretamente do Apps Script — portanto,
+// > são exatamente o código que está rodando naquele momento.
+//
+// --------------------------------------------------------------------------
+//
+// ## 0. Controle do documento
+//
+// - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
+// - Documento: AGENTS_SIGAS
+// - Versão do documento: 5.1 — memória viva de correções (sigasMemory)
+// - Última revisão: 20/10/2026
+// - Último ciclo técnico registrado: v4.3 — console do diagnóstico +
+//   blindagem UI v4.1 (DENY-list/chamadores server-server/msg curta)
+// - Idioma operacional: português brasileiro
+// - Formato da versão Apps Script: arquivo somente com comentários de linha //
+// - Política de atualização: não sobrescrever backups datados
+//
+// ### 0.1 Regra de prioridade
+//
+// 1. Segurança, legalidade e limitações reais da plataforma.
+// 2. Regras de ouro e contratos deste documento.
+// 3. Estado e decisões aprovadas do projeto.
+// 4. Objetivo da tarefa atual.
+// 5. Preferências de estilo e formato.
+//
+// Se duas instruções tiverem conflito, PARAR, registrar o conflito e pedir
+// confirmação. Uma resposta da IA não altera este documento por conta própria.
+//
+// --------------------------------------------------------------------------
+//
+// ## 1. Contrato operacional para a IA
+//
+// Ao trabalhar neste projeto, a IA deve:
+//
+// 1. Ler as seções relevantes antes de alterar código.
+// 2. Não inventar arquivos, funções, IDs, classes, colunas, rotas ou contratos.
+// 3. Diferenciar claramente fato observado, inferência, hipótese e proposta.
+// 4. Informar quando não tiver acesso ao arquivo, ao ambiente, ao deploy ou ao diagnóstico.
+// 5. Procurar uma definição existente antes de criar outra.
+// 6. Preservar blocos protegidos e restaurar somente a partir de backup verificável.
+// 7. Não considerar uma regra esquecida só porque ela não aparece na mensagem mais recente.
+// 8. Não alterar regra, decisão aprovada ou contrato sem autorização explícita.
+// 9. Antes de uma alteração relevante, declarar: arquivos afetados, contratos afetados,
+//    risco, validação e plano de rollback.
+// 10. Depois de uma alteração, atualizar este documento no mesmo commit.
+// 11. Em conversa longa, produzir um checkpoint de continuidade antes de prosseguir
+//     se houver risco de perda de contexto.
+// 12. Entregar código como bloco completo marcado ou arquivo inteiro — nunca como trecho isolado.
+// 13. Ler sigasMemory.md (checklist viva) antes de iniciar qualquer correção e
+//     atualizá-la no mesmo ciclo, marcando o ID corrigido e o próximo passo.
+// 14. Manter sigasMemory.md e o espelho sigasMemory.js sincronizados: o .md é a
+//     fonte canônica; o .js (comentários //) é o que viaja pelo clasp.
+// 15. Não declarar um item corrigido sem validação real; se não puder validar,
+//     registrar como pendente e explicar o que falta.
+//
+// ### 1.1 Protocolo de conflito
+//
+// Se a nova solicitação parecer contradizer uma regra ou decisão:
+//
+//   CONFLITO DETECTADO
+//   Regra/decisão afetada:
+//   Instrução nova:
+//   Consequência técnica:
+//   Opções possíveis:
+//   Confirmação necessária: sim
+//
+// ### 1.2 Protocolo de continuidade
+//
+// Quando a conversa ficar longa, quando um resumo for solicitado ou quando houver
+// dúvida sobre o estado, gerar:
+//
+//   CHECKPOINT DE CONTINUIDADE
+//   Versão do documento:
+//   Objetivo atual:
+//   Regras ativas relevantes:
+//   Arquivos e versões:
+//   Decisões aprovadas:
+//   Hipóteses ainda não confirmadas:
+//   Pendências:
+//   Riscos/pontos frágeis:
+//   Última validação executada:
+//   Próxima ação segura:
+//   Informações que podem ter sido perdidas:
+//
+// ### 1.3 Memória de correções (obrigatória)
+//
+// A memória viva do projeto é o arquivo `sigasMemory.md` (fonte canônica).
+// O espelho `sigasMemory.js` contém o mesmo conteúdo em comentários `//` e é o
+// arquivo que viaja no clasp, porque o Apps Script não aceita `.md`.
+//
+// Regras:
+//
+// 1. Antes de qualquer correção, ler `sigasMemory.md`. Se ele não existir
+//    (ex.: após um `clasp pull` limpo), usar `sigasMemory.js` como fonte e
+//    recriar o `.md` removendo o prefixo `// ` de cada linha.
+// 2. Antes de editar, declarar os itens do checklist que serão tocados.
+// 3. Depois da correção validada, marcar `[x]` no item, registrar data/agente
+//    no histórico e atualizar o "próximo passo".
+// 4. Regenerar `sigasMemory.js` no mesmo ciclo (mesmo conteúdo, linha a linha,
+//    prefixado com `// `). Nunca editar o espelho manualmente.
+// 5. Se a correção mudar função, aba, coluna, rota, ID ou contrato, atualizar
+//    também `diagnosticos.js` e este documento no mesmo commit.
+// 6. Item sem validação real permanece pendente; não marcar por suposição.
+//
+// --------------------------------------------------------------------------
+//
+// ## 2. Estado atual do sistema
+//
+// ### 2.1 O que o sistema faz hoje
+//
+// SIGAS é um sistema 100% Google:
+//
+// - Backend: Google Apps Script V8.
+// - Banco: Google Sheets.
+// - Frontend: HtmlService em IFRAME.
+// - Login por e-mail/senha com três papéis.
+// - Sessão v2.1: timeout configurado por TIMEOUT_INATIVIDADE_MINUTOS=20,
+//   validade de 24h, uma sessão ativa com autocura, modal de permanência de 20s,
+//   watchdog v2.6 e faxina diária às 05h.
+// - Foto de usuário: crop quadrado 320x320 no navegador; coluna FOTO guarda ID
+//   do Drive; exibição sempre por Data URL via google.script.run.
+// - Menu por papel.
+// - Módulo Usuários: CRUD, logs, PDF, PDF diagnóstico e console do diagnóstico
+//   (v3.12, opção B — permanece até fechar o dialog).
+// - Módulo Licitados: Recebidos, Itens (BDBR + BDBRList), Recebimento, cards,
+//   filtros, PDFs e regras de saldo/CANCELADO.
+// - Módulo Fornecedores: CRUD operativo, filtro dinâmico, modal de detalhes e
+//   PDF proporcional de 11 colunas.
+// - DIAGNOSTICOS Suite v4.3: 19 testes; PDF com tabelas estruturadas ordenadas
+//   FALHA -> AVISO -> OK; auditoria de cards v2.9; leitura de HTML via
+//   getRawContent() (sem Apps Script API).
+//
+// ### 2.2 Fila atual
+//
+// - P0 (bloqueante): reparar #REF! manual na linha 1109 de BDPROCESSOS antes
+//   de qualquer reparoGeralBdProcessosV2(false).
+// - P1: investigar linhas 2092/3073 com listarLancamentosPorCodigo.
+// - P2: decidir semântica de CANCELADO — recomendação atual: adiar e preencher
+//   SALDO no módulo de cancelamento.
+// - Criar módulo de cancelamento: SALDO CANCELADO + recalcularAgregadosCodigoUnico;
+//   caso 0115/2026.
+// - Processos a Cobrar e Agendamento de Entrega: tabs 1/3 de fornecedores.
+// - Telas completas de Licitações, Processos e OFs.
+// - Módulo Notificações e Sanções.
+// - Decidir saneamento das referências duplicadas em BDFORNECEDORES (linhas 409/415/430).
+// - Normalização opcional de fotos legadas não quadradas.
+// - Avaliar cache de fornecedores quando a base crescer.
+//
+// ### 2.3 Decisões recentes
+//
+// - Aparência atual dos cards de estatísticas está CONGELADA.
+// - Higienização de "lixos" está suspensa; remover somente com prova de fn_orfas
+//   e decisão pontual.
+// - RECEBER-BINDING-PATCH foi removido pelo proprietário.
+// - Restauração de Recebimento deve ser somente verbatim de backup; nunca
+//   reconstruir HTML de memória.
+// - Console do diagnóstico: OPÇÃO B (12/10) — permanece aberto até fechar o
+//   dialog; limpeza no evento nativo 'close' do <dialog>.
+// - Leitura de HTML server: APENAS via getRawContent() (Apps Script API não
+//   habilitada no projeto GCP Padrão).
+//
+// --------------------------------------------------------------------------
+//
+// ## 3. Arquitetura e execução
+//
+// ### 3.1 Tecnologias e bibliotecas
+//
+// - Apps Script V8, LockService, CacheService, PropertiesService.
+// - Uma planilha com sete abas; COL_* são índices posicionais.
+// - HTMLs com jQuery 3.7.1, Select2 4.1, jsPDF 2.5.1, autoTable 3.8.1,
+//   Font Awesome 6.5.1 e Poppins.
+// - Entrada: doGet(e) com ?page=login|menu|usuarios|licitados|fornecedores e
+//   rota legada ?page=foto&id=.
+// - /dev reflete alterações para teste; /exec exige nova versão após salvar.
+//
+// ### 3.2 Manutenção disponível
+//
+//   reparoGeralBdProcessosV2(true|false)
+//   recalcularAgregadosTodos()
+//   repararValoresNfZerados()
+//   limparSessoesMortas()
+//   instalarTriggerLimpezaSessoes()       // executar uma vez
+//   repararFotosUrl()                     // executar uma vez
+//   diagnosticarSistema([categoria])
+//   diagnosticarCardsRecebimento(ano)
+//   testeFotoDataUrl()
+//   diagnosticarFotoAtual()
+//   listarLancamentosPorCodigo(cod)       // somente leitura
+//   diagnosticarReferenciasDuplicadas()   // somente leitura
+//
+// ### 3.3 Pós-deploy obrigatório
+//
+// 1. Publicar nova versão.
+// 2. Executar diagnosticarSistema() e obter ZERO FALHA.
+// 3. Executar diagnosticarCardsRecebimento(ano).
+// 4. Fazer Ctrl+F5.
+// 5. Verificar console sem Uncaught.
+// 6. Executar fumaça do fluxo alterado.
+// 7. Gerar PDF do módulo alterado.
+// 8. Gerar PDF Diagnóstico.
+// 9. Testar, conforme escopo: login; Usuários; PDFs de logs e diagnóstico;
+//    Licitados; editar/armazenar/receber; PDFs; avatar/foto; Fornecedores;
+//    adicionar/editar/detalhes/filtrar/PDF/excluir; logs de fornecedor.
+//
+// --------------------------------------------------------------------------
+//
+// ## 4. Mapa de arquivos e responsabilidades
+//
+// | Arquivo                | Versão viva              | Responsabilidade                                              |
+// |------------------------|--------------------------|---------------------------------------------------------------|
+// | CONFIG.GS              | v1.9                     | Constantes, índices, rotas, ID_PASTA_FOTOS_DRIVE, BDFORNECEDORES 11 cols, _fotoBlobVazio. |
+// | UTEIS.GS               | v1.9                     | Globais únicas, hash, sessões, logs, login, helpers Drive/foto, Data URL e reparo de fotos. |
+// | MDUSUARIOS.GS          | v2.6                     | CRUD de usuários, foto, exclusão com lixeira, logs e opções de log. |
+// | MDLICITADOS.GS         | v2.7                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo, CRUD, recálculo, reparos, cache e Recebimento. |
+// | MDFORNECEDORES.GS      | v1.0                     | CRUD exclusivo da tela; grava somente BDFORNECEDORES e LOGS. |
+// | DIAGNOSTICOS.GS        | v4.3                     | Suite de 19 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura. |
+// | index.html             | v1.4                     | Login, modal de sessão, senhas, anti-loop e successState. |
+// | menuPrincipal.html     | v2.5                     | Menu por papel, watchdog v2.6, avatar Data URL e card Fornecedores. |
+// | moduloUsuarios.html    | v3.5 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B). |
+// | moduloLicitados.html   | v2.5 / w2.6              | Cinco abas, Recebimento restaurado, PDFs, loader guard, restore idempotente e watchdog. |
+// | moduloFornecedores.html| v1.4 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas e watchdog. |
+// | AGENTS.GS              | documento (v5.1)         | Somente comentários de linha; não usar /* ... */. |
+// | SIGASMEMORY.MD         | memória viva (v1)        | Checklist de correções; fonte canônica. Não é enviado pelo clasp (extensão .md). |
+// | SIGASMEMORY.JS         | espelho da memória (v1)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. |
+//
+// ### 4.1 Regra de definição única
+//
+// - Escopo global ou usado por dois ou mais módulos: UTEIS.
+// - Escopo de uma tela: arquivo do módulo.
+// - Antes de criar função, pesquisar o projeto inteiro.
+// - Não duplicar _str, _numBR, _codKey, _pendStatusSaldo, obterParametrosSessao
+//   ou diagnósticos.
+//
+// --------------------------------------------------------------------------
+//
+// ## 5. Fluxos protegidos
+//
+// ### 5.1 Login e sessão
+//
+// processarLogin -> hash -> autocura -> token novo -> log -> salvarToken -> menu.
+//
+// Watchdog v2.6: calibração por obterParametrosSessao; interação chama ping/
+// validarToken a cada pelo menos 20s; heartbeat de 60s; modal de aviso em
+// timeout-20s; ausência de clique encerra e redireciona para login?expired=1;
+// falha inicial exibe "Sessão expirada"; núcleos chamam window.sigasSessaoExpirada.
+//
+// ### 5.2 Fotos
+//
+// Fluxo oficial:
+//
+// 1. Input de até 2 MB.
+// 2. Canvas com crop quadrado 320x320, bias 0.35, JPEG .85 e preview WYSIWYG.
+// 3. salvarUsuario(10 args).
+// 4. _uploadFotoParaDrive grava ID puro em FOTO, manda antiga para lixeira e
+//    recusa upload vazio.
+// 5. Leitura por obterFotosDataUrls, obterMinhaFotoDataUrl ou obterFotoDataUrlPorId.
+// 6. Renderização com object-fit: cover e object-position inline.
+//
+// Nunca apontar <img> para /exec, lh3, drive/uc ou thumbnail. MIME deve ser
+// identificado por magic bytes; não confiar em getContentType() de thumbnail.
+//
+// ### 5.3 Usuários, Licitados e Fornecedores
+//
+// - Usuários: autoria via obterEmailSessao(token); CONVIDADO não acessa o módulo.
+// - Licitados: saldo, pendência e status ENTREGUE/PENDENTE/EXCEDENTE/CANCELADO;
+//   CANCELADO é pegajoso.
+// - Fornecedores: listarFornecedores carrega allFornecedores; filtro com debounce
+//   de 300 ms; detalhes leem o cache local por design de acesso instantâneo; PDF
+//   possui 11 colunas com larguras proporcionais aos pesos x usableW.
+//
+// ### 5.4 Diagnóstico e PDF
+//
+// Testes retornam {status,msg,detalhes} e nunca gravam.
+//
+// Extensão obrigatória:
+//
+// - Aba nova -> _dgContratoAbas.
+// - Função nova -> _dgContratoFuncoes.
+// - Regra nova -> novo objeto em _dgSuite().
+// - Tabela nova no PDF -> payload tabela no retorno do teste.
+//
+// O servidor monta {titulo, notas[], head[], widths[], body[][]}; limite de 40
+// por grupo com linha (+ N ... ver Logger). O cliente apenas renderiza/sanitiza,
+// em ordem FALHA -> AVISO -> OK, usando pesoOrd com guarda de undefined. Bullets
+// somente para testes sem tabela.
+//
+// ### 5.5 Console do diagnóstico (v3.12)
+//
+// - Abre dentro do <dialog id="confgDiag"> ao clicar em "PDF - Diagnóstico do Sistema".
+// - Exibe cronômetro visível e dump linha a linha dos 19 testes.
+// - FALHA/AVISO mostram até 5 detalhes indentados.
+// - OPÇÃO B (12/10): console permanece aberto até fechar o dialog; limpeza no
+//   evento nativo 'close' do <dialog>.
+// - IDs contratados em ui_contratos: diagConsoleWrap, diagConsole, diagConsoleClock.
+// - Payload server inclui campo suite (v4.3) exibido na meta do PDF.
+//
+// --------------------------------------------------------------------------
+//
+// ## 6. Banco e contratos de dados
+//
+// - LOGIN (6): ID, USUARIO, EMAIL, SENHA(hash), PERMISSAO, FOTO(ID Drive ou vazio).
+// - LOGS (7).
+// - SESSOES (7).
+// - BDCAD-REC (14).
+// - BDPROCESSOS (59).
+// - BDLICITAÇÕES (25).
+// - BDFORNECEDORES (11): ID, FORNECEDOR, REFERENCIA, E-MAIL, E-MAIL ALT, CONTATO,
+//   FONE1, CONTATO2, FONE2, SITE, OBS.
+//
+// ### 6.1 Contratos críticos
+//
+// 1. COL_* é posicional: coluna nova somente no fim.
+// 2. Alterar uma coluna exige ajustar CONFIG, módulos, diagnósticos e deploy no mesmo ciclo.
+// 3. Zeros à esquerda de CODIGO UNICO são significativos; usar _codKey exata.
+// 4. Há aproximadamente 1,19 mil linhas sem Nº OF fora do fluxo por design.
+// 5. Cards RECEBIDOS e RECEBIMENTO usam bases de ano diferentes: lançamento x processo.
+// 6. REFERENCIA de BDFORNECEDORES é chave de mapeamento para OFs; há duplicadas
+//    conhecidas nas linhas 409/415/430.
+// 7. BDPROCESSOS linha 1109 possui #REF! manual conhecido e deve ser corrigido na
+//    planilha antes do reparo destrutivo.
+// 8. Contrato de PDF diagnóstico tabela exige ajuste servidor e cliente no mesmo deploy;
+//    larguras A4 paisagem devem somar 287.
+//
+// --------------------------------------------------------------------------
+//
+// ## 7. Regras de ouro
+//
+// 1. Uma definição única por escopo; pesquisar antes de duplicar.
+// 2. Colunas novas somente no fim e CONFIG no mesmo deploy.
+// 3. Blocos com marcadores INÍCIO/FINAL devem ser substituídos inteiros; nunca mesclar.
+// 4. /exec exige nova versão após save; /dev é para teste.
+// 5. Diagnóstico centralizado em DIAGNOSTICOS.GS; não copiar para outros arquivos.
+// 6. Fotos sempre por Data URL via google.script.run.
+// 7. MIME de foto por magic bytes.
+// 8. Upload deve gerar JPEG quadrado 320 no cliente e rejeitar base64 vazio no servidor.
+// 9. Arquivos de anotação usam somente comentários //; blocos /* */ são proibidos.
+// 10. Toda função, aba ou regra nova entra nos contratos da Suite no mesmo commit.
+// 11. Entrega de código: bloco completo marcado ou arquivo inteiro; nunca trecho.
+// 12. Ordenação por status/peso usa guarda de undefined; nunca map[x] || N quando zero é válido.
+// 13. Backups são datados e nunca sobrescritos: backup/SIGAS_AAAA-MM-DD_desc.txt.
+// 14. Toda colagem de bloco exige validação dos IDs críticos antes de publicar.
+// 15. Emenda de <script> deve conferir })(); -> </script> -> marcadores -> <script>.
+// 16. Restauração de HTML somente verbatim de backup; nunca reconstruir IDs/classes de memória.
+// 17. Qualquer mudança em Recebimento exige fumaça completa do fluxo.
+// 18. Não ativar Apps Script API para ler HTML; usar somente
+//     HtmlService.createTemplateFromFile(nome).getRawContent().
+//
+// --------------------------------------------------------------------------
+//
+// ## 8. Pontos frágeis e não regressão
+//
+// - Zeros à esquerda em CODIGO UNICO.
+// - Sessões: não editar datas manualmente.
+// - Cards com bases de ano diferentes.
+// - Fotos em IFRAME sandbox: /exec, Drive e thumbnails quebram; Data URL é o canal oficial.
+// - getThumbnail() pode atrasar ou retornar octet-stream; usar magic bytes e fallback getBlob().
+// - Incidente real de upload de 0 bytes: manter guards de decode, teste fotos_saude,
+//   avatar/preview com limite 400000.
+// - Fotos legadas não quadradas dependem de object-fit: cover e object-position: center 30%.
+// - Rota ?page=foto é legada/deprecated.
+// - Não remover onerror do avatar nem window.aplicarAvatarTopo.
+// - PDF WinAnsi: emojis e símbolos podem quebrar; usar pdfTextoSeguro().
+// - MDFORNECEDORES e DIAGNOSTICOS dependem das colunas COL_FORN_EMAIL...COL_FORN_OBS
+//   de CONFIG v1.9.
+// - PDF de fornecedores deve ocupar 100% da largura útil; usar pesos x usableW.
+// - PDF diagnóstico deve manter tabela, caps, linha de omissão e ordem por pesoOrd.
+// - infra_rotas inspeciona doGet.toString() e cria templates dos HTMLs; renomear
+//   arquivo/rota exige atualizar contrato.
+// - Modal de detalhes de fornecedores usa cache local por design; não trocar por
+//   chamada server por clique.
+// - Recebimento é bloco HTML único sensível a colagem; nunca fatiar.
+// - RECEBER-RESTORE v2.5.2 só cria DOM ausente e é idempotente; removê-lo elimina
+//   a rede de segurança.
+// - Dialog confgDiag: console do diagnóstico ligado ao evento nativo 'close' — não
+//   remover o listener sem substituí-lo.
+//
+// --------------------------------------------------------------------------
+//
+// ## 9. Performance e segurança
+//
+// ### Performance
+//
+// - CacheService para listagens de recebimentos/registros, TTL de 3–5 minutos e
+//   invalidação em writes.
+// - Batch único em recalcularAgregadosCodigoUnico.
+// - Uma leitura de getDataRange por função.
+// - SESSOES/LOGS: ler somente últimas N linhas.
+// - PropertiesService para dados quase estáticos.
+// - Avaliar cache do mapa de fotos acima de 20 fotos.
+// - Avaliar cache de fornecedores para bases maiores que aproximadamente 200 linhas;
+//   base atual tinha 464.
+//
+// ### Segurança
+//
+// - Sal/pepper no SHA-256.
+// - Guard server-side com validarTokenSessao, inclusive em funções de foto.
+// - Anti-força-bruta com janela móvel.
+// - Rotação de token ao alterar senha ou permissão.
+// - SheetProtection em LOGS e SESSOES.
+// - Nunca registrar senha ou token.
+// - Whitelist em doGet.
+// - Rota de foto valida a pasta-mãe antes de servir.
+// - Remover obterDadosUsuario(email) quando não houver mais chamador.
+//
+// --------------------------------------------------------------------------
+//
+// ## 10. Histórico recente e incidentes
+//
+// - 01/10: v2.6/v2.7; _codKey exata; CANCELADO com trava; fim de duplicadas.
+// - 02/10: saneamento UTEIS x MDUSUARIOS; sessões v2.0/v2.1; watchdog v2; index v1.4.
+// - 04/10: DIAGNOSTICOS v3.0->v3.2.
+// - 05/10: foto de usuário; CONFIG v1.7; UTEIS v1.9; MDUSUARIOS v2.6; usuários v3.3;
+//   watchdog v2.6; DIAGNOSTICOS v3.3; Fornecedores.
+// - 06/10: DIAGNOSTICOS v3.6->v3.9; payload genérico tabela; client v3.9/v3.10;
+//   módulo Fornecedores.
+// - 07/10: incidente de Recebimento: bloco perdido em colagem, medições DOM em
+//   contexto errado e reconstrução com IDs/classes inventados.
+// - 08/10: DIAGNOSTICOS v4.0 com 19 testes; Recebimento restaurado verbatim; loader
+//   guard e restore idempotente; ciclo validado.
+// - 09/10: DIAGNOSTICOS v4.1->v4.2 — DENY-list de built-ins JS no scanner
+//   chamadas_html (eliminando falso-positivos do LOADER GUARD); chamadores
+//   server->server via toString() no fn_orfas; msg curta; adição dos IDs do dialog
+//   (btnAbrirConfig, confgDiag, btnFecharConfig) ao contrato ui_contratos.
+// - 12/10: DIAGNOSTICOS v4.3 + client v3.12 — console do diagnóstico dentro do
+//   dialog confgDiag (OPÇÃO B: permanece aberto até fechar o dialog; limpeza no
+//   evento nativo 'close'); meta do PDF com campo suite (v4.3).
+// - 12a/10: consolidação estrutural do moduloUsuarios.html — CSS do console
+//   reposicionado como <style> próprio antes de </head> (removido o lixo
+//   sintático `< !--` malformado e o </style> órfão). Zero mudança funcional.
+//
+// ### 10.1 Lição principal do incidente 07/10
+//
+// A ausência aparente no wrapper não prova ausência no IFRAME. Diagnosticar DOM
+// somente pela própria página, pelo log de carga ou por Elements-search. Não
+// reconstruir HTML de memória. Restaurar somente verbatim de backup.
+//
+// ### 10.2 Lição dos falso-positivos v4.1 (09/10)
+//
+// Monkey-patch (Object.create, .apply, .call) em google.script.run gera falso-
+// positivo em scanners textuais. Corrigido com DENY-list de built-ins + exigência
+// de "(" imediato após o nome + bail-out em forma de atribuição. Helpers server
+// chamados por outros servers não são órfãos; corrigido com varredura do toString()
+// das funções contratadas.
+//
+// --------------------------------------------------------------------------
+//
+// ## 11. Procedimento obrigatório para cada alteração
+//
+// ### Antes
+//
+// 1. Ler este documento e localizar regras afetadas.
+// 2. Fazer busca global pela função, ID, classe, coluna ou contrato.
+// 3. Identificar arquivo e bloco completo.
+// 4. Criar backup datado.
+// 5. Declarar risco e plano de rollback.
+//
+// ### Durante
+//
+// 1. Alterar o menor escopo compatível com a regra.
+// 2. Não fatiar blocos marcados.
+// 3. Não criar duplicatas.
+// 4. Atualizar contratos de diagnóstico no mesmo ciclo.
+// 5. Manter mudanças de servidor e cliente sincronizadas.
+//
+// ### Depois
+//
+// 1. Validar sintaxe e IDs críticos.
+// 2. Executar diagnósticos relevantes.
+// 3. Executar fumaça do fluxo.
+// 4. Gerar PDFs necessários.
+// 5. Atualizar versões e este documento.
+// 6. Registrar data, motivo, arquivos, testes e resultado.
+// 7. Só então publicar nova versão /exec.
+//
+// ### Registro de mudança
+//
+//   CHANGELOG
+//   Data:
+//   Versão do documento:
+//   Motivo:
+//   Arquivos alterados:
+//   Contratos alterados:
+//   Regras afetadas:
+//   Backup:
+//   Testes executados:
+//   Resultado:
+//   Riscos remanescentes:
+//   Rollback:
+//
+// --------------------------------------------------------------------------
+//
+// ## 12. Checklist de auditoria da IA
+//
+// Antes de concluir qualquer tarefa, responder internamente e, se relevante,
+// informar ao proprietário:
+//
+// - [ ] Consultei a versão correta deste documento?
+// - [ ] A mudança contradiz alguma regra ou decisão?
+// - [ ] Pesquisei definições existentes?
+// - [ ] Preservei colunas posicionais e contratos server/client?
+// - [ ] Entreguei bloco completo ou arquivo inteiro?
+// - [ ] Atualizei diagnósticos e versão?
+// - [ ] Fiz backup datado?
+// - [ ] Executei testes e fumaça?
+// - [ ] Registrei o resultado?
+// - [ ] Há alguma incerteza que precisa de confirmação?
+//
+// --------------------------------------------------------------------------
+//
+// ## 13. Template para próxima atualização
+//
+//   ATUALIZAÇÃO DO AGENTS_SIGAS
+//   Versão anterior:
+//   Nova versão:
+//   Data:
+//   Resumo em uma linha:
+//
+//   O QUE MUDOU
+//   - 
+//
+//   ARQUIVOS E VERSÕES
+//   - 
+//
+//   CONTRATOS/REGRAS AFETADOS
+//   - 
+//
+//   DIAGNÓSTICOS ADICIONADOS OU ALTERADOS
+//   - 
+//
+//   TESTES E DEPLOY
+//   - 
+//
+//   NOVOS PONTOS FRÁGEIS
+//   - 
+//
+//   FILA REVISADA
+//   - 
+//
+//   BACKUP
+//   - caminho:
+//
+// > Regra final: o diagnóstico deve se adequar ao sistema. Toda função, aba, regra,
+// > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
+// > no mesmo ciclo.
+//
+// === FIM DO AGENTS_SIGAS v5.1 ===============================================

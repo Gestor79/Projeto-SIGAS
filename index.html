@@ -1,0 +1,935 @@
+<!-- ===INDEX.HTML | v1.4 - SIGAS  - INICIO === -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Login | SIGAS</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+:root {
+--brand: #2563eb;
+--brand-dark: #1e40af;
+--grad: linear-gradient(135deg, var(--brand), var(--brand-dark));
+--bg: #f8fafc;
+--text: #1e293b;
+--muted: #64748b;
+--border: #777;
+--input-bg: #f1f5f9;
+--white: #fff;
+--r-md: 8px;
+--r-lg: 12px;
+--success: #16a34a;
+}
+* {
+margin: 0;
+padding: 0;
+box-sizing: border-box;
+outline: none;
+}
+body {
+font-family: 'Poppins', sans-serif;
+background: linear-gradient(25deg, rgb(0 21 255 / 87%) 0%, rgb(1 25 47) 50%, rgba(0, 21, 255, 0.98) 100%);
+min-height: 100vh;
+display: flex;
+align-items: center;
+justify-content: center;
+color: var(--text);
+}
+#meuSpanConstante {
+font-weight: 600;
+padding: 8px 12px;
+border-radius: 6px;
+font-size: 12px;
+color: var(--white);
+z-index: 9999;
+letter-spacing: 0.5px;
+text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+pointer-events: none;
+}
+.split-container {
+display: flex;
+width: 100%;
+max-width: 1000px;
+min-height: 600px;
+background: var(--white);
+border-radius: 20px;
+box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+overflow: hidden;
+margin: 20px;
+animation: fadeInUp .6s ease-out;
+position: relative;
+}
+@keyframes fadeInUp {
+from {
+opacity: 0;
+transform: translateY(20px);
+}
+to {
+opacity: 1;
+transform: translateY(0);
+}
+}
+.brand-side {
+flex: 1;
+background: var(--grad);
+padding: 3rem;
+display: flex;
+flex-direction: column;
+justify-content: space-between;
+color: var(--white);
+position: relative;
+z-index: 1;
+}
+.brand-side::before {
+content: '';
+position: absolute;
+inset: 0;
+background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+opacity: .3;
+z-index: -1;
+}
+.brand-header {
+text-align: center;
+}
+.brand-logo-icon {
+width: 250px;
+height: 250px;
+margin: 0 0 0 48px;
+filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .2));
+}
+.brand-logo-icon svg {
+width: 100%;
+height: 100%;
+}
+.brand-title {
+font-size: 2rem;
+font-weight: 700;
+letter-spacing: -.5px;
+margin-top: -25px;
+}
+.brand-tagline {
+font-size: .95rem;
+opacity: .9;
+line-height: 1.6;
+font-weight: 300;
+margin-top: 20px;
+}
+.brand-footer {
+font-size: .75rem;
+opacity: .6;
+text-align: center;
+}
+.form-side {
+flex: 1;
+padding: 3rem 4rem;
+display: flex;
+flex-direction: column;
+justify-content: center;
+background: var(--white);
+position: relative;
+overflow: hidden;
+}
+.form-header {
+margin-bottom: 2rem;
+}
+.form-header h2 {
+font-size: 1.75rem;
+font-weight: 600;
+color: var(--text);
+margin-bottom: .5rem;
+}
+.form-header p {
+color: var(--muted);
+font-size: .9rem;
+}
+.input-group {
+margin-bottom: 1.25rem;
+position: relative;
+}
+.input-group label {
+display: block;
+font-size: .85rem;
+font-weight: 500;
+margin-bottom: .5rem;
+color: var(--text);
+}
+.input-wrapper {
+position: relative;
+}
+.input-wrapper i.field-icon {
+position: absolute;
+left: 1rem;
+top: 50%;
+transform: translateY(-50%);
+color: var(--muted);
+transition: color .3s;
+}
+.form-control {
+width: 100%;
+padding: .9rem 1rem .9rem 2.8rem;
+border: 1px solid var(--border);
+border-radius: var(--r-md);
+background: var(--input-bg);
+font-family: 'Poppins', sans-serif;
+font-size: .95rem;
+transition: all .3s;
+color: var(--text);
+}
+.form-control:focus {
+background: var(--white);
+border-color: var(--brand);
+box-shadow: 0 0 0 4px rgba(37, 99, 235, .1);
+}
+.form-control:focus+i.field-icon {
+color: var(--brand);
+}
+.toggle-password {
+position: absolute;
+right: 1rem;
+top: 50%;
+transform: translateY(-50%);
+cursor: pointer;
+color: var(--muted);
+z-index: 2;
+}
+.toggle-password:hover {
+color: var(--text);
+}
+.remember-me {
+display: flex;
+align-items: center;
+margin-bottom: 1.5rem;
+cursor: pointer;
+user-select: none;
+}
+.remember-me input {
+display: none;
+}
+.checkmark {
+width: 18px;
+height: 18px;
+border: 2px solid var(--border);
+border-radius: 4px;
+margin-right: 10px;
+display: flex;
+align-items: center;
+justify-content: center;
+transition: all .2s;
+background: var(--white);
+}
+.remember-me input:checked+.checkmark {
+background: var(--brand);
+border-color: var(--brand);
+}
+.checkmark::after {
+content: '\f00c';
+font-family: 'Font Awesome 6 Free';
+font-weight: 900;
+color: #fff;
+font-size: 10px;
+opacity: 0;
+transform: scale(.5);
+transition: all .2s;
+}
+.remember-me input:checked+.checkmark::after {
+opacity: 1;
+transform: scale(1);
+}
+.remember-me span {
+font-size: .85rem;
+color: var(--muted);
+}
+.btn-primary {
+width: 100%;
+padding: 1rem;
+background: var(--brand);
+color: #fff;
+border: none;
+border-radius: var(--r-md);
+font-family: 'Poppins', sans-serif;
+font-size: 1rem;
+font-weight: 600;
+cursor: pointer;
+transition: all .3s;
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 8px;
+box-shadow: 0 4px 6px -1px rgba(37, 99, 235, .3);
+}
+.btn-primary:hover:not(:disabled) {
+background: var(--brand-dark);
+transform: translateY(-2px);
+}
+.btn-primary:disabled {
+background: #cbd5e1;
+cursor: not-allowed;
+transform: none;
+box-shadow: none;
+}
+.message-box {
+padding: 1rem;
+border-radius: var(--r-md);
+margin-bottom: 1.5rem;
+font-size: .85rem;
+display: none;
+align-items: center;
+gap: 10px;
+animation: slideDown .3s ease-out;
+}
+@keyframes slideDown {
+from {
+opacity: 0;
+transform: translateY(-10px);
+}
+to {
+opacity: 1;
+transform: translateY(0);
+}
+}
+.message-box.error {
+background: #fef2f2;
+color: #dc2626;
+border: 1px solid #fecaca;
+}
+.message-box.success {
+background: #f0fdf4;
+color: #16a34a;
+border: 1px solid #bbf7d0;
+}
+.message-box.warning {
+background: #fffbeb;
+color: #d97706;
+border: 1px solid #fde68a;
+}
+.modal-overlay {
+display: none;
+position: fixed;
+inset: 0;
+background: rgba(15, 23, 42, .6);
+backdrop-filter: blur(4px);
+z-index: 1000;
+align-items: center;
+justify-content: center;
+padding: 20px;
+}
+.modal {
+background: #fff;
+padding: 2rem;
+border-radius: var(--r-lg);
+max-width: 400px;
+width: 100%;
+text-align: center;
+box-shadow: 0 25px 50px -12px rgb(0 0 0 / .25);
+animation: popIn .3s forwards;
+}
+@keyframes popIn {
+from {
+transform: scale(.9);
+opacity: 0;
+}
+to {
+transform: scale(1);
+opacity: 1;
+}
+}
+.modal-actions {
+display: flex;
+gap: 10px;
+justify-content: center;
+margin-top: 1.5rem;
+}
+.btn-modal {
+flex: 1;
+padding: .75rem;
+border: none;
+border-radius: var(--r-md);
+font-weight: 600;
+cursor: pointer;
+font-family: 'Poppins', sans-serif;
+}
+.btn-confirm {
+background: var(--brand);
+color: #fff;
+}
+.btn-cancel {
+background: #f1f5f9;
+color: var(--text);
+}
+#successState {
+display: none;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+height: 100%;
+width: 100%;
+top: 0;
+left: 0;
+background: var(--white);
+z-index: 10;
+animation: fadeIn .5s ease-out;
+}
+@keyframes fadeIn {
+from {
+opacity: 0;
+}
+to {
+opacity: 1;
+}
+}
+.success-icon {
+width: 80px;
+height: 80px;
+background: var(--success);
+border-radius: 50%;
+display: flex;
+align-items: center;
+justify-content: center;
+margin-bottom: 1.5rem;
+box-shadow: 0 10px 25px -5px rgba(22, 163, 74, 0.4);
+animation: scaleIn .5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+@keyframes scaleIn {
+from {
+transform: scale(0);
+}
+to {
+transform: scale(1);
+}
+}
+.success-icon i {
+font-size: 2.5rem;
+color: white;
+}
+.success-text {
+font-size: 1.2rem;
+font-weight: 600;
+color: var(--text);
+margin-bottom: 0.5rem;
+}
+.success-subtext {
+font-size: 0.9rem;
+color: var(--muted);
+}
+.auth-links {
+display: flex;
+justify-content: space-between;
+margin-top: 1.5rem;
+font-size: .85rem;
+}
+.auth-link {
+color: var(--brand);
+text-decoration: none;
+font-weight: 500;
+cursor: pointer;
+transition: color .2s;
+}
+.auth-link:hover {
+color: var(--brand-dark);
+text-decoration: underline;
+}
+#modalMudarSenha .modal {
+text-align: left;
+max-width: 450px;
+}
+#modalMudarSenha .modal h3 {
+text-align: center;
+margin-bottom: 1.5rem;
+color: var(--text);
+}
+#modalMudarSenha .input-group {
+margin-bottom: 1rem;
+}
+#modalEsqueciSenha .modal {
+text-align: left;
+max-width: 420px;
+padding: 1.5rem;
+}
+.modal-header-custom {
+display: flex;
+align-items: center;
+gap: 10px;
+margin-bottom: 1rem;
+border-bottom: 1px solid #e2e8f0;
+padding-bottom: 1rem;
+}
+.modal-header-custom i {
+color: var(--brand);
+font-size: 1.2rem;
+}
+.modal-header-custom h3 {
+font-size: 1.1rem;
+font-weight: 600;
+color: var(--text);
+margin: 0;
+}
+.close-modal-btn {
+margin-left: auto;
+background: none;
+border: none;
+font-size: 1.2rem;
+color: var(--muted);
+cursor: pointer;
+}
+.info-text {
+font-size: 0.9rem;
+color: var(--text);
+line-height: 1.5;
+margin-bottom: 1.2rem;
+}
+.contact-box {
+background: #f8fafc;
+border-left: 4px solid var(--brand);
+padding: 1rem;
+border-radius: 0 var(--r-md) var(--r-md) 0;
+margin-bottom: 1rem;
+}
+.contact-item {
+display: flex;
+align-items: center;
+gap: 10px;
+margin-bottom: 0.5rem;
+font-size: 0.9rem;
+color: var(--text);
+}
+.contact-item i {
+color: var(--brand);
+width: 16px;
+text-align: center;
+}
+.hours-badge {
+display: inline-flex;
+align-items: center;
+gap: 6px;
+background: #e0f2fe;
+color: #0369a1;
+padding: 6px 12px;
+border-radius: 20px;
+font-size: 0.8rem;
+font-weight: 500;
+width: 100%;
+justify-content: center;
+margin-bottom: 1.5rem;
+}
+.btn-understood {
+width: 100%;
+padding: 0.8rem;
+background: #475569;
+color: white;
+border: none;
+border-radius: var(--r-md);
+font-weight: 600;
+cursor: pointer;
+}
+@media(max-width:900px) {
+.split-container {
+flex-direction: column;
+max-width: 500px;
+min-height: auto;
+}
+.brand-side {
+padding: 2rem;
+flex-direction: row;
+align-items: center;
+text-align: left;
+gap: 1.5rem;
+}
+.brand-header {
+text-align: left;
+margin: 0;
+}
+.brand-logo-icon {
+width: 60px;
+height: 60px;
+margin: 0;
+}
+.brand-title {
+font-size: 1.5rem;
+margin: 0;
+}
+.brand-tagline,
+.brand-image-placeholder,
+.brand-footer {
+display: none;
+}
+.form-side {
+padding: 2rem;
+}
+}
+@media(max-width:480px) {
+.split-container {
+margin: 0;
+border-radius: 0;
+min-height: 100vh;
+box-shadow: none;
+}
+.brand-side,
+.form-side {
+padding: 1.5rem;
+}
+}
+</style>
+</head>
+<body>
+<div class="split-container">
+<div class="brand-side">
+<div class="brand-header">
+<!-- ✅ SVG SIGAS INLINE (versão branca para fundo escuro) -->
+<div class="brand-logo-icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 257 199" preserveAspectRatio="xMidYMid meet">
+<defs>
+<mask id="circleOpenings-login" maskUnits="userSpaceOnUse" x="0" y="0" width="257" height="199"
+mask-type="luminance">
+<rect width="257" height="199" fill="white" />
+<path d="M 143 100 L 26 25 L 26 175 Z" fill="black" />
+<path d="M 143 100 L 246 86 L 246 114 Z" fill="black" />
+</mask>
+</defs>
+<circle cx="143" cy="100" r="86" fill="none" stroke="white" stroke-width="17"
+mask="url(#circleOpenings-login)" />
+<path
+d="M 105.4 48.4 C 102.7 45.5 106.0 43.2 110.3 45.0 L 224.1 95.1 C 228.6 97.1 228.9 100.4 224.0 102.4 L 111.0 151.9 C 105.7 154.2 102.5 151.2 105.2 146.8 L 138.1 98.7 Z"
+fill="white" opacity="0.95" />
+<path
+d="M 105.4 48.4 C 102.7 45.5 106.0 43.2 110.3 45.0 L 224.1 95.1 C 228.6 97.1 228.9 100.4 224.0 102.4 L 138.1 98.7 Z"
+fill="white" opacity="0.55" />
+<path d="M 138.1 98.7 L 224.0 102.4 L 111.0 151.9 C 105.7 154.2 102.5 151.2 105.2 146.8 Z" fill="white"
+opacity="0.75" />
+<rect x="21.5" y="56.0" width="20.0" height="19.3" rx="0.8" fill="white" opacity="0.95" />
+<rect x="51.8" y="73.5" width="20.5" height="19.6" rx="0.8" fill="white" opacity="0.75" />
+<rect x="28.1" y="99.5" width="14.8" height="14.0" rx="0.6" fill="white" opacity="0.60" />
+<rect x="86.7" y="90.6" width="20.6" height="20.0" rx="0.8" fill="white" opacity="0.90" />
+<rect x="57.2" y="110.2" width="18.0" height="17.6" rx="0.8" fill="white" opacity="0.70" />
+</svg>
+</div>
+<h1 class="brand-title">SIGAS</h1>
+<h3>Sistema Integrado de Gestão de Aquisição e Suprimentos</h3>
+<p class="brand-tagline">Gerencie atas, processos e suprimentos com segurança, rapidez e eficiência em uma
+plataforma unificada.</p>
+</div>
+<div class="brand-footer">
+<span id="meuSpanConstante"></span><br>
+<span>&copy; 2026 SIGAS. Todos os direitos reservados.</span><br>
+<span>&copy; 2023 - AST | ETI - Estudos da tecnologia da Informação.</span>
+</div>
+</div>
+<div class="form-side">
+<div id="loginState">
+<div class="form-header">
+<h2>Bem-vindo de volta</h2>
+<p>Insira suas credenciais para acessar o sistema.</p>
+</div>
+<div id="messageBox" class="message-box"></div>
+<form id="loginForm">
+<div class="input-group">
+<label>E-mail</label>
+<div class="input-wrapper">
+<i class="fa-regular fa-envelope field-icon"></i>
+<input type="email" id="email" class="form-control" placeholder="seu@email.com" required autocomplete="email">
+</div>
+</div>
+<div class="input-group">
+<label>Senha de Acesso</label>
+<div class="input-wrapper">
+<i class="fa-solid fa-lock field-icon"></i>
+<input type="password" id="senha" class="form-control" placeholder="••••••••" required autocomplete="current-password">
+<i class="fa-regular fa-eye toggle-password" onclick="togglePasswordVisibility('senha')"></i>
+</div>
+</div>
+<label class="remember-me">
+<input type="checkbox" id="lembrarMe">
+<span class="checkmark"></span>
+<span>Manter conectado por 24h</span>
+</label>
+<button type="submit" id="btnLogin" class="btn-primary">
+<span>Entrar no Sistema</span>
+<i class="fa-solid fa-arrow-right-to-bracket"></i>
+</button>
+</form>
+<div class="auth-links">
+<a class="auth-link" onclick="abrirModalMudarSenha()">Mudar Senha</a>
+<a class="auth-link" onclick="abrirModalEsqueciSenha()">Esqueci a Senha</a>
+</div>
+</div>
+<div id="successState">
+<div class="success-icon"><i class="fa-solid fa-check"></i></div>
+<div class="success-text">Login Realizado!</div>
+<div class="success-subtext" id="successSubtext">Redirecionando...</div>
+<!-- ✅ v1.4: safety-net — aparece só se o redirect não concluir em 8s -->
+<button id="btnRetryRedirect" class="btn-primary" style="display:none;margin-top:1.2rem;width:auto;min-width:240px" onclick="repetirRedirecionamento()"><span>Tentar novamente</span><i class="fa-solid fa-rotate-right"></i></button>
+</div>
+</div>
+</div>
+<div id="modalSessaoAtiva" class="modal-overlay">
+<div class="modal">
+<i class="fa-solid fa-triangle-exclamation" style="font-size:2.5rem;color:#f59e0b;margin-bottom:1rem"></i>
+<h3 style="margin-bottom:.5rem;color:var(--text)">Sessão Ativa Detectada</h3>
+<p style="color:var(--muted);font-size:.9rem">Você já está logado em outro dispositivo ou saiu sem desconectar.<br>Deseja encerrar a sessão anterior e entrar aqui?
+</p>
+<div class="modal-actions">
+<button onclick="confirmarNovaSessao()" class="btn-modal btn-confirm">Sim, Encerrar Anterior</button>
+<button onclick="cancelarNovaSessao()" class="btn-modal btn-cancel">Não, Cancelar</button>
+</div>
+</div>
+</div>
+<div id="modalMudarSenha" class="modal-overlay">
+<div class="modal">
+<h3><i class="fa-solid fa-key" style="color:var(--brand);margin-right:8px"></i> Alterar Senha</h3>
+<div id="msgBoxSenha" class="message-box" style="margin-bottom:1rem"></div>
+<form id="formMudarSenha" onsubmit="processarMudancaSenha(event)">
+<div class="input-group">
+<label>E-mail</label>
+<div class="input-wrapper"><i class="fa-regular fa-envelope field-icon"></i><input type="email" id="msEmail" class="form-control" required>
+</div>
+</div>
+<div class="input-group">
+<label>Senha Atual</label>
+<div class="input-wrapper">
+<i class="fa-solid fa-lock field-icon"></i>
+<input type="password" id="msSenhaAtual" class="form-control" required>
+<i class="fa-regular fa-eye toggle-password" onclick="togglePasswordVisibility('msSenhaAtual')"></i>
+</div>
+</div>
+<div class="input-group">
+<label>Nova Senha</label>
+<div class="input-wrapper">
+<i class="fa-solid fa-lock field-icon"></i>
+<input type="password" id="msNovaSenha" class="form-control" required minlength="6">
+<i class="fa-regular fa-eye toggle-password" onclick="togglePasswordVisibility('msNovaSenha')"></i>
+</div>
+</div>
+<div class="input-group">
+<label>Confirmar Nova Senha</label>
+<div class="input-wrapper">
+<i class="fa-solid fa-lock field-icon"></i>
+<input type="password" id="msConfirmarSenha" class="form-control" required minlength="6">
+<i class="fa-regular fa-eye toggle-password" onclick="togglePasswordVisibility('msConfirmarSenha')"></i>
+</div>
+</div>
+<div class="modal-actions" style="margin-top:1.5rem">
+<button type="button" onclick="fecharModalMudarSenha()" class="btn-modal btn-cancel">Cancelar</button>
+<button type="submit" id="btnSalvarSenha" class="btn-modal btn-confirm">Salvar Nova Senha</button>
+</div>
+</form>
+</div>
+</div>
+<div id="modalEsqueciSenha" class="modal-overlay">
+<div class="modal">
+<div class="modal-header-custom">
+<i class="fa-solid fa-key"></i>
+<h3>Recuperação de Acesso</h3>
+<button class="close-modal-btn" onclick="fecharModalEsqueciSenha()">&times;</button>
+</div>
+<p class="info-text">Por questões de segurança, a redefinição de senha deve ser realizada manualmente pela
+administração.</p>
+<div class="contact-box">
+<div class="contact-item"><i class="fa-solid fa-headset"></i><span><strong>Contato do Suporte:</strong></span>
+</div>
+<div class="contact-item"><i class="fa-solid fa-envelope"></i><span>caf-notas@sms.maceio.al.gov.br</span></div>
+<div class="contact-item"><i class="fa-solid fa-phone"></i><span>Ramal: 6025</span></div>
+</div>
+<div class="hours-badge"><i class="fa-regular fa-clock"></i><span>Atendimento: Seg-Sex, 08h às 12h</span></div>
+<button class="btn-understood" onclick="fecharModalEsqueciSenha()">Entendi</button>
+</div>
+</div>
+<script>
+let tokenAtual = null, credPend = null, dispInfo = navigator.userAgent + ' | ' + screen.width + 'x' + screen.height + ' | ' + Intl.DateTimeFormat().resolvedOptions().timeZone;
+// ✅ v1.4 — GUARDA ANTI-LOOP + SAFETY-NET DE REDIRECIONAMENTO
+var __redirectAlvo = 'menu';
+var __redirectSafety = null;
+function loopGuardTick() {
+try {
+var now = Date.now();
+var raw = sessionStorage.getItem('sigas_loop_guard');
+var st = raw ? JSON.parse(raw) : { t: now, n: 0 };
+if (now - st.t > 60000) st = { t: now, n: 0 };
+st.n += 1;
+sessionStorage.setItem('sigas_loop_guard', JSON.stringify(st));
+return st.n <= 3;
+} catch (e) { return true; }
+}
+function loopGuardReset() { try { sessionStorage.removeItem('sigas_loop_guard'); } catch (e) {} }
+document.addEventListener('DOMContentLoaded', function() {
+console.log("🚀 [SIGAS] DOM Carregado. Iniciando sistema...");
+carregarVersao();
+verificarSessaoExpirada();
+document.getElementById('loginForm').addEventListener('submit', function(e) { e.preventDefault(); realizarLogin(e); });
+const t = localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao');
+if (t) {
+// ✅ v1.4: máximo 3 auto-redirects em 60s; acima disso limpa e exige login manual
+if (!loopGuardTick()) {
+console.warn("🔁 [SIGAS] Ciclo de redirecionamento detectado; storage limpo.");
+localStorage.removeItem('token_sessao'); sessionStorage.removeItem('token_sessao');
+exibirMsg('Ciclo de redirecionamento detectado: a sessão armazenada era inválida e foi removida. Faça login novamente.', 'warning');
+} else {
+console.log("🔑 [SIGAS] Token encontrado no storage. Validando...");
+tokenAtual = t;
+validarERedirecionar(t);
+}
+} else {
+console.log("ℹ️ [SIGAS] Nenhum token encontrado. Aguardando login manual.");
+}
+});
+function carregarVersao() {
+google.script.run.withSuccessHandler(v => {
+console.log("🏷️ [SIGAS] Versão carregada:", v);
+document.getElementById('meuSpanConstante').innerHTML = v;
+}).obterConstanteGlobal();
+}
+function verificarSessaoExpirada() {
+const urlParams = new URLSearchParams(window.location.search);
+const expired = urlParams.get('expired');
+if (expired === '1') {
+console.log("⏰ [SIGAS] Sessão expirada detectada na URL.");
+const msgBox = document.getElementById('messageBox');
+msgBox.innerHTML = '<i class="fa-solid fa-clock"></i> <span>Sua sessão expirou por inatividade. Faça login novamente.</span>';
+msgBox.className = 'message-box warning';
+msgBox.style.display = 'flex';
+const url = new URL(window.location);
+url.searchParams.delete('expired');
+window.history.replaceState({}, document.title, url.toString());
+}
+}
+function togglePasswordVisibility(id) {
+const i = document.getElementById(id), ic = i.nextElementSibling;
+if (i.type === 'password') { i.type = 'text'; ic.classList.replace('fa-eye', 'fa-eye-slash'); }
+else { i.type = 'password'; ic.classList.replace('fa-eye-slash', 'fa-eye'); }
+}
+function redirecionarPara(page) {
+console.log('🔄 [SIGAS] Iniciando redirecionamento para: ' + page);
+__redirectAlvo = page;
+document.getElementById('loginState').style.display = 'none';
+document.getElementById('successState').style.display = 'flex';
+// ✅ v1.4 safety-net: se a navegação não concluir em 8s, oferece tentativa manual
+if (__redirectSafety) clearTimeout(__redirectSafety);
+__redirectSafety = setTimeout(function () {
+var b = document.getElementById('btnRetryRedirect');
+var s = document.getElementById('successSubtext');
+if (s) s.textContent = 'O redirecionamento automático não concluiu. Clique abaixo para tentar novamente.';
+if (b) b.style.display = 'flex';
+}, 8000);
+google.script.run
+.withSuccessHandler(function(url) {
+if (!url) { alert("Erro: Não foi possível obter a URL do sistema."); return; }
+window.top.location.href = url + '?page=' + page;
+})
+.withFailureHandler(function(err) {
+if (__redirectSafety) clearTimeout(__redirectSafety);
+alert("Erro de conexão: " + err.message);
+document.getElementById('successState').style.display = 'none';
+document.getElementById('loginState').style.display = 'block';
+})
+.getScriptUrl();
+}
+function repetirRedirecionamento() { redirecionarPara(__redirectAlvo); }
+function realizarLogin(e) {
+e.preventDefault();
+const em = document.getElementById('email').value.trim().toLowerCase();
+const se = document.getElementById('senha').value;
+const lm = document.getElementById('lembrarMe').checked;
+const b = document.getElementById('btnLogin');
+b.disabled = true; b.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Autenticando...';
+document.getElementById('messageBox').style.display = 'none';
+google.script.run
+.withSuccessHandler(function(r) {
+b.disabled = false; b.innerHTML = '<span>Entrar no Sistema</span><i class="fa-solid fa-arrow-right-to-bracket"></i>';
+if (r.sucesso) {
+loopGuardReset(); // ✅ v1.4: login manual válido zera o contador de loop
+tokenAtual = r.token; salvarToken(r.token, lm);
+redirecionarPara('menu');
+} else if (r.sessaoAtiva) {
+credPend = { email: em, senha: se, lembrarMe: lm };
+document.getElementById('modalSessaoAtiva').style.display = 'flex';
+} else {
+exibirMsg(r.mensagem, 'error');
+}
+})
+.withFailureHandler(function(er) {
+b.disabled = false; b.innerHTML = '<span>Entrar no Sistema</span><i class="fa-solid fa-arrow-right-to-bracket"></i>';
+exibirMsg('Erro de comunicação: ' + er.message, 'error');
+})
+.processarLogin(em, se, dispInfo);
+}
+function salvarToken(t, l) {
+localStorage.removeItem('token_sessao'); sessionStorage.removeItem('token_sessao');
+if (l) localStorage.setItem('token_sessao', t); else sessionStorage.setItem('token_sessao', t);
+}
+function validarERedirecionar(token) {
+google.script.run.withSuccessHandler(function(r) {
+if (r.valida) { redirecionarPara('menu'); }
+else { localStorage.removeItem('token_sessao'); sessionStorage.removeItem('token_sessao'); }
+}).withFailureHandler(function(err) {
+console.error("❌ [SIGAS] Erro ao validar token:", err);
+}).validarToken(token);
+}
+function confirmarNovaSessao() {
+document.getElementById('modalSessaoAtiva').style.display = 'none';
+if (!credPend) return;
+const c = credPend, b = document.getElementById('btnLogin');
+b.disabled = true; b.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Reautenticando...';
+google.script.run
+.withSuccessHandler(function(r) {
+b.disabled = false; b.innerHTML = '<span>Entrar no Sistema</span><i class="fa-solid fa-arrow-right-to-bracket"></i>';
+if (r.sucesso) { loopGuardReset(); tokenAtual = r.token; salvarToken(r.token, c.lembrarMe); redirecionarPara('menu'); }
+else { exibirMsg(r.mensagem, 'error'); }
+})
+.withFailureHandler(function(err) {
+b.disabled = false; b.innerHTML = '<span>Entrar no Sistema</span><i class="fa-solid fa-arrow-right-to-bracket"></i>';
+exibirMsg('Erro: ' + err.message, 'error');
+})
+.processarLoginForcado(c.email, c.senha, dispInfo);
+}
+function cancelarNovaSessao() { document.getElementById('modalSessaoAtiva').style.display = 'none'; credPend = null; exibirMsg('Login cancelado.', 'warning'); }
+function exibirMsg(txt, tipo) {
+const b = document.getElementById('messageBox'), icons = { error: 'fa-circle-xmark', success: 'fa-circle-check', warning: 'fa-triangle-exclamation' };
+b.innerHTML = '<i class="fa-solid ' + icons[tipo] + '"></i> <span>' + txt + '</span>';
+b.className = 'message-box ' + tipo; b.style.display = 'flex';
+if (tipo === 'success') setTimeout(function() { b.style.display = 'none'; }, 5000);
+}
+function abrirModalMudarSenha() {
+document.getElementById('formMudarSenha').reset();
+document.getElementById('msgBoxSenha').style.display = 'none';
+document.getElementById('modalMudarSenha').style.display = 'flex';
+const emailLogin = document.getElementById('email').value;
+if(emailLogin) document.getElementById('msEmail').value = emailLogin;
+}
+function fecharModalMudarSenha() { document.getElementById('modalMudarSenha').style.display = 'none'; }
+function abrirModalEsqueciSenha() { document.getElementById('modalEsqueciSenha').style.display = 'flex'; }
+function fecharModalEsqueciSenha() { document.getElementById('modalEsqueciSenha').style.display = 'none'; }
+function processarMudancaSenha(e) {
+e.preventDefault();
+const email = document.getElementById('msEmail').value.trim().toLowerCase();
+const senhaAtual = document.getElementById('msSenhaAtual').value;
+const novaSenha = document.getElementById('msNovaSenha').value;
+const confirmarSenha = document.getElementById('msConfirmarSenha').value;
+const btn = document.getElementById('btnSalvarSenha');
+const msgBox = document.getElementById('msgBoxSenha');
+if (novaSenha !== confirmarSenha) { msgBox.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> <span>As novas senhas não coincidem.</span>'; msgBox.className = 'message-box error'; msgBox.style.display = 'flex'; return; }
+if (novaSenha.length < 6) { msgBox.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> <span>A senha deve ter pelo menos 6 caracteres.</span>'; msgBox.className = 'message-box error'; msgBox.style.display = 'flex'; return; }
+btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Salvando...';
+msgBox.style.display = 'none';
+google.script.run
+.withSuccessHandler(function(r) {
+btn.disabled = false; btn.innerHTML = 'Salvar Nova Senha';
+if (r.sucesso) {
+msgBox.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>' + r.mensagem + '</span>';
+msgBox.className = 'message-box success'; msgBox.style.display = 'flex';
+setTimeout(function() { fecharModalMudarSenha(); document.getElementById('senha').value = novaSenha; }, 2000);
+} else {
+msgBox.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> <span>' + r.mensagem + '</span>';
+msgBox.className = 'message-box error'; msgBox.style.display = 'flex';
+}
+})
+.withFailureHandler(function(err) {
+btn.disabled = false; btn.innerHTML = 'Salvar Nova Senha';
+msgBox.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> <span>Erro: ' + err.message + '</span>';
+msgBox.className = 'message-box error'; msgBox.style.display = 'flex';
+})
+.alterarSenhaUsuario(email, senhaAtual, novaSenha);
+}
+</script>
+</body>
+</html>
+<!-- ===INDEX.HTML | v1.4 - SIGAS  - FINAL === -->

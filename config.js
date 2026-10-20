@@ -1,0 +1,275 @@
+//===CONFIG.GS - INICIO =======================================================================================//
+/**
+* CONFIGURAÇÕES GLOBAIS DO SISTEMA SIGAS
+* v1.9.0 - Módulo Fornecedores: constantes das 11 colunas de BDFORNECEDORES.
+* Sistema Integrado de Gestão de Aquisição e Suprimentos
+*/
+// === IDENTIFICAÇÃO DA PLANILHA ===
+const SPREADSHEET_ID = SpreadsheetApp.getActiveSpreadsheet().getId();
+// === NOMES DAS ABAS ===
+const ABA_LOGIN = 'LOGIN';
+const ABA_LOGS = 'LOGS';
+const ABA_SESSOES = 'SESSOES';
+const ABA_BDCAD_REC = 'BDCAD-REC';
+const ABA_BDPROCESSOS = 'BDPROCESSOS DE AQUISIÇÃO';
+const ABA_BDLICITACOES = 'BDLICITAÇÕES';
+const ABA_BDFORNECEDORES = 'BDFornecedores';
+const ABA_BDBR = 'BDBR';
+const ABA_BDBR_LIST = 'BDBRList';
+
+// === COLUNAS - LOGIN ===
+const ID_PASTA_FOTOS_DRIVE = '1crhqxLhHs3bnqVwlJRZjFhD9xpvYtksO';
+const COL_LOGIN_ID = 0;
+const COL_LOGIN_USUARIO = 1;
+const COL_LOGIN_EMAIL = 2;
+const COL_LOGIN_SENHA = 3;
+const COL_LOGIN_PERMISSAO = 4;
+const COL_LOGIN_FOTO = 5;
+
+// === COLUNAS - LOGS ===
+const COL_LOG_DATA_HORA = 0;
+const COL_LOG_USUARIO = 1;
+const COL_LOG_ACAO = 2;
+const COL_LOG_ACESSO = 3;
+const COL_LOG_DETALHES = 4;
+const COL_LOG_DETALHES_ALTERACAO = 5;
+const COL_LOG_STATUS = 6;
+
+// === COLUNAS - SESSOES ===
+const COL_SESSAO_ID = 0;
+const COL_SESSAO_EMAIL = 1;
+const COL_SESSAO_TOKEN = 2;
+const COL_SESSAO_DATA_INICIO = 3;
+const COL_SESSAO_ULTIMA_ATIVIDADE = 4;
+const COL_SESSAO_STATUS = 5;
+const COL_SESSAO_DISPOSITIVO = 6;
+
+// === COLUNAS - BDCAD-REC (14 colunas) ===
+const COL_REC_ID = 0;
+const COL_REC_CODIGO = 1;
+const COL_REC_FORNECEDOR = 2;
+const COL_REC_EMPENHO = 3;
+const COL_REC_OF = 4;
+const COL_REC_ITEM = 5;
+const COL_REC_FEMB = 6;
+const COL_REC_QTD = 7;
+const COL_REC_NF = 8;
+const COL_REC_VALOR_NF = 9;
+const COL_REC_RECEB_EM = 10;
+const COL_REC_PENDENCIA = 11;
+const COL_REC_ANO = 12;
+const COL_REC_ARMAZENADO = 13;
+
+// === COLUNAS - BDPROCESSOS DE AQUISIÇÃO ===
+const COL_PA_ID = 0;
+const COL_PA_CODLIC = 1;
+const COL_PA_CODUNICO = 2;
+const COL_PA_CCUSTO = 3;
+const COL_PA_NPROCESSO = 4;
+const COL_PA_ATACONTRATO = 5;
+const COL_PA_VALIDADEATA = 6;
+const COL_PA_FORNECEDOR = 7;
+const COL_PA_CODBR = 8;
+const COL_PA_ITEM = 9;
+const COL_PA_DESCRICAO = 10;
+const COL_PA_QTD = 11;
+const COL_PA_STATUSGERAL = 12;
+const COL_PA_PRIORIDADE = 13;
+const COL_PA_STATUSTRAM = 14;
+const COL_PA_DATATRAM = 15;
+const COL_PA_DATARET = 16;
+const COL_PA_EMPENHO = 17;
+const COL_PA_STATUSEMP = 18;
+const COL_PA_NUMOF = 19;
+const COL_PA_ANOPROCESSO = 20;
+const COL_PA_ANOEMPENHO = 21;
+const COL_PA_STATUSOF = 22;
+const COL_PA_DATAENVIOOF = 23;
+const COL_PA_LIMITEENTREGA = 24;
+const COL_PA_QTDRECEBIDA = 25;
+const COL_PA_SALDOCANCELADO = 26;
+const COL_PA_QTDPENDENCIA = 27;
+const COL_PA_STATUSENTREGA = 28;
+const COL_PA_RECEBCONF = 29;
+const COL_PA_COBRPREV = 30;
+const COL_PA_NFFATURADA = 31;
+const COL_PA_PREVENTREGA = 32;
+const COL_PA_ENTREGAAGEND = 33;
+const COL_PA_STATUSAGEND = 34;
+const COL_PA_DATAAGEND = 35;
+const COL_PA_NUMNF = 36;
+const COL_PA_QTDFATURADA = 37;
+const COL_PA_VOLUMES = 38;
+const COL_PA_HISTCOBR = 39;
+const COL_PA_DATAULTCOBR = 40;
+const COL_PA_QUARENTENA = 41;
+const COL_PA_MOTIVOQUAR = 42;
+const COL_PA_ENTRADAQUAR = 43;
+const COL_PA_SAIDAQUAR = 44;
+const COL_PA_TROCMARC = 45;
+const COL_PA_CARTTROCA = 46;
+const COL_PA_DATAFINENT = 47;
+const COL_PA_APTONOTIF = 48;
+const COL_PA_PROCNOTIF = 49;
+const COL_PA_PUBLDIARIO = 50;
+const COL_PA_SOLICSANC = 51;
+const COL_PA_PROCSANC = 52;
+const COL_PA_EMBREVE1 = 53;
+const COL_PA_EMBREVE2 = 54;
+const COL_PA_EMBREVE3 = 55;
+const COL_PA_EMBREVE4 = 56;
+const COL_PA_EMBREVE5 = 57;
+const COL_PA_STATUSFINAL = 58;
+
+// === COLUNAS - BDLICITAÇÕES ===
+const COL_LIC_ID = 0;
+const COL_LIC_CODIGO = 1;
+const COL_LIC_VALIDADE = 2;
+const COL_LIC_DIASVENCER = 3;
+const COL_LIC_PREGAO = 4;
+const COL_LIC_PRAZOENTREGA = 5;
+const COL_LIC_ATA = 6;
+const COL_LIC_SITUACAO = 7;
+const COL_LIC_COTA = 8;
+const COL_LIC_LOTEITEM = 9;
+const COL_LIC_DESCRICAO = 10;
+const COL_LIC_CLASSIFICACAO = 11;
+const COL_LIC_ANVISA = 12;
+const COL_LIC_MARCA = 13;
+const COL_LIC_VALORUNITARIO = 14;
+const COL_LIC_QTDLICITADA = 15;
+const COL_LIC_VALORTOTAL = 16;
+const COL_LIC_FORNECEDOR = 17;
+const COL_LIC_SALDODEATA = 18;
+const COL_LIC_CONSUMIDOR = 19;
+
+// === COLUNAS - BDFORNECEDORES (11 colunas — v1.9) ===
+const COL_FORN_ID = 0;
+const COL_FORN_NOME = 1;
+const COL_FORN_REFERENCIA = 2;
+const COL_FORN_EMAIL = 3;
+const COL_FORN_EMAIL_ALT = 4;
+const COL_FORN_CONTATO = 5;
+const COL_FORN_FONE1 = 6;
+const COL_FORN_CONTATO2 = 7;
+const COL_FORN_FONE2 = 8;
+const COL_FORN_SITE = 9;
+const COL_FORN_OBS = 10;
+
+// === COLUNAS - BDBR (Catálogo de Itens - 8 colunas) ===
+const COL_BR_ID = 0;
+const COL_BR_CODIGO = 1;
+const COL_BR_ITEM = 2;
+const COL_BR_APRESENTACAO = 3;
+const COL_BR_CLASSIFICACAO = 4;
+const COL_BR_PROGRAMA = 5;
+const COL_BR_PADRONIZACAO = 6;
+const COL_BR_BR_ANTERIOR = 7;
+
+// === COLUNAS - BDBRList (Listas suspensas - 3 colunas) ===
+const COL_BRL_ID = 0;
+const COL_BRL_TIPO = 1;
+const COL_BRL_ITEM = 2;
+
+// === SESSÃO (v2.1 — D1/D2/D4) ===
+const TIMEOUT_INATIVIDADE_MINUTOS = 20;      // ✅ D1 (para testar, mude aqui; o cliente lê este valor)
+const VALIDADE_MAXIMA_SESSAO_HORAS = 24;
+const AVISO_EXPIRACAO_SEGUNDOS = 20;         // ✅ D2: janela do modal "Permanecer"
+const RETENCAO_SESSOES_MORTAS_DIAS = 7;      // ✅ D4: purge só de EXPIRADA/ENCERRADA
+const LIMPEZA_SESSOES_HORA = 5;              // ✅ D4: trigger diário na janela 05h–06h
+
+// === PERMISSÕES ===
+const PERMISSAO_ADMIN = 'ADMIN';
+const PERMISSAO_COLAB = 'COLAB';
+const PERMISSAO_CONVIDADO = 'CONVIDADO';
+
+// === STATUS DE SESSÃO ===
+const STATUS_SESSAO_ATIVA = 'ATIVA';
+const STATUS_SESSAO_EXPIRADA = 'EXPIRADA';
+const STATUS_SESSAO_ENCERRADA = 'ENCERRADA';
+
+// === MENSAGENS ===
+const MSG_ERRO_USUARIO_NAO_ENCONTRADO = 'Usuário não encontrado';
+const MSG_ERRO_SENHA_INCORRETA = 'Senha incorreta';
+const MSG_ERRO_SESSAO_ATIVA = 'Você já está logado em outro dispositivo';
+const MSG_SUCESSO_LOGIN = 'Login realizado com sucesso';
+
+// === VERSÃO DO SISTEMA ===
+const VERSAO_SISTEMA = '<i class="fa-solid fa-cubes"></i> SIGAS V.1.9.0';
+function obterConstanteGlobal() {
+return VERSAO_SISTEMA;
+}
+
+// === SENHA PADRÃO (RESET) ===
+const SENHA_PADRAO = '123456';
+
+/**
+* Retorna a URL base do Web App.
+*/
+function getScriptUrl() {
+return ScriptApp.getService().getUrl();
+}
+/**
+* ✅ v1.7 — PNG 1x1 transparente (fallback quando a foto não pode ser servida).
+*/
+function _fotoBlobVazio() {
+var b64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+return Utilities.newBlob(Utilities.base64Decode(b64), 'image/png', 'vazio.png');
+}
+/**
+* PONTO DE ENTRADA DO WEB APP - ROTEAMENTO
+* ✅ v1.8: rota fornecedores (módulo Gestão de Fornecedores).
+* ✅ v1.7: rota ?page=foto&id=... (proxy LEGACY de foto).
+*/
+function doGet(e) {
+const page = (e && e.parameter && e.parameter.page) ? String(e.parameter.page).toLowerCase() : 'login';
+if (page === 'foto') {
+try {
+const id = String((e && e.parameter && e.parameter.id) || '');
+if (!id || !/^[a-zA-Z0-9_-]{10,}$/.test(id)) return _fotoBlobVazio();
+const file = DriveApp.getFileById(id);
+var ok = false;
+var parents = file.getParents();
+while (parents.hasNext()) { if (parents.next().getId() === ID_PASTA_FOTOS_DRIVE) { ok = true; break; } }
+if (!ok) return _fotoBlobVazio();
+return file.getBlob();
+} catch (err) {
+return _fotoBlobVazio();
+}
+}
+switch (page) {
+case 'login':
+return HtmlService.createTemplateFromFile('index').evaluate()
+.setTitle('Login | SIGAS')
+.setSandboxMode(HtmlService.SandboxMode.IFRAME)
+.addMetaTag('viewport', 'width=device-width, initial-scale=1');
+case 'menu':
+return HtmlService.createTemplateFromFile('menuPrincipal').evaluate()
+.setTitle('Menu Principal | SIGAS')
+.setSandboxMode(HtmlService.SandboxMode.IFRAME)
+.addMetaTag('viewport', 'width=device-width, initial-scale=1');
+case 'usuarios':
+return HtmlService.createTemplateFromFile('moduloUsuarios').evaluate()
+.setTitle('Usuários | SIGAS')
+.setSandboxMode(HtmlService.SandboxMode.IFRAME)
+.addMetaTag('viewport', 'width=device-width, initial-scale=1');
+case 'licitados':
+return HtmlService.createTemplateFromFile('moduloLicitados').evaluate()
+.setTitle('Gestão de Licitados | SIGAS')
+.setSandboxMode(HtmlService.SandboxMode.IFRAME)
+.addMetaTag('viewport', 'width=device-width, initial-scale=1');
+case 'fornecedores':
+return HtmlService.createTemplateFromFile('moduloFornecedores').evaluate()
+.setTitle('Gestão de Fornecedores | SIGAS')
+.setSandboxMode(HtmlService.SandboxMode.IFRAME)
+.addMetaTag('viewport', 'width=device-width, initial-scale=1');
+default:
+return HtmlService.createTemplateFromFile('index').evaluate()
+.setTitle('Login | SIGAS')
+.setSandboxMode(HtmlService.SandboxMode.IFRAME)
+.addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+}
+
+//===CONFIG.GS - FINAL =======================================================================================//
+

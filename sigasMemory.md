@@ -1,0 +1,246 @@
+# SIGAS — Memória de Correções
+
+**Versão:** v1 · **Criada em:** 20/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+**Fonte canônica:** `sigasMemory.md`
+**Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
+
+> **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
+> no mesmo commit da alteração. Ver `Agents.js` §1.3.
+>
+> **Se você só tem o `sigasMemory.js`** (ex.: após um `clasp pull` limpo), o
+> conteúdo é o mesmo: recrie este `.md` removendo o prefixo `// ` de cada linha.
+
+---
+
+## Como usar
+
+1. Escolha o menor ID pendente na maior prioridade (**P0 → P1 → P2 → P3**).
+2. Antes de editar, declare: arquivos afetados, contratos afetados, risco e rollback.
+3. Corrija, publique e valide: `diagnosticarSistema()` sem falha + fluxo afetado + PDF.
+4. Marque `[x]`, registre data/agente no histórico e atualize `sigasMemory.js`.
+5. Se a correção criar/remover função, aba, coluna, rota ou ID, atualize também
+   `diagnosticos.js` (contratos) e `Agents.js` no mesmo ciclo.
+
+## Convenções
+
+| Símbolo | Significado |
+|---|---|
+| `[ ]` | pendente |
+| `[~]` | em andamento |
+| `[x]` | feito e validado |
+| `[!]` | bloqueado (depende de decisão externa) |
+
+Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/segurança ·
+**P2** desempenho/escala · **P3** higiene/governança.
+
+## Estado atual (20/10/2026)
+
+- Análise somente leitura concluída; C01 corrigido localmente (falta validar no Apps Script).
+- Escopo do clasp ajustado nesta rodada (C06).
+- Suíte de diagnóstico: 19 testes; `infra_abas` corrigido em C01 (validar no Apps Script).
+- **Próximo passo obrigatório: C02 (após validar C01 no próximo push).**
+
+## Push do clasp (a partir desta rodada)
+
+Entram: `appsscript.json`, `config.js`, `uteis.js`, `Agents.js`, `mdusuarios.js`,
+`mdFornecedores.js`, `mdlicitados.js`, `diagnosticos.js`, `testeSistema.js`,
+`sigasMemory.js`, `index.html`, `menuPrincipal.html`, `moduloUsuarios.html`,
+`moduloFornecedores.html`, `moduloLicitados.html`.
+
+Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
+`.clasprc.json`, `*.md`.
+
+> `testeSistema.js` permanece no push de propósito: é `.js` do projeto; removê-lo
+> do push o apagaria do projeto remoto no próximo `updateContent`.
+
+---
+
+## P0 — Bloqueadores (corrigir primeiro)
+
+- [~] **C01 — `COL_LIC_TOTALPENDENTE` não existia.**
+  `diagnosticos.js:114` usava a constante; `config.js` vai até `COL_LIC_CONSUMIDOR = 19`.
+  Efeito: teste `infra_abas` sempre FALHAVA com `ReferenceError`.
+  **Feito (20/10/2026):** contrato passou a usar `COL_LIC_CONSUMIDOR + 1` (20 colunas).
+  **Pendente:** rodar `diagnosticarSistema()` no Apps Script e marcar `[x]` se `infra_abas` = OK.
+
+- [ ] **C02 — Autorização só no cliente.**
+  `obterEmailSessao` (`uteis.js:290`) devolve `SESSAO_DESCONHECIDA`, mas a função continua.
+  Não há checagem de perfil no servidor.
+  **Ação:** criar `exigirSessao(token, nivel)` em `uteis.js` e abortar toda escrita
+  inválida/sem permissão.
+
+- [ ] **C03 — Manutenção destrutiva exposta sem token.**
+  `recalcularAgregadosTodos`, `repararValoresNfZerados`, `reparoGeralBdProcessosV2`,
+  `limparSessoesMortas` são invocáveis via `google.script.run`.
+  **Ação:** exigir ADMIN + confirmação explícita.
+
+- [ ] **C04 — Leituras sem token.**
+  `listarUsuarios`, `listarLogs`, `getLogOptions`, `listarFornecedores`,
+  `listarRegistrosLicitados`, `filtrarRegistrosLicitados`, `listarItensBR`,
+  `listarBDBRList`, `listarRecebimentos`.
+  **Ação:** aplicar `exigirSessao` também nas leituras.
+
+- [ ] **C05 — Chave OpenRouter exposta em `test-router.js`.**
+  **Ação:** revogar/rotacionar a chave no provedor; manter o arquivo fora do clasp
+  (já ignorado); nunca versionar segredo.
+
+- [x] **C06 — Push inseguro (backup/node_modules/test-router).**
+  **Feito:** `.claspignore` com whitelist + `skipSubdirectories: true`.
+  **Pendente:** confirmar no próximo `clasp push` que só os 15 arquivos listados sobem.
+
+- [ ] **C07 — Filtro de data desloca 1 dia.**
+  `mdlicitados.js:370-385`: `new Date('AAAA-MM-DD')` é UTC e, em `America/Sao_Paulo`,
+  cai no dia anterior.
+  **Ação:** parse manual (`new Date(ano, mes-1, dia)`) para início e fim.
+
+- [ ] **C08 — `registrarLog` com argumentos trocados.**
+  `mdlicitados.js:1073` (`'ITEM BR'` como status) e `:1242` (`'BDBRList'` como status).
+  **Ação:** `registrarLog(acao, ator, acesso, 'SUCESSO', detalhe, alteracao)`.
+
+## P1 — Funcional e segurança
+
+- [ ] **C09 — Hash de senha sem sal + senha padrão repetida.**
+  `uteis.js:30`; literais `'123456'` em `mdusuarios.js:103,106,109`.
+  **Ação:** sal por usuário (coluna nova no fim de `LOGIN`) ou identidade Google;
+  usar `SENHA_PADRAO` como fonte única.
+
+- [ ] **C10 — Token de sessão previsível.**
+  `uteis.js:39-43` usa `Math.random()`.
+  **Ação:** `Utilities.getUuid()` + entropia adequada.
+
+- [ ] **C11 — `SPREADSHEET_ID` calculado no escopo global.**
+  `config.js:8` usa `getActiveSpreadsheet()`; sem planilha ativa, tudo quebra no load.
+  **Ação:** ID fixo via Script Properties ou fallback validado.
+
+- [ ] **C12 — Sem `LockService` na geração de ID.**
+  `_gerarProximoId`, `salvarUsuario` (novo) e `confirmarRecebimento` usam `maxId + 1`.
+  **Ação:** lock de script nas três rotinas.
+
+- [ ] **C13 — Sessões `ATIVA` órfãs nunca são expurgadas.**
+  `limparSessoesMortas` (`uteis.js:303-317`) ignora `ATIVA`.
+  **Ação:** marcar vencidas como `EXPIRADA` e remover após a retenção.
+
+- [ ] **C14 — Versões divergentes.**
+  `diagnosticos.js` v4.3 / texto v4.0 / payload v4.1; `config.js` V.1.9.0;
+  `moduloLicitados.html` v2.3 com logs v2.4/v2.8.
+  **Ação:** unificar e atualizar a tabela §4 do `Agents.js`.
+
+- [ ] **C15 — Fallback de DOM divergente.**
+  `moduloLicitados.html:5006-5026` recria `modalAddItem` com `addItem`, mas o contrato
+  usa `addItemNo` e vários campos.
+  **Ação:** alinhar ao contrato real ou remover o bloco.
+
+- [ ] **C16 — `innerHTML` com dados do servidor + token em `localStorage`.**
+  `exibirMsg` (`moduloLicitados.html:3272` e equivalentes) injeta `r.mensagem`/`e.message`.
+  **Ação:** `textContent` ou sanitização; reavaliar persistência do token.
+
+- [ ] **C17 — `getDadosUsuario(email)` sem autenticação.**
+  `uteis.js:230` permite enumerar e-mails.
+  **Ação:** exigir sessão/perfil ou remover.
+
+- [ ] **C18 — Proxy de foto sem autenticação de aplicação.**
+  `config.js:226-239` (`?page=foto&id=...`) só valida a pasta no Drive.
+  **Ação:** exigir token ou descontinuar (Data URL já atende).
+
+- [ ] **C19 — `testeSistema.js` grava em produção.**
+  Cria fornecedor/item/lista reais e registra logs; `_obterTokenTesteParaCrud`
+  (`:291`) devolve token não registrado em `SESSOES`.
+  **Ação:** planilha de homologação ou limpeza garantida + token real de teste.
+
+- [ ] **C20 — Sem proteção contra força bruta.**
+  `processarLogin` (`uteis.js:182`) não limita tentativas.
+  **Ação:** contador em cache + atraso/bloqueio temporário.
+
+- [ ] **C21 — `doGet` entrega HTML interno sem checar sessão.**
+  `config.js:240-271` serve `menu`, `usuarios`, `licitados`, `fornecedores` a qualquer um.
+  **Ação:** validar sessão e redirecionar para `login` quando não houver.
+
+## P2 — Desempenho e escala
+
+- [ ] **C22 — `getDataRange()` em todas as leituras.**
+  Abas grandes são lidas inteiras, inclusive para 1 registro.
+  **Ação:** `getRange(2,1,lastRow-1,lastCol)` e projeção das colunas usadas.
+
+- [ ] **C23 — `SpreadsheetApp.openById` repetido.**
+  **Ação:** cachear `Spreadsheet`/`Sheet` por execução.
+
+- [ ] **C24 — Busca linear por ID.**
+  `buscar*PorId` e `excluir*` varrem a aba toda.
+  **Ação:** índice em memória por execução ou `TextFinder`.
+
+- [ ] **C25 — Escritas célula a célula e O(n·m) no recebimento.**
+  `confirmarRecebimento` faz `appendRow` + `setValue` por item e varre `BDPROCESSOS`
+  para cada item.
+  **Ação:** `setValues` em lote e índice por `codigoUnico`.
+
+- [ ] **C26 — Ping de sessão grava a cada validação.**
+  `validarTokenSessao` (`uteis.js:128-143`) lê `SESSOES` inteira e escreve
+  `ULTIMA_ATIVIDADE` a cada chamada.
+  **Ação:** throttle de 1 min por token.
+
+- [ ] **C27 — Cache limitado a 100 KB e pouco usado.**
+  `_cacheSet` (`mdlicitados.js:611-617`) descarta acima de 100 KB; `listarRegistrosLicitados`
+  não usa `_mapLicitacoes`.
+  **Ação:** revisar TTL, tamanho e pontos de uso; invalidar em escrita.
+
+- [ ] **C28 — `LOGS` sem expurgo.**
+  `listarLogs` (`mdusuarios.js:176`) devolve a aba inteira.
+  **Ação:** expurgo por idade + filtro/limite no servidor.
+
+- [ ] **C29 — Tabela sem paginação + CDNs sem SRI.**
+  `renderTabela` monta todo o HTML; libs vêm de CDN.
+  **Ação:** paginação/virtualização e SRI (ou bundle local).
+
+- [ ] **C30 — Dupla leitura no filtro por data.**
+  `filtrarRegistrosLicitados` chama `listarRegistrosLicitados` de novo.
+  **Ação:** filtrar a lista já carregada no cliente.
+
+## P3 — Governança e higiene
+
+- [ ] **C31 — `executeAs: USER_ACCESSING` + `access: ANYONE` + planilha compartilhada.**
+  Qualquer usuário edita a planilha direto, fora do SIGAS.
+  **Ação:** revisar modelo de acesso e documentar.
+
+- [ ] **C32 — Sem `SheetProtection`.**
+  **Ação:** proteger `LOGIN.SENHA`, `LOGS` e colunas calculadas.
+
+- [ ] **C33 — Credencial e backups na pasta.**
+  `.clasprc.json` presente; `.gitignore` não cobre `backup/`.
+  **Ação:** remover/mover a credencial e ignorar `backup/`.
+
+- [ ] **C34 — Artefatos Node no projeto.**
+  `package.json`, `package-lock.json`, `node_modules/`.
+  **Ação:** mover para pasta fora do projeto ou excluir do repositório.
+
+- [ ] **C35 — Backups sem retenção.**
+  `backup/` cresce sem expurgo; `testeSisitema.js` é duplicado com erro de digitação.
+  **Ação:** política de retenção e remoção do duplicado.
+
+- [ ] **C36 — Tabela de arquivos do `Agents.js` desatualizada.**
+  Diz “cinco abas” e versões antigas.
+  **Ação:** atualizar após C14.
+
+- [ ] **C37 — `renovarSessao` é código morto.**
+  Nenhum HTML a chama.
+  **Ação:** remover ou documentar como API.
+
+- [ ] **C38 — PDFs dependem de CDN e do logo no DOM.**
+  Sem `jspdf`/`autotable`, o botão falha; o logo é rasterizado do SVG da sidebar.
+  **Ação:** avaliar bundle local e fallback de logo.
+
+---
+
+## Histórico de execução
+
+| Data | Agente | O que foi feito | Próximo |
+|---|---|---|---|
+| 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | v1 criada; `.claspignore` + `skipSubdirectories`; regra §1.3 no `Agents.js`; espelho `sigasMemory.js` | C01 |
+| 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | C01 corrigido (`COL_LIC_CONSUMIDOR + 1`); falta validar no Apps Script | C02 |
+
+## Definição de pronto (por item)
+
+- Código alterado e publicado em nova versão.
+- `diagnosticarSistema()` sem falhas (avisos justificados).
+- Fluxo afetado testado manualmente + PDF gerado quando aplicável.
+- Item marcado `[x]`, histórico atualizado, `sigasMemory.js` regenerado.
+- `Agents.js` e contratos de `diagnosticos.js` atualizados no mesmo ciclo.

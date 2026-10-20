@@ -1,0 +1,1258 @@
+//===MDLICITADOS.GS - INICIO ===================================================================//
+/**
+ * MÓDULO GESTÃO DE LICITADOS - BACKEND
+ * v2.5 - Regra unificada de SALDO CANCELADO + reparos em lote + parser robusto pt-BR
+ *
+ * REGRA DO SALDO CANCELADO (aplicada em TODOS os cálculos de pendência/status):
+ *   saldoEfetivo   = clamp(SALDO_CANCELADO, 0, QTD)
+ *   pedidoEfetivo  = QTD - saldoEfetivo
+ *   pendencia      = pedidoEfetivo - QTD_RECEBIDA
+ *   status:
+ *     pend == 0  → ENTREGUE
+ *     pend >  0  → PENDENTE
+ *     pend <  0  → EXCEDENTE (só ocorre se recebeu mais que o pedido efetivo)
+ *
+ * Cancelamento NUNCA gera pendência negativa; negativa só por recebimento a mais
+ * sem cancelamento correspondente.
+ */
+
+// ##############################################################################################
+// ############ BLOCO 1: HELPERS GLOBAIS (PARSE / FORMATACAO / REGRA UNIFICADA) - INICIO ########
+// ##############################################################################################
+/**
+ * Converte qualquer valor para string segura.
+ */
+function _str(v) {
+  return v == null ? '' : String(v);
+}
+/**
+ * Formata datas para o padrão brasileiro (dd/MM/yyyy).
+ */
+function _fmtDataBR(v) {
+  if (v === null || v === undefined || v === '') return '';
+  if (v instanceof Date) {
+    return Utilities.formatDate(v, Session.getScriptTimeZone(), 'dd/MM/yyyy');
+  }
+  var s = String(v).trim();
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) return s;
+  var d = new Date(s);
+  if (!isNaN(d.getTime())) {
+    return Utilities.formatDate(d, Session.getScriptTimeZone(), 'dd/MM/yyyy');
+  }
+  return s;
+}
+/**
+ * ✅ Parser robusto pt-BR para valores monetários e quantidades decimais.
+ * "1.129,50" → 1129.5 | "129,50" → 129.5 | 100 → 100
+ */
+function _numBR(v) {
+  if (v == null || v === '') return 0;
+  if (typeof v === 'number') return isNaN(v) ? 0 : v;
+  var s = String(v).trim();
+  if (s === '') return 0;
+  s = s.replace(/[^\d.,-]/g, '');
+  if (s === '' || s === '-' || s === '.' || s === ',') return 0;
+  if (s.indexOf('.') !== -1 && s.indexOf(',') !== -1) {
+    if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else {
+      s = s.replace(/,/g, '');
+    }
+  } else if (s.indexOf(',') !== -1) {
+    s = s.replace(',', '.');
+  }
+  var n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+/**
+ * ✅ Parser seguro p/ quantidades pt-BR (inteiras ou com milhar).
+ * "1.100" (texto c/ milhar) → 1100 | "1.129,50" → 1129.5 | 100 (número) → 100
+ */
+function _parseQtdSeguro(v) {
+  if (v == null || v === '') return 0;
+  if (typeof v === 'number') return isNaN(v) ? 0 : v;
+  var s = String(v).trim().replace(/[^\d.,-]/g, '');
+  if (s === '' || s === '-' || s === '.' || s === ',') return 0;
+  if (s.indexOf(',') !== -1) {
+    s = s.replace(/\./g, '').replace(',', '.');
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+    s = s.replace(/\./g, '');
+  }
+  var n = parseFloat(s);
+  return isNaN(n) ? 0 : n;
+}
+/**
+ * ✅ v2.7 — REGRA UNIFICADA PENDÊNCIA/STATUS com SALDO CANCELADO + CANCELADO:
+ *   saldoEfetivo  = clamp(saldo, 0, qtd)
+ *   pedidoEfetivo = qtd − saldoEfetivo
+ *   pend          = pedidoEfetivo − recebida
+ *   STATUS:
+ *     pend == 0 E saldo > 0 E recebida == 0 → CANCELADO (cancelamento total, nada recebido)
+ *     pend == 0 (demais)                    → ENTREGUE
+ *     pend >  0                             → PENDENTE
+ *     pend <  0                             → EXCEDENTE
+ * ⚠️ A trava "CANCELADO é pegajoso" é aplicada no BLOCO 3 (recalcs/reparo nunca sobrescrevem).
+ */
+function _pendStatusSaldo(qtdOrig, recebida, saldoCancelado) {
+  var qtd = _numBR(qtdOrig);
+  var rec = _numBR(recebida);
+  var saldo = _numBR(saldoCancelado);
+  if (saldo < 0) saldo = 0;
+  if (saldo > qtd) saldo = qtd;
+  var pedidoEfetivo = qtd - saldo;
+  var pend = pedidoEfetivo - rec;
+  var status;
+  if (pend === 0 && saldo > 0 && rec === 0) status = 'CANCELADO';
+  else status = (pend === 0) ? 'ENTREGUE' : (pend > 0 ? 'PENDENTE' : 'EXCEDENTE');
+  return { pend: pend, status: status, pedidoEfetivo: pedidoEfetivo, saldoEfetivo: saldo };
+}
+// ##############################################################################################
+// ############ BLOCO 1: HELPERS GLOBAIS (PARSE / FORMATACAO / REGRA UNIFICADA) - FINAL ########
+// ##############################################################################################
+
+
+// ####################################################################################
+// ############ BLOCO 2: RECEBIDOS (BACKEND) - CRUD / LEITURA #########################
+// ####################################################################################
+
+function listarRegistrosLicitados() {
+  try {
+    Logger.log('🔍 [listarRegistrosLicitados] Iniciando...');
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
+    if (!sh) {
+      Logger.log('❌ ERRO: Aba "' + ABA_BDCAD_REC + '" não encontrada!');
+      return [];
+    }
+
+    var d = sh.getDataRange().getValues();
+    if (d.length < 2) return [];
+
+    // Cache BDPROCESSOS (codUnico → {consumidor, codLic})
+    var cacheProc = {};
+    try {
+      var shProc = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDPROCESSOS);
+      if (shProc) {
+        var dProc = shProc.getDataRange().getValues();
+        for (var i = 1; i < dProc.length; i++) {
+          var codUnico = _str(dProc[i][COL_PA_CODUNICO]).trim().toUpperCase();
+          if (codUnico && !cacheProc[codUnico]) {
+            cacheProc[codUnico] = {
+              consumidor: _str(dProc[i][COL_PA_CCUSTO]),
+              codLic: _str(dProc[i][COL_PA_CODLIC]).trim().toUpperCase()
+            };
+          }
+        }
+      }
+    } catch (eProc) { Logger.log('❌ ERRO ao carregar BDPROCESSOS: ' + eProc.message); }
+
+    // Cache BDLICITAÇÕES (codLic → classificacao)
+    var cacheLic = {};
+    try {
+      var shLic = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDLICITACOES);
+      if (shLic) {
+        var dLic = shLic.getDataRange().getValues();
+        for (var i = 1; i < dLic.length; i++) {
+          var codLic = _str(dLic[i][COL_LIC_CODIGO]).trim().toUpperCase();
+          if (codLic && !cacheLic[codLic]) {
+            cacheLic[codLic] = { classificacao: _str(dLic[i][COL_LIC_CLASSIFICACAO]) };
+          }
+        }
+      }
+    } catch (eLic) { Logger.log('❌ ERRO ao carregar BDLICITAÇÕES: ' + eLic.message); }
+
+    var out = [];
+    for (var i = 1; i < d.length; i++) {
+      if (!d[i][COL_REC_ID] || String(d[i][COL_REC_ID]).trim() === '') continue;
+
+      var codUnico = _str(d[i][COL_REC_CODIGO]).trim().toUpperCase();
+      var procInfo = cacheProc[codUnico] || {};
+      var licInfo  = procInfo.codLic ? (cacheLic[procInfo.codLic] || {}) : {};
+
+      out.push({
+        id: _str(d[i][COL_REC_ID]),
+        linhaIndex: i + 1,
+        codigo: _str(d[i][COL_REC_CODIGO]),
+        of: _str(d[i][COL_REC_OF]),
+        fornecedor: _str(d[i][COL_REC_FORNECEDOR]),
+        empenho: _str(d[i][COL_REC_EMPENHO]),
+        item: _str(d[i][COL_REC_ITEM]),
+        fEmb: _str(d[i][COL_REC_FEMB]),
+        qtd: _str(d[i][COL_REC_QTD]),
+        nf: _str(d[i][COL_REC_NF]),
+        valorNf: _str(d[i][COL_REC_VALOR_NF]),
+        recebEm: _fmtDataBR(d[i][COL_REC_RECEB_EM]),
+        ano: _str(d[i][COL_REC_ANO]),
+        pendencia: _str(d[i][COL_REC_PENDENCIA]),
+        armazenado: _str(d[i][COL_REC_ARMAZENADO]),
+        consumidor: procInfo.consumidor || '',
+        classificacao: licInfo.classificacao || ''
+      });
+    }
+    return out;
+  } catch (e) {
+    Logger.log('❌ ERRO FATAL em listarRegistrosLicitados: ' + e.message);
+    return [];
+  }
+}
+
+function buscarRegistroLicitadoPorId(id) {
+  try {
+    const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
+    if (!sh) return null;
+    const d = sh.getDataRange().getValues();
+    for (let i = 1; i < d.length; i++) {
+      if (String(d[i][COL_REC_ID]) === String(id)) {
+        return {
+          id: d[i][COL_REC_ID] != null ? String(d[i][COL_REC_ID]) : '',
+          codigo: d[i][COL_REC_CODIGO] != null ? String(d[i][COL_REC_CODIGO]) : '',
+          fornecedor: d[i][COL_REC_FORNECEDOR] != null ? String(d[i][COL_REC_FORNECEDOR]) : '',
+          empenho: d[i][COL_REC_EMPENHO] != null ? String(d[i][COL_REC_EMPENHO]) : '',
+          of: d[i][COL_REC_OF] != null ? String(d[i][COL_REC_OF]) : '',
+          item: d[i][COL_REC_ITEM] != null ? String(d[i][COL_REC_ITEM]) : '',
+          fEmb: d[i][COL_REC_FEMB] != null ? String(d[i][COL_REC_FEMB]) : '',
+          qtd: d[i][COL_REC_QTD] != null ? String(d[i][COL_REC_QTD]) : '',
+          nf: d[i][COL_REC_NF] != null ? String(d[i][COL_REC_NF]) : '',
+          valorNf: d[i][COL_REC_VALOR_NF] != null ? String(d[i][COL_REC_VALOR_NF]) : '',
+          recebEm: _fmtDataBR(d[i][COL_REC_RECEB_EM]),
+          pendencia: d[i][COL_REC_PENDENCIA] != null ? String(d[i][COL_REC_PENDENCIA]) : '',
+          ano: d[i][COL_REC_ANO] != null ? String(d[i][COL_REC_ANO]) : '',
+          armazenado: d[i][COL_REC_ARMAZENADO] != null ? String(d[i][COL_REC_ARMAZENADO]) : '',
+          linhaIndex: i + 1
+        };
+      }
+    }
+    return null;
+  } catch (e) { return null; }
+}
+
+function atualizarRegistroLicitado(dados, token) {
+  const ator = obterEmailSessao(token);
+  try {
+    const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
+    if (!sh) return { sucesso: false, mensagem: 'Aba não encontrada' };
+    const linha = parseInt(dados.linhaIndex);
+    if (isNaN(linha) || linha < 2) return { sucesso: false, mensagem: 'Linha inválida' };
+    
+    const d = sh.getRange(linha, 1, 1, 14).getValues()[0];
+    const codAntigo = String(d[COL_REC_CODIGO] || '').trim();
+    
+    // ✅ CORREÇÃO: Inclusão do campo NF e outros dados relevantes
+    const estadoAntes = 'Fornecedor: ' + d[COL_REC_FORNECEDOR] + ' | Item: ' + d[COL_REC_ITEM] + ' | Qtd: ' + d[COL_REC_QTD] + ' | NF: ' + d[COL_REC_NF] + ' | Valor NF: ' + d[COL_REC_VALOR_NF] + ' | Armazenado: ' + (d[COL_REC_ARMAZENADO] || 'NÃO');
+
+    sh.getRange(linha, COL_REC_CODIGO + 1).setValue(dados.codigo || '');
+    sh.getRange(linha, COL_REC_FORNECEDOR + 1).setValue(dados.fornecedor || '');
+    sh.getRange(linha, COL_REC_EMPENHO + 1).setValue(dados.empenho || '');
+    sh.getRange(linha, COL_REC_OF + 1).setValue(dados.of || '');
+    sh.getRange(linha, COL_REC_ITEM + 1).setValue(dados.item || '');
+    sh.getRange(linha, COL_REC_FEMB + 1).setValue(dados.fEmb || '');
+    sh.getRange(linha, COL_REC_QTD + 1).setValue(parseFloat(dados.qtd) || 0);
+    sh.getRange(linha, COL_REC_NF + 1).setValue(dados.nf || '');
+    sh.getRange(linha, COL_REC_VALOR_NF + 1).setValue(parseFloat(dados.valorNf) || 0);
+    sh.getRange(linha, COL_REC_RECEB_EM + 1).setValue(dados.recebEm || '');
+    sh.getRange(linha, COL_REC_PENDENCIA + 1).setValue(dados.pendencia || '');
+    sh.getRange(linha, COL_REC_ANO + 1).setValue(dados.ano || '');
+    sh.getRange(linha, COL_REC_ARMAZENADO + 1).setValue(dados.armazenado || '');
+
+    const alvoDesc = dados.fornecedor + ' - ' + dados.item + ' (ID:' + dados.id + ')';
+    
+    // ✅ CORREÇÃO: Inclusão do campo NF no estado DEPOIS
+    const estadoDepois = 'Fornecedor: ' + dados.fornecedor + ' | Item: ' + dados.item + ' | Qtd: ' + dados.qtd + ' | NF: ' + dados.nf + ' | Valor NF: ' + dados.valorNf + ' | Armazenado: ' + (dados.armazenado || 'NÃO');
+    registrarLog('EDICAO_RECEBIDO', ator, 'SISTEMA', 'SUCESSO', estadoAntes, estadoDepois);
+
+    if (codAntigo) recalcularAgregadosCodigoUnico(codAntigo);
+    var codNovo = String(dados.codigo || '').trim();
+    if (codNovo && codNovo !== codAntigo) recalcularAgregadosCodigoUnico(codNovo);
+
+    return { sucesso: true, mensagem: 'Registro atualizado com sucesso!' };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'atualizarRegistroLicitado', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro: ' + e.message };
+  }
+}
+
+function excluirRegistroLicitado(id, token) {
+  const ator = obterEmailSessao(token);
+  try {
+    const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
+    if (!sh) return { sucesso: false, mensagem: 'Aba não encontrada' };
+    const d = sh.getDataRange().getValues();
+    for (let i = 1; i < d.length; i++) {
+      if (String(d[i][COL_REC_ID]) === String(id)) {
+        const alvo = d[i][COL_REC_FORNECEDOR] + ' - ' + d[i][COL_REC_ITEM] + ' (ID:' + id + ')';
+        const codExcl = String(d[i][COL_REC_CODIGO] || '').trim();
+        sh.deleteRow(i + 1);
+        registrarLog('EXCLUSAO_RECEBIDO', ator, 'SISTEMA', 'SUCESSO', 'Excluído: ' + alvo, '');
+        if (codExcl) recalcularAgregadosCodigoUnico(codExcl);
+        return { sucesso: true, mensagem: 'Registro excluído!' };
+      }
+    }
+    return { sucesso: false, mensagem: 'Registro não encontrado' };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'excluirRegistroLicitado', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro: ' + e.message };
+  }
+}
+
+function armazenarItemLicitado(id, token) {
+  const ator = obterEmailSessao(token);
+  try {
+    const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
+    if (!sh) return { sucesso: false, mensagem: 'Aba não encontrada' };
+    const d = sh.getDataRange().getValues();
+    for (let i = 1; i < d.length; i++) {
+      if (String(d[i][COL_REC_ID]) === String(id)) {
+        const alvo = d[i][COL_REC_FORNECEDOR] + ' - ' + d[i][COL_REC_ITEM] + ' (ID:' + id + ')';
+        sh.getRange(i + 1, COL_REC_ARMAZENADO + 1).setValue('ARMAZENADO');
+        registrarLog('ARMAZENAR_RECEBIDO', ator, 'SISTEMA', 'SUCESSO', 'Armazenado: ' + alvo, '');
+        return { sucesso: true, mensagem: 'Item marcado como ARMAZENADO!' };
+      }
+    }
+    return { sucesso: false, mensagem: 'Registro não encontrado' };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'armazenarItemLicitado', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro: ' + e.message };
+  }
+}
+
+function obterAnosLicitados() {
+  try {
+    const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
+    if (!sh) return [];
+    const d = sh.getDataRange().getValues();
+    const anos = new Set();
+    for (let i = 1; i < d.length; i++) {
+      if (d[i][COL_REC_ANO] && String(d[i][COL_REC_ANO]).trim() !== '') {
+        anos.add(String(d[i][COL_REC_ANO]).trim());
+      }
+    }
+    return Array.from(anos).sort().reverse();
+  } catch (e) { return []; }
+}
+
+function _converterDataBRParaDate(dataStr) {
+  if (!dataStr) return null;
+  const s = String(dataStr).trim();
+  if (s.includes('/')) {
+    const p = s.split(' ')[0].split('/');
+    if (p.length === 3) return new Date(+p[2], +p[1] - 1, +p[0]);
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function filtrarRegistrosLicitados(filtros) {
+  try {
+    const dados = listarRegistrosLicitados();
+    let resultados = dados;
+    if (filtros.of) {
+      const b = filtros.of.toUpperCase();
+      resultados = resultados.filter(r => (r.of || '').toUpperCase().indexOf(b) !== -1);
+    }
+    if (filtros.fornecedor) {
+      const b = filtros.fornecedor.toUpperCase();
+      resultados = resultados.filter(r => (r.fornecedor || '').toUpperCase().indexOf(b) !== -1);
+    }
+    if (filtros.nf) {
+      const b = filtros.nf;
+      resultados = resultados.filter(r => (r.nf || '').indexOf(b) !== -1);
+    }
+    if (filtros.empenho) {
+      const b = filtros.empenho.toUpperCase();
+      resultados = resultados.filter(r => (r.empenho || '').toUpperCase().indexOf(b) !== -1);
+    }
+    if (filtros.item) {
+      const b = filtros.item.toUpperCase();
+      resultados = resultados.filter(r => (r.item || '').toUpperCase().indexOf(b) !== -1);
+    }
+    if (filtros.ano) {
+      resultados = resultados.filter(r => String(r.ano).trim() === filtros.ano);
+    }
+    if (filtros.dataInicio) {
+      const di = new Date(filtros.dataInicio);
+      di.setHours(0, 0, 0, 0);
+      resultados = resultados.filter(r => {
+        const d = _converterDataBRParaDate(r.recebEm);
+        return d && d >= di;
+      });
+    }
+    if (filtros.dataFim) {
+      const df = new Date(filtros.dataFim);
+      df.setHours(23, 59, 59, 999);
+      resultados = resultados.filter(r => {
+        const d = _converterDataBRParaDate(r.recebEm);
+        return d && d <= df;
+      });
+    }
+    return resultados;
+  } catch (e) {
+    Logger.log('Erro em filtrarRegistrosLicitados: ' + e.message);
+    return [];
+  }
+}
+
+// ##############################################################################################
+// ############ BLOCO 3: RECALCULAR AGREGADOS E REPAROS (COM SALDO CANCELADO) - INICIO #########
+// #############################################################################################
+/**
+ * ✅ v2.6 — CHAVE DO CÓDIGO ÚNICO: comparação EXATA (somente trim).
+ * ⚠️ NUNCA remover zeros à esquerda: o código é estruturado como
+ * OF (4 dígitos com zeros) + lote/item + ano. "0009272024" ≠ "009272024".
+ */
+function _codKey(v) {
+  return String(v == null ? '' : v).trim();
+}
+/**
+ * ✅ v2.7: recalcula UM código único (comparação exata) pela soma de BDCAD-REC,
+ * respeitando SALDO CANCELADO via _pendStatusSaldo + TRAVA de CANCELADO.
+ */
+function recalcularAgregadosCodigoUnico(codigo) {
+  var cod = _codKey(codigo);
+  if (!cod) return;
+  try {
+    var shRec = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
+    var shProc = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDPROCESSOS);
+    if (!shRec || !shProc) return;
+    var dRec = shRec.getDataRange().getValues();
+    var soma = 0;
+    for (var i = 1; i < dRec.length; i++) {
+      if (_codKey(dRec[i][COL_REC_CODIGO]) === cod) {
+        soma += _numBR(dRec[i][COL_REC_QTD]);
+      }
+    }
+    var dProc = shProc.getDataRange().getValues();
+    for (var k = 1; k < dProc.length; k++) {
+      if (_codKey(dProc[k][COL_PA_CODUNICO]) === cod) {
+        var r = _pendStatusSaldo(dProc[k][COL_PA_QTD], soma, dProc[k][COL_PA_SALDOCANCELADO]);
+        var curSt = String(dProc[k][COL_PA_STATUSENTREGA] || '').trim().toUpperCase();
+        var stFin = (curSt === 'CANCELADO') ? 'CANCELADO' : r.status;   // ✅ v2.7 trava
+        shProc.getRange(k + 1, COL_PA_QTDRECEBIDA + 1).setValue(soma);
+        shProc.getRange(k + 1, COL_PA_QTDPENDENCIA + 1).setValue(r.pend);
+        shProc.getRange(k + 1, COL_PA_STATUSENTREGA + 1).setValue(stFin);
+      }
+    }
+  } catch (e) { Logger.log('recalcularAgregadosCodigoUnico: ' + e.message); }
+}
+/**
+ * ✅ v2.7 — REPARO EM LOTE (passada única, chaves exatas + trava CANCELADO):
+ * processa linhas com recebimento em BDCAD-REC OU SALDO CANCELADO > 0;
+ * linhas sem recebimento e sem cancelamento são preservadas intactas.
+ */
+function recalcularAgregadosTodos() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(60000)) {
+    return { sucesso: false, mensagem: 'Já existe um processo em execução. Aguarde e tente novamente.' };
+  }
+  try {
+    var t0 = new Date().getTime();
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var shRec = ss.getSheetByName(ABA_BDCAD_REC);
+    var shProc = ss.getSheetByName(ABA_BDPROCESSOS);
+    if (!shRec || !shProc) return { sucesso: false, mensagem: 'Abas não encontradas.' };
+    var dRec = shRec.getDataRange().getValues();
+    var somas = {};
+    for (var i = 1; i < dRec.length; i++) {
+      var codRec = _codKey(dRec[i][COL_REC_CODIGO]);
+      if (!codRec) continue;
+      somas[codRec] = (somas[codRec] || 0) + _numBR(dRec[i][COL_REC_QTD]);
+    }
+    var dProc = shProc.getDataRange().getValues();
+    var out = [];
+    var alterados = 0;
+    for (var j = 1; j < dProc.length; j++) {
+      var row = dProc[j];
+      var saldo = _numBR(row[COL_PA_SALDOCANCELADO]);
+      var codProc = _codKey(row[COL_PA_CODUNICO]);
+      var temRec = (codProc && (codProc in somas));
+      if (!temRec && saldo <= 0) {
+        out.push([row[COL_PA_QTDRECEBIDA], row[COL_PA_SALDOCANCELADO], row[COL_PA_QTDPENDENCIA], row[COL_PA_STATUSENTREGA]]);
+        continue;
+      }
+      var recebida = temRec ? somas[codProc] : _numBR(row[COL_PA_QTDRECEBIDA]);
+      var r = _pendStatusSaldo(row[COL_PA_QTD], recebida, saldo);
+      var curSt = String(row[COL_PA_STATUSENTREGA] || '').trim().toUpperCase();
+      var stFin = (curSt === 'CANCELADO') ? 'CANCELADO' : r.status;   // ✅ v2.7 trava
+      if (_numBR(row[COL_PA_QTDRECEBIDA]) !== recebida ||
+          _numBR(row[COL_PA_QTDPENDENCIA]) !== r.pend ||
+          curSt !== stFin) alterados++;
+      out.push([recebida, row[COL_PA_SALDOCANCELADO], r.pend, stFin]);
+    }
+    if (out.length) {
+      shProc.getRange(2, COL_PA_QTDRECEBIDA + 1, out.length, 4).setValues(out);
+    }
+    var msg = '✅ Reparo concluído em ' + ((new Date().getTime() - t0) / 1000).toFixed(1) +
+              's | linhas processadas: ' + out.length + ' | linhas alteradas: ' + alterados + '.';
+    Logger.log(msg);
+    return { sucesso: true, mensagem: msg };
+  } catch (e) {
+    Logger.log('recalcularAgregadosTodos: ' + e.message);
+    return { sucesso: false, mensagem: 'Erro: ' + e.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+/**
+ * ✅ v2.6: repara VALOR NF = 0 em BDCAD-REC (V. Un. da BDLICITAÇÕES × QTD), chaves exatas.
+ */
+function repararValoresNfZerados() {
+  try {
+    var shRec = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
+    var shLic = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDLICITACOES);
+    var shProc = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDPROCESSOS);
+    if (!shRec || !shLic || !shProc) return '❌ Abas não encontradas';
+    var dLic = shLic.getDataRange().getValues();
+    var cacheLic = {};
+    for (var i = 1; i < dLic.length; i++) {
+      var codLic = String(dLic[i][COL_LIC_CODIGO] || '').trim().toUpperCase();
+      if (codLic) cacheLic[codLic] = _numBR(dLic[i][COL_LIC_VALORUNITARIO]);
+    }
+    var dProc = shProc.getDataRange().getValues();
+    var cacheProc = {};
+    for (var j = 1; j < dProc.length; j++) {
+      var codUnico = _codKey(dProc[j][COL_PA_CODUNICO]);
+      var codLicProc = String(dProc[j][COL_PA_CODLIC] || '').trim().toUpperCase();
+      if (codUnico) cacheProc[codUnico] = codLicProc;
+    }
+    var dRec = shRec.getDataRange().getValues();
+    var reparados = 0;
+    for (var k = 1; k < dRec.length; k++) {
+      var valorNf = _numBR(dRec[k][COL_REC_VALOR_NF]);
+      if (valorNf === 0) {
+        var codUnicoRec = _codKey(dRec[k][COL_REC_CODIGO]);
+        var qtdRec = _numBR(dRec[k][COL_REC_QTD]);
+        var codLic = cacheProc[codUnicoRec];
+        if (codLic && cacheLic[codLic] && qtdRec > 0) {
+          var vUn = cacheLic[codLic];
+          var novoValor = vUn * qtdRec;
+          shRec.getRange(k + 1, COL_REC_VALOR_NF + 1).setValue(novoValor);
+          reparados++;
+        }
+      }
+    }
+    return '✅ Reparados ' + reparados + ' valores de NF zerados.';
+  } catch (e) {
+    return '❌ Erro: ' + e.message;
+  }
+}
+/**
+ * ✅ v2.7 — Reparo autocontido (SIMULA por padrão; aplique com false),
+ * chaves exatas + trava CANCELADO.
+ */
+function reparoGeralBdProcessosV2(somenteSimular) {
+  var simular = (somenteSimular !== false);
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(120000)) return '❌ Outro processo em execução. Tente novamente.';
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var shRec = ss.getSheetByName(ABA_BDCAD_REC);
+    var shProc = ss.getSheetByName(ABA_BDPROCESSOS);
+    if (!shRec || !shProc) return '❌ Abas não encontradas.';
+    var dRec = shRec.getDataRange().getValues();
+    var somas = {};
+    for (var i = 1; i < dRec.length; i++) {
+      var codRec = _codKey(dRec[i][COL_REC_CODIGO]);
+      if (!codRec) continue;
+      somas[codRec] = (somas[codRec] || 0) + _parseQtdSeguro(dRec[i][COL_REC_QTD]);
+    }
+    var dProc = shProc.getDataRange().getValues();
+    var out = [];
+    var totalMud = 0;
+    var amostra = [];
+    for (var j = 1; j < dProc.length; j++) {
+      var row = dProc[j];
+      var codProc = _codKey(row[COL_PA_CODUNICO]);
+      var saldo = _parseQtdSeguro(row[COL_PA_SALDOCANCELADO]);
+      var temRec = (codProc && (codProc in somas));
+      if (!temRec && saldo <= 0) {
+        out.push([row[COL_PA_QTDRECEBIDA], row[COL_PA_SALDOCANCELADO], row[COL_PA_QTDPENDENCIA], row[COL_PA_STATUSENTREGA]]);
+        continue;
+      }
+      var recebida = temRec ? somas[codProc] : _parseQtdSeguro(row[COL_PA_QTDRECEBIDA]);
+      var r = _pendStatusSaldo(row[COL_PA_QTD], recebida, saldo);
+      var curRec = _parseQtdSeguro(row[COL_PA_QTDRECEBIDA]);
+      var curPend = _parseQtdSeguro(row[COL_PA_QTDPENDENCIA]);
+      var curStatus = String(row[COL_PA_STATUSENTREGA] || '').trim();
+      var stFin = (curStatus.toUpperCase() === 'CANCELADO') ? 'CANCELADO' : r.status;   // ✅ v2.7 trava
+      if (curRec !== recebida || curPend !== r.pend || curStatus !== stFin) {
+        totalMud++;
+        if (amostra.length < 30) {
+          amostra.push('linha ' + (j + 1) + ' | cod "' + codProc + '" | ATUAL: ' + curRec + ' / ' + curPend + ' / ' + curStatus + '  →  NOVO: ' + recebida + ' / ' + r.pend + ' / ' + stFin + ' (saldo: ' + saldo + ')');
+        }
+      }
+      out.push([recebida, row[COL_PA_SALDOCANCELADO], r.pend, stFin]);
+    }
+    if (!simular && out.length) {
+      shProc.getRange(2, COL_PA_QTDRECEBIDA + 1, out.length, 4).setValues(out);
+    }
+    for (var a = 0; a < amostra.length; a++) Logger.log((simular ? '[SIM] ' : '[OK] ') + amostra[a]);
+    return (simular ? '✅ SIMULAÇÃO: ' : '✅ APLICADO: ') + totalMud + ' linha(s) afetada(s). Veja detalhes no Logger. Para aplicar de verdade rode: reparoGeralBdProcessosV2(false)';
+  } catch (e) {
+    Logger.log('reparoGeralBdProcessosV2: ' + e.message);
+    return '❌ Erro: ' + e.message;
+  } finally {
+    lock.releaseLock();
+  }
+}
+// ##############################################################################################
+// ############ BLOCO 3: RECALCULAR AGREGADOS E REPAROS (COM SALDO CANCELADO) - FINAL #########
+// #############################################################################################
+
+// #############################################################################################
+// ############ BLOCO 4: CACHE + OF COMPLETA (BACKEND) - INICIO ################################
+// #############################################################################################
+
+function _cacheGet(key) {
+  try {
+    var raw = CacheService.getScriptCache().get(key);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (e) { return null; }
+}
+
+function _cacheSet(key, obj, ttl) {
+  try {
+    var raw = JSON.stringify(obj);
+    if (raw.length > 100000) return;
+    CacheService.getScriptCache().put(key, raw, ttl || 300);
+  } catch (e) { /* ignora */ }
+}
+
+function _mapLicitacoes() {
+  var cached = _cacheGet('mapLic_v1');
+  if (cached) return cached;
+  var map = {};
+  var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDLICITACOES);
+  if (!sh) return map;
+  var d = sh.getDataRange().getValues();
+  for (var i = 1; i < d.length; i++) {
+    var code = _str(d[i][COL_LIC_CODIGO]).trim().toUpperCase();
+    if (!code) continue;
+    if (!map[code]) map[code] = { pregao: '', vUn: '', anvisa: '', marca: '' };
+    var m = map[code];
+    if (!m.pregao) m.pregao = _str(d[i][COL_LIC_PREGAO]).trim();
+    if (!m.vUn)    m.vUn    = _str(d[i][COL_LIC_VALORUNITARIO]).trim();
+    if (!m.anvisa) m.anvisa = _str(d[i][COL_LIC_ANVISA]).trim();
+    if (!m.marca)  m.marca  = _str(d[i][COL_LIC_MARCA]).trim();
+  }
+  _cacheSet('mapLic_v1', map, 300);
+  return map;
+}
+
+function _mapaFornecedores() {
+  var cached = _cacheGet('mapForn_v1');
+  if (cached) return cached;
+  var map = {};
+  var fs = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDFORNECEDORES);
+  if (fs) {
+    var fd = fs.getDataRange().getValues();
+    for (var j = 1; j < fd.length; j++) {
+      var ref = _str(fd[j][COL_FORN_REFERENCIA]).trim().toUpperCase();
+      if (ref && !map[ref]) {
+        map[ref] = {
+          referencia: _str(fd[j][COL_FORN_REFERENCIA]),
+          nome: _str(fd[j][COL_FORN_NOME])
+        };
+      }
+    }
+  }
+  _cacheSet('mapForn_v1', map, 300);
+  return map;
+}
+
+function getOfRecebimentoCompleta(numOF) {
+  try {
+    var rows = listarRecebimentos().filter(function(r) { return r.numOF === numOF; });
+    if (!rows.length) return { of: null, itens: [] };
+    var r0 = rows[0];
+    var lic = _mapLicitacoes();
+    var pregao = '';
+    for (var i = 0; i < rows.length; i++) {
+      var m = lic[rows[i].codLicitacoes];
+      if (m && m.pregao) { pregao = m.pregao; break; }
+    }
+    var empresaRef = r0.fornecedor, fornecedorNome = r0.fornecedor;
+    var fmap = _mapaFornecedores();
+    var key = _str(r0.fornecedor).trim().toUpperCase();
+    if (fmap[key]) { empresaRef = fmap[key].referencia; fornecedorNome = fmap[key].nome; }
+    var itens = rows.map(function(r) {
+      var mm = lic[r.codLicitacoes] || {};
+      r.vUn    = mm.vUn    || '';
+      r.anvisa = mm.anvisa || '';
+      r.marca  = mm.marca  || '';
+      return r;
+    });
+    return {
+      of: {
+        numOF: numOF,
+        fornecedor: r0.fornecedor,
+        empresaRef: empresaRef,
+        fornecedorNome: fornecedorNome,
+        processo: r0.processo,
+        empenho: r0.empenho,
+        ataContrato: r0.ataContrato,
+        pregao: pregao,
+        codigoUnico: r0.codigoUnico
+      },
+      itens: itens
+    };
+  } catch (e) {
+    Logger.log('getOfRecebimentoCompleta: ' + e.message);
+    return { of: null, itens: [] };
+  }
+}
+// #############################################################################################
+// ############ BLOCO 4: CACHE + OF COMPLETA (BACKEND) - FINAL ################################
+// #############################################################################################
+
+// ##############################################################################################
+// ############ BLOCO 5: RECEBIMENTO (BACKEND) - FLUXO DE ENTRADA  - INICIO #####################
+// ##############################################################################################
+function listarRecebimentos() {
+  try {
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDPROCESSOS);
+    if (!sh) return [];
+    var d = sh.getDataRange().getValues();
+    var out = [];
+    for (var i = 1; i < d.length; i++) {
+      var numOF = _str(d[i][COL_PA_NUMOF]).trim();
+      if (!numOF) continue;
+      out.push({
+        linha: i + 1,
+        id: _str(d[i][COL_PA_ID]),
+        numOF: numOF,
+        codLicitacoes: _str(d[i][COL_PA_CODLIC]).trim().toUpperCase(),
+        codigoUnico: _str(d[i][COL_PA_CODUNICO]),
+        fornecedor: _str(d[i][COL_PA_FORNECEDOR]),
+        consumidor: _str(d[i][COL_PA_CCUSTO]),
+        empenho: _str(d[i][COL_PA_EMPENHO]),
+        descricao: _str(d[i][COL_PA_DESCRICAO]),
+        item: _str(d[i][COL_PA_ITEM]),
+        codBR: _str(d[i][COL_PA_CODBR]),
+        qtd: _str(d[i][COL_PA_QTD]),
+        qtdPendencia: _str(d[i][COL_PA_QTDPENDENCIA]),
+        statusEntrega: _str(d[i][COL_PA_STATUSENTREGA]).trim(),
+        anoProcesso: _str(d[i][COL_PA_ANOPROCESSO]).trim(),
+        processo: _str(d[i][COL_PA_NPROCESSO]),
+        ataContrato: _str(d[i][COL_PA_ATACONTRATO]),
+        trocaMarca: _str(d[i][COL_PA_TROCMARC]),
+        cartaTroca: _str(d[i][COL_PA_CARTTROCA]),
+        emBreve1: _str(d[i][COL_PA_EMBREVE1]),
+        emBreve2: _str(d[i][COL_PA_EMBREVE2]),
+        emBreve3: _str(d[i][COL_PA_EMBREVE3]),
+        emBreve4: _str(d[i][COL_PA_EMBREVE4]),
+        emBreve5: _str(d[i][COL_PA_EMBREVE5])
+      });
+    }
+    return out;
+  } catch (e) {
+    Logger.log('listarRecebimentos: ' + e.message);
+    return [];
+  }
+}
+function getDadosOfRecebimento(numOF) {
+  var rows = listarRecebimentos().filter(function(r) { return r.numOF === numOF; });
+  if (!rows.length) return null;
+  var r0 = rows[0];
+  var lic = _mapLicitacoes();
+  var pregao = '';
+  for (var i = 0; i < rows.length; i++) {
+    var m = lic[rows[i].codLicitacoes];
+    if (m && m.pregao) { pregao = m.pregao; break; }
+  }
+  var empresaRef = r0.fornecedor, fornecedorNome = r0.fornecedor;
+  var fs = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDFORNECEDORES);
+  if (fs) {
+    var fd = fs.getDataRange().getValues();
+    for (var j = 1; j < fd.length; j++) {
+      if (_str(fd[j][COL_FORN_REFERENCIA]).trim().toUpperCase() === r0.fornecedor.trim().toUpperCase()) {
+        empresaRef = _str(fd[j][COL_FORN_REFERENCIA]);
+        fornecedorNome = _str(fd[j][COL_FORN_NOME]);
+        break;
+      }
+    }
+  }
+  return {
+    numOF: numOF,
+    fornecedor: r0.fornecedor,
+    empresaRef: empresaRef,
+    fornecedorNome: fornecedorNome,
+    processo: r0.processo,
+    empenho: r0.empenho,
+    ataContrato: r0.ataContrato,
+    pregao: pregao,
+    codigoUnico: r0.codigoUnico
+  };
+}
+function getItensOfRecebimento(numOF) {
+  var rows = listarRecebimentos().filter(function(r) { return r.numOF === numOF; });
+  var lic = _mapLicitacoes();
+  return rows.map(function(r) {
+    var m = lic[r.codLicitacoes] || {};
+    r.vUn = m.vUn || '';
+    r.anvisa = m.anvisa || '';
+    r.marca = m.marca || '';
+    return r;
+  });
+}
+/**
+ * ✅ v2.6: grava BDCAD-REC e atualiza BDPROCESSOS com:
+ *  - REGRA UNIFICADA de SALDO CANCELADO (_pendStatusSaldo);
+ *  - COMPARAÇÃO EXATA do Código Único (_codKey) — zeros à esquerda preservados.
+ */
+function confirmarRecebimento(dados, token) {
+  var ator = obterEmailSessao(token);
+  try {
+    var shRec = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
+    var shProc = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDPROCESSOS);
+    if (!shRec) return { sucesso: false, mensagem: 'Aba BDCAD-REC não encontrada' };
+    if (!shProc) return { sucesso: false, mensagem: 'Aba BDPROCESSOS não encontrada' };
+    var itens = dados.itens || [];
+    if (!itens.length) return { sucesso: false, mensagem: 'Nenhum item para receber.' };
+    // 1. GRAVA NA ABA BDCAD-REC
+    var dRec = shRec.getDataRange().getValues();
+    var maxId = 0;
+    for (var i = 1; i < dRec.length; i++) {
+      var n = Number(dRec[i][COL_REC_ID]);
+      if (!isNaN(n) && n > maxId) maxId = n;
+    }
+    var hoje = new Date();
+    var recebEm = Utilities.formatDate(hoje, Session.getScriptTimeZone(), 'dd/MM/yyyy');
+    var ano = hoje.getFullYear();
+    var nid = maxId;
+    var resumo = [];
+    for (var k = 0; k < itens.length; k++) {
+      var it = itens[k];
+      nid++;
+      var linhaNova = shRec.getLastRow() + 1;
+      shRec.appendRow([
+        nid,
+        it.codigoUnico || '',
+        dados.fornecedor || '',
+        dados.empenho || '',
+        dados.numOF || '',
+        it.descricao || '',
+        it.fEmb || '',
+        _numBR(it.recebido),
+        dados.nf || '',
+        _numBR(it.total),
+        recebEm,
+        (it.pendencia != null ? it.pendencia : ''),
+        ano,
+        ''
+      ]);
+      shRec.getRange(linhaNova, COL_REC_CODIGO + 1)
+           .setNumberFormat('@')
+           .setValue(it.codigoUnico || '');
+      resumo.push(it.descricao + ' (QTD ' + it.recebido + ')');
+    }
+    // 2. ATUALIZA A ABA BDPROCESSOS (incremental + SALDO CANCELADO + código EXATO)
+    var dProc = shProc.getDataRange().getValues();
+    for (var j = 0; j < itens.length; j++) {
+      var itAtual = itens[j];
+      var codUnicoExato = _codKey(itAtual.codigoUnico);
+      var qtdRecebidaAgora = _numBR(itAtual.recebido);
+      if (!codUnicoExato || qtdRecebidaAgora <= 0) continue;
+      for (var p = 1; p < dProc.length; p++) {
+        var codProcExato = _codKey(dProc[p][COL_PA_CODUNICO]);
+        if (codProcExato === codUnicoExato) {
+          var qtdPedido = _numBR(dProc[p][COL_PA_QTD]);
+          var recebidaAteAgora = _numBR(dProc[p][COL_PA_QTDRECEBIDA]);
+          var saldoCanc = _numBR(dProc[p][COL_PA_SALDOCANCELADO]);
+          var novaRecebida = recebidaAteAgora + qtdRecebidaAgora;
+          var rPS = _pendStatusSaldo(qtdPedido, novaRecebida, saldoCanc);
+          shProc.getRange(p + 1, COL_PA_QTDRECEBIDA + 1).setValue(novaRecebida);
+          shProc.getRange(p + 1, COL_PA_QTDPENDENCIA + 1).setValue(rPS.pend);
+          shProc.getRange(p + 1, COL_PA_STATUSENTREGA + 1).setValue(rPS.status);
+          break;
+        }
+      }
+    }
+    registrarLog('RECEBIMENTO_CONFIRMADO', ator, 'SISTEMA', 'SUCESSO', 'OF: ' + dados.numOF + ' | NF: ' + dados.nf + ' | Itens: ' + itens.length, resumo.join(' | '));
+    return {
+      sucesso: true,
+      mensagem: itens.length + ' item(ns) recebido(s) com sucesso e planilha BDPROCESSOS atualizada (regra SALDO CANCELADO + código exato)!'
+    };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'confirmarRecebimento', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro: ' + e.message };
+  }
+}
+function obterAnosRecebimento() {
+  try {
+    var rows = listarRecebimentos();
+    var set = {};
+    rows.forEach(function(r) {
+      if (r.anoProcesso) set[r.anoProcesso] = 1;
+    });
+    return Object.keys(set).sort().reverse();
+  } catch (e) {
+    return [];
+  }
+}
+// ##############################################################################################
+// ############ BLOCO 5: RECEBIMENTO (BACKEND) - FLUXO DE ENTRADA  - FINAL #####################
+// ##############################################################################################
+
+// ####################################################################
+// ############ BLOCO 6: ITENS BR (BDBR) - CRUD #######################
+// ####################################################################
+/**
+ * ✅ v2.8 — CRUD da aba BDBR (Catálogo de Itens de Saúde).
+ * Permite: listar, buscar por ID, salvar (criar/editar) e excluir itens.
+ * Regra: CODIGO BR pode ser duplicado (com aviso), mas ITEM é obrigatório.
+ * Exclusão: física (apaga linha da planilha).
+ */
+
+/**
+ * Lista todos os itens da aba BDBR.
+ * @returns {Array} Array de objetos com os dados dos itens.
+ */
+function listarItensBR() {
+  try {
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDBR);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDBR não encontrada.' };
+    var d = sh.getDataRange().getValues();
+    var itens = [];
+    for (var i = 1; i < d.length; i++) {
+      var row = d[i];
+      if (_str(row[COL_BR_ID]).trim() === '' && _str(row[COL_BR_CODIGO]).trim() === '') continue;
+      itens.push({
+        id: _str(row[COL_BR_ID]),
+        codigoBR: _str(row[COL_BR_CODIGO]),
+        item: _str(row[COL_BR_ITEM]),
+        apresentacao: _str(row[COL_BR_APRESENTACAO]),
+        classificacao: _str(row[COL_BR_CLASSIFICACAO]),
+        programa: _str(row[COL_BR_PROGRAMA]),
+        padronizacao: _str(row[COL_BR_PADRONIZACAO]),
+        brAnterior: _str(row[COL_BR_BR_ANTERIOR])
+      });
+    }
+    return { sucesso: true, dados: itens };
+  } catch (e) {
+    return { sucesso: false, mensagem: 'Erro ao listar itens: ' + e.message };
+  }
+}
+
+/**
+ * Busca um item por ID.
+ * @param {string|number} id - ID do item.
+ * @returns {Object} Dados do item ou null se não encontrado.
+ */
+function buscarItemBRPorId(id) {
+  try {
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDBR);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDBR não encontrada.' };
+    var d = sh.getDataRange().getValues();
+    for (var i = 1; i < d.length; i++) {
+      if (String(d[i][COL_BR_ID]) === String(id)) {
+        return {
+          sucesso: true,
+          dados: {
+            id: _str(d[i][COL_BR_ID]),
+            codigoBR: _str(d[i][COL_BR_CODIGO]),
+            item: _str(d[i][COL_BR_ITEM]),
+            apresentacao: _str(d[i][COL_BR_APRESENTACAO]),
+            classificacao: _str(d[i][COL_BR_CLASSIFICACAO]),
+            programa: _str(d[i][COL_BR_PROGRAMA]),
+            padronizacao: _str(d[i][COL_BR_PADRONIZACAO]),
+            brAnterior: _str(d[i][COL_BR_BR_ANTERIOR])
+          }
+        };
+      }
+    }
+    return { sucesso: false, mensagem: 'Item não encontrado.' };
+  } catch (e) {
+    return { sucesso: false, mensagem: 'Erro ao buscar item: ' + e.message };
+  }
+}
+
+/**
+ * Salva um item (cria ou edita).
+ * @param {string} id - ID do item (vazio para novo).
+ * @param {string} codigoBR - Código BR.
+ * @param {string} item - Nome do item (obrigatório).
+ * @param {string} apresentacao - Apresentação.
+ * @param {string} classificacao - Classificação.
+ * @param {string} programa - Programa de Saúde.
+ * @param {string} padronizacao - Padronização.
+ * @param {string} brAnterior - BR Anterior.
+ * @param {string} token - Token de sessão.
+ * @returns {Object} Resultado da operação.
+ */
+/**
+ * Salva um item (cria ou edita).
+ */
+function salvarItemBR(id, codigoBR, item, apresentacao, classificacao, programa, padronizacao, brAnterior, token) {
+  var ator = obterEmailSessao(token);
+  try {
+    if (!_str(item).trim()) {
+      return { sucesso: false, mensagem: 'O campo ITEM é obrigatório.' };
+    }
+    
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDBR);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDBR não encontrada.' };
+    
+    var d = sh.getDataRange().getValues();
+    var linha = -1;
+    var ehNovo = (id === '' || id == null);
+    
+    var duplicatas = 0;
+    for (var i = 1; i < d.length; i++) {
+      var existingId = String(d[i][COL_BR_ID]);
+      var existingCodigo = _str(d[i][COL_BR_CODIGO]).toUpperCase();
+      
+      if (!ehNovo && existingId === String(id)) {
+        linha = i; // ✅ CORREÇÃO: Salva o índice do array (i), não a linha da planilha (i+1)
+      }
+      
+      if (_str(codigoBR).trim() !== '' && existingCodigo === _str(codigoBR).toUpperCase()) {
+        if (ehNovo || existingId !== String(id)) {
+          duplicatas++;
+        }
+      }
+    }
+    
+    var aviso = '';
+    if (duplicatas > 0) {
+      aviso = '⚠️ CODIGO BR "' + codigoBR + '" já existe em ' + duplicatas + ' registro(s). ';
+    }
+    
+    var novoId = ehNovo ? _gerarProximoId(sh, COL_BR_ID) : id;
+    var dados = [novoId, _str(codigoBR), _str(item), _str(apresentacao), _str(classificacao), _str(programa), _str(padronizacao), _str(brAnterior)];
+    
+    if (ehNovo) {
+      sh.appendRow(dados);
+      var estadoDepois = 'ID: ' + novoId + ' | CODIGO BR: ' + codigoBR + ' | ITEM: ' + item + ' | APRESENTAÇÃO: ' + apresentacao + ' | CLASSIFICAÇÃO: ' + classificacao + ' | PROGRAMA: ' + programa + ' | PADRONIZAÇÃO: ' + padronizacao + ' | BR ANTERIOR: ' + brAnterior;
+      registrarLog('CRIAR_ITEM_BR', ator, 'salvarItemBR', 'SUCESSO', 'NOVO REGISTRO', estadoDepois);
+    } else {
+      if (linha === -1) return { sucesso: false, mensagem: 'Item não encontrado para edição.' };
+      
+      // ✅ CORREÇÃO: Usa d[linha] (que é o índice i correto) para pegar os dados ANTES
+      var estadoAntes = 'ID: ' + d[linha][COL_BR_ID] + ' | CODIGO BR: ' + d[linha][COL_BR_CODIGO] + ' | ITEM: ' + d[linha][COL_BR_ITEM] + ' | APRESENTAÇÃO: ' + d[linha][COL_BR_APRESENTACAO] + ' | CLASSIFICAÇÃO: ' + d[linha][COL_BR_CLASSIFICACAO] + ' | PROGRAMA: ' + d[linha][COL_BR_PROGRAMA] + ' | PADRONIZAÇÃO: ' + d[linha][COL_BR_PADRONIZACAO] + ' | BR ANTERIOR: ' + d[linha][COL_BR_BR_ANTERIOR];
+      
+      sh.getRange(linha + 1, 1, 1, 8).setValues([dados]);
+      
+      var estadoDepois = 'ID: ' + novoId + ' | CODIGO BR: ' + codigoBR + ' | ITEM: ' + item + ' | APRESENTAÇÃO: ' + apresentacao + ' | CLASSIFICAÇÃO: ' + classificacao + ' | PROGRAMA: ' + programa + ' | PADRONIZAÇÃO: ' + padronizacao + ' | BR ANTERIOR: ' + brAnterior;
+      registrarLog('EDITAR_ITEM_BR', ator, 'salvarItemBR', 'SUCESSO', estadoAntes, estadoDepois);
+    }
+    
+    return { sucesso: true, mensagem: (aviso ? aviso : '') + 'Item salvo com sucesso.', id: novoId };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'salvarItemBR', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro ao salvar item: ' + e.message };
+  }
+}
+
+/**
+ * Exclui um item (exclusão física).
+ * @param {string|number} id - ID do item.
+ * @param {string} token - Token de sessão.
+ * @returns {Object} Resultado da operação.
+ */
+function excluirItemBR(id, token) {
+  var ator = obterEmailSessao(token);
+  try {
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDBR);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDBR não encontrada.' };
+    
+    var d = sh.getDataRange().getValues();
+    var linha = -1;
+    var itemNome = '';
+    
+    for (var i = 1; i < d.length; i++) {
+      if (String(d[i][COL_BR_ID]) === String(id)) {
+        linha = i + 1;
+        itemNome = _str(d[i][COL_BR_ITEM]);
+        break;
+      }
+    }
+    
+    if (linha === -1) return { sucesso: false, mensagem: 'Item não encontrado.' };
+    
+    // Exclusão física
+    sh.deleteRow(linha);
+    registrarLog('EXCLUIR_ITEM_BR', ator, 'excluirItemBR', 'ITEM BR', id, 'ITEM: ' + itemNome);
+    
+    return { sucesso: true, mensagem: 'Item excluído com sucesso.' };
+    
+  } catch (e) {
+    registrarLog('ERRO', ator, 'excluirItemBR', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro ao excluir item: ' + e.message };
+  }
+}
+
+/**
+ * Gera o próximo ID automático.
+ * @param {Sheet} sh - Planilha.
+ * @param {number} colIndex - Índice da coluna ID.
+ * @returns {number} Próximo ID.
+ */
+function _gerarProximoId(sh, colIndex) {
+  var d = sh.getDataRange().getValues();
+  var maxId = 0;
+  for (var i = 1; i < d.length; i++) {
+    var id = Number(d[i][colIndex]);
+    if (!isNaN(id) && id > maxId) maxId = id;
+  }
+  return maxId + 1;
+}
+// #####################################################################
+// ############ BLOCO 6: ITENS BR (BDBR) - FINAL #######################
+// #####################################################################
+
+// #####################################################################
+// ############ BLOCO 7: LISTAS BDBR (BDBRList) - CRUD #################
+// #####################################################################
+/**
+ * ✅ v2.8 — CRUD da aba BDBRList (Listas suspensas para CLASSIFICAÇÃO,
+ * PROGRAMA DE SAÚDE e PADRONIZAÇÃO).
+ * Regras:
+ * - TIPO-LISTA pode se repetir (ex.: "CLASSIFICAÇÃO" aparece 9x);
+ * - ITEM-LISTA NÃO pode se repetir dentro do mesmo TIPO-LISTA;
+ * - Exclusão física (apaga linha);
+ * - Ordem por ID (coluna A).
+ */
+
+/**
+ * Lista todos os itens da BDBRList agrupados por TIPO-LISTA.
+ * @returns {Object} {sucesso, dados:{CLASSIFICACAO:[], PROGRAMA:[], PADRONIZACAO:[]}}
+ */
+function listarBDBRList() {
+  try {
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDBR_LIST);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDBRList não encontrada.' };
+    var d = sh.getDataRange().getValues();
+    var grupos = { CLASSIFICACAO: [], PROGRAMA: [], PADRONIZACAO: [] };
+    for (var i = 1; i < d.length; i++) {
+      var tipo = _str(d[i][COL_BRL_TIPO]).trim().toUpperCase();
+      var item = _str(d[i][COL_BRL_ITEM]).trim();
+      if (!item) continue;
+      if (tipo === 'CLASSIFICAÇÃO') grupos.CLASSIFICACAO.push({ id: _str(d[i][COL_BRL_ID]), item: item });
+      else if (tipo === 'PROGRAMA DE SAÚDE') grupos.PROGRAMA.push({ id: _str(d[i][COL_BRL_ID]), item: item });
+      else if (tipo === 'PADRONIZAÇÃO') grupos.PADRONIZACAO.push({ id: _str(d[i][COL_BRL_ID]), item: item });
+    }
+    // Ordena por ID (coluna A) — regra D4
+    var porId = function (a, b) { return Number(a.id) - Number(b.id); };
+    grupos.CLASSIFICACAO.sort(porId);
+    grupos.PROGRAMA.sort(porId);
+    grupos.PADRONIZACAO.sort(porId);
+    return { sucesso: true, dados: grupos };
+  } catch (e) {
+    return { sucesso: false, mensagem: 'Erro ao listar BDBRList: ' + e.message };
+  }
+}
+
+/**
+ * Salva um item na BDBRList (cria ou edita).
+ * Valida: ITEM-LISTA não pode duplicar dentro do mesmo TIPO-LISTA.
+ */
+/**
+ * Salva um item na BDBRList (cria ou edita).
+ */
+/**
+ * Salva um item na BDBRList (cria ou edita).
+ */
+function salvarItemBDBRList(id, tipo, item, token) {
+  var ator = obterEmailSessao(token);
+  try {
+    if (!_str(tipo).trim()) return { sucesso: false, mensagem: 'Tipo da lista é obrigatório.' };
+    if (!_str(item).trim()) return { sucesso: false, mensagem: 'Item da lista é obrigatório.' };
+
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDBR_LIST);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDBRList não encontrada.' };
+
+    var d = sh.getDataRange().getValues();
+    var linha = -1;
+    var ehNovo = (id === '' || id == null);
+    var tipoNorm = _str(tipo).trim().toUpperCase();
+    var itemNorm = _str(item).trim().toUpperCase();
+
+    var duplicatas = 0;
+    for (var i = 1; i < d.length; i++) {
+      var existingId = String(d[i][COL_BRL_ID]);
+      var existingTipo = _str(d[i][COL_BRL_TIPO]).trim().toUpperCase();
+      var existingItem = _str(d[i][COL_BRL_ITEM]).trim().toUpperCase();
+
+      if (!ehNovo && existingId === String(id)) {
+        linha = i; // ✅ CORREÇÃO: Salva o índice do array
+      }
+
+      if (existingTipo === tipoNorm && existingItem === itemNorm) {
+        if (ehNovo || existingId !== String(id)) {
+          duplicatas++;
+        }
+      }
+    }
+
+    if (duplicatas > 0) {
+      return { sucesso: false, mensagem: 'ITEM-LISTA "' + item + '" já existe em ' + tipo + '.' };
+    }
+
+    var novoId = ehNovo ? _gerarProximoId(sh, COL_BRL_ID) : id;
+    var dados = [novoId, _str(tipo), _str(item)];
+
+    if (ehNovo) {
+      sh.appendRow(dados);
+      var estadoDepois = 'ID: ' + novoId + ' | TIPO: ' + tipo + ' | ITEM: ' + item;
+      registrarLog('CRIAR_ITEM_BDBR_LIST', ator, 'salvarItemBDBRList', 'SUCESSO', 'NOVO REGISTRO', estadoDepois);
+    } else {
+      if (linha === -1) return { sucesso: false, mensagem: 'Item não encontrado para edição.' };
+      
+      // ✅ CORREÇÃO: Usa d[linha] (índice i correto)
+      var estadoAntes = 'ID: ' + d[linha][COL_BRL_ID] + ' | TIPO: ' + d[linha][COL_BRL_TIPO] + ' | ITEM: ' + d[linha][COL_BRL_ITEM];
+      
+      sh.getRange(linha + 1, 1, 1, 3).setValues([dados]);
+      
+      var estadoDepois = 'ID: ' + novoId + ' | TIPO: ' + tipo + ' | ITEM: ' + item;
+      registrarLog('EDITAR_ITEM_BDBR_LIST', ator, 'salvarItemBDBRList', 'SUCESSO', estadoAntes, estadoDepois);
+    }
+
+    return { sucesso: true, mensagem: 'Item salvo com sucesso.', id: novoId };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'salvarItemBDBRList', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro ao salvar item: ' + e.message };
+  }
+}
+
+/**
+ * Exclui um item da BDBRList (exclusão física).
+ */
+function excluirItemBDBRList(id, token) {
+  var ator = obterEmailSessao(token);
+  try {
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDBR_LIST);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDBRList não encontrada.' };
+
+    var d = sh.getDataRange().getValues();
+    var linha = -1;
+    var itemTipo = '';
+    var itemNome = '';
+
+    for (var i = 1; i < d.length; i++) {
+      if (String(d[i][COL_BRL_ID]) === String(id)) {
+        linha = i + 1;
+        itemTipo = _str(d[i][COL_BRL_TIPO]);
+        itemNome = _str(d[i][COL_BRL_ITEM]);
+        break;
+      }
+    }
+
+    if (linha === -1) return { sucesso: false, mensagem: 'Item não encontrado.' };
+
+    sh.deleteRow(linha);
+    registrarLog('EXCLUIR_ITEM_BDBR_LIST', ator, 'excluirItemBDBRList', 'BDBRList', id, 'TIPO: ' + itemTipo + ' | ITEM: ' + itemNome);
+
+    return { sucesso: true, mensagem: 'Item excluído com sucesso.' };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'excluirItemBDBRList', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro ao excluir item: ' + e.message };
+  }
+}
+// #####################################################################
+// ############ BLOCO 7: LISTAS BDBR (BDBRList) - FINAL ################
+// #####################################################################
+
+
+//===MDLICITADOS.GS - FINAL ===================================================================//
+
+
+

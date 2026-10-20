@@ -1,0 +1,2747 @@
+<!-- ===MODULOUSUARIOS.HTML | v3.3 - Tabela de divergências no PDF Diagnóstico  - INICIO === -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,user-scalable=yes">
+  <title>Usuários | SIGAS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+  <style>
+    /* ############################################################ */
+    /* ############ BLOCO FRAMEWORK BASE - INÍCIO ################### */
+    /* ############################################################ */
+    :root {
+      --brand: #1e40af;
+      --brand-dark: #1e293b;
+      --success: #10b981;
+      --danger: #dc2626;
+      --text: #1e293b;
+      --muted: #64748b;
+      --white: #fff;
+      --sb-width: 78px;
+      --r-md: 8px;
+      --r-lg: 16px;
+      --border: #e2e8f0;
+      --row-even: #64748b61;
+      --row-hover: #64748b82;
+      --row-hover-shadow: #2563eb;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      outline: none;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #071525, #12385a);
+      font-family: 'Poppins', sans-serif;
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    #error-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.95);
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      color: #fff;
+      text-align: center;
+    }
+
+    #error-overlay h2 {
+      color: #ef4444;
+      margin-bottom: 1rem;
+      font-size: 1.5rem;
+    }
+
+    #error-overlay pre {
+      background: #1e293b;
+      padding: 1rem;
+      border-radius: 8px;
+      max-width: 800px;
+      overflow-x: auto;
+      font-size: .85rem;
+      color: #fca5a5;
+      text-align: left;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    #error-overlay button {
+      margin-top: 1.5rem;
+      padding: .75rem 1.5rem;
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: var(--sb-width);
+      padding: 24px 14px 14px;
+      overflow: visible;
+      color: #fff;
+      background: rgba(5, 15, 28, 0.72);
+      backdrop-filter: blur(14px);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      margin-bottom: 20px;
+      font-size: 24px;
+      color: #60a5fa;
+    }
+
+    .sb-nav-tabs {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .sb-nav-tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 50px;
+      height: 44px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 18px;
+      transition: all .25s ease;
+      position: relative;
+    }
+
+    .sb-nav-tab:hover {
+      background: rgba(80, 160, 240, 0.2);
+    }
+
+    .sb-nav-tab.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+    }
+
+    .sb-nav-tab::after,
+    .sb-footer-btn::after,
+    .sb-nav-link::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: calc(100% + 12px);
+      top: 50%;
+      transform: translateY(-50%);
+      background: #fff;
+      color: #000;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: .75rem;
+      font-weight: 600;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 9999;
+      box-shadow: 0 3px 3px #1e293b;
+    }
+
+    .sb-nav-tab::before,
+    .sb-footer-btn::before,
+    .sb-nav-link::before {
+      content: '';
+      position: absolute;
+      left: calc(100% + 6px);
+      top: 50%;
+      transform: translateY(-50%);
+      border: 5px solid transparent;
+      border-right-color: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 9999;
+    }
+
+    .sb-nav-tab:hover::after,
+    .sb-nav-tab:hover::before,
+    .sb-footer-btn:hover::after,
+    .sb-footer-btn:hover::before,
+    .sb-nav-link:hover::after,
+    .sb-nav-link:hover::before {
+      opacity: 1;
+    }
+
+    .sb-nav {
+      margin-top: auto;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sb-nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 50px;
+      height: 44px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 18px;
+      transition: all .25s ease;
+      position: relative;
+      text-decoration: none;
+    }
+
+    .sb-nav-link:hover {
+      background: rgba(80, 160, 240, 0.2);
+    }
+
+    .sb-footer {
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sb-footer-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 50px;
+      height: 44px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 18px;
+      transition: all .25s ease;
+      position: relative;
+    }
+
+    .sb-footer-btn:hover {
+      background: rgba(239, 68, 68, 0.3);
+    }
+
+    .sb-version {
+      font-size: .65rem;
+      color: rgba(255, 255, 255, 0.5);
+      text-align: center;
+      letter-spacing: .3px;
+      line-height: 1.3;
+    }
+
+    .main {
+      margin-left: var(--sb-width);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      padding: 16px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #fff;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: rgba(5, 15, 28, 0.5);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .topbar-left h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topbar-left h2 span {
+      color: rgba(255, 255, 255, 0.7);
+      font-weight: 400;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 6px 14px;
+      border-radius: 30px;
+    }
+
+    .user-info .user-icon {
+      width: 32px;
+      height: 32px;
+      background: rgba(96, 165, 250, 0.25);
+      border: 1px solid rgba(96, 165, 250, 0.4);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #60a5fa;
+      font-size: .9rem;
+    }
+
+    .user-info .user-data {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .user-info .user-name {
+      font-size: .82rem;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .user-info .user-role {
+      font-size: .65rem;
+      font-weight: 600;
+      color: #93c5fd;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    .content {
+      padding: 20px 28px 28px;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+      animation: fadeIn .3s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ==== FILTROS COLAPSÁVEIS ==== */
+    .filter-bar {
+      background: #2563eb;
+      border-radius: var(--r-lg);
+      padding: 16px 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+      margin-bottom: 20px;
+      display: block;
+    }
+
+    .filter-bar.collapsed {
+      padding: 12px 20px;
+    }
+
+    /* ✅ NOVO: head clicável */
+    .filter-bar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .filter-bar-title {
+      color: #fff;
+      font-size: .8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-toggle {
+      background: rgba(255, 255, 255, .15);
+      border: 1px solid rgba(255, 255, 255, .35);
+      color: #fff;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .8rem;
+      transition: all .2s;
+      flex-shrink: 0;
+    }
+
+    .filter-toggle:hover {
+      background: rgba(255, 255, 255, .3);
+    }
+
+    .filter-body {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+      align-items: end;
+    }
+
+    .filter-bar.collapsed .filter-body {
+      display: none;
+    }
+
+    .filter-bar .fg {
+      min-width: 0;
+      margin: 0;
+    }
+
+    .filter-bar .fg label {
+      display: block;
+      font-size: .72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .filter-bar .fc {
+      width: 100%;
+      min-width: 0;
+      padding: 6.5px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      font-family: 'Poppins', sans-serif;
+      font-size: .85rem;
+      background: #f8fafc;
+    }
+
+    .filter-bar .fc:focus {
+      border-color: var(--brand);
+      background: #fff;
+    }
+
+    .filter-bar input[type="date"].fc {
+      padding: 6.5px 8px;
+    }
+
+    .fg-datas {
+      grid-column: span 2;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .filter-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .filter-actions button {
+      padding: 6.5px 16px;
+      border: none;
+      border-radius: var(--r-md);
+      font-family: 'Poppins', sans-serif;
+      font-size: .8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all .2s;
+      white-space: nowrap;
+    }
+
+    .btn-filter {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    .btn-filter:hover {
+      background: var(--brand-dark);
+    }
+
+    .btn-clear {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid var(--border) !important;
+    }
+
+    .btn-clear:hover {
+      background: #e2e8f0;
+    }
+
+    .btn-refresh {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-refresh:hover {
+      background: #059669;
+    }
+
+    .btn-pdf {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-pdf:hover {
+      background: #b91c1c;
+    }
+
+    .btn-novo-top {
+      background: var(--brand);
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: var(--r-md);
+      font-family: 'Poppins', sans-serif;
+      font-size: .82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all .2s;
+    }
+
+    .btn-novo-top:hover {
+      background: var(--brand-dark);
+    }
+
+    /* TABELA */
+    .tbl-wrap {
+      background: #fff;
+      border-radius: var(--r-lg);
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+      margin-bottom: 20px;
+    }
+
+    .tbl-wrap::-webkit-scrollbar {
+      height: 6px;
+    }
+
+    .tbl-wrap::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 0 0 var(--r-lg) var(--r-lg);
+    }
+
+    .tbl-wrap::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 3px;
+    }
+
+    .tbl-wrap::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    .tbl-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tbl-head h4 {
+      font-size: .95rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tbl-head h4 i {
+      color: var(--brand);
+    }
+
+    .badge-count {
+      background: #e2e8f0;
+      color: #475569;
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .3px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .875rem;
+      min-width: 600px;
+    }
+
+    thead th {
+      padding: 14px 16px;
+      text-align: left;
+      font-weight: 600;
+      color: white;
+      font-size: .75rem;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      white-space: nowrap;
+      border-bottom: 2px solid var(--border);
+      background: #1e293b;
+    }
+
+    td {
+      padding: 14px 16px;
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
+      transition: background-color .15s ease;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    tbody tr:nth-child(even) {
+      background-color: var(--row-even) !important;
+    }
+
+    tbody tr:nth-child(odd) {
+      background-color: #ffffff !important;
+    }
+
+    tbody tr:hover {
+      background-color: var(--row-hover) !important;
+      box-shadow: inset 4px 0 0 var(--row-hover-shadow);
+    }
+
+    .action-cell {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: nowrap;
+      white-space: nowrap !important;
+      position: static;
+    }
+
+    .badge {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .3px;
+    }
+
+    .badge-admin {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .badge-colab {
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid var(--border);
+    }
+
+    .badge-convidado {
+      background: #e2e8f0;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-tbl {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: .82rem;
+      transition: all .2s;
+      flex-shrink: 0;
+    }
+
+    .btn-edit {
+      background: #fef3c7;
+      color: #d97706;
+    }
+
+    .btn-edit:hover {
+      background: #fde68a;
+      transform: translateY(-2px);
+    }
+
+    .btn-reset {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .btn-reset:hover {
+      background: #bfdbfe;
+      transform: translateY(-2px);
+    }
+
+    .btn-del {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    .btn-del:hover {
+      background: #fecaca;
+      transform: translateY(-2px);
+    }
+
+    .btn-tbl::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #fff;
+      color: #000;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: .72rem;
+      font-weight: 600;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      z-index: 9999;
+      box-shadow: 0 3px 3px #1e293b;
+    }
+
+    .btn-tbl::before {
+      content: '';
+      position: absolute;
+      bottom: calc(100% + 2px);
+      left: 50%;
+      transform: translateX(-50%);
+      border: 4px solid transparent;
+      border-top-color: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      z-index: 9999;
+    }
+
+    .btn-tbl:hover::after,
+    .btn-tbl:hover::before {
+      opacity: 1;
+    }
+
+    .log-acao {
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .3px;
+      background: #dbeafe;
+      color: #1e40af;
+      display: inline-block;
+    }
+
+    .msg {
+      padding: 1rem;
+      border-radius: var(--r-md);
+      margin-bottom: 1.2rem;
+      font-size: .85rem;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      animation: sd .3s;
+    }
+
+    @keyframes sd {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .msg.error {
+      background: #fef2f2;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+    }
+
+    .msg.success {
+      background: #f0fdf4;
+      color: #16a34a;
+      border: 1px solid #bbf7d0;
+    }
+
+    .msg.warning {
+      background: #fffbeb;
+      color: #d97706;
+      border: 1px solid #fde68a;
+    }
+
+    /* MODAIS */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .6);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      padding: 2rem;
+      border-radius: var(--r-lg);
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgb(0 0 0 / .25);
+      animation: popIn .3s forwards;
+    }
+
+    .modal.modal-form {
+      max-width: 640px;
+      text-align: left;
+    }
+
+    .modal.modal-form h4 {
+      margin-bottom: 1.2rem;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal.modal-form h4 i {
+      color: var(--brand);
+    }
+
+    .modal.modal-form .fg {
+      margin-bottom: 1rem;
+    }
+
+    .modal.modal-form .fg label {
+      display: block;
+      font-size: .85rem;
+      font-weight: 500;
+      margin-bottom: .5rem;
+    }
+
+    .modal.modal-form .fc {
+      width: 100%;
+      padding: .75rem;
+      border: 1px solid #2563eb;
+      border-radius: var(--r-md);
+      font-family: 'Poppins', sans-serif;
+      font-size: .9rem;
+    }
+
+    .modal.modal-form .fc:focus {
+      border-color: var(--brand);
+    }
+
+    .modal.modal-form .input-wrapper {
+      position: relative;
+    }
+
+    .modal.modal-form .toggle-password {
+      position: absolute;
+      right: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      color: var(--muted);
+      z-index: 2;
+    }
+
+    .modal.modal-form .form-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 1.2rem;
+    }
+
+    .modal.modal-form .btn-cancel {
+      padding: 9px 18px;
+      border: 1px solid var(--border);
+      background: #f9140675;
+      border-radius: var(--r-md);
+      cursor: pointer;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 500;
+      font-size: .85rem;
+    }
+
+    .modal.modal-form .btn-cancel:hover {
+      background: #f91406;
+      color: #fff;
+    }
+
+    .modal.modal-form .btn-save {
+      padding: 9px 18px;
+      background: var(--brand);
+      color: #fff;
+      border: none;
+      border-radius: var(--r-md);
+      cursor: pointer;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 600;
+      font-size: .85rem;
+    }
+
+    .modal.modal-form .btn-save:hover {
+      background: var(--brand-dark);
+    }
+
+    @keyframes popIn {
+      from {
+        transform: scale(.9);
+        opacity: 0;
+      }
+
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .modal-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1rem;
+      font-size: 1.5rem;
+    }
+
+    .modal-icon.reset {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .modal-icon.delete {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    .modal h3 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: .5rem;
+    }
+
+    .modal p {
+      font-size: .9rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+      line-height: 1.5;
+    }
+
+    .modal p strong {
+      color: var(--text);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .btn-modal {
+      flex: 1;
+      padding: .75rem;
+      border: none;
+      border-radius: var(--r-md);
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'Poppins', sans-serif;
+      font-size: .85rem;
+      transition: all .2s;
+    }
+
+    .btn-modal-cancel {
+      background: #dc26266b;
+      color: var(--text);
+    }
+
+    .btn-modal-cancel:hover {
+      background: #dc2626eb;
+      color: #fff;
+    }
+
+    .btn-modal-confirm-reset {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    .btn-modal-confirm-reset:hover {
+      background: var(--brand-dark);
+    }
+
+    .btn-modal-confirm-delete {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-modal-confirm-delete:hover {
+      background: #b91c1c;
+    }
+
+    .select2-container--default .select2-selection--single {
+      height: 38px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 6px 12px;
+      background: #f8fafc;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+      height: 36px;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+      line-height: 24px;
+      color: var(--text);
+      padding-left: 0;
+    }
+
+    .select2-dropdown {
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .15);
+    }
+
+    .select2-search--dropdown .select2-search__field {
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 6px 10px;
+    }
+
+    /* ############################################################ */
+    /* ############ RESPONSIVIDADE BASE - INÍCIO ################## */
+    /* ############################################################ */
+    @media(max-width:1440px) {
+      table {
+        font-size: .78rem;
+      }
+
+      thead th {
+        padding: 10px 8px;
+        font-size: .68rem;
+      }
+
+      td {
+        padding: 8px 8px;
+      }
+
+      .btn-tbl {
+        width: 28px;
+        height: 28px;
+        font-size: .72rem;
+      }
+    }
+
+    @media(max-width:900px) {
+      .sidebar {
+        width: 64px;
+        padding: 16px 8px;
+      }
+
+      .main {
+        margin-left: 64px;
+      }
+
+      .topbar {
+        padding: 14px;
+      }
+
+      .content {
+        padding: 14px;
+      }
+
+      th,
+      td {
+        padding: 8px 6px;
+        font-size: .75rem;
+      }
+
+      .btn-tbl {
+        width: 26px;
+        height: 26px;
+        margin: 0 1px;
+        font-size: .7rem;
+      }
+
+      .filter-body {
+        grid-template-columns: 1fr;
+      }
+
+      .fg-datas {
+        grid-column: auto;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .filter-actions {
+        grid-column: auto;
+        justify-content: flex-end;
+      }
+
+      table {
+        min-width: 500px;
+      }
+    }
+
+    /* ############################################################ */
+    /* ############ RESPONSIVIDADE BASE - FINAL ################### */
+    /* ############################################################ */
+    /* ############################################################ */
+    /* ############ BLOCO FRAMEWORK BASE - FINAL ################## */
+    /* ############################################################ */
+
+    /* ############################################################ */
+    /* ############ BLOCO: LOGS TABLE LAYOUT - CSS - INÍCIO ####### */
+    /* ############################################################ */
+    /* ✅ v3.5 — LOGS: larguras fixas e legíveis (corrige colapso da coluna AÇÃO).
+   - table-layout: fixed → colunas obedecem às % declaradas (sem colapso por min-content);
+   - word-break: normal (!important, especificidade maior) anula o break-word global SÓ aqui;
+   - overflow-wrap: break-word → quebra longa apenas quando realmente necessário;
+   - .log-acao com overflow-wrap: anywhere → badge quebra graciosamente se exceder a coluna. */
+    #viewLogs table {
+      table-layout: fixed;
+      width: 100%;
+      min-width: 900px;
+    }
+
+    #viewLogs th:nth-child(1),
+    #viewLogs td:nth-child(1) {
+      width: 12%;
+    }
+
+    #viewLogs th:nth-child(2),
+    #viewLogs td:nth-child(2) {
+      width: 14%;
+    }
+
+    #viewLogs th:nth-child(3),
+    #viewLogs td:nth-child(3) {
+      width: 14%;
+    }
+
+    #viewLogs th:nth-child(4),
+    #viewLogs td:nth-child(4) {
+      width: 12%;
+    }
+
+    #viewLogs th:nth-child(5),
+    #viewLogs td:nth-child(5) {
+      width: 30%;
+    }
+
+    #viewLogs th:nth-child(6),
+    #viewLogs td:nth-child(6) {
+      width: 18%;
+    }
+
+    #viewLogs td {
+      word-break: normal !important;
+      overflow-wrap: break-word;
+    }
+
+    #viewLogs .log-acao {
+      display: inline-block;
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    #viewLogs td:nth-child(4) {
+      overflow-wrap: anywhere;
+    }
+
+    /* ############################################################ */
+    /* ############ BLOCO: LOGS TABLE LAYOUT - CSS - FINAL ######## */
+    /* ############################################################ */
+
+    /* ############################################################ */
+    /* ############ DIALOG CONFIG CSS - INÍCIO ################## */
+    /* ############################################################ */
+
+    /* 4. Estilização CSS para o Dialog manter o flex do seu projeto quando aberto */
+    dialog[open] {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 20px;
+      margin: auto;
+    }
+
+    #confgDiag::backdrop {
+      /* Aplica o efeito de desfoque (blur) */
+      backdrop-filter: blur(5px);
+
+      /* Define uma cor de fundo semi-transparente para dar contraste */
+      background-color: rgba(0, 0, 0, 0.4);
+    }
+
+    /* ############################################################ */
+    /* ############ DIALOG CONFIG CSS - FINAL ################## */
+    /* ############################################################ */
+    
+    /* ############################################################ */
+    /* ############ BLOCO: DIAG CONSOLE - CSS - INÍCIO ############ */
+    /* ############################################################ */
+
+    /* ✅ v3.5 — Console do diagnóstico (dentro do dialog confgDiag).
+   Tema terminal escuro, rolável, fonte monoespaçada, cores por status.
+   Escopo #confgDiag (não vaza para fora do modal). */
+    #confgDiag {
+      max-width: 760px;
+      width: 90vw;
+      max-height: 85vh;
+      padding: 18px 20px;
+    }
+
+    #confgDiag h1 {
+      margin: 0 0 12px 0;
+    }
+
+    #confgDiag .diag-btns {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    #diagConsoleWrap {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 14px;
+      border-top: 1px solid #cbd5e1;
+      padding-top: 12px;
+    }
+
+    #diagConsoleWrap.active {
+      display: flex;
+    }
+
+    #diagConsoleHead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: .72rem;
+      font-weight: 600;
+      color: #334155;
+      letter-spacing: .4px;
+    }
+
+    #diagConsoleHead .diag-clock {
+      font-family: 'Courier New', monospace;
+      color: #0f172a;
+    }
+
+    #diagConsole {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: 'Courier New', Consolas, monospace;
+      font-size: .72rem;
+      line-height: 1.45;
+      padding: 10px 12px;
+      border-radius: 6px;
+      max-height: 320px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      white-space: pre-wrap;
+      word-break: break-word;
+      border: 1px solid #1e293b;
+    }
+
+    #diagConsole .ln {
+      margin: 1px 0;
+    }
+
+    #diagConsole .ln-ok {
+      color: #4ade80;
+    }
+
+    #diagConsole .ln-warn {
+      color: #fbbf24;
+    }
+
+    #diagConsole .ln-fail {
+      color: #f87171;
+      font-weight: 600;
+    }
+
+    #diagConsole .ln-info {
+      color: #93c5fd;
+    }
+
+    #diagConsole .ln-dim {
+      color: #64748b;
+    }
+
+    #diagConsole .ln-title {
+      color: #f1f5f9;
+      font-weight: 700;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 2px;
+      margin-top: 4px;
+    }
+
+    #diagConsole .ln-det {
+      color: #cbd5e1;
+      padding-left: 18px;
+    }
+
+    #diagConsole .ln-err {
+      color: #fca5a5;
+      background: #450a0a;
+      padding: 3px 6px;
+      border-radius: 3px;
+    }
+
+    #diagConsole.fade-out {
+      opacity: 0;
+      transition: opacity .4s ease;
+    }
+
+   /* ############################################################ */
+   /* ############ BLOCO: DIAG CONSOLE - CSS - FINAL ############# */
+   /* ############################################################ */
+  </style>
+</head>
+
+<body>
+  <!-- ############################################################ -->
+  <!-- ############ BLOCO FRAMEWORK BASE - INÍCIO ################# -->
+  <!-- ############################################################ -->
+  <div id="error-overlay">
+    <h2>⚠️ Erro ao Carregar o Módulo</h2>
+    <p>Ocorreu um problema durante a inicialização. Detalhes abaixo:</p>
+    <pre id="error-msg">Erro desconhecido.</pre>
+    <button onclick="location.reload()">Tentar Novamente</button>
+  </div>
+  <div id="appLayout">
+    <nav class="sidebar">
+      <div class="logo" style="width:44px;height:36px;margin:0 auto 20px;">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 257 199" role="img" aria-label="SIGAS"
+          style="width:100%;height:100%">
+          <defs>
+            <mask id="co" maskUnits="userSpaceOnUse" x="0" y="0" width="257" height="199">
+              <rect width="257" height="199" fill="#fff" />
+              <path d="M143 100 L26 25 L26 175 Z" fill="#000" />
+              <path d="M143 100 L246 86 L246 114 Z" fill="#000" />
+            </mask>
+          </defs>
+          <circle cx="143" cy="100" r="86" fill="none" stroke="#fff" stroke-width="17" mask="url(#co)" />
+          <path
+            d="M105.4 48.4 C102.7 45.5 106 43.2 110.3 45 L224.1 95.1 C228.6 97.1 228.9 100.4 224 102.4 L111 151.9 C105.7 154.2 102.5 151.2 105.2 146.8 L138.1 98.7 Z"
+            fill="#fff" />
+          <path d="M138.1 98.7 L224 102.4 L111 151.9 C105.7 154.2 102.5 151.2 105.2 146.8 Z" fill="#fff"
+            opacity=".75" />
+          <rect x="21.5" y="56" width="20" height="19.3" rx=".8" fill="#fff" />
+          <rect x="51.8" y="73.5" width="20.5" height="19.6" rx=".8" fill="#fff" opacity=".85" />
+          <rect x="28.1" y="99.5" width="14.8" height="14" rx=".6" fill="#fff" opacity=".7" />
+          <rect x="86.7" y="90.6" width="20.6" height="20" rx=".8" fill="#fff" opacity=".9" />
+          <rect x="57.2" y="110.2" width="18" height="17.6" rx=".8" fill="#fff" opacity=".8" />
+        </svg>
+      </div>
+      <div class="sb-nav-tabs">
+        <button class="sb-nav-tab active" data-view="cadastro" id="tabCadastro" data-tooltip="Cadastro"><i class="fa-solid fa-users-gear"></i></button>
+        <button class="sb-nav-tab" data-view="logs" id="tabLogs" data-tooltip="Logs"><i class="fa-solid fa-clipboard-list"></i></button>
+      </div>
+      <div class="sb-nav">
+        <a href="#" class="sb-nav-link" onclick="voltarMenu(); return false;"
+          data-tooltip="Voltar ao Menu"><i class="fa-solid fa-arrow-left"></i></a>
+      </div>
+      <div class="sb-footer">
+        <button class="sb-footer-btn" onclick="sair()" data-tooltip="Sair"><i class="fa-solid fa-power-off"></i></button>
+        <div class="sb-version" id="sbVersaoTxt">...</div>
+      </div>
+    </nav>
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h2 id="topbarTitle">SIGAS <span>- Gerenciamento de Usuários</span></h2>
+        </div>
+        <div class="topbar-right">
+          <div class="user-info">
+            <div class="user-icon"><i class="fa-solid fa-at"></i></div>
+            <div class="user-data">
+              <span class="user-name" id="userNameDisplay">Carregando...</span>
+              <span class="user-role" id="userRoleDisplay">...</span>
+            </div>
+          </div>
+        </div>
+      </header>
+      <div class="content">
+        <div id="msgBox" class="msg"></div>
+        <!-- ############################################################ -->
+        <!-- ############ BLOCO FRAMEWORK BASE - FINAL ################## -->
+        <!-- ############################################################ -->
+
+        <!-- ############################################################ -->
+        <!-- ############ BLOCO: CADASTRO - INÍCIO ###################### -->
+        <!-- ############################################################ -->
+        <!-- ✅ NOVO v2.4: CSS da miniatura de foto na célula Nome -->
+        <style>
+          .user-thumb {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #e0f2fe;
+            color: #2563eb;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            overflow: hidden;
+            flex-shrink: 0;
+            vertical-align: middle;
+            margin-right: 8px;
+          }
+
+          .user-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+            display: block;
+          }
+        </style>
+        <section class="view active" id="viewCadastro">
+          <div class="filter-bar" id="filterBarCadastro">
+            <!-- ✅ Head inteiro clicável (sem onclick no botão) -->
+            <div class="filter-bar-head" onclick="alternarFiltros('filterBarCadastro')">
+              <span class="filter-bar-title"><i class="fa-solid fa-filter"></i> Filtros de Busca</span>
+              <button type="button" class="filter-toggle" title="Expandir/Recolher filtros"><i class="fa-solid fa-chevron-up"></i></button>
+            </div>
+            <div class="filter-body">
+              <div class="fg"><label>Nome</label><input type="text" id="filterNome" class="fc" placeholder="Buscar...">
+              </div>
+              <div class="fg">
+                <label>Permissão</label><select id="filterPermissao" class="fc"><option value="">Todas</option><option value="ADMIN">ADMIN</option><option value="COLAB">COLAB</option><option value="CONVIDADO">CONVIDADO</option></select>
+              </div>
+              <div class="filter-actions">
+                <button class="btn-filter" id="btnFiltrar"><i class="fa-solid fa-filter"></i> Filtrar</button>
+                <button class="btn-clear" id="btnLimparFiltros"><i class="fa-solid fa-rotate-left"></i> Limpar</button>
+                <button class="btn-novo-top" onclick="novoUser()"><i class="fa-solid fa-user-plus"></i> Novo</button>
+              </div>
+            </div>
+          </div>
+          <div class="tbl-wrap">
+            <div class="tbl-head">
+              <h4><i class="fa-solid fa-list-ul"></i> Lista de Usuários</h4>
+              <span class="badge-count" id="countBadge">Total: 0</span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nome</th>
+                  <th>E-mail</th>
+                  <th>Permissão</th>
+                  <th style="text-align:center">Ações</th>
+                </tr>
+              </thead>
+              <!-- ✅ v3.4: primeiro paint com DOTS (padrão único de carregamento) -->
+              <tbody id="tblBody">
+                <tr>
+                  <td colspan="5" style="padding:0">
+                    <div class="dots-row">
+                      <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dots-label">Carregando...</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <!-- ############################################################ -->
+        <!-- ############ BLOCO: CADASTRO - FINAL ####################### -->
+        <!-- ############################################################ -->
+
+        <!-- ############################################################ -->
+        <!-- ############ BLOCO: LOGS - INÍCIO ########################## -->
+        <!-- ############################################################ -->
+        <section class="view" id="viewLogs">
+          <div class="filter-bar" id="filterBarLogs">
+            <!-- ✅ Head inteiro clicável (sem onclick no botão) -->
+            <div class="filter-bar-head" onclick="alternarFiltros('filterBarLogs')">
+              <span class="filter-bar-title"><i class="fa-solid fa-filter"></i> Filtros de Busca</span>
+              <button type="button" class="filter-toggle" title="Expandir/Recolher filtros"><i class="fa-solid fa-chevron-up"></i></button>
+            </div>
+            <div class="filter-body">
+              <div class="fg-datas">
+                <div class="fg"><label>Data Inicial</label><input type="date" id="logDataIni" class="fc"></div>
+                <div class="fg"><label>Data Final</label><input type="date" id="logDataFim" class="fc"></div>
+              </div>
+              <div class="fg">
+                <label>Usuário</label><select id="logUsuario" class="fc"><option value="">Todos</option></select>
+              </div>
+              <div class="fg">
+                <label>Ação</label><select id="logAcao" class="fc"><option value="">Todas</option></select>
+              </div>
+              <div class="filter-actions">
+                <button class="btn-filter" id="btnFiltrarLogs"><i class="fa-solid fa-filter"></i> Filtrar</button>
+                <button class="btn-clear" id="btnLimparLogs"><i class="fa-solid fa-rotate-left"></i> Limpar</button>
+                <button class="btn-refresh" id="btnAtualizarLogs"><i class="fa-solid fa-rotate"></i> Atualizar</button>
+                <button class="btn-pdf" id="btnGerarPdfLogs"><i class="fa-solid fa-file-pdf"></i> PDF Relatório de Logs</button>
+
+                <!-- 1. Adicionado o id="btnAbrirConfig" e removido os atributos command -->
+                <button class="btn-pdf" id="btnAbrirConfig" style="background:#1e40af" data-tooltip="Configuração"><i class="fa-solid fa-gear"></i></button>
+
+                <!-- 2. Removido o style="display: flex" que forçava a tag a aparecer direto -->
+                <dialog id="confgDiag">
+                  <h1 style="font-size:18px">GERAR DIAGNÓSTICO DO SISTEMA</h1>
+                  <div class="diag-btns">
+                    <button class="btn-pdf" id="btnGerarPdfDiagnostico" style="background:#7c3aed" data-tooltip="Relatório da Suite de Diagnóstico"><i class="fa-solid fa-stethoscope"></i>PDF - Diagnóstico do Sistema</button>
+                    <button class="btn-clear" id="btnFecharConfig"><i class="fa-solid fa-share-from-square"></i> Sair</button>
+                  </div>
+                  <div id="diagConsoleWrap">
+                    <div id="diagConsoleHead">
+                      <span>▸ CONSOLE DO DIAGNÓSTICO</span>
+                      <span class="diag-clock" id="diagConsoleClock">00:00</span>
+                    </div>
+                    <pre id="diagConsole"></pre>
+                  </div>
+                </dialog>
+              </div>
+            </div>
+          </div>
+          <div class="tbl-wrap">
+            <div class="tbl-head">
+              <h4><i class="fa-solid fa-clipboard-list"></i> Registros de Auditoria</h4>
+              <span class="badge-count" id="countLogsBadge">Total: 0</span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Data/Hora</th>
+                  <th>Usuário</th>
+                  <th>Ação</th>
+                  <th>Acesso</th>
+                  <th>Detalhes</th>
+                  <th>Alteração</th>
+                </tr>
+              </thead>
+              <!-- ✅ v3.4: primeiro paint com DOTS (padrão único de carregamento) -->
+              <tbody id="tblLogsBody">
+                <tr>
+                  <td colspan="6" style="padding:0">
+                    <div class="dots-row">
+                      <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dots-label">Carregando...</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <!-- ############################################################ -->
+        <!-- ############ BLOCO: LOGS - FINAL ########################### -->
+        <!-- ############################################################ -->
+      </div>
+    </main>
+  </div>
+
+  <!-- ############################################################ -->
+  <!-- ############ BLOCO: MODAIS - INÍCIO ######################## -->
+  <!-- ############################################################ -->
+  <div class="modal-overlay" id="modalResetSenha">
+    <div class="modal">
+      <div class="modal-icon reset"><i class="fa-solid fa-key"></i></div>
+      <h3>Resetar Senha</h3>
+      <p id="modalResetMsg"></p>
+      <div class="modal-actions">
+        <button class="btn-modal btn-modal-cancel" onclick="fecharModalReset()">Cancelar</button><button class="btn-modal btn-modal-confirm-reset" id="btnConfirmarReset">Confirmar</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal-overlay" id="modalExcluir">
+    <div class="modal">
+      <div class="modal-icon delete"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <h3>Excluir</h3>
+      <p id="modalExcluirMsg"></p>
+      <div class="modal-actions">
+        <button class="btn-modal btn-modal-cancel" onclick="fecharModalExcluir()">Cancelar</button><button class="btn-modal btn-modal-confirm-delete" id="btnConfirmarExcluir">Excluir</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal-overlay" id="modalFormUsuario">
+    <div class="modal modal-form">
+      <h4 id="formTitle"></h4><input type="hidden" id="uId">
+
+      <!-- ✅ NOVO v2.4: ÁREA DE FOTO DO USUÁRIO (preview + input + remover) -->
+      <div class="fg"
+        style="display:flex;gap:16px;align-items:center;padding:1rem;background:#f8fafc;border:1px solid var(--border);border-radius:var(--r-md);margin-bottom:1rem">
+        <div id="fotoPreview"
+          style="width:80px;height:80px;border-radius:8px;background:#e2e8f0;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0">
+          <i class="fa-solid fa-user" style="font-size:2.2rem;color:#94a3b8"></i>
+        </div>
+        <div style="flex:1;min-width:0">
+          <label style="font-size:.8rem;font-weight:600;display:block;margin-bottom:.4rem">Foto de Perfil</label>
+          <input type="file" id="inputFotoUsuario" accept="image/jpeg,image/png,image/gif,image/webp" onchange="previewFotoUsuario(this)" style="font-size:.8rem;max-width:100%">
+          <div style="display:flex;gap:8px;align-items:center;margin-top:.5rem;flex-wrap:wrap">
+            <button type="button" id="btnRemoverFoto" onclick="removerFotoUsuarioModal()" style="display:none;background:#fee2e2;color:#dc2626;border:1px solid #fecaca;padding:4px 10px;border-radius:6px;font-size:.72rem;font-weight:600;cursor:pointer">
+              <i class="fa-solid fa-trash"></i> Remover foto
+            </button>
+            <span style="font-size:.68rem;color:var(--muted)">Máx. 2 MB · JPG, PNG, GIF ou WEBP</span>
+          </div>
+        </div>
+      </div>
+      <!-- ✅ FIM DA ÁREA DE FOTO -->
+
+      <div class="fg"><label>Nome</label><input type="text" id="uNome" class="fc"></div>
+      <div class="fg"><label>E-mail</label><input type="email" id="uEmail" class="fc"></div>
+      <!-- ✅ COM ÍCONE DE "OLHO" (toggle password) -->
+      <div class="fg" id="fgSenha" style="display:none">
+        <label>Senha</label>
+        <div class="input-wrapper">
+          <input type="password" id="uSenha" class="fc">
+          <i class="fa-regular fa-eye toggle-password" onclick="togglePasswordVisibility('uSenha')"></i>
+        </div>
+      </div>
+      <div class="fg">
+        <label>Permissão</label><select id="uPerm" class="fc"><option value="ADMIN">ADMIN</option><option value="COLAB">COLAB</option><option value="CONVIDADO">CONVIDADO</option></select>
+      </div>
+      <div class="form-actions">
+        <button class="btn-cancel" onclick="cancelarForm()">Cancelar</button><button class="btn-save" id="btnSalvar" onclick="salvarUser()">Salvar</button>
+      </div>
+    </div>
+  </div>
+  <!-- ############################################################ -->
+  <!-- ############ BLOCO: MODAIS - FINAL ######################### -->
+  <!-- ############################################################ -->
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+  <!-- ############################################################ -->
+  <!-- ############ BLOCO: PDF LIBS - INÍCIO ###################### -->
+  <!-- ############################################################ -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js"></script>
+  <!-- ############################################################ -->
+  <!-- ############ BLOCO: PDF LIBS - FINAL ####################### -->
+  <!-- ############################################################ -->
+  <!-- ############################################################ -->
+  <!-- ############ BLOCO: LOADING HELPERS - INÍCIO ############### -->
+  <!-- ############################################################ -->
+  <style>
+    .dots-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 2rem 0;
+    }
+
+    .dots-row .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--brand, #2563eb);
+      box-shadow: 0 0 10px rgba(37, 99, 235, .35);
+      animation: dotPulse 1.2s infinite ease-in-out;
+    }
+
+    .dots-row .dot:nth-child(2) {
+      animation-delay: .2s;
+    }
+
+    .dots-row .dot:nth-child(3) {
+      animation-delay: .4s;
+    }
+
+    .dots-row .dots-label {
+      color: var(--muted, #64748b);
+      font-size: .85rem;
+      font-weight: 500;
+      margin-left: 6px;
+      letter-spacing: .3px;
+    }
+
+    @keyframes dotPulse {
+
+      0%,
+      80%,
+      100% {
+        transform: scale(.55);
+        opacity: .35;
+      }
+
+      40% {
+        transform: scale(1.15);
+        opacity: 1;
+      }
+    }
+  </style>
+  <script>
+    // ✅ v3.4 — LOADER PADRÃO DOTS (réplica do BLOCO: LOADING HELPERS do moduloLicitados).
+// Regra visual: áreas/tabelas = DOTS; spinner (fa-spin) SOMENTE em botões (micro-interação).
+function dotsRow(colspan, label) {
+  return '<tr><td colspan="' + colspan + '" style="padding:0"><div class="dots-row"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dots-label">' + (label || 'Carregando...') + '</span></div></td></tr>';
+}
+var __loadingCount = 0;
+function mostrarLoading(msg) {
+  var ov = document.getElementById('loadingOverlay');
+  if (!ov) return; // módulo sem overlay: autodesarma
+  __loadingCount++;
+  var t = ov.querySelector('.loading-text');
+  if (t && msg) t.textContent = msg;
+  ov.classList.add('active');
+}
+function ocultarLoading() {
+  var ov = document.getElementById('loadingOverlay');
+  if (!ov) return;
+  __loadingCount = Math.max(0, __loadingCount - 1);
+  if (__loadingCount === 0) ov.classList.remove('active');
+}
+  </script>
+  <!-- ############################################################ -->
+  <!-- ############ BLOCO: LOADING HELPERS - FINAL ################ -->
+  <!-- ############################################################ -->
+
+  <!-- ############################################################ -->
+  <!-- ############ BLOCO: SESSÃO WATCHDOG - INÍCIO ############### -->
+  <!-- ############################################################ -->
+  <style>
+    .sigas-wd-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .65);
+      backdrop-filter: blur(4px);
+      z-index: 1200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .sigas-wd-overlay.active {
+      display: flex;
+    }
+
+    .sigas-wd-box {
+      background: #fff;
+      padding: 2rem;
+      border-radius: 16px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 25px 50px -12px rgb(0 0 0 / .35);
+      animation: sigasWdPop .25s ease;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    @keyframes sigasWdPop {
+      from {
+        transform: scale(.92);
+        opacity: 0;
+      }
+
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .sigas-wd-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1rem;
+      font-size: 1.6rem;
+    }
+
+    .sigas-wd-icon.warn {
+      background: #fffbeb;
+      color: #d97706;
+    }
+
+    .sigas-wd-icon.exp {
+      background: #fef2f2;
+      color: #dc2626;
+    }
+
+    .sigas-wd-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: .4rem;
+    }
+
+    .sigas-wd-text {
+      font-size: .88rem;
+      color: #64748b;
+      margin-bottom: 1.2rem;
+      line-height: 1.5;
+    }
+
+    .sigas-wd-count {
+      font-weight: 700;
+      color: #dc2626;
+    }
+
+    .sigas-wd-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .sigas-wd-btn {
+      flex: 1;
+      padding: .7rem 1rem;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Poppins', sans-serif;
+      font-size: .85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sigas-wd-btn.stay {
+      background: #2563eb;
+      color: #fff;
+    }
+
+    .sigas-wd-btn.stay:hover {
+      background: #1e40af;
+    }
+
+    .sigas-wd-btn.exit {
+      background: #f1f5f9;
+      color: #1e293b;
+      border: 1px solid #e2e8f0;
+    }
+
+    .sigas-wd-btn.ok {
+      background: #2563eb;
+      color: #fff;
+    }
+
+    .user-info .user-icon img,
+    .user-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .user-info .user-icon,
+    .user-avatar {
+      overflow: hidden;
+    }
+  </style>
+  <div class="sigas-wd-overlay" id="sigasWdWarn">
+    <div class="sigas-wd-box">
+      <div class="sigas-wd-icon warn"><i class="fa-solid fa-hourglass-half"></i></div>
+      <div class="sigas-wd-title">Sua sessão expira em <span class="sigas-wd-count" id="sigasWdCount">20</span> segundos
+      </div>
+      <p class="sigas-wd-text">Detectamos inatividade. Deseja permanecer conectado?</p>
+      <div class="sigas-wd-actions">
+        <button class="sigas-wd-btn exit" id="sigasWdExit">Sair agora</button>
+        <button class="sigas-wd-btn stay" id="sigasWdStay">Permanecer</button>
+      </div>
+    </div>
+  </div>
+  <div class="sigas-wd-overlay" id="sigasWdExp">
+    <div class="sigas-wd-box">
+      <div class="sigas-wd-icon exp"><i class="fa-solid fa-clock"></i></div>
+      <div class="sigas-wd-title">Sessão expirada</div>
+      <p class="sigas-wd-text" id="sigasWdExpText">Por segurança, sua sessão foi encerrada. Faça login novamente.</p>
+      <div class="sigas-wd-actions"><button class="sigas-wd-btn ok" id="sigasWdOk">OK, ir para o login</button></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+'use strict';
+var WD = window.__sigasWd = { v: 2.6, params: { timeoutMin: 15, avisoSeg: 20 }, lastInteraction: Date.now(), lastPing: 0, warned: false, expiredShown: false, cdTimer: null,
+log: function (m) { console.log('[SIGAS WD v2.6] ' + m); } };
+function tok() { try { return localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao'); } catch (e) { return null; } }
+function clearTok() { try { localStorage.removeItem('token_sessao'); sessionStorage.removeItem('token_sessao'); } catch (e) {} }
+function el(id) { return document.getElementById(id); }
+function goLogin() { google.script.run.withSuccessHandler(function (u) { window.top.location.href = u + '?page=login&expired=1'; }).withFailureHandler(function () { window.top.location.href = '?page=login&expired=1'; }).getScriptUrl(); }
+function showExpired(msg) { if (WD.expiredShown) return; WD.expiredShown = true; hideWarn(); if (msg) el('sigasWdExpText').textContent = msg; el('sigasWdExp').classList.add('active'); WD.log('modal SESSÃO EXPIRADA exibido'); }
+window.sigasSessaoExpirada = function (msg) { clearTok(); showExpired(msg); };
+function doExpire() { WD.log('expirando: timeout do modal'); var t = tok(); clearTok(); if (t) { try { google.script.run.encerrarSessao(t); } catch (e) {} } goLogin(); }
+function hideWarn() { WD.warned = false; if (WD.cdTimer) clearInterval(WD.cdTimer); el('sigasWdWarn').classList.remove('active'); }
+function showWarn() { if (WD.warned || WD.expiredShown) return; WD.warned = true; var left = WD.params.avisoSeg; el('sigasWdCount').textContent = left; el('sigasWdWarn').classList.add('active'); WD.log('modal AVISO exibido (' + left + 's)');
+WD.cdTimer = setInterval(function () { left--; el('sigasWdCount').textContent = Math.max(left, 0); if (left <= 0) { clearInterval(WD.cdTimer); doExpire(); } }, 1000); }
+function ping(reason) { var t = tok(); if (!t || WD.warned || WD.expiredShown) return; WD.lastPing = Date.now();
+google.script.run.withSuccessHandler(function (r) { WD.log('ping(' + reason + ') valida=' + !!(r && r.valida)); if (!r || !r.valida) { showExpired('Sua sessão expirou. Faça login novamente.'); } }).withFailureHandler(function (e) { WD.log('ping falhou: ' + e.message); }).validarToken(t); }
+try { google.script.run.withSuccessHandler(function (p) { if (p && p.timeoutMin) { WD.params = p; WD.log('params servidor: ' + JSON.stringify(p)); } }).withFailureHandler(function () { WD.log('sem obterParametrosSessao; defaults 15/20'); }).obterParametrosSessao(); } catch (e) {}
+var t0 = tok();
+if (t0) { google.script.run.withSuccessHandler(function (r) { WD.log('validação inicial valida=' + !!(r && r.valida)); if (!r || !r.valida) { clearTok(); showExpired('Sua sessão expirou ou é inválida. Faça login novamente.'); } }).withFailureHandler(function (e) { WD.log('validação inicial falhou: ' + e.message); }).validarToken(t0); }
+function mark() { WD.lastInteraction = Date.now(); if (!WD.warned && !WD.expiredShown && (Date.now() - WD.lastPing) >= 20000) ping('interação'); }
+['click','keydown','scroll','touchstart','mousemove'].forEach(function (ev) {
+document.addEventListener(ev, function () { if (ev === 'mousemove' && (Date.now() - WD.lastInteraction) < 5000) return; mark(); }, { passive: true, capture: true });
+});
+setInterval(function () {
+var t = tok(); if (!t || WD.expiredShown) return;
+if (document.visibilityState !== 'visible') return;
+var idle = Date.now() - WD.lastInteraction;
+var limit = WD.params.timeoutMin * 60000;
+var warnAt = limit - WD.params.avisoSeg * 1000;
+if (!WD.warned && idle >= warnAt) { showWarn(); return; }
+if (!WD.warned && idle < 30000 && (Date.now() - WD.lastPing) >= 60000) ping('heartbeat');
+}, 5000);
+el('sigasWdStay').addEventListener('click', function () { hideWarn(); mark(); ping('permanecer'); });
+el('sigasWdExit').addEventListener('click', doExpire);
+el('sigasWdOk').addEventListener('click', function () { clearTok(); goLogin(); });
+WD.log('watchdog v2.6 iniciado');
+})();
+// ✅ v2.6 — AVATAR DO TOPO via DATA URL + object-fit INLINE (imunidade a CSS ausente)
+(function () {
+function aplicarAvatarTopo() {
+var token = localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao');
+if (!token) return;
+google.script.run.withSuccessHandler(function (r) {
+if (!r || !r.sucesso || !r.foto) return;
+var alvos = document.querySelectorAll('.user-icon, .user-avatar');
+for (var i = 0; i < alvos.length; i++) {
+(function (elAlvo) {
+if (elAlvo.querySelector('img')) return;
+var img = document.createElement('img');
+img.src = r.foto; // data URL — nenhuma requisição externa
+img.alt = 'Foto do usuário';
+// ✅ v2.6: crop sem distorção garantido por style inline (prioridade máxima)
+img.style.cssText = 'width:100%;height:100%;object-fit:cover;object-position:center;border-radius:50%;display:block;';
+img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); var ic = elAlvo.querySelector('i'); if (ic) ic.style.display = ''; };
+var icone = elAlvo.querySelector('i');
+if (icone) icone.style.display = 'none';
+elAlvo.appendChild(img);
+})(alvos[i]);
+}
+}).withFailureHandler(function () {}).obterMinhaFotoDataUrl(token);
+}
+window.aplicarAvatarTopo = aplicarAvatarTopo;
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', aplicarAvatarTopo);
+else aplicarAvatarTopo();
+})();
+  </script>
+  <!-- ############################################################ -->
+  <!-- ############ BLOCO: SESSÃO WATCHDOG - FINAL ################ -->
+  <!-- ############################################################ -->
+  <script>
+    // ############################################################
+    // ############ BLOCO FRAMEWORK CORE - INÍCIO #################
+    // ############################################################
+    function showFatalError(msg) { console.error("FATAL:", msg); document.getElementById('error-msg').textContent = msg; document.getElementById('error-overlay').style.display = 'flex'; }
+    var allUsuarios = [], allLogs = [], filteredLogs = [], logOptions = { usuarios: [], acoes: [] };
+    var logsInicializado = false, logsAutoRefresh = null, pendingResetId = null, pendingDeleteId = null;
+    var tokenAtual = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      try {
+        console.log("🚀 [SIGAS USUÁRIOS v3.3] Init...");
+        if (typeof jQuery === 'undefined') throw new Error("jQuery não carregou.");
+        var tabs = document.querySelectorAll('.sb-nav-tab');
+        for (var i = 0; i < tabs.length; i++) {
+          tabs[i].addEventListener('click', function() {
+            var view = this.getAttribute('data-view');
+            document.querySelectorAll('.sb-nav-tab').forEach(function(t) { t.classList.remove('active'); });
+            this.classList.add('active');
+            document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
+            document.getElementById('view' + view.charAt(0).toUpperCase() + view.slice(1)).classList.add('active');
+            document.getElementById('topbarTitle').innerHTML = view === 'cadastro' ? 'SIGAS<span>- Gerenciamento de Usuários</span>' : 'SIGAS<span>- Logs de Auditoria</span>';
+            if (view === 'logs') { if (!logsInicializado) carregarLogs(); else atualizarLogs(); iniciarAutoRefreshLogs(); }
+          });
+        }
+        initFiltrosColapsaveis();
+        document.getElementById('filterNome').addEventListener('keydown', function(e) { if (e.key === 'Enter') aplicarFiltrosUsuarios(); });
+        document.getElementById('btnFiltrar').addEventListener('click', aplicarFiltrosUsuarios);
+        document.getElementById('btnLimparFiltros').addEventListener('click', function() { document.getElementById('filterNome').value = ''; document.getElementById('filterPermissao').value = ''; aplicarFiltrosUsuarios(); exibirMsg('Filtros limpos.', 'success'); });
+        google.script.run.withSuccessHandler(function(v) {
+          document.getElementById('sbVersaoTxt').textContent = String(v || '').replace(/<[^>]*>/g, '');
+        }).obterConstanteGlobal();
+        var token = localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao');
+        if (!token) { redirecionarPara('login'); return; }
+        tokenAtual = token;
+        google.script.run.withSuccessHandler(function(r) {
+          if (!r.valida) {
+            console.warn("⏰ [SIGAS USUÁRIOS] Sessão expirada.");
+              localStorage.removeItem('token_sessao'); sessionStorage.removeItem('token_sessao');
+              if (window.sigasSessaoExpirada) { window.sigasSessaoExpirada('Sua sessão expirou. Faça login novamente.'); return; }
+              redirecionarComAviso('login', 'expired=1');
+              return;
+          }
+          google.script.run.withSuccessHandler(function(u) {
+            if (u && u.sucesso) {
+              document.getElementById('userNameDisplay').textContent = u.nome || 'Usuário';
+              document.getElementById('userRoleDisplay').textContent =
+                (u.permissao === 'ADMIN') ? 'ADMINISTRADOR(A)' :
+                (u.permissao === 'CONVIDADO' ? 'CONVIDADO(A)' : 'COLABORADOR(A)');
+              if (u.permissao === 'CONVIDADO') {
+                document.getElementById('appLayout').style.display = 'none';
+                exibirMsg('Acesso restrito a administradores.', 'warning');
+                return;
+              }
+            }
+            carregarUsuarios();
+          }).withFailureHandler(function(e){ showFatalError("Erro usuário: " + e.message); }).obterDadosUsuarioFromToken(token);
+        }).withFailureHandler(function(e){ showFatalError("Erro validação: " + e.message); }).validarToken(token);
+      } catch (e) { showFatalError(e.message || "Erro init."); }
+    });
+
+    function alternarFiltros(id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle('collapsed');
+      var collapsed = el.classList.contains('collapsed');
+      var icon = el.querySelector('.filter-toggle i');
+      if (icon) {
+        icon.classList.toggle('fa-chevron-up', !collapsed);
+        icon.classList.toggle('fa-chevron-down', collapsed);
+      }
+    }
+    function initFiltrosColapsaveis() {
+      document.querySelectorAll('.filter-bar').forEach(function(bar) {
+        bar.classList.add('collapsed');
+        var icon = bar.querySelector('.filter-toggle i');
+        if (icon) { icon.classList.remove('fa-chevron-up'); icon.classList.add('fa-chevron-down'); }
+      });
+    }
+    function exibirMsg(t, tip) {
+      var b = document.getElementById('msgBox');
+      var icons = { error: 'fa-circle-xmark', success: 'fa-circle-check', warning: 'fa-triangle-exclamation' };
+      b.innerHTML = '<i class="fa-solid ' + icons[tip] + '"></i> <span>' + t + '</span>';
+      b.className = 'msg ' + tip;
+      b.style.display = 'flex';
+      setTimeout(function() { b.style.display = 'none'; }, 4000);
+    }
+    function voltarMenu() { redirecionarPara('menu'); }
+    function sair() {
+      var t = localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao');
+      localStorage.removeItem('token_sessao'); sessionStorage.removeItem('token_sessao');
+      if (t) google.script.run.withSuccessHandler(function() { redirecionarPara('login'); }).encerrarSessao(t);
+      else redirecionarPara('login');
+    }
+    function redirecionarPara(p) { google.script.run.withSuccessHandler(function(u) { window.top.location.href = u + '?page=' + p; }).getScriptUrl(); }
+    function redirecionarComAviso(page, params) {
+      google.script.run.withSuccessHandler(function(url) {
+        var finalUrl = url + '?page=' + page + (params ? '&' + params : '');
+        window.top.location.href = finalUrl;
+      }).getScriptUrl();
+    }
+    function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+    function escJs(s) { return String(s == null ? '' : s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+    // ############################################################
+    // ############ BLOCO FRAMEWORK CORE - FINAL ##################
+    // ############################################################
+
+// ############################################################
+// ############ BLOCO: CADASTRO - JS - INÍCIO #################
+// ############################################################
+// ✅ v2.7 — upload normaliza a foto para QUADRADO 320x320 (canvas cover-crop
+//    com viés de rosto). Origem quadrada + molduras quadradas = zero distorção
+//    em menu/topbar/lista/modal. Exibição mantém object-fit:cover (legado).
+var __fotoState = { base64: null, mime: null, nome: null, manter: false };
+var __fotosMap = {};
+function resetFotoState() { __fotoState = { base64: null, mime: null, nome: null, manter: false }; }
+
+// ✅ v2.7 — crop quadrado "cover" com viés vertical (0.35 ≈ rosto em retratos)
+function _cropQuadradoCover(imgEl, tamanho, biasY) {
+  var w = imgEl.naturalWidth || imgEl.width;
+  var h = imgEl.naturalHeight || imgEl.height;
+  if (!w || !h) return null;
+  var scale = Math.max(tamanho / w, tamanho / h);
+  var sw = tamanho / scale, sh = tamanho / scale;
+  var sx = (w - sw) / 2;
+  var sy = (h - sh) * (biasY == null ? 0.35 : biasY);
+  var c = document.createElement('canvas');
+  c.width = tamanho; c.height = tamanho;
+  var ctx = c.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, tamanho, tamanho);
+  ctx.imageSmoothingEnabled = true;
+  if (ctx.imageSmoothingQuality) ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(imgEl, sx, sy, sw, sh, 0, 0, tamanho, tamanho);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+
+// ✅ v3.4 — loader DOTS padrão (BLOCO: LOADING HELPERS)
+function carregarUsuarios() {
+  document.getElementById('tblBody').innerHTML = dotsRow(5);
+  google.script.run.withSuccessHandler(function(d) {
+    allUsuarios = d || [];
+    google.script.run.withSuccessHandler(function(r) {
+      __fotosMap = (r && r.fotos) ? r.fotos : {};
+      aplicarFiltrosUsuarios();
+    }).withFailureHandler(function() { __fotosMap = {}; aplicarFiltrosUsuarios(); }).obterFotosDataUrls(tokenAtual);
+  }).withFailureHandler(function(e) { showFatalError("Erro load: " + e.message); }).listarUsuarios();
+}
+function aplicarFiltrosUsuarios() {
+  var n = document.getElementById('filterNome').value.trim().toLowerCase(), p = document.getElementById('filterPermissao').value;
+  var l = allUsuarios.filter(function(u) { return (!n || String(u.usuario || '').toLowerCase().indexOf(n) !== -1) && (!p || String(u.permissao || '').toUpperCase() === p); });
+  renderUsuarios(l);
+}
+function renderUsuarios(l) {
+  var tb = document.getElementById('tblBody'), b = document.getElementById('countBadge');
+  var f = document.getElementById('filterNome').value || document.getElementById('filterPermissao').value;
+  b.textContent = f ? l.length + ' de ' + allUsuarios.length + ' usuário(s)' : 'Total: ' + l.length + ' usuário(s)';
+  if (!l.length) { tb.innerHTML = '<tr><td colspan="5" style="padding:2rem;text-align:center">Nenhum usuário encontrado.</td></tr>'; return; }
+  var h = '';
+  for (var i = 0; i < l.length; i++) {
+    var u = l[i];
+    var badgeHtml;
+    if (u.permissao === 'ADMIN') badgeHtml = '<span class="badge badge-admin">ADMIN</span>';
+    else if (u.permissao === 'CONVIDADO') badgeHtml = '<span class="badge badge-convidado">CONVIDADO</span>';
+    else badgeHtml = '<span class="badge badge-colab">COLAB</span>';
+    // ✅ v2.7: miniatura com object-fit cover + object-position 30% (enquadra rosto em fotos legadas não quadradas)
+    var du = __fotosMap[u.id];
+    var thumbHtml = du
+      ? '<span class="user-thumb"><img src="' + du + '" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center 30%;border-radius:50%;display:block;"></span>'
+      : '<span class="user-thumb"><i class="fa-solid fa-user"></i></span>';
+    h += '<tr><td>#' + u.id + '</td><td>' + thumbHtml + esc(u.usuario) + '</td><td>' + esc(u.email) + '</td><td>' + badgeHtml + '</td><td class="action-cell"><button class="btn-tbl btn-edit" data-tooltip="Editar" onclick="editarUser(' + u.id + ')"><i class="fa-solid fa-pen"></i></button><button class="btn-tbl btn-reset" data-tooltip="Reset Senha" onclick="abrirModalReset(' + u.id + ',\'' + escJs(u.usuario) + '\')"><i class="fa-solid fa-key"></i></button><button class="btn-tbl btn-del" data-tooltip="Excluir" onclick="abrirModalExcluir(' + u.id + ',\'' + escJs(u.usuario) + '\')"><i class="fa-solid fa-trash"></i></button></td></tr>';
+  }
+  tb.innerHTML = h;
+}
+function resetPreviewFoto() {
+  var pv = document.getElementById('fotoPreview');
+  if (pv) pv.innerHTML = '<i class="fa-solid fa-user" style="font-size:2.2rem;color:#94a3b8"></i>';
+  var inp = document.getElementById('inputFotoUsuario'); if (inp) inp.value = '';
+  var br = document.getElementById('btnRemoverFoto'); if (br) br.style.display = 'none';
+}
+function previewFotoUsuario(input) {
+  if (!input.files || !input.files[0]) return;
+  var file = input.files[0];
+  if (file.size > 2 * 1024 * 1024) { exibirMsg('Imagem muito grande. Máximo permitido: 2 MB.', 'error'); input.value = ''; return; }
+  if (!/^image\/(jpeg|jpg|png|gif|webp)$/.test(file.type)) { exibirMsg('Formato inválido. Use JPG, PNG, GIF ou WEBP.', 'error'); input.value = ''; return; }
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var result = e.target.result;
+    // ✅ v2.7: normaliza para quadrado 320x320 ANTES de guardar o estado de upload
+    var img = new Image();
+    img.onload = function() {
+      var cropped = _cropQuadradoCover(img, 320, 0.35);
+      if (!cropped) { exibirMsg('Não foi possível processar a imagem.', 'error'); input.value = ''; return; }
+      __fotoState = { base64: String(cropped).split(',')[1] || '', mime: 'image/jpeg', nome: file.name, manter: false };
+      var pv = document.getElementById('fotoPreview');
+      if (pv) pv.innerHTML = '<img src="' + cropped + '" style="width:100%;height:100%;object-fit:cover;object-position:center 30%;border-radius:8px;display:block;">';
+      var br = document.getElementById('btnRemoverFoto'); if (br) br.style.display = 'inline-flex';
+    };
+    img.onerror = function() { exibirMsg('Arquivo de imagem inválido/corrompido.', 'error'); input.value = ''; };
+    img.src = result;
+  };
+  reader.readAsDataURL(file);
+}
+function removerFotoUsuarioModal() {
+  resetFotoState();
+  resetPreviewFoto();
+}
+function novoUser() {
+  document.getElementById('formTitle').innerHTML = '<i class="fa-solid fa-user-plus"></i> Novo';
+  document.getElementById('uId').value = '';
+  document.getElementById('uNome').value = '';
+  document.getElementById('uEmail').value = '';
+  document.getElementById('uPerm').value = 'COLAB';
+  document.getElementById('fgSenha').style.display = 'none';
+  resetFotoState();
+  resetPreviewFoto();
+  document.getElementById('modalFormUsuario').classList.add('active');
+}
+function editarUser(id) {
+  google.script.run.withSuccessHandler(function(u) {
+    if (!u) return;
+    document.getElementById('formTitle').innerHTML = '<i class="fa-solid fa-user-pen"></i> Editar #' + u.id;
+    document.getElementById('uId').value = u.id;
+    document.getElementById('uNome').value = u.usuario;
+    document.getElementById('uEmail').value = u.email;
+    document.getElementById('uPerm').value = u.permissao;
+    document.getElementById('fgSenha').style.display = 'block';
+    document.getElementById('uSenha').value = '';
+    resetFotoState();
+    resetPreviewFoto();
+    if (u.foto) {
+      google.script.run.withSuccessHandler(function(r) {
+        if (r && r.sucesso && r.foto) {
+          var pv = document.getElementById('fotoPreview');
+          if (pv) pv.innerHTML = '<img src="' + r.foto + '" style="width:100%;height:100%;object-fit:cover;object-position:center 30%;border-radius:8px;display:block;">';
+          var br = document.getElementById('btnRemoverFoto'); if (br) br.style.display = 'inline-flex';
+          __fotoState = { base64: null, mime: null, nome: null, manter: true };
+        }
+      }).obterFotoDataUrlPorId(u.id, tokenAtual);
+    }
+    document.getElementById('modalFormUsuario').classList.add('active');
+  }).buscarUsuarioPorId(id);
+}
+function cancelarForm() {
+  document.getElementById('modalFormUsuario').classList.remove('active');
+  resetFotoState();
+}
+function salvarUser() {
+  var id = document.getElementById('uId').value, n = document.getElementById('uNome').value.trim(), e = document.getElementById('uEmail').value.trim().toLowerCase(), s = document.getElementById('uSenha').value, p = document.getElementById('uPerm').value;
+  if (!n || !e) { exibirMsg('Preencha dados.', 'error'); return; }
+  var btn = document.getElementById('btnSalvar'); btn.disabled = true;
+  google.script.run.withSuccessHandler(function(r) {
+    btn.disabled = false;
+    if (r.sucesso) {
+      exibirMsg(r.mensagem, 'success');
+      cancelarForm();
+      carregarUsuarios();
+      if (window.aplicarAvatarTopo) window.aplicarAvatarTopo();
+    } else exibirMsg(r.mensagem, 'error');
+  }).withFailureHandler(function(err) {
+    btn.disabled = false; exibirMsg('Erro', 'error');
+  }).salvarUsuario(id, n, e, id ? s : '', p, tokenAtual, __fotoState.base64, __fotoState.mime, __fotoState.nome, __fotoState.manter);
+}
+function abrirModalReset(id, nome) { pendingResetId = id; document.getElementById('modalResetMsg').innerHTML = 'Resetar senha de <strong>' + esc(nome) + '</strong>?'; document.getElementById('modalResetSenha').classList.add('active'); }
+function fecharModalReset() { document.getElementById('modalResetSenha').classList.remove('active'); pendingResetId = null; }
+document.getElementById('btnConfirmarReset').addEventListener('click', function() { if (!pendingResetId) return; var b = this; b.disabled = true; google.script.run.withSuccessHandler(function(r) { b.disabled = false; fecharModalReset(); exibirMsg(r.mensagem, r.sucesso ? 'success' : 'error'); }).resetarSenhaUsuario(pendingResetId, tokenAtual); });
+function abrirModalExcluir(id, nome) { pendingDeleteId = id; document.getElementById('modalExcluirMsg').innerHTML = 'Excluir <strong>' + esc(nome) + '</strong>?'; document.getElementById('modalExcluir').classList.add('active'); }
+function fecharModalExcluir() { document.getElementById('modalExcluir').classList.remove('active'); pendingDeleteId = null; }
+document.getElementById('btnConfirmarExcluir').addEventListener('click', function() { if (!pendingDeleteId) return; var b = this; b.disabled = true; google.script.run.withSuccessHandler(function(r) { b.disabled = false; fecharModalExcluir(); if (r.sucesso) { exibirMsg('Excluído.', 'success'); carregarUsuarios(); } else exibirMsg(r.mensagem, 'error'); }).excluirUsuario(pendingDeleteId, tokenAtual); });
+function togglePasswordVisibility(id) { var i = document.getElementById(id), ic = i.nextElementSibling; if (i.type === 'password') { i.type = 'text'; ic.classList.replace('fa-eye', 'fa-eye-slash'); } else { i.type = 'password'; ic.classList.replace('fa-eye-slash', 'fa-eye'); } }
+// ############################################################
+// ############ BLOCO: CADASTRO - JS - FINAL ##################
+// ############################################################
+
+// ############################################################
+// ############ BLOCO: LOGS - JS - INÍCIO #####################
+// ############################################################
+
+
+/* ############################################################ */
+/* ############ DIALOG CONFIG - JS - INÍCIO ################## */
+/* ############################################################ */
+  // 5. Script para controlar a abertura e fechamento nativo
+  const dialog = document.getElementById('confgDiag');
+  const btnAbrir = document.getElementById('btnAbrirConfig');
+  const btnFechar = document.getElementById('btnFecharConfig');
+
+  // Abre como Modal por cima do conteúdo atual da janela do Sheets
+  btnAbrir.addEventListener('click', () => {
+    dialog.showModal();
+  });
+
+  // Fecha o Modal
+  btnFechar.addEventListener('click', () => {
+    dialog.close();
+  });
+/* ############################################################ */
+/* ############ DIALOG CONFIG - JS - FINAL ################## */
+/* ############################################################ */
+
+
+// ✅ v3.4 — loader DOTS padrão (BLOCO: LOADING HELPERS)
+function carregarLogs() {
+  document.getElementById('tblLogsBody').innerHTML = dotsRow(6);
+  google.script.run.withSuccessHandler(function(o) { logOptions = o || { usuarios: [], acoes: [] }; popularSelectsLogs(); }).getLogOptions();
+  google.script.run.withSuccessHandler(function(d) { allLogs = d || []; logsInicializado = true; aplicarFiltrosLogs(); }).withFailureHandler(function(e) { showFatalError("Erro logs: " + e.message); }).listarLogs();
+  document.getElementById('btnFiltrarLogs').onclick = aplicarFiltrosLogs;
+  document.getElementById('btnLimparLogs').onclick = function() { document.getElementById('logDataIni').value = ''; document.getElementById('logDataFim').value = ''; jQuery('#logUsuario').val('').trigger('change'); jQuery('#logAcao').val('').trigger('change'); filteredLogs = allLogs.slice(); renderLogs(filteredLogs); exibirMsg('Filtros limpos.', 'success'); };
+  document.getElementById('btnAtualizarLogs').onclick = atualizarLogs;
+  document.getElementById('btnGerarPdfLogs').onclick = gerarPdfLogs;
+}
+function atualizarLogs() { google.script.run.withSuccessHandler(function(d) { allLogs = d || []; aplicarFiltrosLogs(); }).listarLogs(); }
+function iniciarAutoRefreshLogs() { if (logsAutoRefresh) return; logsAutoRefresh = setInterval(function() { if (document.getElementById('viewLogs').classList.contains('active') && logsInicializado) atualizarLogs(); }, 60000); }
+function popularSelectsLogs() {
+  var su = jQuery('#logUsuario'), sa = jQuery('#logAcao');
+  if (su.data('select2')) su.select2('destroy'); if (sa.data('select2')) sa.select2('destroy');
+  su.empty().append('<option value="">Todos</option>'); for (var i = 0; i < logOptions.usuarios.length; i++) su.append('<option value="' + esc(logOptions.usuarios[i]) + '">' + esc(logOptions.usuarios[i]) + '</option>'); su.select2({ placeholder: 'Selecione...', allowClear: true, width: '100%' });
+  sa.empty().append('<option value="">Todas</option>'); for (var j = 0; j < logOptions.acoes.length; j++) sa.append('<option value="' + esc(logOptions.acoes[j]) + '">' + esc(logOptions.acoes[j]) + '</option>'); sa.select2({ placeholder: 'Selecione...', allowClear: true, width: '100%' });
+}
+function aplicarFiltrosLogs() {
+  var di = document.getElementById('logDataIni').value, df = document.getElementById('logDataFim').value;
+  var u = jQuery('#logUsuario').val(), a = jQuery('#logAcao').val();
+  filteredLogs = allLogs.filter(function(l) { var ok = true, dt = l.DATA_HORA || l.DATA__HORA; if (di && !inPeriod(dt, di, null)) ok = false; if (df && !inPeriod(dt, null, df)) ok = false; if (u && String(l.USUARIO || '').trim() !== u) ok = false; if (a && String(l.ACAO || '').trim().toUpperCase() !== a.toUpperCase()) ok = false; return ok; });
+  renderLogs(filteredLogs);
+}
+function inPeriod(s, i, f) { if (!s) return false; var d = parseDT(s); if (!d) return false; if (i) { var di = parseD(i); if (di && d < di) return false; } if (f) { var df = parseD(f); if (df) { df.setHours(23, 59, 59, 999); if (d > df) return false; } } return true; }
+function parseDT(s) { if (!s) return null; var p = s.split(' ')[0].split('/'); if (p.length === 3) { var t = (s.split(' ')[1] || '00:00:00').split(':'); return new Date(+p[2], +p[1] - 1, +p[0], +t[0] || 0, +t[1] || 0, +t[2] || 0); } return null; }
+function parseD(s) { if (!s) return null; var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function renderLogs(l) { var tb = document.getElementById('tblLogsBody'), b = document.getElementById('countLogsBadge'); b.textContent = l.length + ' registro(s)' + (l.length !== allLogs.length ? ' de ' + allLogs.length : ''); if (!l.length) { tb.innerHTML = '<tr><td colspan="6" style="padding:2rem;text-align:center">Nenhum log encontrado.</td></tr>'; return; } var h = ''; for (var i = 0; i < l.length; i++) { var g = l[i]; h += '<tr><td style="white-space:nowrap;font-size:.82rem">' + esc(g.DATA_HORA || g.DATA__HORA || '-') + '</td><td>' + esc(g.USUARIO || '-') + '</td><td><span class="log-acao">' + esc(g.ACAO || '-') + '</span></td><td>' + esc(g.ACESSO || '-') + '</td><td>' + esc(g.DETALHES || '-') + '</td><td>' + esc(g.DETALHES_ALTERACAO || g.DETALHES__ALTERACAO || '-') + '</td></tr>'; } tb.innerHTML = h; }
+// ############################################################
+// ############ BLOCO: LOGS - JS - FINAL ######################
+// ############################################################
+
+// ############################################################
+// ############ BLOCO: RELATÓRIO PDF (CLIENT v3.12) - INÍCIO ##
+// ############################################################
+var __sigasLogoPng = null;
+function obterLogoSigasPNG(cb) {
+if (__sigasLogoPng) { cb(__sigasLogoPng); return; }
+try {
+var svg = document.querySelector('.sidebar .logo svg');
+if (!svg) { cb(null); return; }
+var clone = svg.cloneNode(true);
+clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+clone.setAttribute('width', '257');
+clone.setAttribute('height', '199');
+var xml = new XMLSerializer().serializeToString(clone);
+var url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+var img = new Image();
+img.onload = function () {
+try {
+var canvas = document.createElement('canvas');
+canvas.width = 514; canvas.height = 398;
+var ctx = canvas.getContext('2d');
+ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+__sigasLogoPng = canvas.toDataURL('image/png');
+cb(__sigasLogoPng);
+} catch (e) { cb(null); }
+};
+img.onerror = function () { cb(null); };
+img.src = url;
+} catch (e) { cb(null); }
+}
+// ✅ v3.6-fix — SANEADOR DE TEXTO p/ jsPDF (fonte Helvetica/WinAnsi).
+function pdfTextoSeguro(s) {
+var t = String(s == null ? '' : s);
+var map = {
+'📄': '[ARQUIVO] ', '✅': '[OK] ', '⚠️': '[AVISO] ', '⚠': '[AVISO] ', '❌': '[FALHA] ',
+'🩺': '', '🔎': '', '🧾': '', '📋': '', '🧮': '', '💡': '', '🔀': '', '📇': '', '🚀': '',
+'→': '->', '≠': '!=', '−': '-', '×': 'x', '∖': '/', '∩': ' e ', '≥': '>=', '≤': '<=',
+'…': '...', '″': '"', '′': "'", '´': "'", '`': "'",
+'├': '|-', '└': '|-', '─': '-', '│': '|'
+};
+Object.keys(map).forEach(function (k) { t = t.split(k).join(map[k]); });
+t = t.replace(/[\u200B-\u200D\uFEFF]/g, '');
+t = t.replace(/[^\u0000-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u20AC]/g, '');
+return t;
+}
+function gerarPdfLogs() {
+if (!filteredLogs.length) { exibirMsg('Nenhum log para exportar.', 'warning'); return; }
+if (!window.jspdf || !window.jspdf.jsPDF) { exibirMsg('Lib PDF não carregada. Verifique a conexão.', 'error'); return; }
+obterLogoSigasPNG(function (logoPng) {
+try {
+var jsPDF = window.jspdf.jsPDF;
+var doc = new jsPDF('l', 'mm', 'a4');
+var pageW = doc.internal.pageSize.getWidth();
+var pageH = doc.internal.pageSize.getHeight();
+var M = 5;
+doc.setFillColor(30, 64, 175);
+doc.rect(0, 0, pageW, 22, 'F');
+var textX = M;
+if (logoPng) {
+try {
+var logoH = 14; var logoW = logoH * (257 / 199);
+doc.addImage(logoPng, 'PNG', M, 4, logoW, logoH);
+textX = M + logoW + 3;
+} catch (eImg) { textX = M; }
+}
+doc.setTextColor(255, 255, 255);
+doc.setFont('helvetica', 'bold');
+doc.setFontSize(14);
+doc.text('SIGAS — Sistema Integrado de Gestão de Aquisição e Suprimentos', textX, 9);
+doc.setFont('helvetica', 'normal');
+doc.setFontSize(10);
+doc.text('Relatório de Logs de Auditoria', textX, 16);
+var agora = new Date();
+var dd = String(agora.getDate()).padStart(2, '0');
+var mm = String(agora.getMonth() + 1).padStart(2, '0');
+var yyyy = agora.getFullYear();
+var hh = String(agora.getHours()).padStart(2, '0');
+var mi = String(agora.getMinutes()).padStart(2, '0');
+var emissao = dd + '/' + mm + '/' + yyyy + ' ' + hh + ':' + mi;
+var usuario = (document.getElementById('userNameDisplay').textContent || '') + ' (' + (document.getElementById('userRoleDisplay').textContent || '') + ')';
+doc.setTextColor(60, 60, 60);
+doc.setFontSize(9);
+doc.text('Emitido em: ' + emissao + '   |   Usuário: ' + usuario, M, 28);
+var filtros = [];
+var vDi = document.getElementById('logDataIni').value;
+var vDf = document.getElementById('logDataFim').value;
+var vU = jQuery('#logUsuario').val();
+var vA = jQuery('#logAcao').val();
+if (vDi) filtros.push('Data Início: ' + vDi);
+if (vDf) filtros.push('Data Fim: ' + vDf);
+if (vU) filtros.push('Usuário: ' + vU);
+if (vA) filtros.push('Ação: ' + vA);
+var filtrosTxt = filtros.length ? filtros.join('  |  ') : 'Sem filtros (todos os registros)';
+var linhasFiltro = doc.splitTextToSize('Filtros: ' + filtrosTxt, pageW - (M * 2));
+doc.text(linhasFiltro, M, 33);
+var yPos = 33 + (linhasFiltro.length * 4.5) + 2;
+var body = filteredLogs.map(function(g) {
+return [
+g.DATA_HORA || g.DATA__HORA || '-',
+g.USUARIO || '-',
+g.ACAO || '-',
+g.ACESSO || '-',
+g.DETALHES || '-',
+g.DETALHES_ALTERACAO || g.DETALHES__ALTERACAO || '-'
+];
+});
+doc.autoTable({
+startY: yPos,
+head: [['Data/Hora', 'Usuário', 'Ação', 'Acesso', 'Detalhes', 'Alteração']],
+body: body,
+theme: 'striped',
+styles: { fontSize: 8, cellPadding: 2, overflow: 'linebreak', valign: 'top' },
+headStyles: { fillColor: [30, 64, 175], fontSize: 8.5, halign: 'center' },
+columnStyles: {
+0: { cellWidth: 28, halign: 'center', fontStyle: 'bold' },
+1: { cellWidth: 35 },
+2: { cellWidth: 35, fontStyle: 'bold' },
+3: { cellWidth: 35 },
+4: { cellWidth: 80 },
+5: { cellWidth: 60 }
+},
+margin: { left: M, right: M }
+});
+var totalPages = doc.getNumberOfPages();
+for (var i = 1; i <= totalPages; i++) {
+doc.setPage(i);
+doc.setFontSize(8);
+doc.setTextColor(120, 120, 120);
+doc.text('SIGAS — Logs de Auditoria (' + filteredLogs.length + ' registro(s))', M, pageH - 5);
+doc.text('Página ' + i + ' de ' + totalPages, pageW - M, pageH - 5, { align: 'right' });
+}
+doc.save('SIGAS_Logs_' + yyyy + mm + dd + '_' + hh + mi + '.pdf');
+exibirMsg('PDF gerado e baixado com sucesso!', 'success');
+} catch (e) {
+console.error('Erro PDF:', e);
+exibirMsg('Erro ao gerar PDF: ' + e.message, 'error');
+}
+});
+}
+// ############################################################
+// ✅ v3.12 — CONSOLE DO DIAGNÓSTICO (helpers em escopo de bloco — OPÇÃO B):
+// o console PERMANECE aberto após o download do PDF e só é limpo quando o
+// <dialog id="confgDiag"> fecha (evento nativo 'close': botão "Sair" ou Esc).
+// Em erro, o console também permanece (linha ❌ visível para leitura).
+// Console é opcional: sem os IDs no DOM, o PDF funciona como na v3.10.
+// ############################################################
+var __diagConWrap = null, __diagConPre = null, __diagConClk = null;
+var __diagConClockTimer = null, __diagConCloseBound = false;
+function __diagConFmt2(n) { return (n < 10 ? '0' : '') + n; }
+function __diagConRefs() {
+__diagConWrap = document.getElementById('diagConsoleWrap');
+__diagConPre = document.getElementById('diagConsole');
+__diagConClk = document.getElementById('diagConsoleClock');
+return !!( __diagConWrap && __diagConPre && __diagConClk );
+}
+function __diagConLn(cls, txt) {
+if (!__diagConPre) return;
+var s = document.createElement('span');
+s.className = 'ln ' + (cls || '');
+s.textContent = String(txt == null ? '' : txt);
+__diagConPre.appendChild(s);
+__diagConPre.appendChild(document.createTextNode('\n'));
+__diagConPre.scrollTop = __diagConPre.scrollHeight;
+}
+function __diagConLimpar() {
+if (!__diagConPre) return;
+while (__diagConPre.firstChild) __diagConPre.removeChild(__diagConPre.firstChild);
+}
+function __diagConPararClock() {
+if (__diagConClockTimer) { clearInterval(__diagConClockTimer); __diagConClockTimer = null; }
+}
+function __diagConReset() {
+__diagConPararClock();
+__diagConLimpar();
+if (__diagConWrap) { __diagConWrap.classList.remove('active'); __diagConWrap.classList.remove('fade-out'); }
+if (__diagConPre) __diagConPre.style.opacity = '1';
+if (__diagConClk) __diagConClk.textContent = '00:00';
+}
+function __diagConBindClose() {
+if (__diagConCloseBound) return;
+var dlg = document.getElementById('confgDiag');
+if (!dlg) return;
+dlg.addEventListener('close', function () { __diagConReset(); });
+__diagConCloseBound = true;
+}
+// ✅ v3.12 — PDF Diagnóstico: layout v3.10/v3.11 INTACTO (paisagem, pesoOrd, didParseCell,
+// widths 287) + console OPÇÃO B (permanece até fechar o dialog).
+function gerarPdfDiagnosticoCliente() {
+if (!window.jspdf || !window.jspdf.jsPDF) { exibirMsg('Lib PDF não carregada. Verifique a conexão.', 'error'); return; }
+var btn = document.getElementById('btnGerarPdfDiagnostico');
+var orig = btn ? btn.innerHTML : '';
+if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Gerando...'; }
+var temCon = __diagConRefs();
+__diagConBindClose();
+var t0 = Date.now();
+if (temCon) {
+__diagConWrap.classList.add('active');
+__diagConWrap.classList.remove('fade-out');
+__diagConPre.style.opacity = '1';
+__diagConLimpar();
+__diagConClk.textContent = '00:00';
+__diagConPararClock();
+__diagConClockTimer = setInterval(function () {
+var s = Math.floor((Date.now() - t0) / 1000);
+__diagConClk.textContent = __diagConFmt2(Math.floor(s / 60)) + ':' + __diagConFmt2(s % 60);
+}, 1000);
+__diagConLn('ln-title', '▸ SIGAS DIAGNOSTIC SUITE — execução iniciada');
+__diagConLn('ln-info', "> consultando server: obterRelatorioDiagnostico('')...");
+}
+google.script.run.withSuccessHandler(function (r) {
+if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+__diagConPararClock();
+if (!r || !r.testes) {
+__diagConLn('ln-err', '❌ server retornou indisponível: ' + ((r && r.erro) || 'sem dados'));
+__diagConLn('ln-dim', '▸ console permanece aberto — clique em "Sair" para fechar.');
+exibirMsg('Relatório indisponível: ' + ((r && r.erro) || 'sem dados'), 'error');
+return;
+}
+var res = r.resumo || { ok: 0, warn: 0, fail: 0 };
+var dur = ((Date.now() - t0) / 1000).toFixed(1);
+__diagConLn('ln-info', '> server respondeu em ' + dur + 's');
+__diagConLn('ln-title', '▸ RESUMO: ✅ OK=' + res.ok + ' | ⚠️ AVISOS=' + res.warn + ' | ❌ FALHAS=' + res.fail + ' | total=' + r.testes.length);
+var pesoOrd = function (rot) { return rot === 'FALHA' ? 0 : (rot === 'AVISO' ? 1 : 2); };
+r.testes.slice().sort(function (a, b) { return pesoOrd(a.rotulo) - pesoOrd(b.rotulo); }).forEach(function (t) {
+var cls = t.rotulo === 'FALHA' ? 'ln-fail' : (t.rotulo === 'AVISO' ? 'ln-warn' : 'ln-ok');
+__diagConLn(cls, '[' + t.rotulo + '] [' + t.cat + '] ' + t.id + ' — ' + t.msg);
+if ((t.rotulo === 'FALHA' || t.rotulo === 'AVISO') && t.detalhes && t.detalhes.length) {
+var max = Math.min(t.detalhes.length, 5);
+for (var i2 = 0; i2 < max; i2++) __diagConLn('ln-det', '  · ' + t.detalhes[i2]);
+if (t.detalhes.length > max) __diagConLn('ln-dim', '  · (+ ' + (t.detalhes.length - max) + ' detalhe(s) — ver PDF)');
+}
+});
+__diagConLn('ln-title', '▸ renderizando PDF (paisagem, layout v3.10)...');
+obterLogoSigasPNG(function (logoPng) {
+try {
+var jsPDF = window.jspdf.jsPDF;
+var doc = new jsPDF('l', 'mm', 'a4');
+var pageW = doc.internal.pageSize.getWidth();
+var pageH = doc.internal.pageSize.getHeight();
+var M = 5;
+function corStatus(rot) { return rot === 'FALHA' ? [220, 38, 38] : (rot === 'AVISO' ? [245, 158, 11] : [16, 185, 129]); }
+function temTabela(t) { return !!(t.tabela && t.tabela.body && t.tabela.body.length && t.tabela.head && t.tabela.head.length); }
+function pesoOrd2(rot, ord) { return (ord[rot] !== undefined) ? ord[rot] : 3; }
+// ==== CABEÇALHO ====
+doc.setFillColor(30, 64, 175);
+doc.rect(0, 0, pageW, 22, 'F');
+var textX = M;
+if (logoPng) {
+try {
+var logoH = 14; var logoW = logoH * (257 / 199);
+doc.addImage(logoPng, 'PNG', M, 4, logoW, logoH);
+textX = M + logoW + 3;
+} catch (eImg) { textX = M; }
+}
+doc.setTextColor(255, 255, 255);
+doc.setFont('helvetica', 'bold');
+doc.setFontSize(14);
+doc.text('SIGAS — Relatório de Diagnóstico', textX, 9);
+doc.setFont('helvetica', 'normal');
+doc.setFontSize(10);
+doc.text('Suite de auditoria somente leitura (nenhuma gravação nas abas)', textX, 16);
+// ==== META + RESUMO ====
+doc.setTextColor(60, 60, 60);
+doc.setFontSize(9);
+doc.text(pdfTextoSeguro('Emitido em: ' + r.geradoEm + '   |   Versão: ' + r.versao + '   |   Suite: ' + (r.suite || 'n/d') + '   |   Escopo: ' + r.escopo), M, 28);
+doc.setFont('helvetica', 'bold');
+doc.text(pdfTextoSeguro('RESUMO:   OK = ' + r.resumo.ok + '      AVISOS = ' + r.resumo.warn + '      FALHAS = ' + r.resumo.fail + '      Total executado = ' + r.testes.length), M, 34);
+doc.setFont('helvetica', 'normal');
+// ==== TABELA PRINCIPAL DE TESTES ====
+var body = r.testes.map(function (t) { return [t.rotulo, t.id, t.cat, pdfTextoSeguro(t.nome), pdfTextoSeguro(t.msg)]; });
+doc.autoTable({
+startY: 38,
+head: [['Status', 'ID', 'Categoria', 'Teste', 'Resultado']],
+body: body,
+theme: 'striped',
+styles: { fontSize: 8, cellPadding: 2, overflow: 'linebreak', valign: 'top' },
+headStyles: { fillColor: [30, 64, 175], fontSize: 8.5, halign: 'center' },
+columnStyles: {
+0: { cellWidth: 18, halign: 'center', fontStyle: 'bold' },
+1: { cellWidth: 26 },
+2: { cellWidth: 22 },
+3: { cellWidth: 62 },
+4: { cellWidth: 150 }
+},
+didParseCell: function (data) {
+if (data.section === 'body' && data.column.index === 0) {
+var v = data.cell.raw;
+if (v === 'FALHA') { data.cell.styles.fillColor = [220, 38, 38]; data.cell.styles.textColor = [255, 255, 255]; }
+else if (v === 'AVISO') { data.cell.styles.fillColor = [245, 158, 11]; data.cell.styles.textColor = [255, 255, 255]; }
+else { data.cell.styles.fillColor = [16, 185, 129]; data.cell.styles.textColor = [255, 255, 255]; }
+}
+},
+margin: { left: M, right: M }
+});
+var y = doc.lastAutoTable.finalY + 7;
+// ==== DETALHAMENTOS EM BULLETS (somente testes SEM tabela estruturada) ====
+var comDet = r.testes.filter(function (t) { return t.detalhes && t.detalhes.length && !temTabela(t); });
+if (comDet.length) {
+var ord = { FALHA: 0, AVISO: 1, OK: 2 };
+comDet.sort(function (a, b) { return pesoOrd2(a.rotulo, ord) - pesoOrd2(b.rotulo, ord); });
+if (y > pageH - 30) { doc.addPage(); y = 15; }
+doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(30, 64, 175);
+doc.text('Detalhamentos:', M, y); y += 5;
+doc.setFontSize(8); doc.setTextColor(60, 60, 60);
+comDet.forEach(function (t) {
+if (y > pageH - 25) { doc.addPage(); y = 15; }
+doc.setFont('helvetica', 'bold');
+doc.text(pdfTextoSeguro('[' + t.rotulo + '] ' + t.id + ' — ' + t.nome + ': ' + t.msg), M, y); y += 4;
+doc.setFont('helvetica', 'normal');
+t.detalhes.slice(0, 20).forEach(function (dLine) {
+var parts = doc.splitTextToSize(pdfTextoSeguro('• ' + dLine), pageW - (2 * M) - 3);
+parts.forEach(function (pLine) {
+if (y > pageH - 15) { doc.addPage(); y = 15; }
+doc.text(pLine, M + 3, y); y += 3.6;
+});
+});
+y += 2;
+});
+}
+// ==== LOOP GENÉRICO DE TABELAS ESTRUTURADAS (payload `tabela` do server) ====
+var comTab = r.testes.filter(temTabela);
+if (comTab.length) {
+var ord2 = { FALHA: 0, AVISO: 1, OK: 2 };
+comTab.sort(function (a, b) { return pesoOrd2(a.rotulo, ord2) - pesoOrd2(b.rotulo, ord2); });
+comTab.forEach(function (t) {
+var tb = t.tabela;
+var cor = corStatus(t.rotulo);
+var notasLinhas = 0;
+(tb.notas || []).forEach(function (n) { notasLinhas += doc.splitTextToSize(pdfTextoSeguro(n), pageW - (2 * M)).length; });
+var need = 12 + (notasLinhas * 3.2) + 16;
+if (y > pageH - need) { doc.addPage(); y = 15; }
+doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
+doc.setTextColor(cor[0], cor[1], cor[2]);
+doc.text(pdfTextoSeguro('[' + t.rotulo + '] ' + tb.titulo), M, y); y += 4.5;
+doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(80, 80, 80);
+(tb.notas || []).forEach(function (n) {
+var parts = doc.splitTextToSize(pdfTextoSeguro(n), pageW - (2 * M));
+parts.forEach(function (p) { doc.text(p, M, y); y += 3.2; });
+});
+y += 2;
+var bodySan = tb.body.map(function (row) { return row.map(function (c) { return pdfTextoSeguro(c); }); });
+var colStyles = {};
+(tb.widths || []).forEach(function (w, idx) { colStyles[idx] = { cellWidth: w }; });
+var lastCol = tb.head.length - 1;
+doc.autoTable({
+startY: y,
+head: [tb.head.map(function (h) { return pdfTextoSeguro(h); })],
+body: bodySan,
+theme: 'grid',
+styles: { fontSize: 7, cellPadding: 1.5, overflow: 'linebreak', valign: 'middle' },
+headStyles: { fillColor: cor, textColor: [255, 255, 255], fontSize: 7.5, halign: 'center', fontStyle: 'bold' },
+columnStyles: colStyles,
+didParseCell: function (data) {
+if (data.section !== 'body') return;
+var v = String(data.cell.raw == null ? '' : data.cell.raw);
+if (v === '(ERRO FÓRMULA)') { data.cell.styles.fillColor = [254, 243, 199]; data.cell.styles.textColor = [146, 64, 14]; data.cell.styles.fontStyle = 'bold'; }
+if (v.indexOf('(+ ') === 0 || v === '…') { data.cell.styles.textColor = [110, 110, 110]; data.cell.styles.fontStyle = 'italic'; }
+if (t.rotulo === 'FALHA' && data.column.index === lastCol && v && v !== 'Corrigir MANUAL') { data.cell.styles.textColor = [220, 38, 38]; data.cell.styles.fontStyle = 'bold'; }
+},
+margin: { left: M, right: M }
+});
+y = doc.lastAutoTable.finalY + 8;
+});
+}
+// ==== RODAPÉ com paginação ====
+var totalPages = doc.getNumberOfPages();
+for (var i = 1; i <= totalPages; i++) {
+doc.setPage(i);
+doc.setFontSize(8);
+doc.setTextColor(120, 120, 120);
+doc.text('SIGAS — Relatório de Diagnóstico (' + r.testes.length + ' teste(s))', M, pageH - 5);
+doc.text('Página ' + i + ' de ' + totalPages, pageW - M, pageH - 5, { align: 'right' });
+}
+// ==== DOWNLOAD (OPÇÃO B: console NÃO some) ====
+__diagConLn('ln-info', '> baixando PDF...');
+var agora = new Date();
+var dd = String(agora.getDate()).padStart(2, '0');
+var mm = String(agora.getMonth() + 1).padStart(2, '0');
+var yyyy = agora.getFullYear();
+var hh = String(agora.getHours()).padStart(2, '0');
+var mi = String(agora.getMinutes()).padStart(2, '0');
+doc.save('SIGAS_Diagnostico_' + yyyy + mm + dd + '_' + hh + mi + '.pdf');
+var durTotal = ((Date.now() - t0) / 1000).toFixed(1);
+__diagConLn('ln-ok', '✅ concluído em ' + durTotal + 's — PDF baixado');
+__diagConLn('ln-dim', '▸ console permanece aberto — clique em "Sair" para fechar e limpar.');
+exibirMsg('PDF de diagnóstico gerado e baixado com sucesso!', 'success');
+} catch (e) {
+console.error('Erro PDF diagnóstico:', e);
+__diagConLn('ln-err', '❌ erro renderizando PDF: ' + (e && e.message ? e.message : String(e)));
+__diagConLn('ln-dim', '▸ console permanece aberto — clique em "Sair" para fechar.');
+exibirMsg('Erro ao gerar PDF: ' + e.message, 'error');
+}
+});
+}).withFailureHandler(function (e) {
+if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+__diagConPararClock();
+__diagConLn('ln-err', '❌ falha na chamada server: ' + (e && e.message ? e.message : String(e)));
+__diagConLn('ln-dim', '▸ console permanece aberto — clique em "Sair" para fechar.');
+exibirMsg('Erro ao consultar a suite: ' + e.message, 'error');
+}).obterRelatorioDiagnostico('');
+}
+var __btnPdfDiag = document.getElementById('btnGerarPdfDiagnostico');
+if (__btnPdfDiag) __btnPdfDiag.onclick = gerarPdfDiagnosticoCliente;
+// ############################################################
+// ############ BLOCO: RELATÓRIO PDF (CLIENT v3.12) - FINAL ##
+// ############################################################
+
+  </script>
+
+</body>
+
+</html>
+<!-- ===MODULOUSUARIOS.HTML | v3.3 - Tabela de divergências no PDF Diagnóstico  - FINAL === -->

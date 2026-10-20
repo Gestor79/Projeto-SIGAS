@@ -1,0 +1,38 @@
+# ============================================================================
+# SIGAS — Escopo de envio do clasp (v1 — 20/10/2026)
+# ----------------------------------------------------------------------------
+# IMPORTANTE: quando este arquivo existe, ele SUBSTITUI a lista padrão do
+# clasp. Por isso o whitelist abaixo é explícito.
+#
+# Regra: só entram arquivos que o Apps Script realmente compila/executa e que
+# fazem parte do sistema. Backups, dependências Node, credenciais e scripts de
+# teste externo ficam fora.
+# ============================================================================
+
+# 1) Bloqueia tudo...
+**/**
+
+# 2) ...e libera apenas os tipos suportados pelo Apps Script.
+!appsscript.json
+!*.js
+!*.gs
+!*.html
+
+# 3) Exclusões explícitas (defesa em profundidade; vencem as regras acima).
+backup/**
+node_modules/**
+test-router.js
+package.json
+package-lock.json
+.clasprc.json
+.clasp.json
+.gitignore
+*.md
+
+# ----------------------------------------------------------------------------
+# Fora do push por decisão consciente:
+# - sigasMemory.md  -> .md não é tipo aceito pelo Apps Script; o conteúdo viaja
+#                      no espelho sigasMemory.js (comentários //).
+# - testeSistema.js -> PERMANECE no push: é um arquivo .js do projeto e removê-lo
+#                      do push o apagaria do projeto remoto no próximo update.
+# ----------------------------------------------------------------------------

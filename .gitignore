@@ -1,0 +1,23 @@
+# SIGAS - Git Ignore
+
+# Credenciais e configuração local
+.clasprc.json
+.clasprc.json.*
+.env
+.env.*
+
+# Backups locais (podem conter dados e segredos)
+backup/
+
+# Dependências e artefatos Node (não usados pelo Apps Script)
+node_modules/
+package.json
+package-lock.json
+
+# Script externo de teste com segredo (item C05 da memória)
+test-router.js
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log

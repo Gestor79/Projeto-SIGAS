@@ -1,0 +1,523 @@
+//===TESTESISTEMA.GS - INICIO ===================================================================//
+/**
+ * SIGAS TEST SUITE — v1.0
+ * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
+ * 
+ * FINALIDADE:
+ *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
+ *   evitando que erros sejam descobertos apenas durante o uso em produção.
+ * 
+ * ESTRATÉGIA DE SEGURANÇA E TEARDOWN:
+ *   1. Testes de funções puras/cálculos rodam 100% em memória (não tocam nas planilhas).
+ *   2. Testes de escrita (CRUD) usam prefixos de identificação ([TESTE_AUTO]) e 
+ *      executam obrigatoriamente a exclusão/limpeza no bloco `finally`, garantindo
+ *      que nenhum dado de teste permaneça na planilha.
+ * 
+ * COMO EXECUTAR NO EDITOR DO APPS SCRIPT:
+ *   Executar → testarSistemaCompleto → visualizar no "Registro de execução" (Ctrl + Enter).
+ *   Também é possível executar testes modulares individualmente.
+ */
+
+// ####################################################################################
+// ############ MOTOR DE TESTES (ASSERTS E RELATÓRIO) #################################
+// ####################################################################################
+
+function _novoRelatorioTeste() {
+  return {
+    inicio: new Date(),
+    total: 0,
+    aprovados: 0,
+    falhas: 0,
+    detalhes: []
+  };
+}
+
+function _assert(condicao, descricao, modulo, relatorio) {
+  relatorio.total++;
+  if (condicao) {
+    relatorio.aprovados++;
+    relatorio.detalhes.push({ status: 'OK', modulo: modulo, desc: descricao });
+  } else {
+    relatorio.falhas++;
+    var msg = '❌ FALHA em [' + modulo + ']: ' + descricao;
+    relatorio.detalhes.push({ status: 'FALHA', modulo: modulo, desc: descricao });
+    Logger.log(msg);
+  }
+}
+
+function _assertEqual(obtido, esperado, descricao, modulo, relatorio) {
+  var ok = (obtido === esperado);
+  var descCompl = descricao + ' (Obtido: ' + JSON.stringify(obtido) + ' | Esperado: ' + JSON.stringify(esperado) + ')';
+  _assert(ok, descCompl, modulo, relatorio);
+}
+
+function _assertNaoNulo(valor, descricao, modulo, relatorio) {
+  var ok = (valor !== null && valor !== undefined && valor !== '');
+  _assert(ok, descricao + ' (Valor recebido não deve ser nulo/vazio)', modulo, relatorio);
+}
+
+function _imprimirRelatorioTestes(relatorio) {
+  var duracao = ((new Date().getTime() - relatorio.inicio.getTime()) / 1000).toFixed(2);
+  Logger.log('');
+  Logger.log('═══════════════════════════════════════════════════════════════════════');
+  Logger.log('🧪 RELATÓRIO FINAL DA SUÍTE DE TESTES DO SIGAS');
+  Logger.log('═══════════════════════════════════════════════════════════════════════');
+  Logger.log('Tempo total de execução: ' + duracao + 's');
+  Logger.log('Total de asserções executadas: ' + relatorio.total);
+  Logger.log('✅ Aprovados: ' + relatorio.aprovados);
+  Logger.log('❌ Falhas:    ' + relatorio.falhas);
+  Logger.log('───────────────────────────────────────────────────────────────────────');
+  
+  if (relatorio.falhas === 0) {
+    Logger.log('🎉 SUCESSO ABSOLUTO: Todas as funções testadas responderam conforme o esperado!');
+  } else {
+    Logger.log('⚠️ ATENÇÃO: Foram encontradas ' + relatorio.falhas + ' falha(s). Verifique os pontos acima.');
+  }
+  Logger.log('═══════════════════════════════════════════════════════════════════════');
+  Logger.log('');
+}
+
+// ####################################################################################
+// ############ MÓDULO 1: PARSERS, FORMATAÇÃO E REGRAS PURAS (EM MEMÓRIA) #############
+// ####################################################################################
+
+function testarParsersEFormatadores(rel) {
+  var mod = 'PARSERS_E_FORMATADORES';
+
+  // 1. Parser numérico pt-BR (_numBR)
+  _assertEqual(_numBR('1.129,50'), 1129.5, '_numBR deve converter formato monetário brasileiro com milhar', mod, rel);
+  _assertEqual(_numBR('129,50'), 129.5, '_numBR deve converter formato decimal simples com vírgula', mod, rel);
+  _assertEqual(_numBR('100'), 100, '_numBR deve converter número inteiro em texto', mod, rel);
+  _assertEqual(_numBR(250.75), 250.75, '_numBR deve preservar números primitivos já parseados', mod, rel);
+  _assertEqual(_numBR(''), 0, '_numBR com string vazia deve retornar 0', mod, rel);
+  _assertEqual(_numBR(null), 0, '_numBR com null deve retornar 0', mod, rel);
+
+  // 2. Parser de quantidade segura (_parseQtdSeguro)
+  _assertEqual(_parseQtdSeguro('1.100'), 1100, '_parseQtdSeguro deve tratar milhar como quantidade inteira', mod, rel);
+  _assertEqual(_parseQtdSeguro('50,5'), 50.5, '_parseQtdSeguro deve tratar vírgula como decimal', mod, rel);
+  _assertEqual(_parseQtdSeguro(0), 0, '_parseQtdSeguro com zero deve retornar 0', mod, rel);
+
+  // 3. Formatação de data brasileira (_fmtDataBR)
+  var dTeste = new Date(2026, 9, 19, 12, 0, 0); // 19/10/2026
+  _assertEqual(_fmtDataBR(dTeste), '19/10/2026', '_fmtDataBR deve formatar objeto Date para dd/MM/yyyy', mod, rel);
+  _assertEqual(_fmtDataBR('15/05/2026'), '15/05/2026', '_fmtDataBR deve preservar data já formatada', mod, rel);
+  _assertEqual(_fmtDataBR(''), '', '_fmtDataBR vazio deve retornar string vazia', mod, rel);
+
+  // 4. Chave exata de código único com zeros à esquerda (_codKey)
+  _assertEqual(_codKey('0009272024'), '0009272024', '_codKey NUNCA deve remover zeros à esquerda', mod, rel);
+  _assertEqual(_codKey('  01234/2026  '), '01234/2026', '_codKey deve apenas aplicar trim nas pontas', mod, rel);
+
+  // 5. Criptografia SHA-256 e Comparação
+  var hash123456 = gerarHashSHA256('123456');
+  _assertEqual(hash123456, '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', 'gerarHashSHA256 deve calcular hash consistente de 64 hexadecimais', mod, rel);
+  _assert(validarSenha('123456', hash123456), 'validarSenha deve validar senha correta contra hash armazenado', mod, rel);
+  _assert(!validarSenha('senha_errada', hash123456), 'validarSenha deve rejeitar senha incorreta', mod, rel);
+
+  // 6. Magic Bytes MIME Sniffer (_fotoSniffMime)
+  var bytesPng = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
+  var bytesJpg = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0, 0, 0, 0, 0, 0, 0];
+  var bytesGif = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0, 0, 0, 0, 0, 0];
+  _assertEqual(_fotoSniffMime(bytesPng), 'image/png', '_fotoSniffMime deve identificar assinatura de PNG por magic bytes', mod, rel);
+  _assertEqual(_fotoSniffMime(bytesJpg), 'image/jpeg', '_fotoSniffMime deve identificar assinatura de JPEG por magic bytes', mod, rel);
+  _assertEqual(_fotoSniffMime(bytesGif), 'image/gif', '_fotoSniffMime deve identificar assinatura de GIF por magic bytes', mod, rel);
+
+  // 7. Extração de ID de URLs do Google Drive (_extrairIdDriveDeUrl)
+  var idEsperado = '1crhqxLhHs3bnqVwlJRZjFhD9xpvYtksO';
+  _assertEqual(_extrairIdDriveDeUrl(idEsperado), idEsperado, '_extrairIdDriveDeUrl com ID puro deve retornar o próprio ID', mod, rel);
+  _assertEqual(_extrairIdDriveDeUrl('https://drive.google.com/file/d/' + idEsperado + '/view'), idEsperado, '_extrairIdDriveDeUrl deve extrair ID de link /file/d/', mod, rel);
+  _assertEqual(_extrairIdDriveDeUrl('https://drive.google.com/thumbnail?id=' + idEsperado), idEsperado, '_extrairIdDriveDeUrl deve extrair ID de link thumbnail?id=', mod, rel);
+  _assertEqual(_extrairIdDriveDeUrl('https://script.google.com/macros/s/xxx/exec?page=foto&id=' + idEsperado), idEsperado, '_extrairIdDriveDeUrl deve extrair ID do proxy page=foto&id=', mod, rel);
+}
+
+// ####################################################################################
+// ############ MÓDULO 2: REGRA UNIFICADA DE SALDO CANCELADO E STATUS ##################
+// ####################################################################################
+
+function testarRegraSaldoCancelado(rel) {
+  var mod = 'REGRA_SALDO_CANCELADO';
+
+  // Cenário 1: Entrega Total Normal (Pedido 100, Recebido 100, Saldo Cancelado 0)
+  var c1 = _pendStatusSaldo(100, 100, 0);
+  _assertEqual(c1.pend, 0, 'Cenário 1: Pendência deve ser 0', mod, rel);
+  _assertEqual(c1.status, 'ENTREGUE', 'Cenário 1: Status deve ser ENTREGUE', mod, rel);
+
+  // Cenário 2: Entrega Parcial com Pendência (Pedido 100, Recebido 60, Saldo Cancelado 0)
+  var c2 = _pendStatusSaldo(100, 60, 0);
+  _assertEqual(c2.pend, 40, 'Cenário 2: Pendência deve ser 40', mod, rel);
+  _assertEqual(c2.status, 'PENDENTE', 'Cenário 2: Status deve ser PENDENTE', mod, rel);
+
+  // Cenário 3: Cancelamento Total sem nenhum recebimento (Pedido 100, Recebido 0, Saldo Cancelado 100)
+  var c3 = _pendStatusSaldo(100, 0, 100);
+  _assertEqual(c3.pend, 0, 'Cenário 3: Pendência deve ser 0 após cancelamento total', mod, rel);
+  _assertEqual(c3.status, 'CANCELADO', 'Cenário 3: Status deve ser CANCELADO (trava de cancelamento total)', mod, rel);
+
+  // Cenário 4: Entrega Parcial + Cancelamento do Saldo Restante (Pedido 100, Recebido 40, Saldo Cancelado 60)
+  // pedidoEfetivo = 100 - 60 = 40. pend = 40 - 40 = 0 -> ENTREGUE
+  var c4 = _pendStatusSaldo(100, 40, 60);
+  _assertEqual(c4.pend, 0, 'Cenário 4: Pendência deve ser 0 quando o restante foi cancelado', mod, rel);
+  _assertEqual(c4.status, 'ENTREGUE', 'Cenário 4: Status deve ser ENTREGUE quando o pedido efetivo foi 100% recebido', mod, rel);
+
+  // Cenário 5: Excedente (Recebido mais que o pedido efetivo)
+  var c5 = _pendStatusSaldo(100, 110, 0);
+  _assertEqual(c5.pend, -10, 'Cenário 5: Pendência deve ser negativa (-10)', mod, rel);
+  _assertEqual(c5.status, 'EXCEDENTE', 'Cenário 5: Status deve ser EXCEDENTE', mod, rel);
+
+  // Cenário 6: Clamp de proteção (Saldo Cancelado maior que o próprio Pedido)
+  var c6 = _pendStatusSaldo(50, 0, 80);
+  _assertEqual(c6.saldoEfetivo, 50, 'Cenário 6: Saldo efetivo não pode superar a QTD do pedido (clamp)', mod, rel);
+  _assertEqual(c6.pend, 0, 'Cenário 6: Pendência deve ser 0', mod, rel);
+  _assertEqual(c6.status, 'CANCELADO', 'Cenário 6: Status deve ser CANCELADO', mod, rel);
+}
+
+// ####################################################################################
+// ############ MÓDULO 3: AUTENTICAÇÃO, SESSÕES E TOKENS ###############################
+// ####################################################################################
+
+function testarAutenticacaoESessoes(rel) {
+  var mod = 'AUTENTICACAO_E_SESSOES';
+
+  // 1. Geração de Token
+  var token = gerarTokenSessao('teste@sigas.com');
+  _assertNaoNulo(token, 'gerarTokenSessao deve retornar um token não vazio', mod, rel);
+  _assertEqual(token.length, 64, 'Token de sessão gerado deve ter 64 caracteres hexadecimais (SHA-256)', mod, rel);
+
+  // 2. Parâmetros de Sessão e Watchdog
+  var param = obterParametrosSessao();
+  _assert(param && typeof param.timeoutMin === 'number', 'obterParametrosSessao deve conter timeoutMin numérico', mod, rel);
+  _assert(param.timeoutMin > 0, 'timeoutMin deve ser maior que 0 minutos', mod, rel);
+  _assert(param.avisoSeg < param.timeoutMin * 60, 'avisoSeg deve ser menor que o tempo total de inatividade', mod, rel);
+
+  // 3. Validação de Token Inexistente/Inválido
+  var resVal = validarToken('TOKEN_FALSO_INEXISTENTE_123456');
+  _assert(resVal && resVal.valida === false, 'validarToken com token inexistente deve retornar valida: false', mod, rel);
+
+  var emailSessaoFalsa = obterEmailSessao('TOKEN_FALSO_INEXISTENTE_123456');
+  _assertEqual(emailSessaoFalsa, 'SESSAO_DESCONHECIDA', 'obterEmailSessao com token falso deve retornar SESSAO_DESCONHECIDA', mod, rel);
+
+  // 4. Teste de Login com Usuário Inexistente
+  var resLoginInexistente = processarLogin('usuario_que_nunca_existiu_999@sigas.com', '123456', 'DispositivoTeste');
+  _assert(resLoginInexistente && resLoginInexistente.sucesso === false, 'processarLogin com e-mail inexistente deve falhar', mod, rel);
+}
+
+// ####################################################################################
+// ############ MÓDULO 4: LEITURA E CONSULTAS DO BANCO (SOMENTE LEITURA) ###############
+// ####################################################################################
+
+function testarConsultasELeituras(rel) {
+  var mod = 'CONSULTAS_E_LEITURAS';
+
+  // 1. Constantes e URL do Web App
+  var versao = obterConstanteGlobal();
+  _assertNaoNulo(versao, 'obterConstanteGlobal deve retornar a versão do sistema', mod, rel);
+  
+  var urlApp = getScriptUrl();
+  _assertNaoNulo(urlApp, 'getScriptUrl deve retornar a URL do serviço Web App', mod, rel);
+
+  // 2. Leitura de Fornecedores
+  try {
+    var forns = listarFornecedores();
+    _assert(Array.isArray(forns), 'listarFornecedores deve retornar um Array', mod, rel);
+    if (forns.length > 0) {
+      _assertNaoNulo(forns[0].id, 'Primeiro fornecedor listado deve conter campo "id"', mod, rel);
+      _assertNaoNulo(forns[0].nome, 'Primeiro fornecedor listado deve conter campo "nome"', mod, rel);
+    }
+  } catch (eForn) {
+    _assert(false, 'listarFornecedores lançou exceção: ' + eForn.message, mod, rel);
+  }
+
+  // 3. Leitura de Registros Licitados (BDCAD-REC)
+  try {
+    var recs = listarRegistrosLicitados();
+    _assert(Array.isArray(recs), 'listarRegistrosLicitados deve retornar um Array', mod, rel);
+  } catch (eRec) {
+    _assert(false, 'listarRegistrosLicitados lançou exceção: ' + eRec.message, mod, rel);
+  }
+
+  // 4. Leitura de Recebimentos (BDPROCESSOS)
+  try {
+    var recebimentos = listarRecebimentos();
+    _assert(Array.isArray(recebimentos), 'listarRecebimentos deve retornar um Array', mod, rel);
+  } catch (eProc) {
+    _assert(false, 'listarRecebimentos lançou exceção: ' + eProc.message, mod, rel);
+  }
+
+  // 5. Leitura de Itens BR e Listas Suspensas
+  try {
+    var itensBR = listarItensBR();
+    _assert(itensBR && itensBR.sucesso === true, 'listarItensBR deve retornar sucesso: true', mod, rel);
+    _assert(Array.isArray(itensBR.dados), 'listarItensBR deve retornar dados como Array', mod, rel);
+
+    var bdbrList = listarBDBRList();
+    _assert(bdbrList && bdbrList.sucesso === true, 'listarBDBRList deve retornar sucesso: true', mod, rel);
+    _assert(bdbrList.dados && Array.isArray(bdbrList.dados.CLASSIFICACAO), 'listarBDBRList deve conter array CLASSIFICACAO', mod, rel);
+    _assert(bdbrList.dados && Array.isArray(bdbrList.dados.PROGRAMA), 'listarBDBRList deve conter array PROGRAMA', mod, rel);
+    _assert(bdbrList.dados && Array.isArray(bdbrList.dados.PADRONIZACAO), 'listarBDBRList deve conter array PADRONIZACAO', mod, rel);
+  } catch (eItens) {
+    _assert(false, 'listarItensBR / listarBDBRList lançou exceção: ' + eItens.message, mod, rel);
+  }
+
+  // 6. Leitura e Opções de Logs
+  try {
+    var logs = listarLogs();
+    _assert(Array.isArray(logs), 'listarLogs deve retornar um Array', mod, rel);
+
+    var optLogs = getLogOptions();
+    _assert(optLogs && Array.isArray(optLogs.usuarios), 'getLogOptions deve retornar lista de usuários', mod, rel);
+    _assert(optLogs && Array.isArray(optLogs.acoes), 'getLogOptions deve retornar lista de ações', mod, rel);
+  } catch (eLog) {
+    _assert(false, 'listarLogs / getLogOptions lançou exceção: ' + eLog.message, mod, rel);
+  }
+
+  // 7. Simulação de Roteamento doGet(e)
+  try {
+    var outLogin = doGet({ parameter: { page: 'login' } });
+    _assert(outLogin != null, 'doGet(?page=login) deve retornar objeto de saída HTML', mod, rel);
+
+    var outFotoVazia = doGet({ parameter: { page: 'foto', id: 'id_invalido' } });
+    _assert(outFotoVazia != null, 'doGet(?page=foto&id=...) com ID inválido deve retornar fallback de imagem vazia', mod, rel);
+  } catch (eDoGet) {
+    _assert(false, 'doGet lançou exceção em teste de roteamento: ' + eDoGet.message, mod, rel);
+  }
+}
+
+// ####################################################################################
+// ############ MÓDULO 5: TESTE FUNCIONAL DE CRUD COM AUTO-LIMPEZA (TEARDOWN) #########
+// ####################################################################################
+
+/**
+ * Helper interno para obter um token válido para os testes funcionais de CRUD.
+ * Busca a primeira sessão ATIVA existente; se não houver, registra uma temporária para o teste.
+ */
+function _obterTokenTesteParaCrud() {
+  try {
+    var shSess = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+    if (shSess) {
+      var d = shSess.getDataRange().getValues();
+      for (var i = 1; i < d.length; i++) {
+        if (d[i][COL_SESSAO_STATUS] === STATUS_SESSAO_ATIVA && d[i][COL_SESSAO_TOKEN]) {
+          return { token: String(d[i][COL_SESSAO_TOKEN]), criadoParaTeste: false };
+        }
+      }
+    }
+  } catch (e) { }
+
+  // Cria token efêmero de teste
+  var tokenEfêmero = gerarTokenSessao('teste_suite@sigas.local');
+  return { token: tokenEfêmero, criadoParaTeste: true };
+}
+
+/**
+ * Teste funcional completo do Módulo de Fornecedores:
+ * 1. Tenta salvar sem nome (deve falhar).
+ * 2. Salva fornecedor de teste com prefixo seguro.
+ * 3. Confere se o registro existe na listagem e na busca por ID.
+ * 4. Executa a limpeza imediata (exclui o registro) no bloco `finally`.
+ */
+function testarCicloFornecedor(rel) {
+  var mod = 'CRUD_FORNECEDORES';
+  Logger.log('▶ Iniciando teste de ciclo: Fornecedores...');
+
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  var token = sessaoTeste.token;
+  var idCriado = null;
+
+  try {
+    // 1. Cenário Negativo: Validação de campo obrigatório (Nome)
+    var resSemNome = salvarFornecedor({ nome: '', referencia: 'REF_TESTE' }, token);
+    _assert(resSemNome && resSemNome.sucesso === false, 'salvarFornecedor deve rejeitar cadastro sem Nome', mod, rel);
+
+    // 2. Cenário Positivo: Criação de novo fornecedor com identificador de teste
+    var dadosNovo = {
+      id: '',
+      nome: '[TESTE_AUTO] Fornecedor Provisório de Teste',
+      referencia: 'REF_AUTO_TEST_' + new Date().getTime(),
+      email: 'teste_auto@sigas.local',
+      emailAlt: '',
+      contato: 'Robô de Testes',
+      fone1: '(00) 0000-0000',
+      contato2: '',
+      fone2: '',
+      site: 'https://sigas.teste.local',
+      obs: 'Registro temporário gerado pela suíte testeSistema.js'
+    };
+
+    var resCriacao = salvarFornecedor(dadosNovo, token);
+    _assert(resCriacao && resCriacao.sucesso === true, 'salvarFornecedor deve salvar novo fornecedor com sucesso', mod, rel);
+
+    // 3. Localizar o fornecedor criado
+    var todos = listarFornecedores();
+    var encontrado = null;
+    for (var i = 0; i < todos.length; i++) {
+      if (todos[i].nome === dadosNovo.nome) {
+        encontrado = todos[i];
+        break;
+      }
+    }
+
+    _assert(encontrado != null, 'Fornecedor recém-criado deve ser encontrado na listagem', mod, rel);
+
+    if (encontrado) {
+      idCriado = encontrado.id;
+      _assertNaoNulo(idCriado, 'Fornecedor criado deve receber um ID numérico gerado automaticamente', mod, rel);
+
+      // 4. Buscar por ID
+      var porId = buscarFornecedorPorId(idCriado);
+      _assert(porId != null && porId.nome === dadosNovo.nome, 'buscarFornecedorPorId deve retornar o registro correto', mod, rel);
+    }
+
+  } catch (err) {
+    _assert(false, 'Erro inesperado no ciclo de Fornecedores: ' + err.message, mod, rel);
+  } finally {
+    // 5. TEARDOWN OBRIGATÓRIO: Garante a remoção do registro para não sujar a planilha
+    if (idCriado) {
+      try {
+        var resExclusao = excluirFornecedor(idCriado, token);
+        Logger.log('🧹 Teardown: Fornecedor temporário ID ' + idCriado + ' removido (' + (resExclusao.sucesso ? 'OK' : 'Falha') + ').');
+      } catch (eLimpeza) {
+        Logger.log('⚠️ Falha ao remover fornecedor de teste ID ' + idCriado + ': ' + eLimpeza.message);
+      }
+    }
+  }
+}
+
+/**
+ * Teste funcional completo do Módulo de Itens de Saúde (BDBR):
+ * 1. Validação de campo obrigatório (ITEM).
+ * 2. Cadastro de item temporário.
+ * 3. Validação de leitura por ID.
+ * 4. Teardown imediato (exclusão).
+ */
+function testarCicloItensBR(rel) {
+  var mod = 'CRUD_ITENS_BDBR';
+  Logger.log('▶ Iniciando teste de ciclo: Itens BDBR...');
+
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  var token = sessaoTeste.token;
+  var idCriado = null;
+
+  try {
+    // 1. Cenário Negativo: Salvar sem ITEM
+    var resSemItem = salvarItemBR('', 'BR_TESTE', '', 'Apresentacao', 'MEDICAMENTOS', 'FARMACIA', 'PADRONIZADO', '', token);
+    _assert(resSemItem && resSemItem.sucesso === false, 'salvarItemBR deve rejeitar cadastro sem o campo ITEM', mod, rel);
+
+    // 2. Cenário Positivo: Cadastro de item de teste
+    var codBRTeste = 'BR_TEST_' + new Date().getTime();
+    var nomeItemTeste = '[TESTE_AUTO] Insumo Provisório de Teste';
+    var resCriacao = salvarItemBR('', codBRTeste, nomeItemTeste, 'Frasco 100ml', 'CLASSIFICAÇÃO_TESTE', 'PROGRAMA_TESTE', 'SIM', '', token);
+    
+    _assert(resCriacao && resCriacao.sucesso === true, 'salvarItemBR deve cadastrar item com sucesso', mod, rel);
+
+    if (resCriacao && resCriacao.id) {
+      idCriado = resCriacao.id;
+
+      // 3. Buscar item criado por ID
+      var resBusca = buscarItemBRPorId(idCriado);
+      _assert(resBusca && resBusca.sucesso === true, 'buscarItemBRPorId deve encontrar o item cadastrado', mod, rel);
+      if (resBusca && resBusca.dados) {
+        _assertEqual(resBusca.dados.item, nomeItemTeste, 'buscarItemBRPorId deve trazer o nome exato cadastrado', mod, rel);
+      }
+    }
+
+  } catch (err) {
+    _assert(false, 'Erro inesperado no ciclo de Itens BDBR: ' + err.message, mod, rel);
+  } finally {
+    // 4. TEARDOWN OBRIGATÓRIO: Limpeza física
+    if (idCriado) {
+      try {
+        var resExc = excluirItemBR(idCriado, token);
+        Logger.log('🧹 Teardown: Item BDBR temporário ID ' + idCriado + ' removido (' + (resExc.sucesso ? 'OK' : 'Falha') + ').');
+      } catch (eLimpeza) {
+        Logger.log('⚠️ Falha ao remover Item BDBR de teste ID ' + idCriado + ': ' + eLimpeza.message);
+      }
+    }
+  }
+}
+
+/**
+ * Teste funcional completo das Listas Suspensas (BDBRList):
+ * 1. Validação de campos obrigatórios.
+ * 2. Cadastro de item na lista suspensa.
+ * 3. Validação de bloqueio contra itens duplicados dentro do mesmo tipo.
+ * 4. Teardown imediato (exclusão).
+ */
+function testarCicloBDBRList(rel) {
+  var mod = 'CRUD_BDBRLIST';
+  Logger.log('▶ Iniciando teste de ciclo: Listas Suspensas BDBRList...');
+
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  var token = sessaoTeste.token;
+  var idCriado = null;
+
+  try {
+    // 1. Cenário Negativo: Salvar com tipo ou item vazio
+    var resVazio = salvarItemBDBRList('', '', '', token);
+    _assert(resVazio && resVazio.sucesso === false, 'salvarItemBDBRList deve rejeitar campos vazios', mod, rel);
+
+    // 2. Cenário Positivo: Cadastro de item de teste
+    var tipoTeste = 'CLASSIFICAÇÃO';
+    var itemTeste = '[TESTE_AUTO_VALOR_' + new Date().getTime() + ']';
+    var resCriacao = salvarItemBDBRList('', tipoTeste, itemTeste, token);
+
+    _assert(resCriacao && resCriacao.sucesso === true, 'salvarItemBDBRList deve cadastrar novo item na lista', mod, rel);
+
+    if (resCriacao && resCriacao.id) {
+      idCriado = resCriacao.id;
+
+      // 3. Cenário de Validação: Tentativa de duplicar o mesmo item no mesmo tipo (deve ser rejeitado)
+      var resDuplicata = salvarItemBDBRList('', tipoTeste, itemTeste, token);
+      _assert(resDuplicata && resDuplicata.sucesso === false, 'salvarItemBDBRList deve proibir duplicatas no mesmo tipo de lista', mod, rel);
+    }
+
+  } catch (err) {
+    _assert(false, 'Erro inesperado no ciclo de BDBRList: ' + err.message, mod, rel);
+  } finally {
+    // 4. TEARDOWN OBRIGATÓRIO: Limpeza física
+    if (idCriado) {
+      try {
+        var resExc = excluirItemBDBRList(idCriado, token);
+        Logger.log('🧹 Teardown: Item BDBRList temporário ID ' + idCriado + ' removido (' + (resExc.sucesso ? 'OK' : 'Falha') + ').');
+      } catch (eLimpeza) {
+        Logger.log('⚠️ Falha ao remover Item BDBRList de teste ID ' + idCriado + ': ' + eLimpeza.message);
+      }
+    }
+  }
+}
+
+// ####################################################################################
+// ############ EXECUTOR PRINCIPAL (MASTER RUNNER) ####################################
+// ####################################################################################
+
+/**
+ * EXECUTA TODOS OS TESTES DO SISTEMA.
+ * Ponto de entrada principal para teste e validação completa.
+ * @returns {Object} Relatório com totais de aprovados, falhas e lista de asserções.
+ */
+function testarSistemaCompleto() {
+  var relatorio = _novoRelatorioTeste();
+
+  Logger.log('');
+  Logger.log('🚀 INICIANDO SUÍTE COMPLETA DE TESTES DO SIGAS...');
+  Logger.log('Data/Hora de início: ' + Utilities.formatDate(relatorio.inicio, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss'));
+  Logger.log('');
+
+  // 1. Módulos Puros e Parsers (Em memória)
+  testarParsersEFormatadores(relatorio);
+  testarRegraSaldoCancelado(relatorio);
+
+  // 2. Autenticação e Sessão
+  testarAutenticacaoESessoes(relatorio);
+
+  // 3. Consultas e Leituras de Banco
+  testarConsultasELeituras(relatorio);
+
+  // 4. Testes Funcionais de CRUD (com Teardown)
+  testarCicloFornecedor(relatorio);
+  testarCicloItensBR(relatorio);
+  testarCicloBDBRList(relatorio);
+
+  // Impressão e Retorno
+  _imprimirRelatorioTestes(relatorio);
+  return relatorio;
+}
+
+//===TESTESISTEMA.GS - FINAL ===================================================================//
