@@ -14,7 +14,7 @@
 //
 // # SIGAS — Memória de Correções
 //
-// **Versão:** v1 · **Criada em:** 20/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+// **Versão:** v2 · **Criada em:** 20/10/2026 · **Atualizada em:** 20/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
 //
@@ -23,6 +23,10 @@
 // >
 // > **Se você só tem o `sigasMemory.js`** (ex.: após um `clasp pull` limpo), o
 // > conteúdo é o mesmo: recrie este `.md` removendo o prefixo `// ` de cada linha.
+// >
+// > **Numeração:** a reestruturação das abas está em **C01** (contrato de abas).
+// > **C02** continua sendo autorização server-side. Se a sua numeração for outra,
+// > ajuste aqui antes de continuar.
 //
 // ---
 //
@@ -49,10 +53,13 @@
 //
 // ## Estado atual (20/10/2026)
 //
-// - Análise somente leitura concluída; C01 corrigido localmente (falta validar no Apps Script).
+// - Abas conferidas em 20/10/2026: **BDLICITAÇÕES = 20 colunas** (ok);
+//   **BDPROCESSOS = 59 colunas** com as novas `DOC JUSTIFICATIVA` (41) e
+//   `PROXIMA COBRANÇA` (42), bloco seguinte deslocado +2 e Em Breve 4/5 removidas.
+// - C01: constantes e payload alinhados; falta validar no Apps Script.
 // - Escopo do clasp ajustado nesta rodada (C06).
 // - Suíte de diagnóstico: 19 testes; `infra_abas` corrigido em C01 (validar no Apps Script).
-// - **Próximo passo obrigatório: C02 (após validar C01 no próximo push).**
+// - **Próximo passo obrigatório: C02.**
 //
 // ## Push do clasp (a partir desta rodada)
 //
@@ -71,11 +78,19 @@
 //
 // ## P0 — Bloqueadores (corrigir primeiro)
 //
-// - [~] **C01 — `COL_LIC_TOTALPENDENTE` não existia.**
-//   `diagnosticos.js:114` usava a constante; `config.js` vai até `COL_LIC_CONSUMIDOR = 19`.
-//   Efeito: teste `infra_abas` sempre FALHAVA com `ReferenceError`.
-//   **Feito (20/10/2026):** contrato passou a usar `COL_LIC_CONSUMIDOR + 1` (20 colunas).
-//   **Pendente:** rodar `diagnosticarSistema()` no Apps Script e marcar `[x]` se `infra_abas` = OK.
+// - [~] **C01 — Contrato de abas/colunas (`infra_abas`).**
+//   **Causa original:** `COL_LIC_TOTALPENDENTE` não existia (`diagnosticos.js:114`).
+//   **BDLICITAÇÕES (20 colunas):** confere com `config.js` (`COL_LIC_CONSUMIDOR = 19`).
+//   **BDPROCESSOS (59 colunas), reestruturada em 20/10/2026:**
+//   `41 DOC JUSTIFICATIVA` · `42 PROXIMA COBRANÇA` · `43 QUARENTENA` ·
+//   `44 MOTIVO` · `45 ENTRADA` · `46 SAÍDA` · `47 TROC. MARC.` ·
+//   `48 CART. TROCA` · `49 DATA FIN.` · `50 APTONOTIF` · `51 PROCNOTIF` ·
+//   `52 PUBLICADO` · `53 SOLICSANC` · `54 PROCSANC` · `55-57 EMBREVE1-3` ·
+//   `58 STATUSFINAL`. Em Breve 4/5 foram removidas.
+//   **Feito:** `config.js` com os 59 índices; `_dgContratoAbas` usa
+//   `COL_PA_STATUSFINAL + 1`; `listarRecebimentos` sem `emBreve4/5`.
+//   **Pendente:** validar no Apps Script `infra_abas` + leitura de `trocaMarca`,
+//   `cartaTroca` e `emBreve1`.
 //
 // - [ ] **C02 — Autorização só no cliente.**
 //   `obterEmailSessao` (`uteis.js:290`) devolve `SESSAO_DESCONHECIDA`, mas a função continua.
@@ -169,6 +184,11 @@
 //   `config.js:240-271` serve `menu`, `usuarios`, `licitados`, `fornecedores` a qualquer um.
 //   **Ação:** validar sessão e redirecionar para `login` quando não houver.
 //
+// - [ ] **C39 — “Auton. Projetada” sem coluna de origem.**
+//   O campo lia `emBreve5` (antiga coluna 57), removida na reestruturação. O modal e
+//   o PDF ainda exibem “Auton. Projetada”, agora vazio.
+//   **Ação:** decidir entre remover do modal/PDF ou apontar para a nova coluna.
+//
 // ## P2 — Desempenho e escala
 //
 // - [ ] **C22 — `getDataRange()` em todas as leituras.**
@@ -209,6 +229,10 @@
 //   `filtrarRegistrosLicitados` chama `listarRegistrosLicitados` de novo.
 //   **Ação:** filtrar a lista já carregada no cliente.
 //
+// - [ ] **C40 — `infra_abas` valida só a quantidade de colunas.**
+//   A reestruturação manteve 59 colunas, então o teste não detecta ordem/nomes.
+//   **Ação:** comparar os cabeçalhos esperados (ou as colunas críticas) no contrato.
+//
 // ## P3 — Governança e higiene
 //
 // - [ ] **C31 — `executeAs: USER_ACCESSING` + `access: ANYONE` + planilha compartilhada.**
@@ -218,16 +242,17 @@
 // - [ ] **C32 — Sem `SheetProtection`.**
 //   **Ação:** proteger `LOGIN.SENHA`, `LOGS` e colunas calculadas.
 //
-// - [ ] **C33 — Credencial e backups na pasta.**
-//   `.clasprc.json` presente; `.gitignore` não cobre `backup/`.
-//   **Ação:** remover/mover a credencial e ignorar `backup/`.
+// - [x] **C33 — Credencial e backups na pasta.**
+//   `.clasprc.json` e `backup/` agora estão no `.gitignore` (20/10/2026); a
+//   credencial continua local de propósito e nunca deve ser versionada.
 //
-// - [ ] **C34 — Artefatos Node no projeto.**
-//   `package.json`, `package-lock.json`, `node_modules/`.
-//   **Ação:** mover para pasta fora do projeto ou excluir do repositório.
+// - [~] **C34 — Artefatos Node no projeto.**
+//   `package.json`, `package-lock.json` e `node_modules/` estão ignorados no Git,
+//   mas ainda existem na pasta local (só o `test-router.js` os usa).
 //
 // - [ ] **C35 — Backups sem retenção.**
-//   `backup/` cresce sem expurgo; `testeSisitema.js` é duplicado com erro de digitação.
+//   `backup/` está fora do Git, mas cresce sem expurgo; `testeSisitema.js` é
+//   duplicado com erro de digitação.
 //   **Ação:** política de retenção e remoção do duplicado.
 //
 // - [ ] **C36 — Tabela de arquivos do `Agents.js` desatualizada.**
@@ -242,6 +267,10 @@
 //   Sem `jspdf`/`autotable`, o botão falha; o logo é rasterizado do SVG da sidebar.
 //   **Ação:** avaliar bundle local e fallback de logo.
 //
+// - [ ] **C41 — Novas colunas sem uso no sistema.**
+//   `DOC JUSTIFICATIVA` (41) e `PROXIMA COBRANÇA` (42) existem na aba, mas não têm
+//   campo/UI. **Ação:** confirmar se são manuais ou se precisam de tela/relatório.
+//
 // ---
 //
 // ## Histórico de execução
@@ -250,6 +279,7 @@
 // |---|---|---|---|
 // | 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | v1 criada; `.claspignore` + `skipSubdirectories`; regra §1.3 no `Agents.js`; espelho `sigasMemory.js` | C01 |
 // | 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | C01 corrigido (`COL_LIC_CONSUMIDOR + 1`); falta validar no Apps Script | C02 |
+// | 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | BDPROCESSOS realinhada (41/42, bloco +2, Em Breve 4/5 removidas); BDLICITAÇÕES conferida (20); payload ajustado | C02 |
 //
 // ## Definição de pronto (por item)
 //

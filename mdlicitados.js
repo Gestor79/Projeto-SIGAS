@@ -737,9 +737,7 @@ function listarRecebimentos() {
         cartaTroca: _str(d[i][COL_PA_CARTTROCA]),
         emBreve1: _str(d[i][COL_PA_EMBREVE1]),
         emBreve2: _str(d[i][COL_PA_EMBREVE2]),
-        emBreve3: _str(d[i][COL_PA_EMBREVE3]),
-        emBreve4: _str(d[i][COL_PA_EMBREVE4]),
-        emBreve5: _str(d[i][COL_PA_EMBREVE5])
+        emBreve3: _str(d[i][COL_PA_EMBREVE3])
       });
     }
     return out;

@@ -60,7 +60,10 @@ const COL_REC_PENDENCIA = 11;
 const COL_REC_ANO = 12;
 const COL_REC_ARMAZENADO = 13;
 
-// === COLUNAS - BDPROCESSOS DE AQUISIÇÃO ===
+// === COLUNAS - BDPROCESSOS DE AQUISIÇÃO (59 colunas) ===
+// Reestruturação de 20/10/2026: DOC JUSTIFICATIVA (41) e PROXIMA COBRANÇA (42)
+// foram inseridas no meio; o bloco de quarentena em diante deslocou +2 e
+// Em Breve 4/5 foram removidas. Manter em sincronia com a aba real.
 const COL_PA_ID = 0;
 const COL_PA_CODLIC = 1;
 const COL_PA_CODUNICO = 2;
@@ -102,23 +105,23 @@ const COL_PA_QTDFATURADA = 37;
 const COL_PA_VOLUMES = 38;
 const COL_PA_HISTCOBR = 39;
 const COL_PA_DATAULTCOBR = 40;
-const COL_PA_QUARENTENA = 41;
-const COL_PA_MOTIVOQUAR = 42;
-const COL_PA_ENTRADAQUAR = 43;
-const COL_PA_SAIDAQUAR = 44;
-const COL_PA_TROCMARC = 45;
-const COL_PA_CARTTROCA = 46;
-const COL_PA_DATAFINENT = 47;
-const COL_PA_APTONOTIF = 48;
-const COL_PA_PROCNOTIF = 49;
-const COL_PA_PUBLDIARIO = 50;
-const COL_PA_SOLICSANC = 51;
-const COL_PA_PROCSANC = 52;
-const COL_PA_EMBREVE1 = 53;
-const COL_PA_EMBREVE2 = 54;
-const COL_PA_EMBREVE3 = 55;
-const COL_PA_EMBREVE4 = 56;
-const COL_PA_EMBREVE5 = 57;
+const COL_PA_DOCJUSTIFICATIVA = 41;
+const COL_PA_PROXIMACOBRANCA = 42;
+const COL_PA_QUARENTENA = 43;
+const COL_PA_MOTIVOQUAR = 44;
+const COL_PA_ENTRADAQUAR = 45;
+const COL_PA_SAIDAQUAR = 46;
+const COL_PA_TROCMARC = 47;
+const COL_PA_CARTTROCA = 48;
+const COL_PA_DATAFINENT = 49;
+const COL_PA_APTONOTIF = 50;
+const COL_PA_PROCNOTIF = 51;
+const COL_PA_PUBLDIARIO = 52;
+const COL_PA_SOLICSANC = 53;
+const COL_PA_PROCSANC = 54;
+const COL_PA_EMBREVE1 = 55;
+const COL_PA_EMBREVE2 = 56;
+const COL_PA_EMBREVE3 = 57;
 const COL_PA_STATUSFINAL = 58;
 
 // === COLUNAS - BDLICITAÇÕES ===

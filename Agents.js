@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.1 ===========================================
+// === INICIO DO AGENTS_SIGAS v5.2 ===========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,7 +21,7 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.1 — memória viva de correções (sigasMemory)
+// - Versão do documento: 5.2 — memória viva + reestruturação BDPROCESSOS (20/10/2026)
 // - Última revisão: 20/10/2026
 // - Último ciclo técnico registrado: v4.3 — console do diagnóstico +
 //   blindagem UI v4.1 (DENY-list/chamadores server-server/msg curta)
@@ -172,6 +172,9 @@
 //   dialog; limpeza no evento nativo 'close' do <dialog>.
 // - Leitura de HTML server: APENAS via getRawContent() (Apps Script API não
 //   habilitada no projeto GCP Padrão).
+// - Reestruturação de BDPROCESSOS (20/10/2026): DOC JUSTIFICATIVA (41) e
+//   PROXIMA COBRANÇA (42) no meio; bloco seguinte +2; Em Breve 4/5 removidas.
+//   "Auton. Projetada" ficou sem coluna de origem (pendência C39).
 //
 // --------------------------------------------------------------------------
 //
@@ -233,7 +236,7 @@
 // | moduloUsuarios.html    | v3.5 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B). |
 // | moduloLicitados.html   | v2.5 / w2.6              | Cinco abas, Recebimento restaurado, PDFs, loader guard, restore idempotente e watchdog. |
 // | moduloFornecedores.html| v1.4 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas e watchdog. |
-// | AGENTS.GS              | documento (v5.1)         | Somente comentários de linha; não usar /* ... */. |
+// | AGENTS.GS              | documento (v5.2)         | Somente comentários de linha; não usar /* ... */. |
 // | SIGASMEMORY.MD         | memória viva (v1)        | Checklist de correções; fonte canônica. Não é enviado pelo clasp (extensão .md). |
 // | SIGASMEMORY.JS         | espelho da memória (v1)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. |
 //
@@ -316,14 +319,20 @@
 // - LOGS (7).
 // - SESSOES (7).
 // - BDCAD-REC (14).
-// - BDPROCESSOS (59).
-// - BDLICITAÇÕES (25).
+// - BDPROCESSOS (59): 0-40 núcleo/recebimento; 41 DOC JUSTIFICATIVA;
+//   42 PROXIMA COBRANÇA; 43 QUARENTENA; 44 MOTIVO; 45 ENTRADA; 46 SAÍDA;
+//   47 TROC. MARC.; 48 CART. TROCA; 49 DATA FIN.; 50 APTONOTIF;
+//   51 PROCNOTIF; 52 PUBLICADO; 53 SOLICSANC; 54 PROCSANC;
+//   55-57 EMBREVE1-3; 58 STATUSFINAL. Em Breve 4/5 removidas em 20/10/2026.
+// - BDLICITAÇÕES (20).
 // - BDFORNECEDORES (11): ID, FORNECEDOR, REFERENCIA, E-MAIL, E-MAIL ALT, CONTATO,
 //   FONE1, CONTATO2, FONE2, SITE, OBS.
 //
 // ### 6.1 Contratos críticos
 //
-// 1. COL_* é posicional: coluna nova somente no fim.
+// 1. COL_* é posicional: coluna nova somente no fim. Inserção no meio (ex.:
+//    BDPROCESSOS 41/42 em 20/10/2026) exige deslocar todos os COL_* seguintes,
+//    o payload e os contratos no mesmo ciclo.
 // 2. Alterar uma coluna exige ajustar CONFIG, módulos, diagnósticos e deploy no mesmo ciclo.
 // 3. Zeros à esquerda de CODIGO UNICO são significativos; usar _codKey exata.
 // 4. Há aproximadamente 1,19 mil linhas sem Nº OF fora do fluxo por design.
@@ -557,4 +566,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.1 ===============================================
+// === FIM DO AGENTS_SIGAS v5.2 ===============================================
