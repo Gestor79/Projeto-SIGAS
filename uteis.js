@@ -508,6 +508,25 @@ function _ehInvocacaoDeTrigger(e) {
   } catch (err) { }
   return false;
 }
+/**
+ * ✅ Helper de teste — devolve o token da primeira sessão ATIVA (ou '').
+ * Usado pelos testes de editor (testeAvatarCompleto / testeFotoDataUrl) que
+ * precisam de uma sessão real sem depender de digitação de credencial.
+ */
+function _primeiroTokenAtivo() {
+  try {
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+    if (!sh) return '';
+    var d = sh.getDataRange().getValues();
+    for (var i = 1; i < d.length; i++) {
+      if (String(d[i][COL_SESSAO_STATUS] || '').trim().toUpperCase() === STATUS_SESSAO_ATIVA) {
+        var t = String(d[i][COL_SESSAO_TOKEN] || '');
+        if (t) return t;
+      }
+    }
+    return '';
+  } catch (e) { return ''; }
+}
 // ############################################################
 // ############ BLOCO: AUTORIZAÇÃO SERVER-SIDE (C03/C04) - FINAL #
 // ############################################################
@@ -661,26 +680,15 @@ return '❌ Erro: ' + e.message;
 */
 function testeAvatarCompleto() {
   try {
-    const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
-    const d = sh.getDataRange().getValues();
-    let tokenAtivo = null;
-    let emailAtivo = null;
-    
-    // Busca primeira sessão ATIVA
-    for (let i = 1; i < d.length; i++) {
-      if (d[i][COL_SESSAO_STATUS] === STATUS_SESSAO_ATIVA) {
-        tokenAtivo = d[i][COL_SESSAO_TOKEN];
-        emailAtivo = d[i][COL_SESSAO_EMAIL];
-        break;
-      }
-    }
-    
+    const tokenAtivo = _primeiroTokenAtivo();
+    const emailAtivo = '';
+
     if (!tokenAtivo) {
       Logger.log('❌ Nenhuma sessão ATIVA encontrada na aba SESSOES');
       return '❌ Nenhuma sessão ativa';
     }
-    
-    Logger.log('✅ Sessão ativa encontrada: ' + emailAtivo);
+
+    Logger.log('✅ Sessão ativa encontrada');
     Logger.log('Token: ' + tokenAtivo.substring(0, 20) + '...');
     
     // Testa obterDadosUsuarioFromToken
@@ -812,7 +820,9 @@ return { sucesso: false, fotos: {} };
 */
 function testeFotoDataUrl() {
 try {
-var usuarios = listarUsuarios(null);
+var tokenAtivo = _primeiroTokenAtivo();
+if (!tokenAtivo) return 'Nenhuma sessão ATIVA — faça login no sistema e repita.';
+var usuarios = listarUsuarios(tokenAtivo);
 for (var i = 0; i < usuarios.length; i++) {
 var id = _extrairIdDriveDeUrl(usuarios[i].foto);
 if (!id) continue;

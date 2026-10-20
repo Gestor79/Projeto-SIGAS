@@ -314,6 +314,10 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
 - [ ] **C26 — Ping de sessão grava a cada validação.**
   `validarTokenSessao` lê `SESSOES` inteira e escreve `ULTIMA_ATIVIDADE` a cada chamada.
   **Ação:** throttle de 1 min por token.
+  ⚠️ **Amplificado pelo C04 (20/10/2026):** agora **toda leitura** também passa
+  por `exigirLeitura` → `validarTokenSessao` → 1 escrita em SESSOES por leitura.
+  Com o watchdog (ping a cada ~20 s) somado às leituras de tela, a aba SESSOES
+  cresce mais rápido. Prioridade sobe.
 
 - [ ] **C27 — Cache limitado a 100 KB e pouco usado.**
   `_cacheSet` descarta acima de 100 KB; `listarRegistrosLicitados`

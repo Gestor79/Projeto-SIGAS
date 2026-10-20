@@ -244,7 +244,7 @@ const MSG_SUCESSO_LOGIN = 'Login realizado com sucesso';
 const MSG_SESSAO_INVALIDA = 'Sessão inválida ou expirada. Faça login novamente.';
 const MSG_SEM_PERMISSAO = 'Sem permissão para esta ação.';
 // === SEGURANÇA / AUTORIZAÇÃO (C03/C04) ===
-const MSG_SEM_PERMISSAO_MANUTENCAO = 'Operação restrita ao administrador. Execute no editor do Apps Script ou use uma sessão ADMIN.';
+const MSG_SEM_PERMISSAO_MANUTENCAO = 'Operação restrita ao administrador. No editor do Apps Script, rode configurarEmailProprietario() uma vez; ou entre com uma sessão ADMIN.';
 const MSG_LEITURA_NEGADA = 'Leitura não autorizada. Faça login novamente.';
 
 // === VERSÃO DO SISTEMA ===
