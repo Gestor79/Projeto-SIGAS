@@ -146,8 +146,12 @@
 //
 // ### 2.2 Fila atual
 //
-// - P0 (bloqueante): reparar #REF! manual na linha 1109 de BDPROCESSOS antes
-//   de qualquer reparoGeralBdProcessosV2(false).
+// - P0 (dados, deferido): C42 — 12 linhas de BDPROCESSOS fora da regra de agregados
+//   (89, 158, 205, 1093, 1109, 1256, 1595, 2002, 2092, 2779, 3039, 3073).
+//   Decisão 20/10/2026: os dados serão atualizados manualmente depois; manter os
+//   testes como detectores. Corrigir o #REF! da linha 1109 antes de qualquer
+//   reparoGeralBdProcessosV2(false) no futuro.
+// - P0 (próximo): C02 — autorização server-side (`exigirSessao`).
 // - P1: investigar linhas 2092/3073 com listarLancamentosPorCodigo.
 // - P2: decidir semântica de CANCELADO — recomendação atual: adiar e preencher
 //   SALDO no módulo de cancelamento.

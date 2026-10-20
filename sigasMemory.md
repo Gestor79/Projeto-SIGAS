@@ -42,10 +42,19 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 - Abas conferidas em 20/10/2026: **BDLICITAÇÕES = 20 colunas** (ok);
   **BDPROCESSOS = 59 colunas** com as novas `DOC JUSTIFICATIVA` (41) e
   `PROXIMA COBRANÇA` (42), bloco seguinte deslocado +2 e Em Breve 4/5 removidas.
-- C01: constantes e payload alinhados; falta validar no Apps Script.
+- C01: **validado no Apps Script em 20/10/2026** — `infra_abas` OK, 8 abas
+  com o mínimo de colunas; `infra_funcoes`, `infra_rotas`, `infra_cache` e
+  `ui_contratos` também OK.
+- Diagnóstico global: **1 falha** em `proc_agreg` (12 linhas, C42) e avisos em
+  `forn_integ`, `proc_regras` e `fn_orfas`.
+- **Decisão do proprietário (20/10/2026):** erros de dados da planilha
+  (`proc_agreg`/C42 e avisos `forn_integ`, `rec_integ`, `proc_regras`) **não
+  serão corrigidos agora**; os dados serão atualizados manualmente depois.
+  Os testes que os identificam permanecem ativos. Foco atual: **lógica e
+  front-end**.
 - Escopo do clasp ajustado nesta rodada (C06).
-- Suíte de diagnóstico: 19 testes; `infra_abas` corrigido em C01 (validar no Apps Script).
-- **Próximo passo obrigatório: C02.**
+- **Próximo passo: C02 (autorização server-side).** C42 e demais dados ficam
+  deferidos.
 
 ## Push do clasp (a partir desta rodada)
 
@@ -64,7 +73,7 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
 
 ## P0 — Bloqueadores (corrigir primeiro)
 
-- [~] **C01 — Contrato de abas/colunas (`infra_abas`).**
+- [x] **C01 — Contrato de abas/colunas (`infra_abas`).**
   **Causa original:** `COL_LIC_TOTALPENDENTE` não existia (`diagnosticos.js:114`).
   **BDLICITAÇÕES (20 colunas):** confere com `config.js` (`COL_LIC_CONSUMIDOR = 19`).
   **BDPROCESSOS (59 colunas), reestruturada em 20/10/2026:**
@@ -75,8 +84,13 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   `58 STATUSFINAL`. Em Breve 4/5 foram removidas.
   **Feito:** `config.js` com os 59 índices; `_dgContratoAbas` usa
   `COL_PA_STATUSFINAL + 1`; `listarRecebimentos` sem `emBreve4/5`.
-  **Pendente:** validar no Apps Script `infra_abas` + leitura de `trocaMarca`,
-  `cartaTroca` e `emBreve1`.
+  **Validado em 20/10/2026 12:14 (Apps Script):** `infra_abas` OK — 8 abas
+  com o mínimo de colunas; `infra_funcoes`, `infra_rotas`, `infra_cache` e
+  `ui_contratos` também OK. Push de 15 arquivos; versão de segurança 444;
+  backup remoto em `backup/SIGAS_2026-10-20_pre_C01_remote`.
+  **Observação:** `clasp run` indisponível (`NOT_FOUND`); validação feita pelo
+  editor. A conferência visual de `trocaMarca`, `cartaTroca` e `emBreve1` fica
+  para o primeiro teste do modal de recebimento (não bloqueia o contrato).
 
 - [ ] **C02 — Autorização só no cliente.**
   `obterEmailSessao` (`uteis.js:290`) devolve `SESSAO_DESCONHECIDA`, mas a função continua.
@@ -111,6 +125,17 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
 - [ ] **C08 — `registrarLog` com argumentos trocados.**
   `mdlicitados.js:1073` (`'ITEM BR'` como status) e `:1242` (`'BDBRList'` como status).
   **Ação:** `registrarLog(acao, ator, acesso, 'SUCESSO', detalhe, alteracao)`.
+
+- [!] **C42 — Agregados divergentes em BDPROCESSOS (12 linhas).**
+  `proc_agreg` falhou em 20/10/2026 nas linhas 89, 158, 205, 1093, 1109, 1256,
+  1595, 2002, 2092, 2779, 3039 e 3073.
+  A linha 1109 tem `#REF!` e precisa de correção manual antes de qualquer
+  `reparoGeralBdProcessosV2(false)`.
+  **Decisão (20/10/2026):** não corrigir agora; os dados serão atualizados
+  manualmente depois. Manter `proc_agreg` ativo como detector. Reavaliar após
+  a atualização manual da planilha.
+  **Ação futura:** corrigir 1109 na planilha; rodar `reparoGeralBdProcessosV2(true)`
+  para simular; revisar o log; aplicar `false` somente com aprovação e backup.
 
 ## P1 — Funcional e segurança
 
@@ -245,8 +270,9 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   Diz “cinco abas” e versões antigas.
   **Ação:** atualizar após C14.
 
-- [ ] **C37 — `renovarSessao` é código morto.**
-  Nenhum HTML a chama.
+- [ ] **C37 — Funções sem chamador.**
+  `renovarSessao`, `avaliarSessaoLinha` e `removerFotoUsuario` não são chamadas
+  por HTML nem pelo server.
   **Ação:** remover ou documentar como API.
 
 - [ ] **C38 — PDFs dependem de CDN e do logo no DOM.**
@@ -266,6 +292,8 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
 | 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | v1 criada; `.claspignore` + `skipSubdirectories`; regra §1.3 no `Agents.js`; espelho `sigasMemory.js` | C01 |
 | 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | C01 corrigido (`COL_LIC_CONSUMIDOR + 1`); falta validar no Apps Script | C02 |
 | 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | BDPROCESSOS realinhada (41/42, bloco +2, Em Breve 4/5 removidas); BDLICITAÇÕES conferida (20); payload ajustado | C02 |
+| 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | C01 validado no Apps Script (infra_abas OK; push 15 arquivos; versão 444); diagnosticada falha proc_agreg em 12 linhas (C42) | C02 |
+| 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | Decisão: erros de dados (C42/avisos) deferidos para atualização manual; testes mantidos; foco em lógica/front-end | C02 |
 
 ## Definição de pronto (por item)
 
