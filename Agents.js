@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.10 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.11 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,14 +21,14 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.10 — C20 fechado, referências externas eliminadas e
-//   `leit_guard` ajustado (21/10/2026)
+// - Versão do documento: 5.11 — C20 fechado, `leit_guard` validado e C42
+//   simulado com subconjunto seguro (21/10/2026)
 // - Última revisão: 21/10/2026
 // - Último ciclo técnico registrado: v1.6 — C20 validado; `validarTudoRapido`
 //   141/141 (LOGIN_C20 16/16), `validarLoginC20` 16/16 e login real no menu;
 //   C05 encerrado (artefatos externos removidos); diagnóstico v4.7 com
-//   `leit_guard` sem falso negativo no editor; produção na versão 454 em
-//   @445/@446.
+//   `leit_guard` validado no editor; C42 simulado (6 linhas seguras, 6
+//   bloqueadas por CANCELADO); produção na versão 454 em @445/@446.
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -160,11 +160,13 @@
 //
 // ### 2.2 Fila atual
 //
-// - P0 (dados, deferido): C42 — 12 linhas de BDPROCESSOS fora da regra de agregados
-//   (89, 158, 205, 1093, 1109, 1256, 1595, 2002, 2092, 2779, 3039, 3073).
-//   Decisão 20/10/2026: os dados serão atualizados manualmente depois; manter os
-//   testes como detectores. Corrigir o #REF! da linha 1109 antes de qualquer
-//   reparoGeralBdProcessosV2(false) no futuro.
+// - P0 (dados, em tratamento): C42 — 12 linhas de BDPROCESSOS fora da regra de
+//   agregados (89, 158, 205, 1093, 1109, 1256, 1595, 2002, 2092, 2779, 3039,
+//   3073). Simulação de 21/10/2026 (12:23, nada gravado): **6 seguras** (205,
+//   1109, 1256, 2092, 3039, 3073) e **6 bloqueadas** (89, 158, 1093, 1595,
+//   2002, 2779), todas CANCELADO com SALDO CANCELADO=0, até o módulo de
+//   cancelamento. Aplicar só as seguras com o filtro por Código Único
+//   (v2.8): `reparoGeralBdProcessosV2(false, null, [codigos])`.
 // - P0 (validado em 21/10/2026): C02/C03/C04 — guards server-side + C44.
 //   Evidências: validarTudoRapido 117/117; validarConsultas 18/18; CRUDs 5/5,
 //   4/4, 3/3; login/menu confirmados.
@@ -186,11 +188,12 @@
 //   login real no menu; versão 454 em @445/@446.
 //   Residual: bloqueio por e-mail permite DoS temporário de uma conta
 //   conhecida; sem IP confiável no Apps Script e sem limite global.
-// - Próximo P0: C42 — a linha 1109 continua divergente (Recebido=123456 na
-//   planilha × 4520 nos lançamentos); validar a simulação de
-//   `reparoGeralBdProcessosV2(true)` antes de aplicar qualquer reparo.
-// - Próximos candidatos enquanto C42 depende de ação no editor: C18 (proxy
-//   de foto), C07 (filtro de data) e C08 (registrarLog).
+// - Próximo P0: C42 — aplicar o subconjunto seguro (205, 1109, 1256, 2092,
+//   3039, 3073) com `reparoGeralBdProcessosV2(false, null, [codigos])`; as 6
+//   CANCELADO com saldo 0 aguardam o módulo de cancelamento. A 3039 tem
+//   saldo -13; revisar o saldo manualmente.
+// - Próximos candidatos enquanto C42 depende do módulo de cancelamento: C18
+//   (proxy de foto), C07 (filtro de data) e C08 (registrarLog).
 // - Backlog de arquitetura: trocar `USER_ACCESSING` por `USER_DEPLOYING` para
 //   deixar a planilha privada. Decisão de 21/10: manter o acesso atual por ora;
 //   a troca exige hardening do `_emailDoUsuarioAtivo`, das funções de teste, da
@@ -288,7 +291,7 @@
 // | CONFIG.GS              | v1.9                     | Constantes, índices, rotas, ID_PASTA_FOTOS_DRIVE, BDFORNECEDORES 11 cols, _fotoBlobVazio, contratos de guard (FUNCOES_ESCRITA/LEITURA/MANUTENCAO_COM_GUARD). |
 // | UTEIS.GS               | v1.9                     | Globais únicas, hash, sessões, logs, login, helpers Drive/foto, Data URL, reparo de fotos e AUTORIZAÇÃO (exigirSessao/exigirLeitura/exigirAdminManutencao/exigirNivel). |
 // | MDUSUARIOS.GS          | v2.6                     | CRUD de usuários, foto, exclusão com lixeira, logs e opções de log. Leituras com exigirLeitura(token). |
-// | MDLICITADOS.GS         | v2.7                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo, CRUD, recálculo, reparos, cache e Recebimento. Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). |
+// | MDLICITADOS.GS         | v2.8                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo, CRUD, recálculo, reparos (filtro opcional por Código Único), cache e Recebimento. Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). |
 // | MDFORNECEDORES.GS      | v1.0                     | CRUD exclusivo da tela; grava somente BDFORNECEDORES e LOGS. Leituras com exigirLeitura(token). |
 // | DIAGNOSTICOS.GS        | v4.7                     | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46). |
 // | index.html             | v1.4                     | Login, modal de sessão, senhas, anti-loop e successState. |
@@ -595,6 +598,11 @@
 // - 21/10: diagnóstico v4.7 - `leit_guard` deixou de acusar falha falsa no
 //   editor: o runtime fail-closed é skipado quando o proprietário está ativo
 //   (design do C03/C04) e continua coberto pelo `testeSistema` no Web App.
+//   Validado no editor (12:17): 18 leituras, tudo OK.
+// - 21/10: C42 simulado (12:23) - 12 linhas confirmadas; 6 seguras e 6
+//   CANCELADO com saldo 0 bloqueadas; `reparoGeralBdProcessosV2` v2.8 passou a
+//   aceitar lista de Código Único (3º parâmetro) para aplicar só as aprovadas.
+//   Nada foi gravado.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -711,4 +719,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.10 ==============================================
+// === FIM DO AGENTS_SIGAS v5.11 =============================================

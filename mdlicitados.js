@@ -560,12 +560,26 @@ function repararValoresNfZerados(token) {
 /**
  * ✅ v2.7 — Reparo autocontido (SIMULA por padrão; aplique com false),
  * chaves exatas + trava CANCELADO.
+ * ✅ v2.8 — 3º parâmetro opcional `codigos`: array de Código Único para reparar
+ * APENAS essas linhas (as demais são preservadas). Sem ele, repara todas.
+ * Use em correções aprovadas linha a linha (ex.: C42) para não alterar
+ * CANCELADO com saldo 0, cuja semântica ainda depende do módulo de cancelamento.
  */
-function reparoGeralBdProcessosV2(somenteSimular, token) {
+function reparoGeralBdProcessosV2(somenteSimular, token, codigos) {
   // ✅ C03 — manutenção destrutiva: exige ADMIN (token) ou editor/proprietário.
   var g = exigirAdminManutencao(token || null);
   if (!g.ok) return '❌ ' + g.mensagem;
   var simular = (somenteSimular !== false);
+  var alvo = null;
+  if (codigos != null) {
+    if (!Array.isArray(codigos) || !codigos.length) return '❌ Lista de Códigos Únicos vazia. Use null para reparar todas as linhas.';
+    alvo = {};
+    for (var c0 = 0; c0 < codigos.length; c0++) {
+      var k0 = _codKey(codigos[c0]);
+      if (k0) alvo[k0] = true;
+    }
+    if (!Object.keys(alvo).length) return '❌ Lista de Códigos Únicos inválida.';
+  }
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(120000)) return '❌ Outro processo em execução. Tente novamente.';
   try {
@@ -584,9 +598,15 @@ function reparoGeralBdProcessosV2(somenteSimular, token) {
     var out = [];
     var totalMud = 0;
     var amostra = [];
+    var encontrados = {};
     for (var j = 1; j < dProc.length; j++) {
       var row = dProc[j];
       var codProc = _codKey(row[COL_PA_CODUNICO]);
+      if (alvo && !alvo[codProc]) {
+        out.push([row[COL_PA_QTDRECEBIDA], row[COL_PA_SALDOCANCELADO], row[COL_PA_QTDPENDENCIA], row[COL_PA_STATUSENTREGA]]);
+        continue;
+      }
+      if (alvo) encontrados[codProc] = true;
       var saldo = _parseQtdSeguro(row[COL_PA_SALDOCANCELADO]);
       var temRec = (codProc && (codProc in somas));
       if (!temRec && saldo <= 0) {
@@ -607,11 +627,19 @@ function reparoGeralBdProcessosV2(somenteSimular, token) {
       }
       out.push([recebida, row[COL_PA_SALDOCANCELADO], r.pend, stFin]);
     }
+    var modo = '';
+    if (alvo) {
+      var faltando = Object.keys(alvo).filter(function (k) { return !encontrados[k]; });
+      if (faltando.length) Logger.log('⚠️ Códigos não encontrados em BDPROCESSOS: ' + faltando.join(', '));
+      if (!Object.keys(encontrados).length) return '❌ Nenhum Código Único da lista foi encontrado em BDPROCESSOS. Nada foi gravado.';
+      modo = ' | modo selecionado: ' + Object.keys(encontrados).length + ' código(s)';
+    }
     if (!simular && out.length) {
       shProc.getRange(2, COL_PA_QTDRECEBIDA + 1, out.length, 4).setValues(out);
     }
     for (var a = 0; a < amostra.length; a++) Logger.log((simular ? '[SIM] ' : '[OK] ') + amostra[a]);
-    return (simular ? '✅ SIMULAÇÃO: ' : '✅ APLICADO: ') + totalMud + ' linha(s) afetada(s). Veja detalhes no Logger. Para aplicar de verdade rode: reparoGeralBdProcessosV2(false)';
+    var aplicarTxt = alvo ? 'reparoGeralBdProcessosV2(false, null, [mesmos códigos])' : 'reparoGeralBdProcessosV2(false)';
+    return (simular ? '✅ SIMULAÇÃO: ' : '✅ APLICADO: ') + totalMud + ' linha(s) afetada(s)' + modo + '. Veja detalhes no Logger. Para aplicar de verdade rode: ' + aplicarTxt;
   } catch (e) {
     Logger.log('reparoGeralBdProcessosV2: ' + e.message);
     return '❌ Erro: ' + e.message;

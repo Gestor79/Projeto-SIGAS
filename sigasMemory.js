@@ -113,7 +113,8 @@
 //   `obterDadosUsuario` (enumeração de e-mail) foi **removida**.
 //   Diagnóstico v4.7: 19 → **25 testes** (`auth_ciclo` C44 e `diag_guard` C46);
 //   `leit_guard` skipa o runtime fail-closed no editor (proprietário ativo) e
-//   mantém o contrato estático das leituras.
+//   mantém o contrato estático das leituras — **validado no editor em 12:17**
+//   (18 leituras, ✅).
 //   `testeSistema` v1.5: módulo `GUARD_LEITURA_MANUTENCAO` com skip seguro no
 //   editor, asserção do caminho feliz de `obterDadosUsuarioFromToken` e módulo
 //   `DIAGNOSTICOS_C46`.
@@ -135,14 +136,15 @@
 //   GUARDS_C03_C04 **27/27**, com 10 asserções de runtime intencionalmente
 //   skipadas no editor); `validarCRUDFornecedor` 5/5 com teardown. Versão 452
 //   em @445/@446.
-// - **Próximo passo (21/10/2026):** C46, C20 e C05 fechados; C42 segue com 12
-//   divergências (a linha 1109 continua com Recebido=123456 na planilha × 4520
-//   nos lançamentos) — validar a simulação de `reparoGeralBdProcessosV2(true)`
-//   antes de aplicar. Enquanto C42 depende de ação no editor, próximos
-//   candidatos são C18 (proxy de foto), C07 (filtro de data) e C08
-//   (`registrarLog`). C42 e demais dados continuam deferidos. A troca para
-//   `USER_DEPLOYING` (planilha privada) fica no backlog de arquitetura, conforme
-//   decisão de 21/10/2026.
+// - **Próximo passo (21/10/2026):** C46, C20 e C05 fechados; `leit_guard` v4.7
+//   **validado no editor** (diagnóstico 12:17). C42: a simulação de 12:23
+//   confirmou as 12 divergências; **6 são seguras** (205, 1109, 1256, 2092, 3039,
+//   3073) e **6 são CANCELADO com saldo 0** (89, 158, 1093, 1595, 2002, 2779),
+//   que dependem do módulo de cancelamento. Aplicar somente as 6 com
+//   `reparoGeralBdProcessosV2(false, null, [codigos])` (v2.8); depois restarão
+//   6 ❌ conhecidos. Próximos candidatos: C18 (proxy de foto), C07 (filtro de
+//   data) e C08 (`registrarLog`). A troca para `USER_DEPLOYING` (planilha
+//   privada) fica no backlog de arquitetura, conforme decisão de 21/10/2026.
 //
 // ## Push do clasp (a partir desta rodada)
 //
@@ -335,15 +337,19 @@
 //   **Decisão (20/10/2026):** não corrigir agora; os dados serão atualizados
 //   manualmente depois. Manter `proc_agreg` ativo como detector. Reavaliar após
 //   a atualização manual da planilha.
-//   **Ação futura:** definir o valor correto da 1109; rodar
-//   `reparoGeralBdProcessosV2(true)` para simular; revisar o log; aplicar `false`
-//   somente com aprovação e backup. ⚠️ 6 das 12 linhas estão com STATUS=CANCELADO
-//   e saldo 0: o reparo recalcula a pendência delas, o que conflita com a decisão
-//   pendente sobre a semântica de CANCELADO (P2). Não aplicar em lote sem decidir.
-//   ⚠️ Com o C03, `reparoGeralBdProcessosV2` agora exige ADMIN ou editor.
-//   **Confirmado em 21/10/2026 (diagnóstico 11:58):** as mesmas 12 linhas
-//   continuam divergentes (a 1109 sem `#REF!`, mas com 123456 × 4520); os
-//   testes/validações não gravaram nada. Nada foi reparado.
+//   **Simulação (21/10/2026 12:23, nada gravado):** 12 linhas confirmadas.
+//   **Seguras para aplicar (6):** 205, 1109, 1256, 2092, 3039 e 3073.
+//   **Bloqueadas (6):** 89, 158, 1093, 1595, 2002 e 2779 — todas CANCELADO com
+//   SALDO CANCELADO=0; o reparo geral gravaria pendências de 130 a 460970 em
+//   linhas canceladas, conflitando com a decisão pendente sobre CANCELADO (P2).
+//   A 3039 tem SALDO CANCELADO=-13 (a regra faz clamp para 0 e acusa EXCEDENTE
+//   de 13); revisar o saldo manualmente.
+//   **Aplicação segura (v2.8):** `reparoGeralBdProcessosV2(true, null, [codigos])`
+//   para simular e `reparoGeralBdProcessosV2(false, null, [codigos])` para
+//   aplicar (3º parâmetro opcional; as demais linhas são preservadas). Função em
+//   `mdlicitados.js` (~linha 568). Depois, `diagnosticarSistema()` deve mostrar
+//   apenas as 6 ❌ bloqueadas até o módulo de cancelamento.
+//   ⚠️ Com o C03, `reparoGeralBdProcessosV2` exige ADMIN ou editor.
 //
 // ## P1 — Funcional e segurança
 //
@@ -549,6 +555,7 @@
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C20 validado: `validarTudoRapido` 141/141 (LOGIN_C20 16/16); `validarLoginC20` 16/16; login real no menu; contador por e-mail + bloqueio de 5 min em login, login forçado e troca de senha; C20 fechado; versão 454 em @445/@446 | C42/1109; C05; C18/C07 |
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C05: CLI externo, `package*.json`, `node_modules` e cópia em backup removidos; nenhuma credencial no workspace/Git; referências ao serviço eliminadas | Validar C42; C18/C07 |
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C05 encerrado (projeto sem serviço externo de LLM); diagnóstico v4.7: `leit_guard` skipa o runtime fail-closed no editor e deixa de acusar falha falsa; `testeSistema` alinhado à v4.7 | Validar no editor; C42 (simular antes de aplicar); C18/C07 |
+// | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | `leit_guard` v4.7 validado no editor (12:17, ✅ 18 leituras); C42 simulado (12:23): 12 linhas, 6 seguras (205/1109/1256/2092/3039/3073) e 6 CANCELADO com saldo 0 bloqueadas; reparo v2.8 aceita lista de Código Único; nada gravado | Aplicar só as 6 seguras; C18/C07 |
 //
 // ## Definição de pronto (por item)
 //
