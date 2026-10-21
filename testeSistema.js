@@ -1,6 +1,6 @@
 //===TESTESISTEMA.GS - INICIO ===================================================================//
 /**
- * SIGAS TEST SUITE — v1.5 (21/10/2026)
+ * SIGAS TEST SUITE — v1.6 (21/10/2026)
  * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
  * v1.1 — C02: autorização server-side (guard), contrato das 14 escritas e
  *        sessão temporária com teardown para os testes de CRUD.
@@ -14,6 +14,9 @@
  *        e _primeiroTokenAtivo validando expiração/permissão.
  * v1.5 — C46: diagnósticos públicos que leem dados passam a exigir
  *        exigirLeitura(token); módulo DIAGNOSTICOS_C46 no contrato estático.
+ * v1.6 — C20: contador de falhas por e-mail no CacheService + bloqueio
+ *        temporário em processarLogin, processarLoginForcado e
+ *        alterarSenhaUsuario; módulo LOGIN_FORCA_BRUTA_C20.
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -207,8 +210,11 @@ function testarAutenticacaoESessoes(rel) {
   _assertEqual(emailSessaoFalsa, 'SESSAO_DESCONHECIDA', 'obterEmailSessao com token falso deve retornar SESSAO_DESCONHECIDA', mod, rel);
 
   // 4. Teste de Login com Usuário Inexistente
-  var resLoginInexistente = processarLogin('usuario_que_nunca_existiu_999@sigas.com', '123456', 'DispositivoTeste');
+  var emailLoginFake = 'usuario_que_nunca_existiu_999@sigas.com';
+  try { _limparTentativasLogin(emailLoginFake); } catch (e) {}
+  var resLoginInexistente = processarLogin(emailLoginFake, '123456', 'DispositivoTeste');
   _assert(resLoginInexistente && resLoginInexistente.sucesso === false, 'processarLogin com e-mail inexistente deve falhar', mod, rel);
+  try { _limparTentativasLogin(emailLoginFake); } catch (e) {}
 }
 
 // ####################################################################################
@@ -217,7 +223,7 @@ function testarAutenticacaoESessoes(rel) {
 
 function testarAutorizacaoServidor(rel) {
   var mod = 'AUTORIZACAO_SERVIDOR';
-  Logger.log('🧪 AUTORIZACAO_C02 v1.5 (P0) — iniciando módulo...');
+  Logger.log('🧪 AUTORIZACAO_C02 v1.6 (P0) — iniciando módulo...');
 
   // 0. P0/R14 — regressão de exposição: funções internas não podem ser públicas.
   _assert(typeof registrarSessao === 'undefined', 'registrarSessao NÃO pode existir como função pública (usar _registrarSessao)', mod, rel);
@@ -516,6 +522,95 @@ function testarDiagnosticosPublicos(rel) {
   var srcDtCards = '';
   try { srcDtCards = Function.prototype.toString.call(_dtCards); } catch (e) {}
   _assert(srcDtCards.indexOf('_diagnosticarCardsRecebimentoImpl(') !== -1, '_dtCards deve usar a impl interna (suite já autorizado)', mod, rel);
+}
+
+// ####################################################################################
+// ############ MÓDULO 3E: PROTEÇÃO CONTRA FORÇA BRUTA NO LOGIN (C20) ################
+// ####################################################################################
+
+/**
+ * Regressão C20: o login (normal e forçado) e a troca de senha não podem ser
+ * usados como oráculo ilimitado de senha. O contador é por e-mail no cache;
+ * após LOGIN_MAX_TENTATIVAS falhas, o e-mail fica bloqueado temporariamente.
+ * O teste usa e-mails reservados e limpa o cache no finally.
+ */
+function testarProtecaoForcaBrutaLogin(rel) {
+  var mod = 'LOGIN_FORCA_BRUTA_C20';
+  var email = 'teste_c20_forca_bruta@sigas.invalid';
+  var outro = 'teste_c20_outro@sigas.invalid';
+  var emailSenha = 'teste_c20_senha@sigas.invalid';
+  var emails = [email, outro, emailSenha];
+
+  function limparTodos() {
+    emails.forEach(function (e) {
+      try { _limparTentativasLogin(e); } catch (erro) {}
+    });
+  }
+
+  limparTodos();
+  try {
+    _assert(typeof LOGIN_MAX_TENTATIVAS === 'number' && LOGIN_MAX_TENTATIVAS >= 3 && LOGIN_MAX_TENTATIVAS <= 10,
+      'LOGIN_MAX_TENTATIVAS deve ser um número entre 3 e 10 (C20)', mod, rel);
+    _assert(LOGIN_CACHE_TTL_SEGUNDOS >= (LOGIN_JANELA_SEGUNDOS + LOGIN_BLOQUEIO_SEGUNDOS),
+      'TTL do cache deve cobrir a janela + o bloqueio (C20)', mod, rel);
+
+    _assertEqual(_loginBloqueado(email), 0, 'e-mail novo não pode começar bloqueado', mod, rel);
+    _assertEqual(_chaveTentativasLogin(' Teste.C20@Sigas.Invalid '), _chaveTentativasLogin('teste.c20@sigas.invalid'),
+      'chave do contador deve normalizar caixa e espaços', mod, rel);
+    _assert(_chaveTentativasLogin(email).indexOf(email) === -1,
+      'chave do contador não deve expor o e-mail em claro', mod, rel);
+
+    for (var i = 0; i < LOGIN_MAX_TENTATIVAS; i++) _registrarFalhaLogin(email);
+    _assert(_loginBloqueado(email) > 0, 'após o limite de falhas o e-mail deve ficar bloqueado', mod, rel);
+    _assertEqual(_loginBloqueado(outro), 0, 'bloqueio de um e-mail não pode afetar outro', mod, rel);
+
+    var rLogin = processarLogin(email, 'senha_errada_c20', 'TesteC20');
+    _assert(rLogin && rLogin.sucesso === false && rLogin.bloqueado === true && Number(rLogin.segundosRestantes) > 0,
+      'processarLogin deve recusar e-mail bloqueado antes de autenticar', mod, rel);
+
+    var rForcado = processarLoginForcado(email, 'senha_errada_c20', 'TesteC20');
+    _assert(rForcado && rForcado.sucesso === false && rForcado.bloqueado === true,
+      'processarLoginForcado deve respeitar o mesmo bloqueio', mod, rel);
+
+    for (var j = 0; j < LOGIN_MAX_TENTATIVAS; j++) _registrarFalhaLogin(emailSenha);
+    var rSenha = alterarSenhaUsuario(emailSenha, 'senha_errada_c20', 'nova_senha_c20', null);
+    _assert(rSenha && rSenha.sucesso === false && rSenha.bloqueado === true,
+      'alterarSenhaUsuario deve respeitar o bloqueio antes de comparar a senha atual', mod, rel);
+
+    _gravarTentativasLogin(email, { n: LOGIN_MAX_TENTATIVAS, bloqueadoAte: Date.now() - 1000, atualizadoEm: Date.now() - 1000 });
+    _assertEqual(_loginBloqueado(email), 0, 'bloqueio expirado deve liberar o e-mail', mod, rel);
+    _registrarFalhaLogin(email);
+    _assertEqual(_loginBloqueado(email), 0, 'após o bloqueio expirar, uma nova falha não deve rebloquear imediatamente', mod, rel);
+
+    _limparTentativasLogin(email);
+    _assertEqual(_loginBloqueado(email), 0, '_limparTentativasLogin deve zerar o bloqueio', mod, rel);
+
+    var srcLogin = '';
+    try { srcLogin = Function.prototype.toString.call(processarLogin); } catch (e) {}
+    _assert(srcLogin.indexOf('_loginBloqueado(') !== -1 &&
+      srcLogin.indexOf('_loginBloqueado(') < srcLogin.indexOf('_autenticarUsuario(') &&
+      srcLogin.indexOf('_registrarFalhaLogin(') !== -1 &&
+      srcLogin.indexOf('_limparTentativasLogin(') !== -1,
+      'processarLogin deve checar bloqueio antes de autenticar e registrar/limpar falhas (C20)', mod, rel);
+
+    var srcForcado = '';
+    try { srcForcado = Function.prototype.toString.call(processarLoginForcado); } catch (e) {}
+    _assert(srcForcado.indexOf('_loginBloqueado(') !== -1 &&
+      srcForcado.indexOf('_loginBloqueado(') < srcForcado.indexOf('_autenticarUsuario(') &&
+      srcForcado.indexOf('_registrarFalhaLogin(') !== -1 &&
+      srcForcado.indexOf('_limparTentativasLogin(') !== -1,
+      'processarLoginForcado deve checar bloqueio antes de autenticar e registrar/limpar falhas (C20)', mod, rel);
+
+    var srcSenha = '';
+    try { srcSenha = Function.prototype.toString.call(alterarSenhaUsuario); } catch (e) {}
+    _assert(srcSenha.indexOf('_loginBloqueado(') !== -1 &&
+      srcSenha.indexOf('_loginBloqueado(') < srcSenha.indexOf('_autenticarUsuario(') &&
+      srcSenha.indexOf('_registrarFalhaLogin(') !== -1 &&
+      srcSenha.indexOf('_limparTentativasLogin(') !== -1,
+      'alterarSenhaUsuario deve checar bloqueio antes de autenticar e registrar/limpar falhas (C20)', mod, rel);
+  } finally {
+    limparTodos();
+  }
 }
 
 // ####################################################################################
@@ -919,6 +1014,7 @@ function testarSistemaCompleto() {
   testarAutorizacaoServidor(relatorio);
   testarGuardLeituraEManutencao(relatorio);
   testarDiagnosticosPublicos(relatorio);
+  testarProtecaoForcaBrutaLogin(relatorio);
 
   // 3. Consultas e Leituras de Banco
   testarConsultasELeituras(relatorio);
@@ -943,13 +1039,14 @@ function testarSistemaCompleto() {
  */
 function validarTudoRapido() {
   var rel = _novoRelatorioTeste();
-  Logger.log('🧪 validarTudoRapido v1.5 (P0) — início');
+  Logger.log('🧪 validarTudoRapido v1.6 (P0) — início');
   var n0 = rel.total; testarParsersEFormatadores(rel); Logger.log('⏱️ PARSERS: ' + (rel.total - n0));
   n0 = rel.total; testarRegraSaldoCancelado(rel); Logger.log('⏱️ SALDO_CANCELADO: ' + (rel.total - n0));
   n0 = rel.total; testarAutenticacaoESessoes(rel); Logger.log('⏱️ AUTENTICACAO: ' + (rel.total - n0));
   n0 = rel.total; testarAutorizacaoServidor(rel); Logger.log('⏱️ AUTORIZACAO_C02: ' + (rel.total - n0));
   n0 = rel.total; testarGuardLeituraEManutencao(rel); Logger.log('⏱️ GUARDS_C03_C04: ' + (rel.total - n0));
   n0 = rel.total; testarDiagnosticosPublicos(rel); Logger.log('⏱️ DIAGNOSTICOS_C46: ' + (rel.total - n0));
+  n0 = rel.total; testarProtecaoForcaBrutaLogin(rel); Logger.log('⏱️ LOGIN_C20: ' + (rel.total - n0));
   _imprimirRelatorioTestes(rel);
   Logger.log('⏱️ TOTAL RÁPIDO: ' + rel.aprovados + ' OK / ' + rel.falhas + ' falha(s) de ' + rel.total);
   return rel;
@@ -958,7 +1055,7 @@ function validarTudoRapido() {
 /** Módulo isolado de autorização C02/P0, com a contagem detalhada. */
 function validarAutorizacaoC02() {
   var rel = _novoRelatorioTeste();
-  Logger.log('🧪 validarAutorizacaoC02 v1.5 (P0) — módulo isolado');
+  Logger.log('🧪 validarAutorizacaoC02 v1.6 (P0) — módulo isolado');
   testarAutorizacaoServidor(rel);
   _imprimirRelatorioTestes(rel);
   Logger.log('⏱️ AUTORIZACAO_C02: ' + rel.aprovados + ' OK / ' + rel.falhas + ' falha(s) de ' + rel.total);
@@ -969,7 +1066,7 @@ function validarAutorizacaoC02() {
 function validarDiagnosticosC46() {
   var rel = _novoRelatorioTeste();
   var mod = 'DIAGNOSTICOS_C46';
-  Logger.log('🧪 validarDiagnosticosC46 v1.5 (P0) — módulo isolado');
+  Logger.log('🧪 validarDiagnosticosC46 v1.6 (P0) — módulo isolado');
   var out = diagnosticarSistema('diag_guard');
   _assert(typeof out === 'string' && out.indexOf('SIGAS DIAGNOSTIC SUITE v4.6') !== -1,
     'diagnosticarSistema deve responder no editor (C46)', mod, rel);
@@ -979,6 +1076,16 @@ function validarDiagnosticosC46() {
     'suite de diagnóstico deve executar diag_guard (C46)', mod, rel);
   _imprimirRelatorioTestes(rel);
   Logger.log('⏱️ DIAGNOSTICOS_C46: ' + rel.aprovados + ' OK / ' + rel.falhas + ' falha(s) de ' + rel.total);
+  return rel;
+}
+
+/** C20: contador de força bruta e bloqueio temporário (16 asserções). */
+function validarLoginC20() {
+  var rel = _novoRelatorioTeste();
+  Logger.log('🧪 validarLoginC20 v1.6 (P0) — módulo isolado');
+  testarProtecaoForcaBrutaLogin(rel);
+  _imprimirRelatorioTestes(rel);
+  Logger.log('⏱️ LOGIN_FORCA_BRUTA_C20: ' + rel.aprovados + ' OK / ' + rel.falhas + ' falha(s) de ' + rel.total);
   return rel;
 }
 

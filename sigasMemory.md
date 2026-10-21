@@ -117,11 +117,12 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
   GUARDS_C03_C04 **27/27**, com 10 asserções de runtime intencionalmente
   skipadas no editor); `validarCRUDFornecedor` 5/5 com teardown. Versão 452
   em @445/@446.
-- **Próximo passo (21/10/2026):** C46 fechado; retomar C42 (corrigir 1109
-  manualmente, simular, aplicar com backup) e C05 (revogar/rotacionar a chave).
-  C42 e demais dados continuam deferidos. A troca para `USER_DEPLOYING`
-  (planilha privada) fica no backlog de arquitetura, conforme decisão de
-  21/10/2026.
+- **Próximo passo (21/10/2026):** C46 e C20 fechados; retomar C42 (corrigir
+  1109 manualmente, simular, aplicar com backup) e C05 (revogar/rotacionar a
+  chave). Enquanto C42/C05 dependem de ação externa, próximos candidatos são
+  C18 (proxy de foto), C07 (filtro de data) e C08 (`registrarLog`). C42 e
+  demais dados continuam deferidos. A troca para `USER_DEPLOYING` (planilha
+  privada) fica no backlog de arquitetura, conforme decisão de 21/10/2026.
 
 ## Push do clasp (a partir desta rodada)
 
@@ -378,9 +379,21 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   registrado, que o guard C02/C04 rejeitaria) e faz teardown.
   **Pendente:** planilha de homologação ou limpeza garantida.
 
-- [ ] **C20 — Sem proteção contra força bruta.**
-  `processarLogin` não limita tentativas.
-  **Ação:** contador em cache + atraso/bloqueio temporário.
+- [x] **C20 — Sem proteção contra força bruta (P0).**
+  `processarLogin`, `processarLoginForcado` e `alterarSenhaUsuario` comparavam
+  a senha sem limitar tentativas.
+  **Feito (21/10/2026):** contador por e-mail no `CacheService` com chave
+  hasheada (`LOGIN_MAX_TENTATIVAS=5`, janela de 15 min, bloqueio de 5 min,
+  TTL de 20 min); `LockService` no incremento; bloqueio antes de abrir a
+  planilha; limpeza no sucesso; bloqueio vencido recomeça a contagem; tentativas
+  bloqueadas não geram log por chamada (anti-flood). Regressão em
+  `testeSistema` v1.6: módulo `LOGIN_FORCA_BRUTA_C20` (16 asserções).
+  **Validado em 21/10/2026:** `validarTudoRapido` 141/141 (LOGIN_C20 16/16);
+  `validarLoginC20` 16/16; login real no menu confirmado. Versão 454 em
+  @445/@446.
+  **Residual:** o bloqueio é por e-mail; como o Apps Script não expõe IP de
+  forma confiável, um atacante que conheça o e-mail pode causar DoS temporário
+  de 5 min. Sem limite global para não permitir bloquear todos os logins.
 
 - [ ] **C21 — `doGet` entrega HTML interno sem checar sessão.**
   `config.js` serve `menu`, `usuarios`, `licitados`, `fornecedores` a qualquer um.
@@ -511,6 +524,7 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
 | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C45 (P0): `_registrarSessao` e `_configurarEmailProprietario` privados; `_podeRodarTestes`; `_primeiroTokenAtivo` valida expiração; guards em `_obterTokenTesteParaCrud` e nos helpers de foto; `testeSistema` v1.4 | Validar no editor |
 | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C45 validado: `validarTudoRapido` 117/117 (AUTORIZACAO_C02 45/45; GUARDS 27/27 com 10 skips de runtime); `validarCRUDFornecedor` 5/5; pontos de entrada permanentes no `testeSistema`; C45 fechado; versão 452 em @445/@446 | C46 (diagnósticos públicos); C42/1109; C05 |
 | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C46 validado: `validarTudoRapido` 125/125 (DIAGNOSTICOS_C46 8/8); `validarDiagnosticosC46` 3/3; `diag_guard` 1/1; diagnósticos com `exigirLeitura`; C46 fechado; versão 453 em @445/@446; decisão de manter `USER_ACCESSING` + compartilhamento | C42/1109; C05 |
+| 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C20 validado: `validarTudoRapido` 141/141 (LOGIN_C20 16/16); `validarLoginC20` 16/16; login real no menu; contador por e-mail + bloqueio de 5 min em login, login forçado e troca de senha; C20 fechado; versão 454 em @445/@446 | C42/1109; C05; C18/C07 |
 
 ## Definição de pronto (por item)
 

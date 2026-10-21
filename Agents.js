@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.7 ===========================================
+// === INICIO DO AGENTS_SIGAS v5.8 ===========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,11 +21,11 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.7 — C46 fechado (diagnósticos com guard) e decisão de manter o acesso atual (21/10/2026)
+// - Versão do documento: 5.8 — C20 fechado (proteção contra força bruta) e C46 fechado (21/10/2026)
 // - Última revisão: 21/10/2026
-// - Último ciclo técnico registrado: v1.5 — C46 validado; `validarTudoRapido`
-//   125/125 (DIAGNOSTICOS_C46 8/8), `validarDiagnosticosC46` 3/3 e `diag_guard`
-//   1/1; versão 453 em @445/@446.
+// - Último ciclo técnico registrado: v1.6 — C20 validado; `validarTudoRapido`
+//   141/141 (LOGIN_C20 16/16), `validarLoginC20` 16/16 e login real no menu;
+//   versão 454 em @445/@446.
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -175,7 +175,17 @@
 //   `FUNCOES_DIAGNOSTICO_COM_GUARD`; `diag_guard` 1/1. Evidências:
 //   validarTudoRapido 125/125 (DIAGNOSTICOS_C46 8/8); validarDiagnosticosC46 3/3;
 //   versão 453 em @445/@446.
+// - P0 (fechado em 21/10/2026): C20 — contador de falhas por e-mail no
+//   CacheService (5 tentativas/15 min, bloqueio de 5 min, TTL 20 min) em
+//   `processarLogin`, `processarLoginForcado` e `alterarSenhaUsuario`;
+//   chave hasheada, LockService e limpeza no sucesso. Evidências:
+//   validarTudoRapido 141/141 (LOGIN_C20 16/16); validarLoginC20 16/16;
+//   login real no menu; versão 454 em @445/@446.
+//   Residual: bloqueio por e-mail permite DoS temporário de uma conta
+//   conhecida; sem IP confiável no Apps Script e sem limite global.
 // - Próximo P0: C42 (dados deferidos; 1109 manual) e C05 (revogar chave).
+// - Próximos candidatos enquanto C42/C05 dependem de ação externa: C18 (proxy
+//   de foto), C07 (filtro de data) e C08 (registrarLog).
 // - Backlog de arquitetura: trocar `USER_ACCESSING` por `USER_DEPLOYING` para
 //   deixar a planilha privada. Decisão de 21/10: manter o acesso atual por ora;
 //   a troca exige hardening do `_emailDoUsuarioAtivo`, das funções de teste, da
@@ -284,7 +294,7 @@
 // | AGENTS.GS              | documento (v5.4)         | Somente comentários de linha; não usar /* ... */. |
 // | SIGASMEMORY.MD         | memória viva (v4)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R14); fonte canônica. Não é enviado pelo clasp (extensão .md). |
 // | SIGASMEMORY.JS         | espelho da memória (v4)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1. |
-// | TESTESISTEMA.GS        | v1.5                     | Suíte de testes: parsers, regra de saldo, autorização (escritas, leituras, manutenção, diagnósticos) e regressão por bug (R14). Rodar no editor. |
+// | TESTESISTEMA.GS        | v1.6                     | Suíte de testes: parsers, regra de saldo, autorização (escritas, leituras, manutenção, diagnósticos), força bruta no login e regressão por bug (R14). Rodar no editor. |
 // | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, test-router.js, package*.json, node_modules/**, README.md, .clasprc.json. |
 //
 // ### 4.1 Regra de definição única
@@ -495,7 +505,8 @@
 //   token ADMIN ou execução no editor pelo proprietário.
 // - Nenhum hash de senha sai do servidor: só _autenticarUsuario compara a
 //   senha; buscarUsuario devolve o registro público e exige sessão.
-// - Anti-força-bruta com janela móvel. (PENDENTE — C20)
+// - Anti-força-bruta com janela móvel por e-mail: 5 falhas/15 min, bloqueio de
+//   5 min; cobre login, login forçado e troca de senha. (C20)
 // - Rotação de token ao alterar senha ou permissão. (PENDENTE — C09)
 // - SheetProtection em LOGS e SESSOES. (PENDENTE — C32)
 // - Nunca registrar senha ou token.
@@ -564,6 +575,13 @@
 //   contrato FUNCOES_DIAGNOSTICO_COM_GUARD; diag_guard no suite (25 testes);
 //   testeSistema v1.5 (DIAGNOSTICOS_C46). Validado: validarTudoRapido 125/125,
 //   validarDiagnosticosC46 3/3, diag_guard 1/1; versão 453 em @445/@446.
+// - 21/10: C20 (P0) - processarLogin, processarLoginForcado e
+//   alterarSenhaUsuario passaram a usar contador de falhas por e-mail no
+//   CacheService (5/15 min, bloqueio de 5 min, TTL 20 min), chave hasheada,
+//   LockService, bloqueio antes da planilha e limpeza no sucesso. Regressão:
+//   testeSistema v1.6 (LOGIN_FORCA_BRUTA_C20, 16 asserções). Validado:
+//   validarTudoRapido 141/141, validarLoginC20 16/16, login real no menu;
+//   versão 454 em @445/@446.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -680,4 +698,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.7 ===============================================
+// === FIM DO AGENTS_SIGAS v5.8 ===============================================

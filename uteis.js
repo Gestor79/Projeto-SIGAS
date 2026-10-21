@@ -244,44 +244,156 @@ SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGS)
 Logger.log('Erro ao registrar log: ' + erro.message);
 }
 }
-function processarLogin(email, senha, dispositivo) {
+// === C20 — CONTADOR DE FALHAS DE LOGIN (CACHE + BLOQUEIO TEMPORÁRIO) ===
+// O contador é por e-mail (normalizado) e fica no CacheService. A chave é
+// hasheada para não deixar o e-mail em claro no cache. Falha de cache não
+// derruba o login: o contador é apenas best-effort (fail-open).
+function _normalizarEmailLogin(email) {
+return String(email == null ? '' : email).trim().toLowerCase();
+}
+function _chaveTentativasLogin(email) {
+var norm = _normalizarEmailLogin(email);
+return 'login:falhas:' + gerarHashSHA256(norm || '__vazio__').substring(0, 24);
+}
+function _estadoTentativasLogin(email) {
 try {
+var raw = CacheService.getScriptCache().get(_chaveTentativasLogin(email));
+if (!raw) return { n: 0, bloqueadoAte: 0, atualizadoEm: 0 };
+var obj = JSON.parse(raw);
+if (!obj || typeof obj !== 'object') return { n: 0, bloqueadoAte: 0, atualizadoEm: 0 };
+return {
+n: Number(obj.n) || 0,
+bloqueadoAte: Number(obj.bloqueadoAte) || 0,
+atualizadoEm: Number(obj.atualizadoEm) || 0
+};
+} catch (e) {
+return { n: 0, bloqueadoAte: 0, atualizadoEm: 0 };
+}
+}
+function _gravarTentativasLogin(email, estado) {
+try {
+CacheService.getScriptCache().put(_chaveTentativasLogin(email), JSON.stringify(estado), LOGIN_CACHE_TTL_SEGUNDOS);
+} catch (e) {
+// Cache indisponível: segue sem persistir o contador.
+}
+return estado;
+}
+function _loginBloqueado(email) {
+var estado = _estadoTentativasLogin(email);
+var restanteMs = estado.bloqueadoAte - Date.now();
+return restanteMs > 0 ? Math.ceil(restanteMs / 1000) : 0;
+}
+function _registrarFalhaLogin(email) {
+var lock = null;
+try {
+lock = LockService.getScriptLock();
+if (!lock.tryLock(2000)) lock = null;
+} catch (e) {
+lock = null;
+}
+try {
+var agora = Date.now();
+var estado = _estadoTentativasLogin(email);
+// Bloqueio vencido: recomeça a contagem (o usuário ganha novas tentativas).
+if (estado.bloqueadoAte && agora >= estado.bloqueadoAte) {
+estado = { n: 0, bloqueadoAte: 0, atualizadoEm: 0 };
+}
+// Janela deslizante: se ficou tempo suficiente sem falhas, recomeça.
+if (estado.atualizadoEm && (agora - estado.atualizadoEm) > (LOGIN_JANELA_SEGUNDOS * 1000)) {
+estado = { n: 0, bloqueadoAte: 0, atualizadoEm: 0 };
+}
+estado.n += 1;
+estado.atualizadoEm = agora;
+if (estado.n >= LOGIN_MAX_TENTATIVAS) {
+estado.bloqueadoAte = agora + (LOGIN_BLOQUEIO_SEGUNDOS * 1000);
+}
+return _gravarTentativasLogin(email, estado);
+} finally {
+if (lock) {
+try { lock.releaseLock(); } catch (e) {}
+}
+}
+}
+function _limparTentativasLogin(email) {
+try { CacheService.getScriptCache().remove(_chaveTentativasLogin(email)); } catch (e) {}
+}
+function _respostaLoginBloqueado(segundosRestantes) {
+return {
+sucesso: false,
+bloqueado: true,
+segundosRestantes: Math.max(0, Number(segundosRestantes) || 0),
+mensagem: MSG_LOGIN_BLOQUEADO
+};
+}
+function _segundosRestantesBloqueio(estado) {
+if (!estado || !estado.bloqueadoAte) return 0;
+var ms = estado.bloqueadoAte - Date.now();
+return ms > 0 ? Math.ceil(ms / 1000) : 0;
+}
+function processarLogin(email, senha, dispositivo) {
+var emailLog = _normalizarEmailLogin(email) || String(email || '');
+try {
+// ✅ C20: bloqueio temporário antes de tocar na planilha.
+var bloqueadoSeg = _loginBloqueado(email);
+if (bloqueadoSeg > 0) return _respostaLoginBloqueado(bloqueadoSeg);
 // ✅ C04: _autenticarUsuario é o único ponto que compara o hash.
 const auth = _autenticarUsuario(email, senha);
 if (!auth.ok) {
+if (auth.motivo === 'SENHA_INVALIDA' || auth.motivo === 'NAO_ENCONTRADO') {
+var estado = _registrarFalhaLogin(email);
+var restanteSeg = _segundosRestantesBloqueio(estado);
+if (restanteSeg > 0) {
+registrarLog('LOGIN', emailLog, dispositivo, 'BLOQUEADO', 'Limite de tentativas de login atingido (C20)', '');
+return _respostaLoginBloqueado(restanteSeg);
+}
+}
 const msg = (auth.motivo === 'SENHA_INVALIDA') ? MSG_ERRO_SENHA_INCORRETA : MSG_ERRO_USUARIO_NAO_ENCONTRADO;
-registrarLog('LOGIN', email, dispositivo, 'FALHA', msg, '');
+registrarLog('LOGIN', emailLog, dispositivo, 'FALHA', msg, '');
 return { sucesso: false, mensagem: msg };
 }
+_limparTentativasLogin(email);
 const usuario = auth.usuario;
 const sessaoAtiva = _verificarSessaoAtiva(email);
 if (sessaoAtiva) {
-registrarLog('LOGIN', email, dispositivo, 'BLOQUEADO', MSG_ERRO_SESSAO_ATIVA, 'Sessão ativa: ' + sessaoAtiva.idSessao);
+registrarLog('LOGIN', emailLog, dispositivo, 'BLOQUEADO', MSG_ERRO_SESSAO_ATIVA, 'Sessão ativa: ' + sessaoAtiva.idSessao);
 return { sucesso: false, sessaoAtiva: true, mensagem: MSG_ERRO_SESSAO_ATIVA };
 }
 const token = gerarTokenSessao(email);
 _registrarSessao(email, token, dispositivo);
 return { sucesso: true, token: token, mensagem: MSG_SUCESSO_LOGIN };
 } catch (erro) {
-registrarLog('ERRO', email, dispositivo, 'ERRO', 'Erro no login: ' + erro.message, '');
+registrarLog('ERRO', emailLog, dispositivo, 'ERRO', 'Erro no login: ' + erro.message, '');
 return { sucesso: false, mensagem: 'Erro interno do sistema' };
 }
 }
 function processarLoginForcado(email, senha, dispositivo) {
+var emailLog = _normalizarEmailLogin(email) || String(email || '');
 try {
+// ✅ C20: o login forçado também é um oráculo de senha; mesma proteção.
+var bloqueadoSeg = _loginBloqueado(email);
+if (bloqueadoSeg > 0) return _respostaLoginBloqueado(bloqueadoSeg);
 const auth = _autenticarUsuario(email, senha);
 if (!auth.ok) {
+if (auth.motivo === 'SENHA_INVALIDA' || auth.motivo === 'NAO_ENCONTRADO') {
+var estado = _registrarFalhaLogin(email);
+var restanteSeg = _segundosRestantesBloqueio(estado);
+if (restanteSeg > 0) {
+registrarLog('LOGIN', emailLog, dispositivo, 'BLOQUEADO', 'Limite de tentativas de login forçado atingido (C20)', '');
+return _respostaLoginBloqueado(restanteSeg);
+}
+}
 const msg = (auth.motivo === 'SENHA_INVALIDA') ? MSG_ERRO_SENHA_INCORRETA : MSG_ERRO_USUARIO_NAO_ENCONTRADO;
-registrarLog('LOGIN', email, dispositivo, 'FALHA', msg, '');
+registrarLog('LOGIN', emailLog, dispositivo, 'FALHA', msg, '');
 return { sucesso: false, mensagem: msg };
 }
+_limparTentativasLogin(email);
 _encerrarSessoesAnteriores(email);
 const token = gerarTokenSessao(email);
 _registrarSessao(email, token, dispositivo);
-registrarLog('LOGIN', email, dispositivo, 'SUCESSO', 'Login forçado - sessão anterior encerrada', '');
+registrarLog('LOGIN', emailLog, dispositivo, 'SUCESSO', 'Login forçado - sessão anterior encerrada', '');
 return { sucesso: true, token: token, mensagem: MSG_SUCESSO_LOGIN };
 } catch (erro) {
-registrarLog('ERRO', email, dispositivo, 'ERRO', 'Erro no login forçado: ' + erro.message, '');
+registrarLog('ERRO', emailLog, dispositivo, 'ERRO', 'Erro no login forçado: ' + erro.message, '');
 return { sucesso: false, mensagem: 'Erro interno do sistema' };
 }
 }
@@ -320,21 +432,34 @@ return { sucesso: false };
 }
 }
 function alterarSenhaUsuario(email, senhaAtual, novaSenha, token) {
+var emailLog = _normalizarEmailLogin(email) || String(email || '');
 try {
 // ✅ C02: pré-login continua válido pela senha atual; se houver token, ele precisa ser da mesma conta.
 if (token) {
 const sessao = exigirSessao(token, PERMISSAO_CONVIDADO);
 if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
-if (sessao.email !== String(email || '').trim().toLowerCase()) {
+if (sessao.email !== _normalizarEmailLogin(email)) {
 return { sucesso: false, mensagem: 'A sessão não corresponde ao e-mail informado.' };
 }
 }
+// ✅ C20: a troca de senha também compara a senha atual; usa o mesmo bloqueio.
+var bloqueadoSeg = _loginBloqueado(email);
+if (bloqueadoSeg > 0) return _respostaLoginBloqueado(bloqueadoSeg);
 const auth = _autenticarUsuario(email, senhaAtual);
 if (!auth.ok) {
+if (auth.motivo === 'SENHA_INVALIDA' || auth.motivo === 'NAO_ENCONTRADO') {
+var estado = _registrarFalhaLogin(email);
+var restanteSeg = _segundosRestantesBloqueio(estado);
+if (restanteSeg > 0) {
+registrarLog('ALTERACAO_SENHA', emailLog, 'SISTEMA', 'BLOQUEADO', 'Limite de tentativas de senha atual atingido (C20)', '');
+return _respostaLoginBloqueado(restanteSeg);
+}
+}
 const msg = (auth.motivo === 'SENHA_INVALIDA') ? 'Senha atual incorreta.' : 'Usuário não encontrado.';
-registrarLog('ALTERACAO_SENHA', email, 'SISTEMA', 'FALHA', msg, '');
+registrarLog('ALTERACAO_SENHA', emailLog, 'SISTEMA', 'FALHA', msg, '');
 return { sucesso: false, mensagem: msg };
 }
+_limparTentativasLogin(email);
 if (!novaSenha || novaSenha.length < 6) {
 return { sucesso: false, mensagem: 'A nova senha deve ter pelo menos 6 caracteres.' };
 }
@@ -344,13 +469,13 @@ for (let i = 1; i < dados.length; i++) {
 if (dados[i][COL_LOGIN_EMAIL] === email) {
 const hashNovaSenha = gerarHashSHA256(novaSenha);
 sheet.getRange(i + 1, COL_LOGIN_SENHA + 1).setValue(hashNovaSenha);
-registrarLog('ALTERACAO_SENHA', email, 'SISTEMA', 'SUCESSO', 'Senha alterada com sucesso', '');
+registrarLog('ALTERACAO_SENHA', emailLog, 'SISTEMA', 'SUCESSO', 'Senha alterada com sucesso', '');
 return { sucesso: true, mensagem: 'Senha alterada com sucesso!' };
 }
 }
 return { sucesso: false, mensagem: 'Erro ao localizar usuário na planilha.' };
 } catch (erro) {
-registrarLog('ERRO', email, 'alterarSenhaUsuario', 'ERRO', erro.message, '');
+registrarLog('ERRO', emailLog, 'alterarSenhaUsuario', 'ERRO', erro.message, '');
 return { sucesso: false, mensagem: 'Erro interno ao alterar senha.' };
 }
 }

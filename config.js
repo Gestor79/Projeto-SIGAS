@@ -230,6 +230,15 @@ const FUNCOES_MANUTENCAO_COM_GUARD = [
   'limparSessoesMortas'
 ];
 
+// === C20 — PROTEÇÃO CONTRA FORÇA BRUTA NO LOGIN ===
+// Contador por e-mail no CacheService. Após LOGIN_MAX_TENTATIVAS falhas na
+// janela, o e-mail fica bloqueado por LOGIN_BLOQUEIO_SEGUNDOS. O TTL do cache
+// precisa cobrir a janela + o bloqueio (o testeSistema valida essa relação).
+const LOGIN_MAX_TENTATIVAS = 5;
+const LOGIN_JANELA_SEGUNDOS = 900;       // 15 min
+const LOGIN_BLOQUEIO_SEGUNDOS = 300;     // 5 min
+const LOGIN_CACHE_TTL_SEGUNDOS = 1200;   // 20 min
+
 // === C03/C04 — NÍVEIS E PROPRIEDADES DE AUTORIZAÇÃO ===
 // Nível mínimo das leituras: qualquer sessão válida (inclusive CONVIDADO).
 const NIVEL_MINIMO_LEITURA = PERMISSAO_CONVIDADO;
@@ -248,6 +257,7 @@ const MSG_ERRO_USUARIO_NAO_ENCONTRADO = 'Usuário não encontrado';
 const MSG_ERRO_SENHA_INCORRETA = 'Senha incorreta';
 const MSG_ERRO_SESSAO_ATIVA = 'Você já está logado em outro dispositivo';
 const MSG_SUCESSO_LOGIN = 'Login realizado com sucesso';
+const MSG_LOGIN_BLOQUEADO = 'Muitas tentativas de login. Aguarde alguns minutos e tente novamente.';
 
 // === SEGURANÇA / AUTORIZAÇÃO (C02) ===
 const MSG_SESSAO_INVALIDA = 'Sessão inválida ou expirada. Faça login novamente.';
