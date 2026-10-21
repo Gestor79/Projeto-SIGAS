@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.11 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.12 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,8 +21,8 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.11 — C20 fechado, `leit_guard` validado e C42
-//   simulado com subconjunto seguro (21/10/2026)
+// - Versão do documento: 5.12 — C42 aplicado nas 6 linhas seguras (6 ❌
+//   residuais) e `leit_guard` validado no editor (21/10/2026)
 // - Última revisão: 21/10/2026
 // - Último ciclo técnico registrado: v1.6 — C20 validado; `validarTudoRapido`
 //   141/141 (LOGIN_C20 16/16), `validarLoginC20` 16/16 e login real no menu;
@@ -160,13 +160,13 @@
 //
 // ### 2.2 Fila atual
 //
-// - P0 (dados, em tratamento): C42 — 12 linhas de BDPROCESSOS fora da regra de
-//   agregados (89, 158, 205, 1093, 1109, 1256, 1595, 2002, 2092, 2779, 3039,
-//   3073). Simulação de 21/10/2026 (12:23, nada gravado): **6 seguras** (205,
-//   1109, 1256, 2092, 3039, 3073) e **6 bloqueadas** (89, 158, 1093, 1595,
-//   2002, 2779), todas CANCELADO com SALDO CANCELADO=0, até o módulo de
-//   cancelamento. Aplicar só as seguras com o filtro por Código Único
-//   (v2.8): `reparoGeralBdProcessosV2(false, null, [codigos])`.
+// - P0 (dados, parcial): C42 — **6 de 12 linhas corrigidas** em 21/10/2026
+//   12:46 (205, 1109, 1256, 2092, 3039, 3073); `proc_agreg` caiu de 12 para
+//   **6 ❌**. Restam 89, 158, 1093, 1595, 2002 e 2779 — CANCELADO com SALDO
+//   CANCELADO=0, bloqueadas até o módulo de cancelamento (P2). A 3039 virou
+//   EXCEDENTE (saldo -13, clamp da regra): card Entregues 519→518 e OF
+//   0348/2026 em A∖B; decidir se EXCEDENTE conta em Entregues ou ganha card.
+//   O filtro por Código Único (v2.8) permanece em reparoGeralBdProcessosV2.
 // - P0 (validado em 21/10/2026): C02/C03/C04 — guards server-side + C44.
 //   Evidências: validarTudoRapido 117/117; validarConsultas 18/18; CRUDs 5/5,
 //   4/4, 3/3; login/menu confirmados.
@@ -188,14 +188,12 @@
 //   login real no menu; versão 454 em @445/@446.
 //   Residual: bloqueio por e-mail permite DoS temporário de uma conta
 //   conhecida; sem IP confiável no Apps Script e sem limite global.
-// - Próximo P0: C42 — aplicar o subconjunto seguro (205, 1109, 1256, 2092,
-//   3039, 3073) com `reparoGeralBdProcessosV2(false, null, [codigos])`; como o
-//   botão Executar do editor não aceita parâmetros, usar os wrappers de uso
-//   único `reparoC42Simular()` e `reparoC42Aplicar()` (mdlicitados.js). As 6
-//   CANCELADO com saldo 0 aguardam o módulo de cancelamento. A 3039 tem
-//   saldo -13; revisar o saldo manualmente.
-// - Próximos candidatos enquanto C42 depende do módulo de cancelamento: C18
-//   (proxy de foto), C07 (filtro de data) e C08 (registrarLog).
+// - Próximo P0: módulo de cancelamento (C42 residual) — padronizar as 6
+//   CANCELADO com saldo 0; decidir se EXCEDENTE conta no card Entregues ou
+//   ganha card próprio (3039). Os wrappers temporários de 21/10 foram
+//   removidos após a validação; o filtro por Código Único (v2.8) permanece.
+// - Próximos candidatos: C18 (proxy de foto), C07 (filtro de data) e C08
+//   (registrarLog).
 // - Backlog de arquitetura: trocar `USER_ACCESSING` por `USER_DEPLOYING` para
 //   deixar a planilha privada. Decisão de 21/10: manter o acesso atual por ora;
 //   a troca exige hardening do `_emailDoUsuarioAtivo`, das funções de teste, da
@@ -605,6 +603,9 @@
 //   CANCELADO com saldo 0 bloqueadas; `reparoGeralBdProcessosV2` v2.8 passou a
 //   aceitar lista de Código Único (3º parâmetro) para aplicar só as aprovadas.
 //   Nada foi gravado.
+// - 21/10: C42 aplicado (12:46) - as 6 linhas seguras foram corrigidas e o
+//   diagnóstico caiu de 12 para 6 ❌; 3039 virou EXCEDENTE (Entregues
+//   519→518); wrappers temporários removidos após a validação.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -721,4 +722,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.11 =============================================
+// === FIM DO AGENTS_SIGAS v5.12 =============================================
