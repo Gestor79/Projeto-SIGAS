@@ -124,10 +124,13 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
   em @445/@446.
 - **Próximo passo (21/10/2026):** C46, C20 e C05 fechados; `leit_guard` v4.7
   **validado no editor** (diagnóstico 12:17). C42: as **6 linhas seguras foram
-  aplicadas** (12:46) e o diagnóstico caiu de 12 para **6 ❌**; restam apenas as
-  6 CANCELADO com saldo 0 (89, 158, 1093, 1595, 2002, 2779), que dependem do
-  módulo de cancelamento (P2). Decidir se `EXCEDENTE` conta no card Entregues
-  ou ganha card próprio (3039). Próximos candidatos: C18 (proxy de foto), C07
+  aplicadas** (12:46) e o diagnóstico caiu de 12 para **6 ❌**; restam as 6
+  CANCELADO com saldo 0 (89, 158, 1093, 1595, 2002, 2779). Semântica confirmada
+  pelo proprietário: entrega parcial + cancelamento → pendência 0; falta gravar
+  o SALDO CANCELADO. Correção já preparada em `mdlicitados.js`
+  (`reparoC42CanceladosSimular` / `reparoC42CanceladosAplicar`) — **retomar
+  rodando a simulação** (ver bloco C42). Decidir se `EXCEDENTE` conta no card
+  Entregues ou ganha card próprio (3039). Depois: C18 (proxy de foto), C07
   (filtro de data) e C08 (`registrarLog`). A troca para `USER_DEPLOYING`
   (planilha privada) fica no backlog de arquitetura, conforme decisão de
   21/10/2026.
@@ -320,9 +323,9 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   1595, 2002, 2092, 2779, 3039 e 3073.
   A linha 1109 tinha `#REF!`; o erro foi substituído manualmente por `123456`,
   valor que **continuava divergente** da soma real dos lançamentos (`4520`).
-  **Decisão (20/10/2026):** não corrigir agora; os dados serão atualizados
-  manualmente depois. Manter `proc_agreg` ativo como detector. Reavaliar após
-  a atualização manual da planilha.
+  **Decisão (20/10/2026, superada em 21/10/2026):** não corrigir agora; os
+  dados seriam atualizados manualmente depois. `proc_agreg` permaneceu ativo
+  como detector e orientou as correções de 21/10.
   **Simulação (21/10/2026 12:23, nada gravado):** 12 linhas confirmadas.
   **Seguras para aplicar (6):** 205, 1109, 1256, 2092, 3039 e 3073.
   **Aplicado em 21/10/2026 12:46:** as 6 seguras foram corrigidas com os
@@ -332,6 +335,23 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   **Bloqueadas (6):** 89, 158, 1093, 1595, 2002 e 2779 — todas CANCELADO com
   SALDO CANCELADO=0; o reparo geral gravaria pendências de 130 a 460970 em
   linhas canceladas, conflitando com a decisão pendente sobre CANCELADO (P2).
+  **Semântica confirmada pelo proprietário (21/10/2026):** entrega parcial
+  seguida de cancelamento (fornecedor faliu/desistiu etc.) é legítima — o
+  status vira CANCELADO e a pendência zera. O que falta nessas 6 linhas é
+  registrar a quantidade cancelada em SALDO CANCELADO.
+  **Correção preparada:** `cancelarSaldoPendenteBdProcessos` (`mdlicitados.js`,
+  simula por padrão) grava `SALDO CANCELADO = QTD − recebida`, zera a pendência
+  e preserva CANCELADO, somente nas 6 linhas e após simulação. Wrappers
+  temporários `reparoC42CanceladosSimular`/`reparoC42CanceladosAplicar`.
+  **Retomada (21/10/2026 — pausa):** no editor, rodar
+  `reparoC42CanceladosSimular()` (arquivo `mdlicitados.js`). Conferir 6 logs
+  `[SIM]` com saldos **130, 35860, 392000, 15800, 460970, 23872** e pendência
+  `→ 0`, status CANCELADO mantido. Aprovado o log, rodar
+  `reparoC42CanceladosAplicar()` (6 logs `[OK]`). Depois rodar
+  `diagnosticarSistema()` (`diagnosticos.js`): esperado `proc_agreg` **0 ❌**;
+  `proc_regras` deve manter o WARN de 7 CANCELADO com recebimento > 0
+  (legítimos) e reduzir "CANCELADO sem saldo" de 82 para 76. Remover os 3
+  wrappers temporários após validar.
   **Efeito nos cards:** a 3039 virou `EXCEDENTE` (SALDO CANCELADO=-13, clamp da
   regra); o card Entregues caiu de 519 para 518 itens (391→390 OFs) e a OF
   0348/2026 entrou em A∖B como `EXCEDENTE(1)`. A UI não tem card de excedentes
@@ -550,6 +570,7 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
 | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C05 encerrado (projeto sem serviço externo de LLM); diagnóstico v4.7: `leit_guard` skipa o runtime fail-closed no editor e deixa de acusar falha falsa; `testeSistema` alinhado à v4.7 | Validar no editor; C42 (simular antes de aplicar); C18/C07 |
 | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | `leit_guard` v4.7 validado no editor (12:17, ✅ 18 leituras); C42 simulado (12:23 e 12:40, nada gravado): 12 linhas, 6 seguras (205/1109/1256/2092/3039/3073) e 6 CANCELADO com saldo 0 bloqueadas; reparo v2.8 aceita lista de Código Único; wrappers `reparoC42Simular`/`reparoC42Aplicar` para o editor | Aplicar só as 6 seguras; C18/C07 |
 | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C42 aplicado nas 6 seguras (12:46): diagnóstico 12 → 6 ❌; 3039 virou EXCEDENTE (Entregues 519→518, OF 0348/2026 em A∖B); wrappers temporários removidos; nenhuma outra gravação | Módulo de cancelamento (6 restantes); decidir card de EXCEDENTE; C18/C07 |
+| 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | Semântica de CANCELADO confirmada (entrega parcial + cancelamento → pendência 0); criada `cancelarSaldoPendenteBdProcessos` para gravar `SALDO CANCELADO = QTD − recebida` nas 6 linhas restantes, com simulação e wrappers temporários; nada gravado ainda | Rodar `reparoC42CanceladosSimular` e, conferido, `Aplicar`; depois `diagnosticarSistema` |
 
 ## Definição de pronto (por item)
 

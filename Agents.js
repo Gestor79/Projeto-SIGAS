@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.12 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.13 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,8 +21,8 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.12 — C42 aplicado nas 6 linhas seguras (6 ❌
-//   residuais) e `leit_guard` validado no editor (21/10/2026)
+// - Versão do documento: 5.13 — C42: 6 seguras aplicadas; semântica de
+//   cancelamento parcial confirmada e correção das 6 restantes preparada
 // - Última revisão: 21/10/2026
 // - Último ciclo técnico registrado: v1.6 — C20 validado; `validarTudoRapido`
 //   141/141 (LOGIN_C20 16/16), `validarLoginC20` 16/16 e login real no menu;
@@ -163,10 +163,13 @@
 // - P0 (dados, parcial): C42 — **6 de 12 linhas corrigidas** em 21/10/2026
 //   12:46 (205, 1109, 1256, 2092, 3039, 3073); `proc_agreg` caiu de 12 para
 //   **6 ❌**. Restam 89, 158, 1093, 1595, 2002 e 2779 — CANCELADO com SALDO
-//   CANCELADO=0, bloqueadas até o módulo de cancelamento (P2). A 3039 virou
-//   EXCEDENTE (saldo -13, clamp da regra): card Entregues 519→518 e OF
-//   0348/2026 em A∖B; decidir se EXCEDENTE conta em Entregues ou ganha card.
-//   O filtro por Código Único (v2.8) permanece em reparoGeralBdProcessosV2.
+//   CANCELADO=0; semântica confirmada pelo proprietário: entrega parcial +
+//   cancelamento (fornecedor faliu/desistiu) → pendência 0. Correção preparada
+//   em `cancelarSaldoPendenteBdProcessos` (mdlicitados.js): grava
+//   SALDO CANCELADO = QTD − recebida, zera a pendência e preserva CANCELADO.
+//   A 3039 virou EXCEDENTE (saldo -13, clamp da regra): card Entregues 519→518
+//   e OF 0348/2026 em A∖B; decidir se EXCEDENTE conta em Entregues ou ganha
+//   card. O filtro por Código Único (v2.8) permanece em reparoGeralBdProcessosV2.
 // - P0 (validado em 21/10/2026): C02/C03/C04 — guards server-side + C44.
 //   Evidências: validarTudoRapido 117/117; validarConsultas 18/18; CRUDs 5/5,
 //   4/4, 3/3; login/menu confirmados.
@@ -188,10 +191,12 @@
 //   login real no menu; versão 454 em @445/@446.
 //   Residual: bloqueio por e-mail permite DoS temporário de uma conta
 //   conhecida; sem IP confiável no Apps Script e sem limite global.
-// - Próximo P0: módulo de cancelamento (C42 residual) — padronizar as 6
-//   CANCELADO com saldo 0; decidir se EXCEDENTE conta no card Entregues ou
-//   ganha card próprio (3039). Os wrappers temporários de 21/10 foram
-//   removidos após a validação; o filtro por Código Único (v2.8) permanece.
+// - Próximo P0: C42 residual — rodar `reparoC42CanceladosSimular()` e, conferido
+//   o log (saldos 130/35860/392000/15800/460970/23872), `reparoC42CanceladosAplicar()`
+//   em mdlicitados.js; depois `diagnosticarSistema` deve dar proc_agreg 0 ❌.
+//   Os wrappers temporários só saem depois da validação. Depois, decidir se
+//   EXCEDENTE conta no card Entregues ou ganha card próprio (3039). O filtro
+//   por Código Único (v2.8) permanece.
 // - Próximos candidatos: C18 (proxy de foto), C07 (filtro de data) e C08
 //   (registrarLog).
 // - Backlog de arquitetura: trocar `USER_ACCESSING` por `USER_DEPLOYING` para
@@ -606,6 +611,10 @@
 // - 21/10: C42 aplicado (12:46) - as 6 linhas seguras foram corrigidas e o
 //   diagnóstico caiu de 12 para 6 ❌; 3039 virou EXCEDENTE (Entregues
 //   519→518); wrappers temporários removidos após a validação.
+// - 21/10: semântica de CANCELADO confirmada - entrega parcial + cancelamento
+//   é legítima (status CANCELADO, pendência 0). Criada
+//   `cancelarSaldoPendenteBdProcessos` para gravar o SALDO CANCELADO das 6
+//   linhas restantes, com simulação e wrappers; nada gravado ainda.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -722,4 +731,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.12 =============================================
+// === FIM DO AGENTS_SIGAS v5.13 =============================================

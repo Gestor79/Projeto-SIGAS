@@ -647,6 +647,106 @@ function reparoGeralBdProcessosV2(somenteSimular, token, codigos) {
     lock.releaseLock();
   }
 }
+/**
+ * ✅ C42/P2 — Registra o cancelamento do saldo remanescente em BDPROCESSOS.
+ * Regra de negócio (21/10/2026): quando um processo é cancelado após entrega
+ * parcial (fornecedor faliu/desistiu etc.), o que faltava é cancelado:
+ *   SALDO CANCELADO = QTD − QTD RECEBIDA (soma real dos lançamentos)
+ *   QTD PENDÊNCIA  = 0
+ *   STATUS         = CANCELADO (preservado)
+ * Só atua em linhas com STATUS=CANCELADO e SALDO CANCELADO<=0, e apenas nos
+ * Códigos Únicos informados (lista obrigatória — evita cancelamento em massa).
+ * Simula por padrão; aplique com somenteSimular=false.
+ */
+function cancelarSaldoPendenteBdProcessos(somenteSimular, token, codigos) {
+  var g = exigirAdminManutencao(token || null);
+  if (!g.ok) return '❌ ' + g.mensagem;
+  if (!Array.isArray(codigos) || !codigos.length) return '❌ Informe a lista de Códigos Únicos (obrigatória).';
+  var alvo = {};
+  for (var c0 = 0; c0 < codigos.length; c0++) {
+    var k0 = _codKey(codigos[c0]);
+    if (k0) alvo[k0] = true;
+  }
+  if (!Object.keys(alvo).length) return '❌ Lista de Códigos Únicos inválida.';
+  var simular = (somenteSimular !== false);
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(120000)) return '❌ Outro processo em execução. Tente novamente.';
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var shR = ss.getSheetByName(ABA_BDCAD_REC);
+    var shP = ss.getSheetByName(ABA_BDPROCESSOS);
+    if (!shR || !shP) return '❌ Aba BDCAD-REC e/ou BDPROCESSOS não encontrada.';
+    var dR = shR.getDataRange().getValues();
+    var dP = shP.getDataRange().getValues();
+    var somas = {};
+    for (var i = 1; i < dR.length; i++) {
+      var c = _codKey(dR[i][COL_REC_CODIGO]);
+      if (c) somas[c] = (somas[c] || 0) + _numBR(dR[i][COL_REC_QTD]);
+    }
+    var achados = {}, mud = 0, amostra = [];
+    for (var j = 1; j < dP.length; j++) {
+      var row = dP[j];
+      var cod = _codKey(row[COL_PA_CODUNICO]);
+      if (!alvo[cod]) continue;
+      achados[cod] = true;
+      var st = String(row[COL_PA_STATUSENTREGA] || '').trim().toUpperCase();
+      if (st !== 'CANCELADO') {
+        amostra.push('⏭️ linha ' + (j + 1) + ' | cod "' + cod + '" | status "' + (st || 'vazio') + '" ≠ CANCELADO — ignorada.');
+        continue;
+      }
+      var saldo = _parseQtdSeguro(row[COL_PA_SALDOCANCELADO]);
+      if (saldo > 0) {
+        amostra.push('⏭️ linha ' + (j + 1) + ' | cod "' + cod + '" | SALDO CANCELADO já = ' + saldo + ' — ignorada.');
+        continue;
+      }
+      var qtd = _parseQtdSeguro(row[COL_PA_QTD]);
+      var recebida = (cod in somas) ? somas[cod] : _parseQtdSeguro(row[COL_PA_QTDRECEBIDA]);
+      if (recebida > qtd) {
+        amostra.push('⚠️ linha ' + (j + 1) + ' | cod "' + cod + '" | recebida ' + recebida + ' > QTD ' + qtd + ' — revisar manualmente; ignorada.');
+        continue;
+      }
+      var novoSaldo = qtd - recebida;
+      var pendAtual = _parseQtdSeguro(row[COL_PA_QTDPENDENCIA]);
+      if (novoSaldo === saldo && pendAtual === 0) {
+        amostra.push('✔️ linha ' + (j + 1) + ' | cod "' + cod + '" | já consistente (saldo ' + saldo + ').');
+        continue;
+      }
+      amostra.push((simular ? '[SIM] ' : '[OK] ') + 'linha ' + (j + 1) + ' | cod "' + cod + '" | QTD=' + qtd + ' | recebida=' + recebida + ' | SALDO: ' + saldo + ' → ' + novoSaldo + ' | PEND: ' + pendAtual + ' → 0 | status CANCELADO (mantido)');
+      if (!simular) {
+        shP.getRange(j + 1, COL_PA_SALDOCANCELADO + 1).setValue(novoSaldo);
+        shP.getRange(j + 1, COL_PA_QTDPENDENCIA + 1).setValue(0);
+      }
+      mud++;
+    }
+    for (var a = 0; a < amostra.length; a++) Logger.log(amostra[a]);
+    var faltando = Object.keys(alvo).filter(function (k) { return !achados[k]; });
+    if (faltando.length) Logger.log('⚠️ Códigos não encontrados em BDPROCESSOS: ' + faltando.join(', '));
+    if (!Object.keys(achados).length) return '❌ Nenhum Código Único da lista foi encontrado. Nada foi gravado.';
+    return (simular ? '✅ SIMULAÇÃO: ' : '✅ APLICADO: ') + mud + ' linha(s) com saldo cancelado' + (simular ? '' : ' gravada(s)') + '. Veja detalhes no Logger.';
+  } catch (e) {
+    Logger.log('cancelarSaldoPendenteBdProcessos: ' + e.message);
+    return '❌ Erro: ' + e.message;
+  } finally {
+    lock.releaseLock();
+  }
+}
+/**
+ * ⚠️ C42/P2 — USO ÚNICO (21/10/2026): registra o SALDO CANCELADO das 6 linhas
+ * com entrega parcial + cancelamento. No editor:
+ *   1) reparoC42CanceladosSimular()  → confere os 6 logs [SIM]
+ *   2) reparoC42CanceladosAplicar()  → grava os saldos
+ * Remover estas 3 funções depois de aplicar e validar.
+ */
+function _c42CanceladosCodigos() {
+  return ['004842024', '0081152024', '0025202025', '0256302025', '0574302025', '0115332026'];
+}
+function reparoC42CanceladosSimular() {
+  return cancelarSaldoPendenteBdProcessos(true, null, _c42CanceladosCodigos());
+}
+function reparoC42CanceladosAplicar() {
+  Logger.log('⚠️ C42/P2 — registrando saldo cancelado: ' + _c42CanceladosCodigos().join(', '));
+  return cancelarSaldoPendenteBdProcessos(false, null, _c42CanceladosCodigos());
+}
 // ##############################################################################################
 // ############ BLOCO 3: RECALCULAR AGREGADOS E REPAROS (COM SALDO CANCELADO) - FINAL #########
 // #############################################################################################
