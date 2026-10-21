@@ -6,14 +6,13 @@
 *        Inclui BLOCO: HELPERS DRIVE + FOTO (GLOBAL) ao final.
 */
 /**
- * ✅ C04 — LEITURA PROTEGIDA DO REGISTRO DE USUÁRIO.
- * Fora do servidor (chamada via google.script.run) exige sessão válida ou
- * execução no editor pelo proprietário e NUNCA devolve o hash da senha.
- * O hash é lido exclusivamente por _autenticarUsuario (que compara a senha).
+ * ✅ C04 — BUSCA INTERNA DO REGISTRO DE USUÁRIO, SEM GUARD.
+ * Uso restrito a caminhos que JÁ validaram a sessão (obterDadosUsuarioFromToken,
+ * obterMinhaFotoDataUrl). NUNCA expor via google.script.run e NUNCA chamar de
+ * dentro de exigirSessao()/exigirLeitura(): isso criaria ciclo (C44).
+ * NUNCA devolve o hash da senha.
  */
-function buscarUsuario(email, token) {
-  var g = exigirLeitura(token);
-  if (!g.ok) return null;
+function _buscarUsuarioPorEmail(email) {
   try {
     const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
     const dados = sheet.getDataRange().getValues();
@@ -30,9 +29,27 @@ function buscarUsuario(email, token) {
     }
     return null;
   } catch (erro) {
-    registrarLog('ERRO', 'SISTEMA', 'buscarUsuario', 'ERRO', erro.message, '');
+    registrarLog('ERRO', 'SISTEMA', '_buscarUsuarioPorEmail', 'ERRO', erro.message, '');
     throw new Error('Erro ao buscar usuário');
   }
+}
+
+/**
+ * ✅ C04 — LEITURA PROTEGIDA DO REGISTRO DE USUÁRIO.
+ * Fora do servidor (chamada via google.script.run) exige sessão válida ou
+ * execução no editor pelo proprietário e NUNCA devolve o hash da senha.
+ * O hash é lido exclusivamente por _autenticarUsuario (que compara a senha).
+ *
+ * ⚠️ C44 (não-regressão): NÃO chamar a versão protegida de dentro de
+ * obterDadosUsuarioFromToken nem de exigirSessao. O fluxo
+ * obterDadosUsuarioFromToken → guard de leitura → exigirSessao
+ * voltaria para obterDadosUsuarioFromToken e entraria em recursão infinita.
+ * Para esses caminhos internos, use _buscarUsuarioPorEmail.
+ */
+function buscarUsuario(email, token) {
+  var g = exigirLeitura(token);
+  if (!g.ok) return null;
+  return _buscarUsuarioPorEmail(email);
 }
 /**
  * ✅ C04 — AUTENTICAÇÃO POR SENHA (único ponto que toca o hash).
@@ -280,7 +297,10 @@ function obterDadosUsuarioFromToken(token) {
 try {
 const sessao = validarTokenSessao(token);
 if (!sessao) return { sucesso: false };
-const usuario = buscarUsuario(sessao.email, token);
+// ⚠️ C44: o token JÁ foi validado acima; usar a busca interna sem guard.
+// Chamar a versão protegida aqui cria recursão
+// (guard de leitura → exigirSessao → obterDadosUsuarioFromToken).
+const usuario = _buscarUsuarioPorEmail(sessao.email);
 if (!usuario) return { sucesso: false };
 return {
 nome: usuario.usuario,
@@ -763,7 +783,8 @@ function obterMinhaFotoDataUrl(token) {
 try {
 var sessao = validarTokenSessao(token);
 if (!sessao) return { sucesso: false, foto: '' };
-var usuario = buscarUsuario(sessao.email, token);
+// ⚠️ C44: token já validado; busca interna sem guard para não reentrar em exigirSessao().
+var usuario = _buscarUsuarioPorEmail(sessao.email);
 if (!usuario) return { sucesso: false, foto: '' };
 var id = _extrairIdDriveDeUrl(usuario.foto);
 if (!id) return { sucesso: true, foto: '' };

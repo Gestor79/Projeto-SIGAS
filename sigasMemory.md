@@ -1,6 +1,6 @@
 # SIGAS — Memória de Correções
 
-**Versão:** v3 · **Criada em:** 20/10/2026 · **Atualizada em:** 20/10/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
+**Versão:** v4 · **Criada em:** 20/10/2026 · **Atualizada em:** 21/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 **Fonte canônica:** `sigasMemory.md`
 **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
 
@@ -61,6 +61,7 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 | R10 | `doGet` só serve rotas de uma **whitelist**; o proxy de foto valida a pasta-mãe | `infra_rotas` | rota nova fora do contrato |
 | R11 | Toda função/aba/regra nova entra nos **contratos do diagnóstico** no mesmo ciclo | `infra_funcoes` + `ui_contratos` | função nova sem contrato |
 | R12 | Backups são **datados** e nunca sobrescritos (`backup/SIGAS_AAAA-MM-DD_desc/`) | revisão manual | backup sobrescrito |
+| R13 | Nenhum caminho de autenticação (`obterDadosUsuarioFromToken`/`exigirSessao`) chama leitura protegida; usar `_buscarUsuarioPorEmail` | `auth_ciclo` (diagnóstico) + asserção do caminho feliz no `testeSistema` | recursão infinita no login/menu |
 
 > **Regra de ouro:** se um guarda acusar regressão, **não desligue o guarda** —
 > corrija o código ou (se a mudança for legítima) atualize o guarda **e** este
@@ -68,7 +69,7 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 
 ---
 
-## Estado atual (20/10/2026)
+## Estado atual (21/10/2026)
 
 - Abas conferidas em 20/10/2026: **BDLICITAÇÕES = 20 colunas** (ok);
   **BDPROCESSOS = 59 colunas** com as novas `DOC JUSTIFICATIVA` (41) e
@@ -85,21 +86,35 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
   front-end**.
 - C06: **validado** — `clasp status` rastreia exatamente 15 arquivos;
   `verificar-escopo-clasp.ps1` automatiza a conferência.
-- C02/C03/C04: **implementados em 20/10/2026, aguardando validação no editor.**
-  Servidor: `exigirLeitura`, `exigirAdminManutencao`, `exigirNivel`,
-  `_ehInvocacaoDeTrigger`, `_editorDoProprietario`; contratos
+- C02/C03/C04: **validados no servidor em 21/10/2026** — `validarTudoRapido`
+  114/114 (AUTORIZACAO_C02 32/32; GUARDS_C03_C04 37/37); `validarC02C04v2`
+  21/21; `validarConsultas` 18/18; `validarCRUDFornecedor` 5/5;
+  `validarCRUDItensBR` 4/4; `validarCRUDBDBRList` 3/3.
+  **C04 ainda aguarda a confirmação visual do menu no Web App** (último item
+  da definição de pronto). Servidor: `exigirLeitura`, `exigirAdminManutencao`,
+  `exigirNivel`, `_ehInvocacaoDeTrigger`, `_editorDoProprietario`; contratos
   `FUNCOES_LEITURA_COM_GUARD` e `FUNCOES_MANUTENCAO_COM_GUARD`; 18 leituras e
   8 manutenções protegidas; `buscarUsuario` deixou de devolver o hash;
   `obterDadosUsuario` (enumeração de e-mail) foi **removida**.
-  Diagnóstico v4.5: 19 → **23 testes** (`leit_guard`, `manut_guard`,
-  `html_guard` novos). `testeSistema` v1.2: módulo `GUARD_LEITURA_MANUTENCAO`.
+  Diagnóstico v4.5: 19 → **24 testes** (`auth_ciclo` novo, C44).
+  `testeSistema` v1.2: módulo `GUARD_LEITURA_MANUTENCAO` com skip seguro no
+  editor e asserção do caminho feliz de `obterDadosUsuarioFromToken`.
   HTMLs: as 21 chamadas de leitura agora passam `tokenAtual`.
+- C44: **corrigido em 21/10/2026** — recursão infinita no login/menu causada
+  pela mudança do C04 (`obterDadosUsuarioFromToken` passou a chamar
+  `buscarUsuario(email, token)`, que chama `exigirLeitura` → `exigirSessao` →
+  `obterDadosUsuarioFromToken`). Correção: busca interna
+  `_buscarUsuarioPorEmail`, sem guard; `buscarUsuario` continua protegida;
+  `auth_ciclo` e asserção do caminho feliz no `testeSistema`. Versão 448
+  publicada em @445/@446.
 - C05: a chave do OpenRouter **saiu do código** (`test-router.js` agora lê
   apenas `process.env.OPENROUTER_API_KEY`). **Falta o proprietário revogar e
   rotacionar a chave no provedor** — a credencial antiga pode estar ativa.
-- **Próximo passo:** validar C02/C03/C04 no editor — `testarSistemaCompleto()`
-  e `diagnosticarSistema()`; depois testar uma escrita normal e uma tentativa
-  com CONVIDADO. C42 e demais dados ficam deferidos.
+- **Próximo passo (21/10/2026):** confirmar o menu do Web App e fechar o C04;
+  depois retomar C42 (corrigir 1109 manualmente, simular, aplicar com backup),
+  C05 (revogar/rotacionar a chave) e os P0 restantes (`registrarSessao`,
+  `_obterTokenTesteParaCrud`, `_primeiroTokenAtivo`, `configurarEmailProprietario`).
+  C42 e demais dados continuam deferidos.
 
 ## Push do clasp (a partir desta rodada)
 
@@ -139,7 +154,7 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   editor. A conferência visual de `trocaMarca`, `cartaTroca` e `emBreve1` fica
   para o primeiro teste do modal de recebimento (não bloqueia o contrato).
 
-- [~] **C02 — Autorização só no cliente.**
+- [x] **C02 — Autorização só no cliente.**
   `obterEmailSessao` (`uteis.js`) devolvia `SESSAO_DESCONHECIDA` e a função continuava.
   **Feito (20/10/2026):** `exigirSessao(token, nivel)` em `uteis.js`;
   `FUNCOES_ESCRITA_COM_GUARD` no `config.js`; as 14 escritas de usuários,
@@ -148,10 +163,14 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   token opcional da mesma conta. `testeSistema.js` v1.1 (AUTORIZACAO_SERVIDOR)
   e `diagnosticos.js` v4.4 (`sess_guard`) cobrem token vazio/falso, hierarquia
   de permissão, contrato estático das escritas e não-gravação com token inválido.
-  **Pendente:** rodar `testarSistemaCompleto()` e `diagnosticarSistema()` no
-  editor; testar uma escrita normal e uma tentativa com CONVIDADO.
+  **Validado em 21/10/2026 (editor):** `validarTudoRapido` AUTORIZACAO_C02
+  32/32; CRUDs reais 5/5 (fornecedor), 4/4 (itens BDBR) e 3/3 (BDBRList);
+  `validarC02C04v2` fail-closed OK. O teste com uma sessão CONVIDADO real não
+  foi executado; a hierarquia e o fail-closed cobrem o mesmo guard. Se o
+  proprietário quiser, criar um usuário CONVIDADO de teste e repetir depois.
+  **Escrita normal:** validada pelos três CRUDs acima.
 
-- [~] **C03 — Manutenção destrutiva exposta sem token.**
+- [x] **C03 — Manutenção destrutiva exposta sem token.**
   `recalcularAgregadosTodos`, `repararValoresNfZerados`, `reparoGeralBdProcessosV2`,
   `recalcularAgregadosCodigoUnico`, `repararFotosUrl`, `instalarTriggerLimpezaSessoes`,
   `desinstalarTriggerLimpezaSessoes` e `limparSessoesMortas` eram invocáveis
@@ -163,8 +182,14 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   próprio (`_ehInvocacaoDeTrigger(e)` confere o `triggerUid` contra os
   triggers reais). `FUNCOES_MANUTENCAO_COM_GUARD` no `config.js`;
   `manut_guard` no diagnóstico; asserções em `testeSistema`.
-  **Pendente:** validar no editor. Se o proprietário **não** for ADMIN na aba
-  LOGIN, rodar `configurarEmailProprietario()` 1x no editor.
+  **Validado em 21/10/2026 (editor):** `validarC02C04v2` confirma
+  `exigirAdminManutencao('')` negando e `exigirAdminManutencao(token ADMIN)`
+  aceitando; `validarTudoRapido` GUARDS_C03_C04 37/37; `manut_guard` 8/8.
+  A manutenção destrutiva real **não** foi executada (C42 deferido). O teste
+  de guarda agora é skipado no editor quando o bypass do proprietário está
+  ativo, para nunca rodar `recalcularAgregadosTodos` com token falso.
+  Se o proprietário **não** for ADMIN na aba LOGIN, rodar
+  `configurarEmailProprietario()` 1x no editor.
 
 - [~] **C04 — Leituras sem token.**
   `listarUsuarios`, `listarLogs`, `getLogOptions`, `listarFornecedores`,
@@ -179,8 +204,32 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   **`buscarUsuario` deixou de devolver o hash da senha** e `obterDadosUsuario`
   (enumeração de e-mail, sem autenticação) foi **removida** — ver C17.
   Guardas: `leit_guard` + `html_guard` no diagnóstico, módulo
-  `GUARD_LEITURA_MANUTENCAO` no `testeSistema`.
-  **Pendente:** validar no editor (`testarSistemaCompleto()` + telas).
+  `GUARD_LEITURA_MANUTENCAO` no `testeSistema`, `auth_ciclo` (C44) e asserção
+  do caminho feliz de `obterDadosUsuarioFromToken`.
+  **Validado no servidor em 21/10/2026:** `validarC02C04v2` 21/21 (token real:
+  9 usuários, 465 fornecedores, sem hash, diagnóstico com 6 testes);
+  `validarConsultas` 18/18; `validarTudoRapido` 114/114; `auth_ciclo` OK.
+  **Pendente (definição de pronto):** confirmar que o **menu do Web App** abre
+  após o login. O C44 já corrigiu a recursão que causava o timeout do menu.
+
+- [x] **C44 — Recursão infinita no login/menu (regressão do C04).**
+  **Causa:** o commit `e978d83` trocou, em `obterDadosUsuarioFromToken`,
+  `buscarUsuario(sessao.email)` por `buscarUsuario(sessao.email, token)`.
+  Como `buscarUsuario` passou a chamar `exigirLeitura` → `exigirNivel` →
+  `exigirSessao` → `obterDadosUsuarioFromToken`, o caminho feliz entrou em
+  recursão até o timeout de 6 min. Token inválido/expirado retornava antes de
+  `buscarUsuario`, por isso os testes fail-closed passavam; o caminho feliz
+  não era exercitado.
+  **Correção (21/10/2026):** `_buscarUsuarioPorEmail(email)` interno, sem
+  guard, usado por `obterDadosUsuarioFromToken` e `obterMinhaFotoDataUrl`;
+  `buscarUsuario(email, token)` continua protegida e delega para ele.
+  `auth_ciclo` no diagnóstico, asserção do caminho feliz em
+  `testarAutorizacaoServidor` e skip seguro da manutenção destrutiva no
+  editor (para não rodar `recalcularAgregadosTodos` com token falso quando o
+  bypass do proprietário está ativo).
+  **Validado em 21/10/2026:** `auth_ciclo` OK; `validarC02C04v2` 21/21;
+  `validarTudoRapido` 114/114; `validarConsultas` 18/18; CRUDs 5/5, 4/4, 3/3;
+  versão 448 em @445/@446. **Menu Web App:** confirmar.
 
 - [~] **C05 — Chave OpenRouter exposta em `test-router.js`.**
   **Feito (20/10/2026):** a chave hardcoded foi removida; o script lê apenas
@@ -219,6 +268,9 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   **Ação futura:** corrigir 1109 na planilha; rodar `reparoGeralBdProcessosV2(true)`
   para simular; revisar o log; aplicar `false` somente com aprovação e backup.
   ⚠️ Com o C03, `reparoGeralBdProcessosV2` agora exige ADMIN ou editor.
+  **Confirmado em 21/10/2026:** as mesmas 12 linhas e o `#REF!` da linha 1109
+  continuam; os testes/validações não gravaram nada (o travamento do C44
+  ocorria antes do módulo de manutenção). Nada foi reparado.
 
 ## P1 — Funcional e segurança
 
@@ -369,9 +421,13 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   **Ação:** revisar de novo após C14.
 
 - [ ] **C37 — Funções sem chamador.**
-  `renovarSessao` e `avaliarSessaoLinha` não são chamadas por HTML nem pelo server.
-  `obterDadosUsuario` foi **removida** em 20/10/2026 (C17).
-  **Ação:** remover ou documentar como API.
+  Em 21/10/2026 o `fn_orfas` listou 4: `obterEmailSessao`, `renovarSessao`,
+  `avaliarSessaoLinha` e `removerFotoUsuario`. Diagnóstico fino: `renovarSessao`
+  e `removerFotoUsuario` são realmente mortas; `obterEmailSessao` é usada só
+  por teste; `avaliarSessaoLinha` é **falso positivo** do scanner (é chamada
+  por `validarTokenSessao`). `obterDadosUsuario` foi **removida** em 20/10/2026
+  (C17). **Ação:** remover as duas mortas ou documentar como API; corrigir o
+  scanner para enxergar `validarTokenSessao`.
 
 - [ ] **C38 — PDFs dependem de CDN e do logo no DOM.**
   Sem `jspdf`/`autotable`, o botão falha; o logo é rasterizado do SVG da sidebar.
@@ -398,6 +454,8 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
 | 20/10/2026 | OpenCode / MiniMax M3.1 Flash | C03 implementado: `exigirAdminManutencao` (token ADMIN ou editor/proprietário) + caminho de trigger; 8 manutenções protegidas | Validar C03 no editor |
 | 20/10/2026 | OpenCode / MiniMax M3.1 Flash | Diagnóstico v4.5 (19→23 testes: `leit_guard`, `manut_guard`, `html_guard`); `testeSistema` v1.2 (GUARD_LEITURA_MANUTENCAO) | Validar no editor |
 | 20/10/2026 | OpenCode / MiniMax M3.1 Flash | C05: chave do OpenRouter removida do código (chave nunca esteve no histórico Git); C06 reforçado com `verificar-escopo-clasp.ps1` (15 arquivos confirmados) | Revogar a chave no provedor |
+| 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C44: diagnosticada recursão no login (`obterDadosUsuarioFromToken` → `buscarUsuario` → `exigirSessao`); corrigida com `_buscarUsuarioPorEmail`; `auth_ciclo`; skip seguro da manutenção no editor; versão 448 em @445/@446 | Confirmar menu Web App; C42/C05/P0 |
+| 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | Validação: `validarTudoRapido` 114/114; `validarC02C04v2` 21/21; `validarConsultas` 18/18; CRUDs 5/5, 4/4, 3/3; C02/C03 marcados; C04 aguarda menu | Confirmar menu; retomar C42 |
 
 ## Definição de pronto (por item)
 

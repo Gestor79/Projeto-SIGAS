@@ -242,6 +242,34 @@ function _dtSessGuard() {
   return _dgOk('Guard OK: token vazio/falso rejeitado; ' + listaGuard.length + ' escrita(s) chamam exigirSessao().');
 }
 /**
+ * ✅ C44 (21/10/2026) — CICLO DE AUTENTICAÇÃO.
+ * obterDadosUsuarioFromToken() não pode chamar nenhuma leitura protegida:
+ * o guard de leitura chama exigirSessao(), que chama obterDadosUsuarioFromToken().
+ * A busca interna correta é _buscarUsuarioPorEmail().
+ */
+function _dtAuthCiclo() {
+  var probs = [];
+  var fn = (typeof obterDadosUsuarioFromToken === 'function') ? obterDadosUsuarioFromToken : null;
+  if (!fn) return _dgFail('obterDadosUsuarioFromToken ausente.');
+  var src = '';
+  try { src = Function.prototype.toString.call(fn); } catch (e) {}
+  // Remove comentários para não confundir menção em documentação com chamada real.
+  var codigo = String(src || '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/[^\n]*/g, '');
+  var lista = (typeof FUNCOES_LEITURA_COM_GUARD === 'undefined') ? [] : FUNCOES_LEITURA_COM_GUARD;
+  lista.forEach(function (nome) {
+    if (nome === 'obterDadosUsuarioFromToken') return;
+    var re = new RegExp('\\b' + nome + '\\s*\\(');
+    if (re.test(codigo)) probs.push('📄 obterDadosUsuarioFromToken chama ' + nome + '() — ciclo com exigirSessao().');
+  });
+  if (codigo.indexOf('_buscarUsuarioPorEmail(') === -1) {
+    probs.push('📄 obterDadosUsuarioFromToken não usa _buscarUsuarioPorEmail() (busca interna).');
+  }
+  if (probs.length) return _dgFail('Ciclo de autenticação com ' + probs.length + ' problema(s).', probs);
+  return _dgOk('Sem ciclo: obterDadosUsuarioFromToken usa busca interna e não chama leituras protegidas.');
+}
+/**
  * ✅ C04 (20/10/2026) — CONTRATO DAS LEITURAS.
  * 1) Toda função de FUNCOES_LEITURA_COM_GUARD chama exigirLeitura(token).
  * 2) Runtime: leitura com token vazio/falso devolve vazio (fail-closed).
@@ -630,6 +658,7 @@ function _dgSuite() {
     { id: 'versao', cat: 'infra', nome: 'Versão divulgada às telas', fn: _dtVersao },
     { id: 'sess_param', cat: 'sessoes', nome: 'Parâmetros de sessão (contrato do watchdog)', fn: _dtSessoesParametros },
     { id: 'sess_guard', cat: 'sessoes', nome: 'Guard server-side das escritas (C02)', fn: _dtSessGuard },
+    { id: 'auth_ciclo', cat: 'sessoes', nome: 'Ciclo de autenticação (C44)', fn: _dtAuthCiclo },
     { id: 'leit_guard', cat: 'sessoes', nome: 'Guard server-side das leituras (C04)', fn: _dtLeitGuard },
     { id: 'manut_guard', cat: 'sessoes', nome: 'Guard das manutenções destrutivas (C03)', fn: _dtManutGuard },
     { id: 'html_guard', cat: 'infra', nome: 'HTMLs passam token nas leituras (C04)', fn: _dtHtmlGuard },

@@ -252,6 +252,12 @@ function testarAutorizacaoServidor(rel) {
     _assert(ok && ok.ok === true, 'exigirSessao com sessão válida deve retornar ok:true', mod, rel);
     _assertEqual(ok && ok.email, sessao.email, 'exigirSessao deve devolver o e-mail da sessão normalizado', mod, rel);
 
+    // ⚠️ C44: caminho feliz que faltava. Antes da correção, esta chamada entrava
+    // em recursão infinita (obterDadosUsuarioFromToken → buscarUsuario → guard).
+    var dadosSessao = obterDadosUsuarioFromToken(sessao.token);
+    _assert(dadosSessao && dadosSessao.sucesso === true,
+      'obterDadosUsuarioFromToken deve resolver a sessão real sem ciclo (C44)', mod, rel);
+
     var okColab = exigirSessao(sessao.token, PERMISSAO_COLAB);
     _assert(okColab && okColab.ok === true, 'Sessão ADMIN/COLAB deve satisfazer o nível COLAB', mod, rel);
     _assertEqual(okColab && okColab.permissao, sessao.permissao, 'exigirSessao deve devolver a permissão real do usuário', mod, rel);
@@ -333,6 +339,19 @@ function testarGuardLeituraEManutencao(rel) {
       var ok = (src.indexOf('exigirAdminManutencao(') !== -1) || (src.indexOf('exigirNivel(') !== -1) || (src.indexOf('_ehInvocacaoDeTrigger(') !== -1);
       _assert(ok, nome + ' deve exigir autorização antes de alterar a planilha', mod, rel);
     });
+  }
+
+  // 2B. ⚠️ SEGURANÇA DO PRÓPRIO TESTE (C44):
+  // No editor, _editorDoProprietario() pode autorizar o dono por design. Se isso
+  // acontecer, os testes runtime abaixo NÃO testam o guard do Web App e, pior,
+  // recalcularAgregadosTodos() grava de verdade. Nunca chamar manutenção
+  // destrutiva com token falso no editor. O contrato estático acima já cobre
+  // a presença do guard; o caminho feliz/negado real é validado com token real
+  // (validarC02C04v2) ou pela Web App.
+  var contextoEditor = _editorDoProprietario();
+  if (contextoEditor && contextoEditor.ok) {
+    _assert(true, 'SKIP runtime do editor: bypass C03 do proprietário ativo; manutenções destrutivas NÃO executadas pelo teste', mod, rel);
+    return;
   }
 
   // 3. Runtime fail-closed das leituras (token vazio e token falso)
