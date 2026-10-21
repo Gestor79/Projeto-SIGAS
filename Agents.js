@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.5 ===========================================
+// === INICIO DO AGENTS_SIGAS v5.6 ===========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,11 +21,11 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.5 — C44 (login), validação C02/C03/C04 e regra de teste por bug (21/10/2026)
+// - Versão do documento: 5.6 — C45 fechado (helpers privados e testes de autorização) e pontos de entrada permanentes (21/10/2026)
 // - Última revisão: 21/10/2026
-// - Último ciclo técnico registrado: v4.5 — C02/C03/C04 validados no editor e no
-//   Web App; C44 (recursão no login) corrigido; memória v4 com REGRAS DE
-//   NÃO-REGRESSÃO (R1–R14), incluindo a R14 (teste de regressão por bug)
+// - Último ciclo técnico registrado: v1.4 — C45 validado no editor; `validarTudoRapido`
+//   117/117 (AUTORIZACAO_C02 45/45; GUARDS 27/27 com 10 skips de runtime) e
+//   `validarCRUDFornecedor` 5/5; versão 452 em @445/@446.
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -163,11 +163,15 @@
 //   testes como detectores. Corrigir o #REF! da linha 1109 antes de qualquer
 //   reparoGeralBdProcessosV2(false) no futuro.
 // - P0 (validado em 21/10/2026): C02/C03/C04 — guards server-side + C44.
-//   Evidências: validarTudoRapido 114/114; validarC02C04v2 21/21;
-//   validarConsultas 18/18; CRUDs 5/5, 4/4, 3/3; login/menu confirmados.
-//   Próximo P0: C42 (dados deferidos; 1109 manual), C05 (revogar chave),
-//   registrarSessao/_obterTokenTesteParaCrud/_primeiroTokenAtivo/
-//   configurarEmailProprietario.
+//   Evidências: validarTudoRapido 117/117; validarConsultas 18/18; CRUDs 5/5,
+//   4/4, 3/3; login/menu confirmados.
+// - P0 (fechado em 21/10/2026): C45 — helpers de sessão/proprietário/teste
+//   privados; AUTORIZACAO_C02 45/45 e GUARDS_C03_C04 27/27 (10 skips de runtime
+//   no editor); validarCRUDFornecedor 5/5; versão 452 em @445/@446.
+// - Próximo P0: C46 — diagnósticos públicos que ainda leem dados
+//   (`diagnosticarSistema`, `listarLancamentosPorCodigo`,
+//   `diagnosticarCardsRecebimento`, `diagnosticarReferenciasDuplicadas`).
+//   Depois C42 (dados deferidos; 1109 manual) e C05 (revogar chave).
 // - P1: investigar linhas 2092/3073 com listarLancamentosPorCodigo.
 // - P2: decidir semântica de CANCELADO — recomendação atual: adiar e preencher
 //   SALDO no módulo de cancelamento.
@@ -215,7 +219,7 @@
 // ⚠️ Desde 20/10/2026 (C03) as manutenções DESTRUTIVAS exigem ADMIN:
 //    um token de sessão ADMIN **ou** a execução no editor do Apps Script pelo
 //    proprietário. Se o proprietário não for ADMIN na aba LOGIN, rode
-//    configurarEmailProprietario() uma vez no editor.
+//    _configurarEmailProprietario() uma vez no editor.
 //
 //   reparoGeralBdProcessosV2(true|false)  // simula por padrão
 //   recalcularAgregadosTodos()
@@ -224,7 +228,7 @@
 //   instalarTriggerLimpezaSessoes()        // executar uma vez
 //   desinstalarTriggerLimpezaSessoes()
 //   repararFotosUrl()                      // executar uma vez
-//   configurarEmailProprietario()          // executar uma vez (só se precisar)
+//   _configurarEmailProprietario()         // executar uma vez (só se precisar)
 //   diagnosticarSistema([categoria])
 //   diagnosticarCardsRecebimento(ano)
 //   testeFotoDataUrl()
@@ -268,7 +272,7 @@
 // | AGENTS.GS              | documento (v5.4)         | Somente comentários de linha; não usar /* ... */. |
 // | SIGASMEMORY.MD         | memória viva (v4)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R14); fonte canônica. Não é enviado pelo clasp (extensão .md). |
 // | SIGASMEMORY.JS         | espelho da memória (v4)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1. |
-// | TESTESISTEMA.GS        | v1.3                     | Suíte de testes: parsers, regra de saldo, autorização (escritas, leituras e manutenção) e regressão por bug (R14). Rodar no editor. |
+// | TESTESISTEMA.GS        | v1.4                     | Suíte de testes: parsers, regra de saldo, autorização (escritas, leituras, manutenção) e regressão por bug (R14). Rodar no editor. |
 // | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, test-router.js, package*.json, node_modules/**, README.md, .clasprc.json. |
 //
 // ### 4.1 Regra de definição única
@@ -535,6 +539,13 @@
 // - 21/10: C02/C03/C04 validados — validarTudoRapido 114/114; validarC02C04v2
 //   21/21; validarConsultas 18/18; CRUDs 5/5, 4/4, 3/3; login/menu confirmados;
 //   versão 448 (código) / 450 (docs) em @445/@446; sigasMemory v4 e R14.
+// - 21/10: C45 (P0) - _registrarSessao, _configurarEmailProprietario,
+//   _verificarSessaoAtiva e _encerrarSessoesAnteriores privados; _podeRodarTestes;
+//   _primeiroTokenAtivo valida expiração/permissão; guards em
+//   _obterTokenTesteParaCrud e nos helpers de foto; testeSistema v1.4.
+//   Validado: validarTudoRapido 117/117 (AUTORIZACAO_C02 45/45; GUARDS 27/27 com
+//   10 skips de runtime) e validarCRUDFornecedor 5/5; pontos de entrada
+//   permanentes no testeSistema; versão 452 em @445/@446.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -651,4 +662,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.5 ===============================================
+// === FIM DO AGENTS_SIGAS v5.6 ===============================================

@@ -124,7 +124,7 @@ function _dgContratoAbas() {
 }
 function _dgContratoFuncoes() {
   return {
-    'core/auth': ['getScriptUrl', 'obterConstanteGlobal', 'processarLogin', 'processarLoginForcado', 'validarToken', 'obterDadosUsuarioFromToken', 'exigirSessao', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'configurarEmailProprietario', 'alterarSenhaUsuario', 'encerrarSessao', 'obterEmailSessao'],
+    'core/auth': ['getScriptUrl', 'obterConstanteGlobal', 'processarLogin', 'processarLoginForcado', 'validarToken', 'obterDadosUsuarioFromToken', 'exigirSessao', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', '_configurarEmailProprietario', 'alterarSenhaUsuario', 'encerrarSessao', 'obterEmailSessao'],
     'sessoes': ['obterParametrosSessao', 'renovarSessao', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'avaliarSessaoLinha'],
     'fotos': ['_extrairIdDriveDeUrl', '_fotoUrlServivel', '_uploadFotoParaDrive', '_deletarFotoAntigaDoDrive', '_fotoSniffMime', '_fotoBlobParaDataUrl', '_fotoBlobDoDrive', 'obterMinhaFotoDataUrl', 'obterFotoDataUrlPorId', 'obterFotosDataUrls', 'repararFotosUrl'],
     'usuarios': ['listarUsuarios', 'buscarUsuario', 'buscarUsuarioPorId', 'salvarUsuario', 'excluirUsuario', 'resetarSenhaUsuario', 'removerFotoUsuario', 'listarLogs', 'getLogOptions'],
@@ -1109,7 +1109,7 @@ function _dtFnOrfas() {
       try { if (typeof G[f2] === 'function') serverSrc += '\n' + G[f2].toString(); } catch (e2) { }
     });
   });
-  var manutencao = ['reparoGeralBdProcessosV2', 'recalcularAgregadosTodos', 'recalcularAgregadosCodigoUnico', 'repararValoresNfZerados', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'repararFotosUrl', 'diagnosticarSistema', 'diagnosticarCardsRecebimento', 'testeFotoDataUrl', 'testeAvatarCompleto', 'diagPing', 'diagConst', 'obterRelatorioDiagnostico', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas', 'configurarEmailProprietario', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'buscarUsuario'];
+  var manutencao = ['reparoGeralBdProcessosV2', 'recalcularAgregadosTodos', 'recalcularAgregadosCodigoUnico', 'repararValoresNfZerados', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'repararFotosUrl', 'diagnosticarSistema', 'diagnosticarCardsRecebimento', 'testeFotoDataUrl', 'testeAvatarCompleto', 'diagPing', 'diagConst', 'obterRelatorioDiagnostico', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas', '_configurarEmailProprietario', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'buscarUsuario'];
   var orfas = [];
   Object.keys(contrato).forEach(function (grupo) {
     (contrato[grupo] || []).forEach(function (fn) {

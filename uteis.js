@@ -132,21 +132,25 @@ sh.getRange(idx + 1, COL_SESSAO_ULTIMA_ATIVIDADE + 1).setValue(new Date());
 registrarLog('SESSAO_EXPIRADA', row[COL_SESSAO_EMAIL] || 'SISTEMA', 'SISTEMA', 'SUCESSO', 'Motivo: ' + motivo + ' | Sessão: ' + row[COL_SESSAO_ID], '');
 } catch (e) { Logger.log('_marcarSessaoExpirada: ' + e.message); }
 }
-function registrarSessao(email, token, dispositivo) {
+// === P0 - INTERNA: nunca expor registrarSessao() ao google.script.run. ===
+// Só _autenticarUsuario (senha validada) e o helper de teste (contexto
+// autorizado) podem criar sessão. O nome com "_" é privado no Apps Script.
+function _registrarSessao(email, token, dispositivo) {
 try {
 const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
 const agora = new Date();
-encerrarSessoesAnteriores(email);
+_encerrarSessoesAnteriores(email);
 const idSessao = 'SES-' + agora.getTime() + '-' + Math.floor(Math.random() * 1000);
 sheet.appendRow([idSessao, email, token, agora, agora, STATUS_SESSAO_ATIVA, dispositivo]);
 registrarLog('LOGIN', email, 'Início de sessão', 'SUCESSO', 'Sessão iniciada: ' + idSessao, '');
 return idSessao;
 } catch (erro) {
-registrarLog('ERRO', email, 'registrarSessao', 'ERRO', erro.message, '');
+registrarLog('ERRO', email, '_registrarSessao', 'ERRO', erro.message, '');
 throw new Error('Erro ao registrar sessão');
 }
 }
-function encerrarSessoesAnteriores(email) {
+// P0: função interna (antes pública, permitia encerrar sessões de qualquer e-mail).
+function _encerrarSessoesAnteriores(email) {
 try {
 const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
 const dados = sheet.getDataRange().getValues();
@@ -158,10 +162,12 @@ sheet.getRange(i + 1, COL_SESSAO_ULTIMA_ATIVIDADE + 1).setValue(agora);
 }
 }
 } catch (erro) {
-registrarLog('ERRO', email, 'encerrarSessoesAnteriores', 'ERRO', erro.message, '');
+registrarLog('ERRO', email, '_encerrarSessoesAnteriores', 'ERRO', erro.message, '');
 }
 }
-function verificarSessaoAtiva(email) {
+// P0: função interna. Antes pública, devolvia o TOKEN da sessão ativa de
+// qualquer e-mail informado; agora só o fluxo de login a utiliza.
+function _verificarSessaoAtiva(email) {
 try {
 const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
 const dados = sheet.getDataRange().getValues();
@@ -180,7 +186,7 @@ dispositivo: dados[i][COL_SESSAO_DISPOSITIVO]
 }
 return null;
 } catch (erro) {
-registrarLog('ERRO', email, 'verificarSessaoAtiva', 'ERRO', erro.message, '');
+registrarLog('ERRO', email, '_verificarSessaoAtiva', 'ERRO', erro.message, '');
 return null;
 }
 }
@@ -248,13 +254,13 @@ registrarLog('LOGIN', email, dispositivo, 'FALHA', msg, '');
 return { sucesso: false, mensagem: msg };
 }
 const usuario = auth.usuario;
-const sessaoAtiva = verificarSessaoAtiva(email);
+const sessaoAtiva = _verificarSessaoAtiva(email);
 if (sessaoAtiva) {
 registrarLog('LOGIN', email, dispositivo, 'BLOQUEADO', MSG_ERRO_SESSAO_ATIVA, 'Sessão ativa: ' + sessaoAtiva.idSessao);
 return { sucesso: false, sessaoAtiva: true, mensagem: MSG_ERRO_SESSAO_ATIVA };
 }
 const token = gerarTokenSessao(email);
-registrarSessao(email, token, dispositivo);
+_registrarSessao(email, token, dispositivo);
 return { sucesso: true, token: token, mensagem: MSG_SUCESSO_LOGIN };
 } catch (erro) {
 registrarLog('ERRO', email, dispositivo, 'ERRO', 'Erro no login: ' + erro.message, '');
@@ -269,9 +275,9 @@ const msg = (auth.motivo === 'SENHA_INVALIDA') ? MSG_ERRO_SENHA_INCORRETA : MSG_
 registrarLog('LOGIN', email, dispositivo, 'FALHA', msg, '');
 return { sucesso: false, mensagem: msg };
 }
-encerrarSessoesAnteriores(email);
+_encerrarSessoesAnteriores(email);
 const token = gerarTokenSessao(email);
-registrarSessao(email, token, dispositivo);
+_registrarSessao(email, token, dispositivo);
 registrarLog('LOGIN', email, dispositivo, 'SUCESSO', 'Login forçado - sessão anterior encerrada', '');
 return { sucesso: true, token: token, mensagem: MSG_SUCESSO_LOGIN };
 } catch (erro) {
@@ -475,10 +481,24 @@ function _editorDoProprietario() {
   } catch (e) { return { ok: false, email: '' }; }
 }
 /**
+ * ✅ P0 - Contexto autorizado para helpers de teste/diagnóstico que criam
+ * sessão ou leem dados sem token. No editor vale o proprietário; no Web App,
+ * somente um ADMIN do LOGIN. Visitante anônimo/CONVIDADO/COLAB => NEGADO.
+ * O nome com "_" é privado no Apps Script.
+ */
+function _podeRodarTestes() {
+  var ed = _editorDoProprietario();
+  if (ed && ed.ok) return { ok: true, via: 'PROPRIETARIO', email: ed.email };
+  var em = _emailDoUsuarioAtivo();
+  if (em && _ehAdminNoLogin(em)) return { ok: true, via: 'ADMIN', email: em };
+  return { ok: false, email: em || '' };
+}
+/**
  * ✅ C03 — Grava o e-mail do proprietário (rodar 1x no editor do Apps Script).
  * Necessário apenas se o proprietário NÃO for ADMIN na aba LOGIN.
+ * P0: nome privado; não pode ser chamado pelo google.script.run.
  */
-function configurarEmailProprietario() {
+function _configurarEmailProprietario() {
   var em = _emailDoUsuarioAtivo();
   if (!em) return '❌ Não foi possível identificar o usuário ativo. Rode esta função no EDITOR do Apps Script (não pelo Web App).';
   try {
@@ -541,7 +561,11 @@ function _primeiroTokenAtivo() {
     for (var i = 1; i < d.length; i++) {
       if (String(d[i][COL_SESSAO_STATUS] || '').trim().toUpperCase() === STATUS_SESSAO_ATIVA) {
         var t = String(d[i][COL_SESSAO_TOKEN] || '');
-        if (t) return t;
+        if (!t) continue;
+        // P0/R14: status ATIVA não basta; valida expiração, usuário e permissão.
+        // Token expirado é marcado e ignorado (antes causava falso negativo).
+        var g = exigirSessao(t, PERMISSAO_COLAB);
+        if (g && g.ok) return t;
       }
     }
     return '';
@@ -699,6 +723,9 @@ return '❌ Erro: ' + e.message;
 * Rodar no editor: Executar → testeAvatarCompleto → ver "Registro de execução"
 */
 function testeAvatarCompleto() {
+  // P0/R14: helper de teste não pode ler sessão/dados de visitante do Web App.
+  var gTeste = _podeRodarTestes();
+  if (!gTeste || !gTeste.ok) return '⛔ Teste restrito ao proprietário/ADMIN.';
   try {
     const tokenAtivo = _primeiroTokenAtivo();
     const emailAtivo = '';
@@ -840,6 +867,9 @@ return { sucesso: false, fotos: {} };
 * (Na v1.8 quebrada apareceria "data:application/octet-stream;base64,")
 */
 function testeFotoDataUrl() {
+// P0/R14: helper de teste não pode ler sessão/dados de visitante do Web App.
+var gTeste = _podeRodarTestes();
+if (!gTeste || !gTeste.ok) return '⛔ Teste restrito ao proprietário/ADMIN.';
 try {
 var tokenAtivo = _primeiroTokenAtivo();
 if (!tokenAtivo) return 'Nenhuma sessão ATIVA — faça login no sistema e repita.';

@@ -98,7 +98,7 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
   8 manutenções protegidas; `buscarUsuario` deixou de devolver o hash;
   `obterDadosUsuario` (enumeração de e-mail) foi **removida**.
   Diagnóstico v4.5: 19 → **24 testes** (`auth_ciclo` novo, C44).
-  `testeSistema` v1.3: módulo `GUARD_LEITURA_MANUTENCAO` com skip seguro no
+  `testeSistema` v1.4: módulo `GUARD_LEITURA_MANUTENCAO` com skip seguro no
   editor e asserção do caminho feliz de `obterDadosUsuarioFromToken`.
   HTMLs: as 21 chamadas de leitura agora passam `tokenAtual`.
 - C44: **corrigido em 21/10/2026** — recursão infinita no login/menu causada
@@ -111,11 +111,16 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 - C05: a chave do OpenRouter **saiu do código** (`test-router.js` agora lê
   apenas `process.env.OPENROUTER_API_KEY`). **Falta o proprietário revogar e
   rotacionar a chave no provedor** — a credencial antiga pode estar ativa.
-- **Próximo passo (21/10/2026):** confirmar o menu do Web App e fechar o C04;
-  depois retomar C42 (corrigir 1109 manualmente, simular, aplicar com backup),
-  C05 (revogar/rotacionar a chave) e os P0 restantes (`registrarSessao`,
-  `_obterTokenTesteParaCrud`, `_primeiroTokenAtivo`, `configurarEmailProprietario`).
-  C42 e demais dados continuam deferidos.
+- C45: **fechado em 21/10/2026** — `validarTudoRapido` 117/117 (PARSERS 24;
+  SALDO_CANCELADO 13; AUTENTICACAO 8; AUTORIZACAO_C02 **45/45**;
+  GUARDS_C03_C04 **27/27**, com 10 asserções de runtime intencionalmente
+  skipadas no editor); `validarCRUDFornecedor` 5/5 com teardown. Versão 452
+  em @445/@446.
+- **Próximo passo (21/10/2026):** C46 (diagnósticos públicos que ainda leem
+  dados: `diagnosticarSistema`, `listarLancamentosPorCodigo`,
+  `diagnosticarCardsRecebimento`, `diagnosticarReferenciasDuplicadas`); depois
+  retomar C42 (corrigir 1109 manualmente, simular, aplicar com backup) e C05
+  (revogar/rotacionar a chave). C42 e demais dados continuam deferidos.
 
 ## Push do clasp (a partir desta rodada)
 
@@ -190,7 +195,7 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   de guarda agora é skipado no editor quando o bypass do proprietário está
   ativo, para nunca rodar `recalcularAgregadosTodos` com token falso.
   Se o proprietário **não** for ADMIN na aba LOGIN, rodar
-  `configurarEmailProprietario()` 1x no editor.
+  `_configurarEmailProprietario()` 1x no editor.
 
 - [x] **C04 — Leituras sem token.**
   `listarUsuarios`, `listarLogs`, `getLogOptions`, `listarFornecedores`,
@@ -232,6 +237,28 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   `validarTudoRapido` 114/114; `validarConsultas` 18/18; CRUDs 5/5, 4/4, 3/3;
   **login + menu do Web App confirmados**; versão 448 (código) / 450 (docs)
   em @445/@446.
+
+- [x] **C45 — Exposição de helpers de sessão, proprietário e teste (P0).**
+  `registrarSessao`, `configurarEmailProprietario`, `verificarSessaoAtiva`
+  (devolvia o token da sessão de qualquer e-mail) e `encerrarSessoesAnteriores`
+  (DoS) eram públicas no `google.script.run`; `_obterTokenTesteParaCrud` criava
+  sessão ADMIN/COLAB sem contexto; `_primeiroTokenAtivo` devolvia token ATIVA
+  sem validar expiração; e `testeAvatarCompleto`/`testeFotoDataUrl` liam dados
+  com esse token.
+  **Feito (21/10/2026):** `_registrarSessao`, `_configurarEmailProprietario`,
+  `_verificarSessaoAtiva` e `_encerrarSessoesAnteriores` privados;
+  `_podeRodarTestes()` (proprietário ou ADMIN); `_obterTokenTesteParaCrud`
+  exige `_podeRodarTestes()`; `_primeiroTokenAtivo` valida via `exigirSessao`;
+  os dois helpers de foto exigem `_podeRodarTestes()`. Regressão em
+  `testeSistema` v1.4: nomes públicos ausentes, helpers com guarda e sessão
+  expirada ignorada.
+  **Validado em 21/10/2026:** `validarTudoRapido` 117/117 (PARSERS 24;
+  SALDO_CANCELADO 13; AUTENTICACAO 8; AUTORIZACAO_C02 **45/45**;
+  GUARDS_C03_C04 27/27 — 10 asserções de runtime skipadas no editor para não
+  executar manutenção destrutiva); `validarCRUDFornecedor` 5/5 com teardown do
+  ID 482. Pontos de entrada permanentes em `testeSistema`: `validarTudoRapido`,
+  `validarAutorizacaoC02`, `validarConsultas`, `validarCRUDFornecedor`,
+  `validarCRUDItensBR` e `validarCRUDBDBRList`. Versão 452 em @445/@446.
 
 - [~] **C05 — Chave OpenRouter exposta em `test-router.js`.**
   **Feito (20/10/2026):** a chave hardcoded foi removida; o script lê apenas
@@ -459,6 +486,8 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
 | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C44: diagnosticada recursão no login (`obterDadosUsuarioFromToken` → `buscarUsuario` → `exigirSessao`); corrigida com `_buscarUsuarioPorEmail`; `auth_ciclo`; skip seguro da manutenção no editor; versão 448 em @445/@446 | Confirmar menu Web App; C42/C05/P0 |
 | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | Validação: `validarTudoRapido` 114/114; `validarC02C04v2` 21/21; `validarConsultas` 18/18; CRUDs 5/5, 4/4, 3/3; C02/C03 marcados; C04 aguarda menu | Confirmar menu; retomar C42 |
 | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | Menu do Web App confirmado; C04 fechado; **R14** adicionada: todo bug corrigido ganha teste de regressão em `testeSistema.js` no mesmo ciclo | C42/C05/P0 |
+| 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C45 (P0): `_registrarSessao` e `_configurarEmailProprietario` privados; `_podeRodarTestes`; `_primeiroTokenAtivo` valida expiração; guards em `_obterTokenTesteParaCrud` e nos helpers de foto; `testeSistema` v1.4 | Validar no editor |
+| 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C45 validado: `validarTudoRapido` 117/117 (AUTORIZACAO_C02 45/45; GUARDS 27/27 com 10 skips de runtime); `validarCRUDFornecedor` 5/5; pontos de entrada permanentes no `testeSistema`; C45 fechado; versão 452 em @445/@446 | C46 (diagnósticos públicos); C42/1109; C05 |
 
 ## Definição de pronto (por item)
 

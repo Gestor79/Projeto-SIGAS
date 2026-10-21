@@ -1,6 +1,6 @@
 //===TESTESISTEMA.GS - INICIO ===================================================================//
 /**
- * SIGAS TEST SUITE — v1.3 (21/10/2026)
+ * SIGAS TEST SUITE — v1.4 (21/10/2026)
  * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
  * v1.1 — C02: autorização server-side (guard), contrato das 14 escritas e
  *        sessão temporária com teardown para os testes de CRUD.
@@ -9,6 +9,9 @@
  * v1.3 — C44: asserção do caminho feliz de obterDadosUsuarioFromToken e skip
  *        seguro da manutenção destrutiva no editor (bypass do proprietário).
  *        R14: todo bug corrigido ganha um teste de regressão nesta suíte.
+ * v1.4 — P0: sessão/proprietário internos (_registrarSessao e
+ *        _configurarEmailProprietario), helpers de teste com _podeRodarTestes
+ *        e _primeiroTokenAtivo validando expiração/permissão.
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -212,6 +215,70 @@ function testarAutenticacaoESessoes(rel) {
 
 function testarAutorizacaoServidor(rel) {
   var mod = 'AUTORIZACAO_SERVIDOR';
+  Logger.log('🧪 AUTORIZACAO_C02 v1.4 (P0) — iniciando módulo...');
+
+  // 0. P0/R14 — regressão de exposição: funções internas não podem ser públicas.
+  _assert(typeof registrarSessao === 'undefined', 'registrarSessao NÃO pode existir como função pública (usar _registrarSessao)', mod, rel);
+  _assert(typeof _registrarSessao === 'function', '_registrarSessao interna deve existir', mod, rel);
+  _assert(typeof configurarEmailProprietario === 'undefined', 'configurarEmailProprietario NÃO pode existir como função pública (usar _configurarEmailProprietario)', mod, rel);
+  _assert(typeof _configurarEmailProprietario === 'function', '_configurarEmailProprietario interna deve existir', mod, rel);
+  _assert(typeof verificarSessaoAtiva === 'undefined', 'verificarSessaoAtiva NÃO pode ser pública (expunha o token da sessão)', mod, rel);
+  _assert(typeof _verificarSessaoAtiva === 'function', '_verificarSessaoAtiva interna deve existir', mod, rel);
+  _assert(typeof encerrarSessoesAnteriores === 'undefined', 'encerrarSessoesAnteriores NÃO pode ser pública (DoS de sessão)', mod, rel);
+  _assert(typeof _encerrarSessoesAnteriores === 'function', '_encerrarSessoesAnteriores interna deve existir', mod, rel);
+  var _srcObterToken = '';
+  try { _srcObterToken = Function.prototype.toString.call(_obterTokenTesteParaCrud); } catch (e) {}
+  _assert(_srcObterToken.indexOf('_podeRodarTestes(') !== -1, '_obterTokenTesteParaCrud deve exigir contexto de teste autorizado', mod, rel);
+  var _srcPrimeiroToken = '';
+  try { _srcPrimeiroToken = Function.prototype.toString.call(_primeiroTokenAtivo); } catch (e) {}
+  _assert(_srcPrimeiroToken.indexOf('exigirSessao(') !== -1, '_primeiroTokenAtivo deve validar expiração/permissão via exigirSessao', mod, rel);
+  var _srcAvatar = '';
+  try { _srcAvatar = Function.prototype.toString.call(testeAvatarCompleto); } catch (e) {}
+  _assert(_srcAvatar.indexOf('_podeRodarTestes(') !== -1, 'testeAvatarCompleto deve exigir contexto de teste autorizado', mod, rel);
+  var _srcFoto = '';
+  try { _srcFoto = Function.prototype.toString.call(testeFotoDataUrl); } catch (e) {}
+  _assert(_srcFoto.indexOf('_podeRodarTestes(') !== -1, 'testeFotoDataUrl deve exigir contexto de teste autorizado', mod, rel);
+
+  // 0A. P0 — a suíte é pública no Web App; não criar sessão nem gravar sem contexto.
+  var _acessoTeste = _podeRodarTestes();
+  if (!_acessoTeste || !_acessoTeste.ok) {
+    _assert(false, 'Testes de autorização restritos ao proprietário/ADMIN. No editor, rode _configurarEmailProprietario() uma vez.', mod, rel);
+    return;
+  }
+
+  // 0B. P0/R14 — _primeiroTokenAtivo ignora sessão ATIVA expirada.
+  var _tokenStale = '';
+  try {
+    _tokenStale = 'TESTE_STALE_' + new Date().getTime();
+    _registrarSessao('teste_stale@sigas.local', _tokenStale, 'Teste Regressao');
+    var _shStale = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+    var _dStale = _shStale.getDataRange().getValues();
+    var _linhaStale = -1;
+    for (var _i = 1; _i < _dStale.length; _i++) {
+      if (String(_dStale[_i][COL_SESSAO_TOKEN] || '') === _tokenStale) { _linhaStale = _i + 1; break; }
+    }
+    if (_linhaStale > 0) {
+      var _velho = new Date(new Date().getTime() - (VALIDADE_MAXIMA_SESSAO_HORAS + 1) * 3600000);
+      _shStale.getRange(_linhaStale, COL_SESSAO_DATA_INICIO + 1).setValue(_velho);
+      _shStale.getRange(_linhaStale, COL_SESSAO_ULTIMA_ATIVIDADE + 1).setValue(_velho);
+      var _primeiro = _primeiroTokenAtivo();
+      _assert(_primeiro !== _tokenStale, '_primeiroTokenAtivo NÃO deve devolver sessão expirada (P0)', mod, rel);
+    } else {
+      _assert(false, 'Não foi possível localizar a sessão temporária do teste de expiração', mod, rel);
+    }
+  } catch (eStale) {
+    _assert(false, 'Erro no teste de sessão expirada de _primeiroTokenAtivo: ' + eStale.message, mod, rel);
+  } finally {
+    try {
+      if (_tokenStale) {
+        var _shLimpa = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+        var _dLimpa = _shLimpa.getDataRange().getValues();
+        for (var _l = _dLimpa.length - 1; _l >= 1; _l--) {
+          if (String(_dLimpa[_l][COL_SESSAO_TOKEN] || '') === _tokenStale) { _shLimpa.deleteRow(_l + 1); break; }
+        }
+      }
+    } catch (eLimpaStale) { Logger.log('Teardown sessão expirada: ' + eLimpaStale.message); }
+  }
 
   // 1. Hierarquia pura de permissões
   _assert(_permissaoSuficiente(PERMISSAO_ADMIN, PERMISSAO_ADMIN), 'ADMIN deve satisfazer ADMIN', mod, rel);
@@ -511,6 +578,12 @@ function testarConsultasELeituras(rel) {
  * 3. O teardown (_limparSessaoTeste) remove somente a sessão criada pela suíte.
  */
 function _obterTokenTesteParaCrud() {
+  // P0/R14: a suíte é pública no Web App; sem esta guarda um visitante poderia
+  // chamar validarCRUD... e criar uma sessão ADMIN/COLAB para escrever dados.
+  var acesso = _podeRodarTestes();
+  if (!acesso || !acesso.ok) {
+    return { token: '', criadoParaTeste: false, erro: 'Testes de CRUD restritos ao proprietário/ADMIN. No editor, rode _configurarEmailProprietario() uma vez.' };
+  }
   try {
     var shSess = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
     var shLogin = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
@@ -542,7 +615,7 @@ function _obterTokenTesteParaCrud() {
     if (!escolhido) return { token: '', criadoParaTeste: false, erro: 'Nenhum usuário ADMIN/COLAB cadastrado no LOGIN.' };
 
     var tokenTeste = gerarTokenSessao(escolhido.email);
-    var idSessao = registrarSessao(escolhido.email, tokenTeste, 'Teste Automatizado');
+    var idSessao = _registrarSessao(escolhido.email, tokenTeste, 'Teste Automatizado');
     var guardCriado = exigirSessao(tokenTeste, PERMISSAO_COLAB);
     if (!guardCriado || !guardCriado.ok) {
       try {
@@ -814,6 +887,69 @@ function testarSistemaCompleto() {
   // Impressão e Retorno
   _imprimirRelatorioTestes(relatorio);
   return relatorio;
+}
+
+// ####################################################################################
+// ############ PONTOS DE ENTRADA PERMANENTES DE VALIDAÇÃO (antes snippets) ##########
+// ####################################################################################
+
+/**
+ * Validação rápida: parsers, saldo, autenticação, autorização C02 e guards C03/C04.
+ * Antes era um snippet temporário do editor; agora vive no projeto e sobrevive ao clasp push.
+ */
+function validarTudoRapido() {
+  var rel = _novoRelatorioTeste();
+  Logger.log('🧪 validarTudoRapido v1.4 (P0) — início');
+  var n0 = rel.total; testarParsersEFormatadores(rel); Logger.log('⏱️ PARSERS: ' + (rel.total - n0));
+  n0 = rel.total; testarRegraSaldoCancelado(rel); Logger.log('⏱️ SALDO_CANCELADO: ' + (rel.total - n0));
+  n0 = rel.total; testarAutenticacaoESessoes(rel); Logger.log('⏱️ AUTENTICACAO: ' + (rel.total - n0));
+  n0 = rel.total; testarAutorizacaoServidor(rel); Logger.log('⏱️ AUTORIZACAO_C02: ' + (rel.total - n0));
+  n0 = rel.total; testarGuardLeituraEManutencao(rel); Logger.log('⏱️ GUARDS_C03_C04: ' + (rel.total - n0));
+  _imprimirRelatorioTestes(rel);
+  Logger.log('⏱️ TOTAL RÁPIDO: ' + rel.aprovados + ' OK / ' + rel.falhas + ' falha(s) de ' + rel.total);
+  return rel;
+}
+
+/** Módulo isolado de autorização C02/P0, com a contagem detalhada. */
+function validarAutorizacaoC02() {
+  var rel = _novoRelatorioTeste();
+  Logger.log('🧪 validarAutorizacaoC02 v1.4 (P0) — módulo isolado');
+  testarAutorizacaoServidor(rel);
+  _imprimirRelatorioTestes(rel);
+  Logger.log('⏱️ AUTORIZACAO_C02: ' + rel.aprovados + ' OK / ' + rel.falhas + ' falha(s) de ' + rel.total);
+  return rel;
+}
+
+/** Validação das consultas e leituras (18 asserções). */
+function validarConsultas() {
+  var rel = _novoRelatorioTeste();
+  testarConsultasELeituras(rel);
+  _imprimirRelatorioTestes(rel);
+  return rel;
+}
+
+/** CRUD de Fornecedores com teardown (5 asserções). */
+function validarCRUDFornecedor() {
+  var rel = _novoRelatorioTeste();
+  testarCicloFornecedor(rel);
+  _imprimirRelatorioTestes(rel);
+  return rel;
+}
+
+/** CRUD de Itens BDBR com teardown (4 asserções). */
+function validarCRUDItensBR() {
+  var rel = _novoRelatorioTeste();
+  testarCicloItensBR(rel);
+  _imprimirRelatorioTestes(rel);
+  return rel;
+}
+
+/** CRUD de BDBRList com teardown (3 asserções). */
+function validarCRUDBDBRList() {
+  var rel = _novoRelatorioTeste();
+  testarCicloBDBRList(rel);
+  _imprimirRelatorioTestes(rel);
+  return rel;
 }
 
 //===TESTESISTEMA.GS - FINAL ===================================================================//
