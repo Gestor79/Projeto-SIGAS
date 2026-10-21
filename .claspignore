@@ -27,16 +27,14 @@
 !*.html
 
 # 3) Exclusões explícitas (defesa em profundidade; vencem as regras acima).
-#    test-router/package* foram removidos no C05; as linhas ficam como defesa
-#    caso algum artefato Node reapareça.
+#    Artefatos Node não fazem parte do projeto; as linhas ficam como defesa
+#    caso algum reapareça.
 backup/**
 node_modules/**
-test-router.js
 package.json
 package-lock.json
 .clasprc.json
 .clasp.json
-.clasprc.json
 .claspignore
 .gitignore
 .gitattributes

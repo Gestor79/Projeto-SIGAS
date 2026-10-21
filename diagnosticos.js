@@ -1,7 +1,13 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE — v4.6 (21/10/2026) — SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE — v4.7 (21/10/2026) — SOMENTE LEITURA (não grava nas abas)
  * ARQUIVO ÚNICO: este conteúdo NÃO pode existir em outro .gs (busca global antes de colar).
+ *
+ * v4.7 — leit_guard: o runtime fail-closed é skipado no editor, onde o
+ *        proprietário é autorizado por design (_editorDoProprietario). Antes, o
+ *        teste acusava falha falsa ao rodar diagnosticarSistema() no editor.
+ *        O contrato estático (exigirLeitura presente) continua sendo checado e
+ *        o fail-closed real segue coberto pelo testeSistema no Web App.
  *
  * v4.6 — C46: diagnosticarSistema, diagnosticarCardsRecebimento,
  *        listarLancamentosPorCodigo e diagnosticarReferenciasDuplicadas passaram a
@@ -107,7 +113,7 @@ function _dgTsHumano() { return Utilities.formatDate(new Date(), Session.getScri
 function _dgRotuloStatus(st) { return st === 'ok' ? 'OK' : (st === 'warn' ? 'AVISO' : 'FALHA'); }
 // ############################# PROVAS DE VIDA #############################
 function diagPing() {
-  return '✅ DIAGNOSTICOS v4.6 carregou (' + new Date().toISOString() + ')';
+  return '✅ DIAGNOSTICOS v4.7 carregou (' + new Date().toISOString() + ')';
 }
 function diagConst() {
   try {
@@ -295,6 +301,17 @@ function _dtLeitGuard() {
     if (src.indexOf('exigirLeitura(') === -1) semGuard.push(nome);
   });
   if (semGuard.length) probs.push('📄 Leituras sem exigirLeitura(): ' + semGuard.join(', '));
+  // v4.7 — No editor, _editorDoProprietario() autoriza o dono por design; logo,
+  // uma leitura com token vazio devolve dados LEGITIMAMENTE e o teste de runtime
+  // abaixo daria falso negativo. O fail-closed só é observável no Web App.
+  var noEditor = false;
+  try { var ed = _editorDoProprietario(); noEditor = !!(ed && ed.ok); } catch (e) {}
+  if (noEditor) {
+    if (probs.length) return _dgFail('Guard de leitura com ' + probs.length + ' problema(s).', probs);
+    return _dgOk('Guard de leitura OK: ' + lista.length + ' leitura(s) com exigirLeitura(); runtime fail-closed skipado no editor.', [
+      'Regra: no editor vale o proprietário; o fail-closed com token vazio/falso é validado no Web App e no testeSistema.'
+    ]);
+  }
   try {
     var vazio = listarUsuarios('');
     if (!Array.isArray(vazio) || vazio.length !== 0) probs.push('📄 listarUsuarios com token vazio deveria devolver lista vazia.');
@@ -745,7 +762,7 @@ function diagnosticarSistema(categoria, token) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.6 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.7 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');
@@ -788,7 +805,7 @@ function obterRelatorioDiagnostico(token, categoria) {
     return {
       geradoEm: _dgTsHumano(),
       versao: String(obterConstanteGlobal() || '').replace(/<[^>]*>/g, ''),
-      suite: 'v4.6',
+      suite: 'v4.7',
       escopo: categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes',
       resumo: exec.resumo,
       testes: exec.testes.map(function (t) {

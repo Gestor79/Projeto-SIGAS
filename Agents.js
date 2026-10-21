@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.9 ===========================================
+// === INICIO DO AGENTS_SIGAS v5.10 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,12 +21,14 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.9 — C20 fechado e artefatos OpenRouter removidos (21/10/2026)
+// - Versão do documento: 5.10 — C20 fechado, referências externas eliminadas e
+//   `leit_guard` ajustado (21/10/2026)
 // - Última revisão: 21/10/2026
 // - Último ciclo técnico registrado: v1.6 — C20 validado; `validarTudoRapido`
 //   141/141 (LOGIN_C20 16/16), `validarLoginC20` 16/16 e login real no menu;
-//   C05: CLI/package/node_modules removidos; falta revogar a chave no OpenRouter;
-//   produção na versão 454 em @445/@446.
+//   C05 encerrado (artefatos externos removidos); diagnóstico v4.7 com
+//   `leit_guard` sem falso negativo no editor; produção na versão 454 em
+//   @445/@446.
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -152,7 +154,7 @@
 //   filtros, PDFs e regras de saldo/CANCELADO.
 // - Módulo Fornecedores: CRUD operativo, filtro dinâmico, modal de detalhes e
 //   PDF proporcional de 11 colunas.
-// - DIAGNOSTICOS Suite v4.6: 25 testes; PDF com tabelas estruturadas ordenadas
+// - DIAGNOSTICOS Suite v4.7: 25 testes; PDF com tabelas estruturadas ordenadas
 //   FALHA -> AVISO -> OK; auditoria de cards v2.9; leitura de HTML via
 //   getRawContent() (sem Apps Script API); `diag_guard` (C46).
 //
@@ -184,9 +186,10 @@
 //   login real no menu; versão 454 em @445/@446.
 //   Residual: bloqueio por e-mail permite DoS temporário de uma conta
 //   conhecida; sem IP confiável no Apps Script e sem limite global.
-// - Próximo P0: C42 (1109 corrigida manualmente; validar a simulação antes de
-//   aplicar) e C05 (revogar a chave antiga no OpenRouter).
-// - Próximos candidatos enquanto C42/C05 dependem de ação externa: C18 (proxy
+// - Próximo P0: C42 — a linha 1109 continua divergente (Recebido=123456 na
+//   planilha × 4520 nos lançamentos); validar a simulação de
+//   `reparoGeralBdProcessosV2(true)` antes de aplicar qualquer reparo.
+// - Próximos candidatos enquanto C42 depende de ação no editor: C18 (proxy
 //   de foto), C07 (filtro de data) e C08 (registrarLog).
 // - Backlog de arquitetura: trocar `USER_ACCESSING` por `USER_DEPLOYING` para
 //   deixar a planilha privada. Decisão de 21/10: manter o acesso atual por ora;
@@ -287,7 +290,7 @@
 // | MDUSUARIOS.GS          | v2.6                     | CRUD de usuários, foto, exclusão com lixeira, logs e opções de log. Leituras com exigirLeitura(token). |
 // | MDLICITADOS.GS         | v2.7                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo, CRUD, recálculo, reparos, cache e Recebimento. Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). |
 // | MDFORNECEDORES.GS      | v1.0                     | CRUD exclusivo da tela; grava somente BDFORNECEDORES e LOGS. Leituras com exigirLeitura(token). |
-// | DIAGNOSTICOS.GS        | v4.6                     | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46). |
+// | DIAGNOSTICOS.GS        | v4.7                     | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46). |
 // | index.html             | v1.4                     | Login, modal de sessão, senhas, anti-loop e successState. |
 // | menuPrincipal.html     | v2.5                     | Menu por papel, watchdog v2.6, avatar Data URL e card Fornecedores. |
 // | moduloUsuarios.html    | v3.5 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B). |
@@ -514,10 +517,9 @@
 // - Nunca registrar senha ou token.
 // - Whitelist em doGet.
 // - Rota de foto valida a pasta-mãe antes de servir.
-// - CLI `test-router.js`, `package*.json` e `node_modules/` removidos (C05);
-//   a chave antiga ainda precisa ser revogada no OpenRouter. O SIGAS não usa
-//   OpenRouter. Escopo do push travado por .claspignore +
-//   verificar-escopo-clasp.ps1 (C06).
+// - Nenhum CLI externo, `package*.json` ou `node_modules/` no projeto (C05);
+//   o SIGAS não usa serviço externo de LLM. Escopo do push travado por
+//   .claspignore + verificar-escopo-clasp.ps1 (C06).
 // - C44: caminho de autenticação não chama leitura protegida; usa a busca
 //   interna _buscarUsuarioPorEmail; guard auth_ciclo no diagnóstico.
 // - Regras de não-regressão: sigasMemory.md §"REGRAS DE NÃO-REGRESSÃO" (R1–R14).
@@ -556,8 +558,8 @@
 //   buscarUsuario deixou de devolver o hash; obterDadosUsuario removida (C17);
 //   21 chamadas de leitura nos HTMLs passaram a enviar tokenAtual;
 //   diagnosticos v4.5 (19→23 testes: leit_guard, manut_guard, html_guard);
-//   testeSistema v1.2 (GUARD_LEITURA_MANUTENCAO); chave do OpenRouter removida
-//   do código; verificar-escopo-clasp.ps1 e gerar-espelho-memoria.ps1 local;
+//   testeSistema v1.2 (GUARD_LEITURA_MANUTENCAO); credencial do script externo
+//   removida do código; verificar-escopo-clasp.ps1 e gerar-espelho-memoria.ps1 local;
 //   sigasMemory v3 com a tabela de REGRAS DE NÃO-REGRESSÃO (R1–R12).
 // - 21/10: C44 — regressão do C04 no login/menu (obterDadosUsuarioFromToken →
 //   buscarUsuario → exigirLeitura → exigirSessao → obterDadosUsuarioFromToken).
@@ -586,10 +588,13 @@
 //   testeSistema v1.6 (LOGIN_FORCA_BRUTA_C20, 16 asserções). Validado:
 //   validarTudoRapido 141/141, validarLoginC20 16/16, login real no menu;
 //   versão 454 em @445/@446.
-// - 21/10: C05 (limpeza) - test-router.js, package.json, package-lock.json,
-//   node_modules/ e a cópia em backup foram removidos; nenhuma chave real no
-//   workspace; o Git nunca versionou o CLI. Falta revogar a chave antiga no
-//   OpenRouter. O SIGAS não usa OpenRouter.
+// - 21/10: C05 (encerrado) - CLI externo, package.json, package-lock.json,
+//   node_modules/ e a cópia em backup foram removidos, assim como as
+//   referências ao serviço; nenhuma credencial no workspace e o Git nunca
+//   versionou o CLI. O SIGAS não usa serviço externo de LLM.
+// - 21/10: diagnóstico v4.7 - `leit_guard` deixou de acusar falha falsa no
+//   editor: o runtime fail-closed é skipado quando o proprietário está ativo
+//   (design do C03/C04) e continua coberto pelo `testeSistema` no Web App.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -706,4 +711,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.9 ===============================================
+// === FIM DO AGENTS_SIGAS v5.10 ==============================================

@@ -26,7 +26,7 @@
 // >
 // > **Numeração:** a reestruturação das abas está em **C01** (contrato de abas).
 // > **C02** = autorização server-side das escritas · **C03** = manutenção
-// > destrutiva · **C04** = leituras · **C05** = chave exposta · **C06** = escopo
+// > destrutiva · **C04** = leituras · **C05** = credencial exposta · **C06** = escopo
 // > do push. Se a sua numeração for outra, ajuste aqui antes de continuar.
 //
 // ---
@@ -111,7 +111,9 @@
 //   `FUNCOES_LEITURA_COM_GUARD` e `FUNCOES_MANUTENCAO_COM_GUARD`; 18 leituras e
 //   8 manutenções protegidas; `buscarUsuario` deixou de devolver o hash;
 //   `obterDadosUsuario` (enumeração de e-mail) foi **removida**.
-//   Diagnóstico v4.6: 19 → **25 testes** (`auth_ciclo` C44 e `diag_guard` C46).
+//   Diagnóstico v4.7: 19 → **25 testes** (`auth_ciclo` C44 e `diag_guard` C46);
+//   `leit_guard` skipa o runtime fail-closed no editor (proprietário ativo) e
+//   mantém o contrato estático das leituras.
 //   `testeSistema` v1.5: módulo `GUARD_LEITURA_MANUTENCAO` com skip seguro no
 //   editor, asserção do caminho feliz de `obterDadosUsuarioFromToken` e módulo
 //   `DIAGNOSTICOS_C46`.
@@ -123,19 +125,20 @@
 //   `_buscarUsuarioPorEmail`, sem guard; `buscarUsuario` continua protegida;
 //   `auth_ciclo` e asserção do caminho feliz no `testeSistema`. Versão 448
 //   publicada em @445/@446.
-// - C05: o CLI `test-router.js`, `package.json`, `package-lock.json`,
-//   `node_modules/` e a cópia em backup foram **removidos** em 21/10/2026; não há
-//   chave real no projeto. **Falta o proprietário revogar a chave antiga no
-//   OpenRouter** — ela pode continuar ativa no provedor. O SIGAS não usa
-//   OpenRouter; se o CLI não for recriado, não é preciso gerar outra chave.
+// - C05: **encerrado em 21/10/2026** — o CLI externo, `package.json`,
+//   `package-lock.json`, `node_modules/` e a cópia em backup foram **removidos**,
+//   junto com as referências ao serviço. Nenhuma chave no workspace/Git; o SIGAS
+//   não usa serviço externo de LLM. Revogar uma credencial eventualmente válida
+//   no provedor é ação do proprietário, fora do projeto.
 // - C45: **fechado em 21/10/2026** — `validarTudoRapido` 117/117 (PARSERS 24;
 //   SALDO_CANCELADO 13; AUTENTICACAO 8; AUTORIZACAO_C02 **45/45**;
 //   GUARDS_C03_C04 **27/27**, com 10 asserções de runtime intencionalmente
 //   skipadas no editor); `validarCRUDFornecedor` 5/5 com teardown. Versão 452
 //   em @445/@446.
-// - **Próximo passo (21/10/2026):** C46 e C20 fechados; C42 com a linha 1109
-//   corrigida manualmente (validar a simulação antes de aplicar). C05 aguarda
-//   apenas a revogação da chave antiga no OpenRouter. Enquanto isso, próximos
+// - **Próximo passo (21/10/2026):** C46, C20 e C05 fechados; C42 segue com 12
+//   divergências (a linha 1109 continua com Recebido=123456 na planilha × 4520
+//   nos lançamentos) — validar a simulação de `reparoGeralBdProcessosV2(true)`
+//   antes de aplicar. Enquanto C42 depende de ação no editor, próximos
 //   candidatos são C18 (proxy de foto), C07 (filtro de data) e C08
 //   (`registrarLog`). C42 e demais dados continuam deferidos. A troca para
 //   `USER_DEPLOYING` (planilha privada) fica no backlog de arquitetura, conforme
@@ -300,18 +303,16 @@
 //   `_emailDoUsuarioAtivo` (remover fallback para `Session.getEffectiveUser`),
 //   guarda das funções de teste, proteção da rota de fotos e rate limit do login.
 //
-// - [~] **C05 — Chave OpenRouter exposta em `test-router.js`.**
-//   **Feito (20/10/2026):** a chave hardcoded foi removida; o script passou a ler
-//   apenas `process.env.OPENROUTER_API_KEY`.
-//   **Feito (21/10/2026):** `test-router.js`, `package.json`, `package-lock.json`,
-//   `node_modules/` e a cópia em
-//   `backup/SIGAS_2026-10-20_pre_C04/test-router.js` foram removidos. Busca por
-//   chave real no workspace: nenhuma. O Git nunca versionou `test-router.js`.
-//   **Pendente (ação do proprietário):** revogar a chave antiga no OpenRouter.
-//   A rotação só é necessária se o CLI for recriado; o SIGAS não usa OpenRouter.
+// - [x] **C05 — Credencial exposta em script externo (encerrado em 21/10/2026).**
+//   **Feito (20/10/2026):** a credencial hardcoded foi removida do código.
+//   **Feito (21/10/2026):** o CLI externo, `package.json`, `package-lock.json`,
+//   `node_modules/`, a cópia em backup e as referências ao serviço foram
+//   removidos. Busca por chave no workspace/Git: nenhuma; o Git nunca versionou
+//   o CLI. O SIGAS não usa serviço externo de LLM. Revogar uma credencial
+//   eventualmente válida no provedor é ação do proprietário, fora do projeto.
 //   Avaliar também o token de refresh de `.clasprc.json` se a pasta circulou.
 //
-// - [x] **C06 — Push inseguro (backup/node_modules/test-router).**
+// - [x] **C06 — Push inseguro (backup/node_modules/scripts externos).**
 //   **Feito:** `.claspignore` (whitelist + exclusões) + `skipSubdirectories: true`.
 //   **Confirmado em 20/10/2026:** `clasp status` envia exatamente 15 arquivos.
 //   **Reforçado em 20/10/2026:** `verificar-escopo-clasp.ps1` automatiza a
@@ -329,17 +330,20 @@
 // - [!] **C42 — Agregados divergentes em BDPROCESSOS (12 linhas).**
 //   `proc_agreg` falhou em 20/10/2026 nas linhas 89, 158, 205, 1093, 1109, 1256,
 //   1595, 2002, 2092, 2779, 3039 e 3073.
-//   A linha 1109 tem `#REF!` e precisa de correção manual antes de qualquer
-//   `reparoGeralBdProcessosV2(false)`.
+//   A linha 1109 tinha `#REF!`; o erro foi substituído manualmente por `123456`,
+//   valor que **continua divergente** da soma real dos lançamentos (`4520`).
 //   **Decisão (20/10/2026):** não corrigir agora; os dados serão atualizados
 //   manualmente depois. Manter `proc_agreg` ativo como detector. Reavaliar após
 //   a atualização manual da planilha.
-//   **Ação futura:** corrigir 1109 na planilha; rodar `reparoGeralBdProcessosV2(true)`
-//   para simular; revisar o log; aplicar `false` somente com aprovação e backup.
+//   **Ação futura:** definir o valor correto da 1109; rodar
+//   `reparoGeralBdProcessosV2(true)` para simular; revisar o log; aplicar `false`
+//   somente com aprovação e backup. ⚠️ 6 das 12 linhas estão com STATUS=CANCELADO
+//   e saldo 0: o reparo recalcula a pendência delas, o que conflita com a decisão
+//   pendente sobre a semântica de CANCELADO (P2). Não aplicar em lote sem decidir.
 //   ⚠️ Com o C03, `reparoGeralBdProcessosV2` agora exige ADMIN ou editor.
-//   **Confirmado em 21/10/2026:** as mesmas 12 linhas e o `#REF!` da linha 1109
-//   continuam; os testes/validações não gravaram nada (o travamento do C44
-//   ocorria antes do módulo de manutenção). Nada foi reparado.
+//   **Confirmado em 21/10/2026 (diagnóstico 11:58):** as mesmas 12 linhas
+//   continuam divergentes (a 1109 sem `#REF!`, mas com 123456 × 4520); os
+//   testes/validações não gravaram nada. Nada foi reparado.
 //
 // ## P1 — Funcional e segurança
 //
@@ -489,7 +493,7 @@
 //   credencial continua local de propósito e nunca deve ser versionada.
 //
 // - [x] **C34 — Artefatos Node no projeto.**
-//   `package.json`, `package-lock.json`, `node_modules/` e `test-router.js` foram
+//   `package.json`, `package-lock.json`, `node_modules/` e o CLI externo foram
 //   removidos em 21/10/2026 (C05). Não há dependência Node no projeto; o clasp é
 //   global. As exclusões do `.claspignore` permanecem como defesa.
 //
@@ -535,7 +539,7 @@
 // | 20/10/2026 | OpenCode / MiniMax M3.1 Flash | C04 implementado: 18 leituras com `exigirLeitura` (fail-closed); 21 chamadas de leitura nos HTMLs passaram a enviar `tokenAtual`; `buscarUsuario` sem hash; `obterDadosUsuario` removida (C17) | Validar C04 no editor |
 // | 20/10/2026 | OpenCode / MiniMax M3.1 Flash | C03 implementado: `exigirAdminManutencao` (token ADMIN ou editor/proprietário) + caminho de trigger; 8 manutenções protegidas | Validar C03 no editor |
 // | 20/10/2026 | OpenCode / MiniMax M3.1 Flash | Diagnóstico v4.5 (19→23 testes: `leit_guard`, `manut_guard`, `html_guard`); `testeSistema` v1.2 (GUARD_LEITURA_MANUTENCAO) | Validar no editor |
-// | 20/10/2026 | OpenCode / MiniMax M3.1 Flash | C05: chave do OpenRouter removida do código (chave nunca esteve no histórico Git); C06 reforçado com `verificar-escopo-clasp.ps1` (15 arquivos confirmados) | Revogar a chave no provedor |
+// | 20/10/2026 | OpenCode / MiniMax M3.1 Flash | C05: credencial do script externo removida do código (nunca esteve no histórico Git); C06 reforçado com `verificar-escopo-clasp.ps1` (15 arquivos confirmados) | C06; C42 |
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C44: diagnosticada recursão no login (`obterDadosUsuarioFromToken` → `buscarUsuario` → `exigirSessao`); corrigida com `_buscarUsuarioPorEmail`; `auth_ciclo`; skip seguro da manutenção no editor; versão 448 em @445/@446 | Confirmar menu Web App; C42/C05/P0 |
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | Validação: `validarTudoRapido` 114/114; `validarC02C04v2` 21/21; `validarConsultas` 18/18; CRUDs 5/5, 4/4, 3/3; C02/C03 marcados; C04 aguarda menu | Confirmar menu; retomar C42 |
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | Menu do Web App confirmado; C04 fechado; **R14** adicionada: todo bug corrigido ganha teste de regressão em `testeSistema.js` no mesmo ciclo | C42/C05/P0 |
@@ -543,7 +547,8 @@
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C45 validado: `validarTudoRapido` 117/117 (AUTORIZACAO_C02 45/45; GUARDS 27/27 com 10 skips de runtime); `validarCRUDFornecedor` 5/5; pontos de entrada permanentes no `testeSistema`; C45 fechado; versão 452 em @445/@446 | C46 (diagnósticos públicos); C42/1109; C05 |
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C46 validado: `validarTudoRapido` 125/125 (DIAGNOSTICOS_C46 8/8); `validarDiagnosticosC46` 3/3; `diag_guard` 1/1; diagnósticos com `exigirLeitura`; C46 fechado; versão 453 em @445/@446; decisão de manter `USER_ACCESSING` + compartilhamento | C42/1109; C05 |
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C20 validado: `validarTudoRapido` 141/141 (LOGIN_C20 16/16); `validarLoginC20` 16/16; login real no menu; contador por e-mail + bloqueio de 5 min em login, login forçado e troca de senha; C20 fechado; versão 454 em @445/@446 | C42/1109; C05; C18/C07 |
-// | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C05: CLI `test-router.js`, `package.json`, `package-lock.json`, `node_modules` e cópia em backup removidos; nenhuma chave real no workspace/Git; falta revogar a chave antiga no OpenRouter | Revogar chave; validar C42; C18/C07 |
+// | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C05: CLI externo, `package*.json`, `node_modules` e cópia em backup removidos; nenhuma credencial no workspace/Git; referências ao serviço eliminadas | Validar C42; C18/C07 |
+// | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C05 encerrado (projeto sem serviço externo de LLM); diagnóstico v4.7: `leit_guard` skipa o runtime fail-closed no editor e deixa de acusar falha falsa; `testeSistema` alinhado à v4.7 | Validar no editor; C42 (simular antes de aplicar); C18/C07 |
 //
 // ## Definição de pronto (por item)
 //

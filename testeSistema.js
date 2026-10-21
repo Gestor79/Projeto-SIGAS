@@ -1068,7 +1068,7 @@ function validarDiagnosticosC46() {
   var mod = 'DIAGNOSTICOS_C46';
   Logger.log('🧪 validarDiagnosticosC46 v1.6 (P0) — módulo isolado');
   var out = diagnosticarSistema('diag_guard');
-  _assert(typeof out === 'string' && out.indexOf('SIGAS DIAGNOSTIC SUITE v4.6') !== -1,
+  _assert(typeof out === 'string' && out.indexOf('SIGAS DIAGNOSTIC SUITE v4.7') !== -1,
     'diagnosticarSistema deve responder no editor (C46)', mod, rel);
   _assert(typeof out === 'string' && out.indexOf('⛔') === -1,
     'diagnosticarSistema NÃO pode ser negado para o proprietário (C46)', mod, rel);

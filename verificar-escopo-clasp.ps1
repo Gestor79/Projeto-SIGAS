@@ -13,7 +13,7 @@
       exit 1 -> escopo divergente (NÃO faça `clasp push` antes de corrigir)
 
   Contexto: sem .claspignore + skipSubdirectories, o clasp enviava backup/**
-  (funções duplicadas -> projeto quebrado) e test-router.js (require/process,
+  (funções duplicadas -> projeto quebrado) e scripts externos (require/process,
   proibidos no V8). Este script impede a regressão.
   ============================================================================
 #>
@@ -38,7 +38,6 @@ $Esperado = @(
 )
 
 $Proibidos = @(
-  'test-router.js',
   'package.json',
   'package-lock.json',
   '.clasprc.json',

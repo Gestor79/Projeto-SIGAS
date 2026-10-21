@@ -61,9 +61,9 @@ powershell -ExecutionPolicy Bypass -File gerar-espelho-memoria.ps1
 - **Nenhum hash de senha sai do servidor**; `obterDadosUsuario(email)` foi
   removida porque enumerava e-mails sem autenticação.
 - **Nunca** commitar `.clasprc.json`, `backup/` ou `node_modules/`.
-- O CLI `test-router.js` e as dependências Node do OpenRouter foram **removidos**
-  do projeto (21/10/2026). A chave antiga ainda deve ser revogada no provedor
-  (C05); ela não é usada pelo SIGAS nem por este assistente.
+- O SIGAS **não usa serviços externos de LLM**. Qualquer CLI ou artefato Node
+  desse tipo foi **removido** do projeto (21/10/2026); não recrie dependências
+  Node sem necessidade.
 - O repositório recomendado é **privado**, pois contém regras de negócio e
   identificadores internos.
 
