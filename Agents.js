@@ -189,7 +189,9 @@
 //   Residual: bloqueio por e-mail permite DoS temporário de uma conta
 //   conhecida; sem IP confiável no Apps Script e sem limite global.
 // - Próximo P0: C42 — aplicar o subconjunto seguro (205, 1109, 1256, 2092,
-//   3039, 3073) com `reparoGeralBdProcessosV2(false, null, [codigos])`; as 6
+//   3039, 3073) com `reparoGeralBdProcessosV2(false, null, [codigos])`; como o
+//   botão Executar do editor não aceita parâmetros, usar os wrappers de uso
+//   único `reparoC42Simular()` e `reparoC42Aplicar()` (mdlicitados.js). As 6
 //   CANCELADO com saldo 0 aguardam o módulo de cancelamento. A 3039 tem
 //   saldo -13; revisar o saldo manualmente.
 // - Próximos candidatos enquanto C42 depende do módulo de cancelamento: C18

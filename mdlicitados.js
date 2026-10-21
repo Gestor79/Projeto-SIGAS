@@ -647,6 +647,25 @@ function reparoGeralBdProcessosV2(somenteSimular, token, codigos) {
     lock.releaseLock();
   }
 }
+/**
+ * ⚠️ C42 — USO ÚNICO (21/10/2026): lista aprovada na simulação das 12:23.
+ * Somente as 6 linhas seguras; as 6 CANCELADO com SALDO CANCELADO=0 NÃO entram
+ * (aguardam o módulo de cancelamento, P2).
+ * No editor, selecione a função no menu e clique em Executar:
+ *   1) reparoC42Simular()  → confere os 6 logs [SIM]
+ *   2) reparoC42Aplicar()  → grava as 6 linhas
+ * Remover estas 3 funções depois de aplicar e validar.
+ */
+function _c42CodigosSeguros() {
+  return ['014182024', '0149262025', '0159112025', '058532025', '0348252026', '0373152026'];
+}
+function reparoC42Simular() {
+  return reparoGeralBdProcessosV2(true, null, _c42CodigosSeguros());
+}
+function reparoC42Aplicar() {
+  Logger.log('⚠️ C42 — aplicando as 6 linhas aprovadas: ' + _c42CodigosSeguros().join(', '));
+  return reparoGeralBdProcessosV2(false, null, _c42CodigosSeguros());
+}
 // ##############################################################################################
 // ############ BLOCO 3: RECALCULAR AGREGADOS E REPAROS (COM SALDO CANCELADO) - FINAL #########
 // #############################################################################################

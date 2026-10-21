@@ -347,8 +347,11 @@
 //   **Aplicação segura (v2.8):** `reparoGeralBdProcessosV2(true, null, [codigos])`
 //   para simular e `reparoGeralBdProcessosV2(false, null, [codigos])` para
 //   aplicar (3º parâmetro opcional; as demais linhas são preservadas). Função em
-//   `mdlicitados.js` (~linha 568). Depois, `diagnosticarSistema()` deve mostrar
-//   apenas as 6 ❌ bloqueadas até o módulo de cancelamento.
+//   `mdlicitados.js` (~linha 568). Como o botão Executar do editor não aceita
+//   parâmetros, usar os wrappers de uso único `reparoC42Simular()` e
+//   `reparoC42Aplicar()` (mesmo arquivo, lista já embutida). Depois,
+//   `diagnosticarSistema()` deve mostrar apenas as 6 ❌ bloqueadas até o módulo
+//   de cancelamento.
 //   ⚠️ Com o C03, `reparoGeralBdProcessosV2` exige ADMIN ou editor.
 //
 // ## P1 — Funcional e segurança
@@ -555,7 +558,7 @@
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C20 validado: `validarTudoRapido` 141/141 (LOGIN_C20 16/16); `validarLoginC20` 16/16; login real no menu; contador por e-mail + bloqueio de 5 min em login, login forçado e troca de senha; C20 fechado; versão 454 em @445/@446 | C42/1109; C05; C18/C07 |
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C05: CLI externo, `package*.json`, `node_modules` e cópia em backup removidos; nenhuma credencial no workspace/Git; referências ao serviço eliminadas | Validar C42; C18/C07 |
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C05 encerrado (projeto sem serviço externo de LLM); diagnóstico v4.7: `leit_guard` skipa o runtime fail-closed no editor e deixa de acusar falha falsa; `testeSistema` alinhado à v4.7 | Validar no editor; C42 (simular antes de aplicar); C18/C07 |
-// | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | `leit_guard` v4.7 validado no editor (12:17, ✅ 18 leituras); C42 simulado (12:23): 12 linhas, 6 seguras (205/1109/1256/2092/3039/3073) e 6 CANCELADO com saldo 0 bloqueadas; reparo v2.8 aceita lista de Código Único; nada gravado | Aplicar só as 6 seguras; C18/C07 |
+// | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | `leit_guard` v4.7 validado no editor (12:17, ✅ 18 leituras); C42 simulado (12:23 e 12:40, nada gravado): 12 linhas, 6 seguras (205/1109/1256/2092/3039/3073) e 6 CANCELADO com saldo 0 bloqueadas; reparo v2.8 aceita lista de Código Único; wrappers `reparoC42Simular`/`reparoC42Aplicar` para o editor | Aplicar só as 6 seguras; C18/C07 |
 //
 // ## Definição de pronto (por item)
 //
