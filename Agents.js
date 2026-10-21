@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.6 ===========================================
+// === INICIO DO AGENTS_SIGAS v5.7 ===========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,11 +21,11 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.6 — C45 fechado (helpers privados e testes de autorização) e pontos de entrada permanentes (21/10/2026)
+// - Versão do documento: 5.7 — C46 fechado (diagnósticos com guard) e decisão de manter o acesso atual (21/10/2026)
 // - Última revisão: 21/10/2026
-// - Último ciclo técnico registrado: v1.4 — C45 validado no editor; `validarTudoRapido`
-//   117/117 (AUTORIZACAO_C02 45/45; GUARDS 27/27 com 10 skips de runtime) e
-//   `validarCRUDFornecedor` 5/5; versão 452 em @445/@446.
+// - Último ciclo técnico registrado: v1.5 — C46 validado; `validarTudoRapido`
+//   125/125 (DIAGNOSTICOS_C46 8/8), `validarDiagnosticosC46` 3/3 e `diag_guard`
+//   1/1; versão 453 em @445/@446.
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -151,9 +151,9 @@
 //   filtros, PDFs e regras de saldo/CANCELADO.
 // - Módulo Fornecedores: CRUD operativo, filtro dinâmico, modal de detalhes e
 //   PDF proporcional de 11 colunas.
-// - DIAGNOSTICOS Suite v4.5: 24 testes; PDF com tabelas estruturadas ordenadas
+// - DIAGNOSTICOS Suite v4.6: 25 testes; PDF com tabelas estruturadas ordenadas
 //   FALHA -> AVISO -> OK; auditoria de cards v2.9; leitura de HTML via
-//   getRawContent() (sem Apps Script API).
+//   getRawContent() (sem Apps Script API); `diag_guard` (C46).
 //
 // ### 2.2 Fila atual
 //
@@ -168,10 +168,18 @@
 // - P0 (fechado em 21/10/2026): C45 — helpers de sessão/proprietário/teste
 //   privados; AUTORIZACAO_C02 45/45 e GUARDS_C03_C04 27/27 (10 skips de runtime
 //   no editor); validarCRUDFornecedor 5/5; versão 452 em @445/@446.
-// - Próximo P0: C46 — diagnósticos públicos que ainda leem dados
+// - P0 (fechado em 21/10/2026): C46 — diagnósticos que leem dados
 //   (`diagnosticarSistema`, `listarLancamentosPorCodigo`,
-//   `diagnosticarCardsRecebimento`, `diagnosticarReferenciasDuplicadas`).
-//   Depois C42 (dados deferidos; 1109 manual) e C05 (revogar chave).
+//   `diagnosticarCardsRecebimento`, `diagnosticarReferenciasDuplicadas`)
+//   passaram a exigir `exigirLeitura(token)`; wrapper/impl de cards; contrato
+//   `FUNCOES_DIAGNOSTICO_COM_GUARD`; `diag_guard` 1/1. Evidências:
+//   validarTudoRapido 125/125 (DIAGNOSTICOS_C46 8/8); validarDiagnosticosC46 3/3;
+//   versão 453 em @445/@446.
+// - Próximo P0: C42 (dados deferidos; 1109 manual) e C05 (revogar chave).
+// - Backlog de arquitetura: trocar `USER_ACCESSING` por `USER_DEPLOYING` para
+//   deixar a planilha privada. Decisão de 21/10: manter o acesso atual por ora;
+//   a troca exige hardening do `_emailDoUsuarioAtivo`, das funções de teste, da
+//   rota de fotos e rate limit do login. Ver C46 na memória.
 // - P1: investigar linhas 2092/3073 com listarLancamentosPorCodigo.
 // - P2: decidir semântica de CANCELADO — recomendação atual: adiar e preencher
 //   SALDO no módulo de cancelamento.
@@ -199,6 +207,10 @@
 // - Reestruturação de BDPROCESSOS (20/10/2026): DOC JUSTIFICATIVA (41) e
 //   PROXIMA COBRANÇA (42) no meio; bloco seguinte +2; Em Breve 4/5 removidas.
 //   "Auton. Projetada" ficou sem coluna de origem (pendência C39).
+// - Acesso (21/10/2026): manter `USER_ACCESSING` + compartilhamento da planilha.
+//   A troca para `USER_DEPLOYING` (planilha privada) fica no backlog de
+//   arquitetura e exige hardening do `_emailDoUsuarioAtivo`, das funções de
+//   teste, da rota de fotos e do login.
 //
 // --------------------------------------------------------------------------
 //
@@ -263,7 +275,7 @@
 // | MDUSUARIOS.GS          | v2.6                     | CRUD de usuários, foto, exclusão com lixeira, logs e opções de log. Leituras com exigirLeitura(token). |
 // | MDLICITADOS.GS         | v2.7                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo, CRUD, recálculo, reparos, cache e Recebimento. Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). |
 // | MDFORNECEDORES.GS      | v1.0                     | CRUD exclusivo da tela; grava somente BDFORNECEDORES e LOGS. Leituras com exigirLeitura(token). |
-// | DIAGNOSTICOS.GS        | v4.5                     | Suite de 24 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura. |
+// | DIAGNOSTICOS.GS        | v4.6                     | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46). |
 // | index.html             | v1.4                     | Login, modal de sessão, senhas, anti-loop e successState. |
 // | menuPrincipal.html     | v2.5                     | Menu por papel, watchdog v2.6, avatar Data URL e card Fornecedores. |
 // | moduloUsuarios.html    | v3.5 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B). |
@@ -272,7 +284,7 @@
 // | AGENTS.GS              | documento (v5.4)         | Somente comentários de linha; não usar /* ... */. |
 // | SIGASMEMORY.MD         | memória viva (v4)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R14); fonte canônica. Não é enviado pelo clasp (extensão .md). |
 // | SIGASMEMORY.JS         | espelho da memória (v4)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1. |
-// | TESTESISTEMA.GS        | v1.4                     | Suíte de testes: parsers, regra de saldo, autorização (escritas, leituras, manutenção) e regressão por bug (R14). Rodar no editor. |
+// | TESTESISTEMA.GS        | v1.5                     | Suíte de testes: parsers, regra de saldo, autorização (escritas, leituras, manutenção, diagnósticos) e regressão por bug (R14). Rodar no editor. |
 // | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, test-router.js, package*.json, node_modules/**, README.md, .clasprc.json. |
 //
 // ### 4.1 Regra de definição única
@@ -546,6 +558,12 @@
 //   Validado: validarTudoRapido 117/117 (AUTORIZACAO_C02 45/45; GUARDS 27/27 com
 //   10 skips de runtime) e validarCRUDFornecedor 5/5; pontos de entrada
 //   permanentes no testeSistema; versão 452 em @445/@446.
+// - 21/10: C46 (P0) - diagnosticarSistema, diagnosticarCardsRecebimento,
+//   listarLancamentosPorCodigo e diagnosticarReferenciasDuplicadas passaram a
+//   exigir exigirLeitura(token); wrapper público + impl privada de cards;
+//   contrato FUNCOES_DIAGNOSTICO_COM_GUARD; diag_guard no suite (25 testes);
+//   testeSistema v1.5 (DIAGNOSTICOS_C46). Validado: validarTudoRapido 125/125,
+//   validarDiagnosticosC46 3/3, diag_guard 1/1; versão 453 em @445/@446.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -662,4 +680,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.6 ===============================================
+// === FIM DO AGENTS_SIGAS v5.7 ===============================================

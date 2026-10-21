@@ -211,6 +211,15 @@ const FUNCOES_LEITURA_COM_GUARD = [
   'obterRelatorioDiagnostico'
 ];
 
+// === C46 - CONTRATO DOS DIAGNÓSTICOS QUE LEEM DADOS ===
+// Toda função desta lista recebe um token opcional como ÚLTIMO parâmetro e
+// chama exigirLeitura(token) antes de abrir/ler a planilha. No editor, o
+// proprietário passa pelo bypass de exigirNivel; no Web App, só sessão válida.
+const FUNCOES_DIAGNOSTICO_COM_GUARD = [
+  'diagnosticarSistema', 'diagnosticarCardsRecebimento',
+  'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas'
+];
+
 // === C03 — CONTRATO DA MANUTENÇÃO DESTRUTIVA COM GUARD SERVER-SIDE ===
 // Toda função desta lista exige ADMIN (token) ou execução no editor pelo
 // proprietário. É o que impede que google.script.run acione reparos em massa.

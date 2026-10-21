@@ -1,6 +1,6 @@
 //===TESTESISTEMA.GS - INICIO ===================================================================//
 /**
- * SIGAS TEST SUITE — v1.4 (21/10/2026)
+ * SIGAS TEST SUITE — v1.5 (21/10/2026)
  * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
  * v1.1 — C02: autorização server-side (guard), contrato das 14 escritas e
  *        sessão temporária com teardown para os testes de CRUD.
@@ -12,6 +12,8 @@
  * v1.4 — P0: sessão/proprietário internos (_registrarSessao e
  *        _configurarEmailProprietario), helpers de teste com _podeRodarTestes
  *        e _primeiroTokenAtivo validando expiração/permissão.
+ * v1.5 — C46: diagnósticos públicos que leem dados passam a exigir
+ *        exigirLeitura(token); módulo DIAGNOSTICOS_C46 no contrato estático.
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -215,7 +217,7 @@ function testarAutenticacaoESessoes(rel) {
 
 function testarAutorizacaoServidor(rel) {
   var mod = 'AUTORIZACAO_SERVIDOR';
-  Logger.log('🧪 AUTORIZACAO_C02 v1.4 (P0) — iniciando módulo...');
+  Logger.log('🧪 AUTORIZACAO_C02 v1.5 (P0) — iniciando módulo...');
 
   // 0. P0/R14 — regressão de exposição: funções internas não podem ser públicas.
   _assert(typeof registrarSessao === 'undefined', 'registrarSessao NÃO pode existir como função pública (usar _registrarSessao)', mod, rel);
@@ -473,6 +475,47 @@ function testarGuardLeituraEManutencao(rel) {
     var bu2 = buscarUsuario('qualquer@exemplo.invalid', null);
     _assert(bu2 === null || (typeof bu2 === 'object' && !bu2.senha), 'buscarUsuario nunca pode devolver o hash da senha', mod, rel);
   } catch (e) { _assert(false, 'buscarUsuario lançou: ' + e.message, mod, rel); }
+}
+
+// ####################################################################################
+// ############ MÓDULO 3D: DIAGNÓSTICOS PÚBLICOS COM GUARD (C46) #######################
+// ####################################################################################
+
+/**
+ * Regressão C46: os diagnósticos que leem a planilha não podem ser chamados por
+ * visitante anônimo. O contrato é estático (exigirLeitura no source) porque o
+ * editor executa como proprietário e o bypass é esperado; o caminho negado real
+ * é coberto por exigirLeitura (C04) e pelo PDF autenticado.
+ */
+function testarDiagnosticosPublicos(rel) {
+  var mod = 'DIAGNOSTICOS_C46';
+  var g = (typeof globalThis !== 'undefined') ? globalThis : this;
+
+  if (typeof FUNCOES_DIAGNOSTICO_COM_GUARD === 'undefined' || !Array.isArray(FUNCOES_DIAGNOSTICO_COM_GUARD) || FUNCOES_DIAGNOSTICO_COM_GUARD.length !== 4) {
+    _assert(false, 'FUNCOES_DIAGNOSTICO_COM_GUARD deve existir com os 4 diagnósticos (C46)', mod, rel);
+  } else {
+    _assert(true, 'FUNCOES_DIAGNOSTICO_COM_GUARD presente com 4 diagnósticos', mod, rel);
+    FUNCOES_DIAGNOSTICO_COM_GUARD.forEach(function (nome) {
+      var fn = g ? g[nome] : null;
+      if (typeof fn !== 'function') {
+        _assert(false, 'Diagnóstico ' + nome + ' não existe no projeto', mod, rel);
+        return;
+      }
+      var src = '';
+      try { src = Function.prototype.toString.call(fn); } catch (e) {}
+      _assert(src.indexOf('exigirLeitura(') !== -1, nome + ' deve chamar exigirLeitura() antes de ler dados', mod, rel);
+    });
+  }
+
+  _assert(typeof _diagnosticarCardsRecebimentoImpl === 'function', '_diagnosticarCardsRecebimentoImpl interna deve existir (C46)', mod, rel);
+
+  var srcCards = '';
+  try { srcCards = Function.prototype.toString.call(diagnosticarCardsRecebimento); } catch (e) {}
+  _assert(srcCards.indexOf('_diagnosticarCardsRecebimentoImpl(') !== -1, 'diagnosticarCardsRecebimento deve delegar para a impl após o guard', mod, rel);
+
+  var srcDtCards = '';
+  try { srcDtCards = Function.prototype.toString.call(_dtCards); } catch (e) {}
+  _assert(srcDtCards.indexOf('_diagnosticarCardsRecebimentoImpl(') !== -1, '_dtCards deve usar a impl interna (suite já autorizado)', mod, rel);
 }
 
 // ####################################################################################
@@ -875,6 +918,7 @@ function testarSistemaCompleto() {
   testarAutenticacaoESessoes(relatorio);
   testarAutorizacaoServidor(relatorio);
   testarGuardLeituraEManutencao(relatorio);
+  testarDiagnosticosPublicos(relatorio);
 
   // 3. Consultas e Leituras de Banco
   testarConsultasELeituras(relatorio);
@@ -899,12 +943,13 @@ function testarSistemaCompleto() {
  */
 function validarTudoRapido() {
   var rel = _novoRelatorioTeste();
-  Logger.log('🧪 validarTudoRapido v1.4 (P0) — início');
+  Logger.log('🧪 validarTudoRapido v1.5 (P0) — início');
   var n0 = rel.total; testarParsersEFormatadores(rel); Logger.log('⏱️ PARSERS: ' + (rel.total - n0));
   n0 = rel.total; testarRegraSaldoCancelado(rel); Logger.log('⏱️ SALDO_CANCELADO: ' + (rel.total - n0));
   n0 = rel.total; testarAutenticacaoESessoes(rel); Logger.log('⏱️ AUTENTICACAO: ' + (rel.total - n0));
   n0 = rel.total; testarAutorizacaoServidor(rel); Logger.log('⏱️ AUTORIZACAO_C02: ' + (rel.total - n0));
   n0 = rel.total; testarGuardLeituraEManutencao(rel); Logger.log('⏱️ GUARDS_C03_C04: ' + (rel.total - n0));
+  n0 = rel.total; testarDiagnosticosPublicos(rel); Logger.log('⏱️ DIAGNOSTICOS_C46: ' + (rel.total - n0));
   _imprimirRelatorioTestes(rel);
   Logger.log('⏱️ TOTAL RÁPIDO: ' + rel.aprovados + ' OK / ' + rel.falhas + ' falha(s) de ' + rel.total);
   return rel;
@@ -913,10 +958,27 @@ function validarTudoRapido() {
 /** Módulo isolado de autorização C02/P0, com a contagem detalhada. */
 function validarAutorizacaoC02() {
   var rel = _novoRelatorioTeste();
-  Logger.log('🧪 validarAutorizacaoC02 v1.4 (P0) — módulo isolado');
+  Logger.log('🧪 validarAutorizacaoC02 v1.5 (P0) — módulo isolado');
   testarAutorizacaoServidor(rel);
   _imprimirRelatorioTestes(rel);
   Logger.log('⏱️ AUTORIZACAO_C02: ' + rel.aprovados + ' OK / ' + rel.falhas + ' falha(s) de ' + rel.total);
+  return rel;
+}
+
+/** C46: caminho feliz dos diagnósticos no editor (owner) + execução do diag_guard. */
+function validarDiagnosticosC46() {
+  var rel = _novoRelatorioTeste();
+  var mod = 'DIAGNOSTICOS_C46';
+  Logger.log('🧪 validarDiagnosticosC46 v1.5 (P0) — módulo isolado');
+  var out = diagnosticarSistema('diag_guard');
+  _assert(typeof out === 'string' && out.indexOf('SIGAS DIAGNOSTIC SUITE v4.6') !== -1,
+    'diagnosticarSistema deve responder no editor (C46)', mod, rel);
+  _assert(typeof out === 'string' && out.indexOf('⛔') === -1,
+    'diagnosticarSistema NÃO pode ser negado para o proprietário (C46)', mod, rel);
+  _assert(typeof out === 'string' && out.indexOf('diag_guard') !== -1,
+    'suite de diagnóstico deve executar diag_guard (C46)', mod, rel);
+  _imprimirRelatorioTestes(rel);
+  Logger.log('⏱️ DIAGNOSTICOS_C46: ' + rel.aprovados + ' OK / ' + rel.falhas + ' falha(s) de ' + rel.total);
   return rel;
 }
 

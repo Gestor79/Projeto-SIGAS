@@ -97,9 +97,10 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
   `FUNCOES_LEITURA_COM_GUARD` e `FUNCOES_MANUTENCAO_COM_GUARD`; 18 leituras e
   8 manutenções protegidas; `buscarUsuario` deixou de devolver o hash;
   `obterDadosUsuario` (enumeração de e-mail) foi **removida**.
-  Diagnóstico v4.5: 19 → **24 testes** (`auth_ciclo` novo, C44).
-  `testeSistema` v1.4: módulo `GUARD_LEITURA_MANUTENCAO` com skip seguro no
-  editor e asserção do caminho feliz de `obterDadosUsuarioFromToken`.
+  Diagnóstico v4.6: 19 → **25 testes** (`auth_ciclo` C44 e `diag_guard` C46).
+  `testeSistema` v1.5: módulo `GUARD_LEITURA_MANUTENCAO` com skip seguro no
+  editor, asserção do caminho feliz de `obterDadosUsuarioFromToken` e módulo
+  `DIAGNOSTICOS_C46`.
   HTMLs: as 21 chamadas de leitura agora passam `tokenAtual`.
 - C44: **corrigido em 21/10/2026** — recursão infinita no login/menu causada
   pela mudança do C04 (`obterDadosUsuarioFromToken` passou a chamar
@@ -116,11 +117,11 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
   GUARDS_C03_C04 **27/27**, com 10 asserções de runtime intencionalmente
   skipadas no editor); `validarCRUDFornecedor` 5/5 com teardown. Versão 452
   em @445/@446.
-- **Próximo passo (21/10/2026):** C46 (diagnósticos públicos que ainda leem
-  dados: `diagnosticarSistema`, `listarLancamentosPorCodigo`,
-  `diagnosticarCardsRecebimento`, `diagnosticarReferenciasDuplicadas`); depois
-  retomar C42 (corrigir 1109 manualmente, simular, aplicar com backup) e C05
-  (revogar/rotacionar a chave). C42 e demais dados continuam deferidos.
+- **Próximo passo (21/10/2026):** C46 fechado; retomar C42 (corrigir 1109
+  manualmente, simular, aplicar com backup) e C05 (revogar/rotacionar a chave).
+  C42 e demais dados continuam deferidos. A troca para `USER_DEPLOYING`
+  (planilha privada) fica no backlog de arquitetura, conforme decisão de
+  21/10/2026.
 
 ## Push do clasp (a partir desta rodada)
 
@@ -259,6 +260,27 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   ID 482. Pontos de entrada permanentes em `testeSistema`: `validarTudoRapido`,
   `validarAutorizacaoC02`, `validarConsultas`, `validarCRUDFornecedor`,
   `validarCRUDItensBR` e `validarCRUDBDBRList`. Versão 452 em @445/@446.
+
+- [x] **C46 — Diagnósticos públicos que ainda leem dados (P0).**
+  `diagnosticarSistema`, `diagnosticarCardsRecebimento`,
+  `listarLancamentosPorCodigo` e `diagnosticarReferenciasDuplicadas` eram
+  públicos e abriam a planilha sem sessão.
+  **Feito (21/10/2026):** os quatro chamam `exigirLeitura(token)` antes de abrir
+  dados; `diagnosticarCardsRecebimento` foi dividido em wrapper público com
+  guard + `_diagnosticarCardsRecebimentoImpl` privada; o `_dtCards` do suite usa
+  a impl (a chamada externa já foi autorizada). Novo contrato
+  `FUNCOES_DIAGNOSTICO_COM_GUARD` no `config.js`; teste `diag_guard` no
+  diagnóstico (24 → 25) e módulo `DIAGNOSTICOS_C46` no `testeSistema` v1.5
+  (8 asserções).
+  **Validado em 21/10/2026:** `validarTudoRapido` 125/125 (PARSERS 24;
+  SALDO_CANCELADO 13; AUTENTICACAO 8; AUTORIZACAO_C02 45; GUARDS 27;
+  DIAGNOSTICOS_C46 8); `validarDiagnosticosC46` 3/3 e `diag_guard` 1/1.
+  Versão 453 em @445/@446.
+  **Decisão (21/10/2026):** manter o acesso atual (`USER_ACCESSING` +
+  compartilhamento da planilha). A troca para `USER_DEPLOYING` (planilha
+  privada) fica como projeto separado, condicionada a hardening do
+  `_emailDoUsuarioAtivo` (remover fallback para `Session.getEffectiveUser`),
+  guarda das funções de teste, proteção da rota de fotos e rate limit do login.
 
 - [~] **C05 — Chave OpenRouter exposta em `test-router.js`.**
   **Feito (20/10/2026):** a chave hardcoded foi removida; o script lê apenas
@@ -488,6 +510,7 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
 | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | Menu do Web App confirmado; C04 fechado; **R14** adicionada: todo bug corrigido ganha teste de regressão em `testeSistema.js` no mesmo ciclo | C42/C05/P0 |
 | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C45 (P0): `_registrarSessao` e `_configurarEmailProprietario` privados; `_podeRodarTestes`; `_primeiroTokenAtivo` valida expiração; guards em `_obterTokenTesteParaCrud` e nos helpers de foto; `testeSistema` v1.4 | Validar no editor |
 | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C45 validado: `validarTudoRapido` 117/117 (AUTORIZACAO_C02 45/45; GUARDS 27/27 com 10 skips de runtime); `validarCRUDFornecedor` 5/5; pontos de entrada permanentes no `testeSistema`; C45 fechado; versão 452 em @445/@446 | C46 (diagnósticos públicos); C42/1109; C05 |
+| 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C46 validado: `validarTudoRapido` 125/125 (DIAGNOSTICOS_C46 8/8); `validarDiagnosticosC46` 3/3; `diag_guard` 1/1; diagnósticos com `exigirLeitura`; C46 fechado; versão 453 em @445/@446; decisão de manter `USER_ACCESSING` + compartilhamento | C42/1109; C05 |
 
 ## Definição de pronto (por item)
 

@@ -1,7 +1,14 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE — v4.5 (20/10/2026) — SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE — v4.6 (21/10/2026) — SOMENTE LEITURA (não grava nas abas)
  * ARQUIVO ÚNICO: este conteúdo NÃO pode existir em outro .gs (busca global antes de colar).
+ *
+ * v4.6 — C46: diagnosticarSistema, diagnosticarCardsRecebimento,
+ *        listarLancamentosPorCodigo e diagnosticarReferenciasDuplicadas passaram a
+ *        exigir exigirLeitura(token) antes de ler dados; teste diag_guard no suite
+ *        (24 → 25 testes). A auditoria de cards chamada pelo suite usa a
+ *        implementação interna _diagnosticarCardsRecebimentoImpl, já protegida
+ *        pelo guard externo.
  *
  * v4.5 — C03/C04: guard de manutenção (manut_guard), guard de leitura (leit_guard),
  *        guard de HTML (html_guard) e suite 19 → 23 testes.
@@ -37,11 +44,11 @@
  *
  * COMO RODAR (editor):
  *   diagPing() / diagConst()            → provas de vida
- *   diagnosticarSistema([cat])          → relatório em texto + Logger
+ *   diagnosticarSistema([cat], [token]) → relatório em texto + Logger
  *   obterRelatorioDiagnostico(token, [cat]) → JSON estruturado p/ o PDF client-side (jsPDF)
- *   diagnosticarCardsRecebimento(ano)   → auditoria fina legacy (bloco marcado abaixo)
- *   listarLancamentosPorCodigo(cod)     → apoio P1 (somente leitura)
- *   diagnosticarReferenciasDuplicadas() → apoio REFERENCIAS (somente leitura)
+ *   diagnosticarCardsRecebimento([ano], [token]) → auditoria fina legacy (bloco marcado abaixo)
+ *   listarLancamentosPorCodigo(cod, [token]) → apoio P1 (somente leitura)
+ *   diagnosticarReferenciasDuplicadas([token]) → apoio REFERENCIAS (somente leitura)
  *
  * EXTENSÃO: aba nova → _dgContratoAbas; função nova → _dgContratoFuncoes;
  * regra nova → objeto novo em _dgSuite(); tabela nova no PDF → payload `tabela` no retorno do teste.
@@ -100,7 +107,7 @@ function _dgTsHumano() { return Utilities.formatDate(new Date(), Session.getScri
 function _dgRotuloStatus(st) { return st === 'ok' ? 'OK' : (st === 'warn' ? 'AVISO' : 'FALHA'); }
 // ############################# PROVAS DE VIDA #############################
 function diagPing() {
-  return '✅ DIAGNOSTICOS v4.5 carregou (' + new Date().toISOString() + ')';
+  return '✅ DIAGNOSTICOS v4.6 carregou (' + new Date().toISOString() + ')';
 }
 function diagConst() {
   try {
@@ -641,11 +648,40 @@ function _dtProcRegras() {
 function _dtCards() {
   try {
     var ano = String(new Date().getFullYear());
-    var res = diagnosticarCardsRecebimento(ano);
+    // C46: o suite já foi autorizado (diagnosticarSistema/obterRelatorioDiagnostico);
+    // chama a implementação interna para não exigir token duas vezes.
+    var res = _diagnosticarCardsRecebimentoImpl(ano);
     return _dgOk('Auditoria completa de cards executada p/ ' + ano + ' (log detalhado no Logger; resumo no PDF).', [res]);
   } catch (e) {
     return _dgWarn('diagnosticarCardsRecebimento falhou isoladamente: ' + (e && e.message ? e.message : String(e)) + ' | ' + _dgLocalDoErro(e));
   }
+}
+// C46 — contrato estático: diagnósticos que leem dados precisam de guard.
+function _dtDiagGuard() {
+  var faltas = [];
+  if (typeof FUNCOES_DIAGNOSTICO_COM_GUARD === 'undefined' || !Array.isArray(FUNCOES_DIAGNOSTICO_COM_GUARD)) {
+    return _dgFail('FUNCOES_DIAGNOSTICO_COM_GUARD ausente no CONFIG (C46).');
+  }
+  var g = (typeof globalThis !== 'undefined') ? globalThis : this;
+  FUNCOES_DIAGNOSTICO_COM_GUARD.forEach(function (nome) {
+    var fn = g ? g[nome] : null;
+    if (typeof fn !== 'function') { faltas.push(nome + ' ausente'); return; }
+    var src = '';
+    try { src = Function.prototype.toString.call(fn); } catch (e) {}
+    if (src.indexOf('exigirLeitura(') === -1) faltas.push(nome + ' sem exigirLeitura');
+  });
+  if (typeof _diagnosticarCardsRecebimentoImpl !== 'function') {
+    faltas.push('_diagnosticarCardsRecebimentoImpl ausente');
+  }
+  var srcCards = '';
+  try { srcCards = Function.prototype.toString.call(diagnosticarCardsRecebimento); } catch (e) {}
+  if (srcCards.indexOf('_diagnosticarCardsRecebimentoImpl(') === -1) {
+    faltas.push('diagnosticarCardsRecebimento não delega para a impl');
+  }
+  if (faltas.length) return _dgFail('Diagnósticos públicos sem guard (C46): ' + faltas.join(' | '));
+  return _dgOk('4 diagnósticos exigem sessão/editor (exigirLeitura) antes de ler dados (C46).', [
+    'Regra: token opcional como último parâmetro; no editor vale o proprietário.'
+  ]);
 }
 // ############################# SUITE (LAZY) #############################
 function _dgSuite() {
@@ -660,6 +696,7 @@ function _dgSuite() {
     { id: 'sess_guard', cat: 'sessoes', nome: 'Guard server-side das escritas (C02)', fn: _dtSessGuard },
     { id: 'auth_ciclo', cat: 'sessoes', nome: 'Ciclo de autenticação (C44)', fn: _dtAuthCiclo },
     { id: 'leit_guard', cat: 'sessoes', nome: 'Guard server-side das leituras (C04)', fn: _dtLeitGuard },
+    { id: 'diag_guard', cat: 'sessoes', nome: 'Diagnósticos públicos com guard (C46)', fn: _dtDiagGuard },
     { id: 'manut_guard', cat: 'sessoes', nome: 'Guard das manutenções destrutivas (C03)', fn: _dtManutGuard },
     { id: 'html_guard', cat: 'infra', nome: 'HTMLs passam token nas leituras (C04)', fn: _dtHtmlGuard },
     { id: 'sess_saude', cat: 'sessoes', nome: 'Saúde de SESSOES + trigger da faxina', fn: _dtSessoesSaude },
@@ -699,12 +736,16 @@ function _dgExecutar(categoria) {
   return { resumo: tot, testes: testes };
 }
 // ############################# SAÍDA TEXTO (EDITOR) #############################
-function diagnosticarSistema(categoria) {
+function diagnosticarSistema(categoria, token) {
+  // C46: o texto revela estrutura e amostras da planilha. Só no editor pelo
+  // proprietário ou com sessão válida (token opcional como último parâmetro).
+  var g = exigirLeitura(token);
+  if (!g.ok) return '⛔ ' + (g.mensagem || MSG_LEITURA_NEGADA);
   var out = [];
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.5 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.6 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');
@@ -747,7 +788,7 @@ function obterRelatorioDiagnostico(token, categoria) {
     return {
       geradoEm: _dgTsHumano(),
       versao: String(obterConstanteGlobal() || '').replace(/<[^>]*>/g, ''),
-      suite: 'v4.5',
+      suite: 'v4.6',
       escopo: categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes',
       resumo: exec.resumo,
       testes: exec.testes.map(function (t) {
@@ -782,8 +823,14 @@ function obterRelatorioDiagnostico(token, categoria) {
  * MANTÉM: 📇 SEÇÃO OFs (lacunas/mismatches), LADO A (órfãos), LADO B (B1–B4),
  * DIVERGENTES e CRUZAMENTO.
  * Uso: diagnosticarCardsRecebimento()  ou  diagnosticarCardsRecebimento('2026')
+ * C46: token opcional no 2º parâmetro; no editor o proprietário passa pelo guard.
  */
-function diagnosticarCardsRecebimento(ano) {
+function diagnosticarCardsRecebimento(ano, token) {
+  var g = exigirLeitura(token);
+  if (!g.ok) return '⛔ ' + (g.mensagem || MSG_LEITURA_NEGADA);
+  return _diagnosticarCardsRecebimentoImpl(ano);
+}
+function _diagnosticarCardsRecebimentoImpl(ano) {
   var ANO = String(ano || new Date().getFullYear()).trim();
   var log = function(m) { Logger.log(m); };
   var CAP = 40;
@@ -1131,11 +1178,14 @@ function _dtFnOrfas() {
 // ############ BLOCO: MANUTENÇÃO SOMENTE LEITURA (v4.0) - INÍCIO #####################
 // ####################################################################################
 // ✅ v4.0 — Funções de APOIO À DECISÃO, 100% somente leitura (nenhum setValue/setRange):
-//  listarLancamentosPorCodigo(codigo) → dump dos lançamentos BDCAD-REC + linha BDPROCESSOS
+//  listarLancamentosPorCodigo(codigo, [token]) → dump dos lançamentos BDCAD-REC + linha BDPROCESSOS
 //    (base para decidir P1: linhas 2092/3073 — gravado ≠ soma dos lançamentos);
-//  diagnosticarReferenciasDuplicadas() → grupos de REFERENCIA duplicada + contagem de uso
+//  diagnosticarReferenciasDuplicadas([token]) → grupos de REFERENCIA duplicada + contagem de uso
 //    de cada nome em BDPROCESSOS (base para decidir desambiguar ou adiar).
-function listarLancamentosPorCodigo(codigo) {
+//  C46: ambos exigem exigirLeitura(token) antes de abrir a planilha.
+function listarLancamentosPorCodigo(codigo, token) {
+  var g = exigirLeitura(token);
+  if (!g.ok) return { erro: (g.mensagem || MSG_LEITURA_NEGADA), codigo: '', lancamentos: [], processos: [] };
   var cod = _codKey(codigo);
   var shRec = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
   var shProc = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDPROCESSOS);
@@ -1175,7 +1225,9 @@ function listarLancamentosPorCodigo(codigo) {
   Logger.log('════ FIM (somente leitura) ════');
   return out;
 }
-function diagnosticarReferenciasDuplicadas() {
+function diagnosticarReferenciasDuplicadas(token) {
+  var g = exigirLeitura(token);
+  if (!g.ok) return { erro: (g.mensagem || MSG_LEITURA_NEGADA) };
   var shF = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDFORNECEDORES);
   var d = shF.getDataRange().getValues();
   var head = d[0], iRef = -1, iNome = -1, iId = -1;
