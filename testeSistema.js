@@ -1,11 +1,14 @@
 //===TESTESISTEMA.GS - INICIO ===================================================================//
 /**
- * SIGAS TEST SUITE — v1.2 (20/10/2026)
+ * SIGAS TEST SUITE — v1.3 (21/10/2026)
  * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
  * v1.1 — C02: autorização server-side (guard), contrato das 14 escritas e
  *        sessão temporária com teardown para os testes de CRUD.
  * v1.2 — C04/C03: guard das leituras (fail-closed) e das manutenções
  *        destrutivas; as leituras dos testes passam a usar token de sessão.
+ * v1.3 — C44: asserção do caminho feliz de obterDadosUsuarioFromToken e skip
+ *        seguro da manutenção destrutiva no editor (bypass do proprietário).
+ *        R14: todo bug corrigido ganha um teste de regressão nesta suíte.
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),

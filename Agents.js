@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.4 ===========================================
+// === INICIO DO AGENTS_SIGAS v5.5 ===========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,11 +21,11 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.4 — guard de leituras e manutenção + não-regressão (20/10/2026)
-// - Última revisão: 20/10/2026
-// - Último ciclo técnico registrado: v4.5 — C03/C04 (guard de leitura fail-closed
-//   e de manutenção destrutiva) + C05 (chave removida) + C06 (escopo do push
-//   verificado por script) + memória v3 com REGRAS DE NÃO-REGRESSÃO (R1–R12)
+// - Versão do documento: 5.5 — C44 (login), validação C02/C03/C04 e regra de teste por bug (21/10/2026)
+// - Última revisão: 21/10/2026
+// - Último ciclo técnico registrado: v4.5 — C02/C03/C04 validados no editor e no
+//   Web App; C44 (recursão no login) corrigido; memória v4 com REGRAS DE
+//   NÃO-REGRESSÃO (R1–R14), incluindo a R14 (teste de regressão por bug)
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -116,6 +116,10 @@
 // 5. Se a correção mudar função, aba, coluna, rota, ID ou contrato, atualizar
 //    também `diagnosticos.js` e este documento no mesmo commit.
 // 6. Item sem validação real permanece pendente; não marcar por suposição.
+// 7. R14: todo bug corrigido ganha um teste de regressão em `testeSistema.js`
+//    no mesmo ciclo. Se o fluxo não for executável no editor (ex.: manutenção
+//    destrutiva), documentar o motivo e cobrir por diagnóstico/contrato; nunca
+//    publicar a correção sem teste.
 //
 // --------------------------------------------------------------------------
 //
@@ -147,7 +151,7 @@
 //   filtros, PDFs e regras de saldo/CANCELADO.
 // - Módulo Fornecedores: CRUD operativo, filtro dinâmico, modal de detalhes e
 //   PDF proporcional de 11 colunas.
-// - DIAGNOSTICOS Suite v4.5: 23 testes; PDF com tabelas estruturadas ordenadas
+// - DIAGNOSTICOS Suite v4.5: 24 testes; PDF com tabelas estruturadas ordenadas
 //   FALHA -> AVISO -> OK; auditoria de cards v2.9; leitura de HTML via
 //   getRawContent() (sem Apps Script API).
 //
@@ -158,8 +162,12 @@
 //   Decisão 20/10/2026: os dados serão atualizados manualmente depois; manter os
 //   testes como detectores. Corrigir o #REF! da linha 1109 antes de qualquer
 //   reparoGeralBdProcessosV2(false) no futuro.
-// - P0 (em validação): C02 — guard server-side implementado; rodar
-//   testarSistemaCompleto() e diagnosticarSistema() no editor.
+// - P0 (validado em 21/10/2026): C02/C03/C04 — guards server-side + C44.
+//   Evidências: validarTudoRapido 114/114; validarC02C04v2 21/21;
+//   validarConsultas 18/18; CRUDs 5/5, 4/4, 3/3; login/menu confirmados.
+//   Próximo P0: C42 (dados deferidos; 1109 manual), C05 (revogar chave),
+//   registrarSessao/_obterTokenTesteParaCrud/_primeiroTokenAtivo/
+//   configurarEmailProprietario.
 // - P1: investigar linhas 2092/3073 com listarLancamentosPorCodigo.
 // - P2: decidir semântica de CANCELADO — recomendação atual: adiar e preencher
 //   SALDO no módulo de cancelamento.
@@ -251,16 +259,16 @@
 // | MDUSUARIOS.GS          | v2.6                     | CRUD de usuários, foto, exclusão com lixeira, logs e opções de log. Leituras com exigirLeitura(token). |
 // | MDLICITADOS.GS         | v2.7                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo, CRUD, recálculo, reparos, cache e Recebimento. Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). |
 // | MDFORNECEDORES.GS      | v1.0                     | CRUD exclusivo da tela; grava somente BDFORNECEDORES e LOGS. Leituras com exigirLeitura(token). |
-// | DIAGNOSTICOS.GS        | v4.5                     | Suite de 23 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura. |
+// | DIAGNOSTICOS.GS        | v4.5                     | Suite de 24 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura. |
 // | index.html             | v1.4                     | Login, modal de sessão, senhas, anti-loop e successState. |
 // | menuPrincipal.html     | v2.5                     | Menu por papel, watchdog v2.6, avatar Data URL e card Fornecedores. |
 // | moduloUsuarios.html    | v3.5 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B). |
 // | moduloLicitados.html   | v2.5 / w2.6              | Cinco abas, Recebimento restaurado, PDFs, loader guard, restore idempotente e watchdog. |
 // | moduloFornecedores.html| v1.4 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas e watchdog. |
 // | AGENTS.GS              | documento (v5.4)         | Somente comentários de linha; não usar /* ... */. |
-// | SIGASMEMORY.MD         | memória viva (v3)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO; fonte canônica. Não é enviado pelo clasp (extensão .md). |
-// | SIGASMEMORY.JS         | espelho da memória (v3)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1. |
-// | TESTESISTEMA.GS        | v1.2                     | Suíte de testes: parsers, regra de saldo, autorização (escritas, leituras e manutenção). Rodar no editor. |
+// | SIGASMEMORY.MD         | memória viva (v4)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R14); fonte canônica. Não é enviado pelo clasp (extensão .md). |
+// | SIGASMEMORY.JS         | espelho da memória (v4)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1. |
+// | TESTESISTEMA.GS        | v1.3                     | Suíte de testes: parsers, regra de saldo, autorização (escritas, leituras e manutenção) e regressão por bug (R14). Rodar no editor. |
 // | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, test-router.js, package*.json, node_modules/**, README.md, .clasprc.json. |
 //
 // ### 4.1 Regra de definição única
@@ -319,6 +327,9 @@
 // - C04/C17: NENHUMA função devolve o hash da senha. Só _autenticarUsuario
 //   compara a senha. buscarUsuario exige sessão e devolve o registro público.
 //   obterDadosUsuario(email) foi REMOVIDA (enumerava e-mails sem autenticação).
+// - C44: obterDadosUsuarioFromToken NÃO chama leitura protegida; usa a busca
+//   interna _buscarUsuarioPorEmail. auth_ciclo no diagnóstico + asserção do
+//   caminho feliz no testeSistema impedem a volta da recursão no login/menu.
 // - Licitados: saldo, pendência e status ENTREGUE/PENDENTE/EXCEDENTE/CANCELADO;
 //   CANCELADO é pegajoso.
 // - Fornecedores: listarFornecedores carrega allFornecedores; filtro com debounce
@@ -407,6 +418,9 @@
 // 17. Qualquer mudança em Recebimento exige fumaça completa do fluxo.
 // 18. Não ativar Apps Script API para ler HTML; usar somente
 //     HtmlService.createTemplateFromFile(nome).getRawContent().
+// 19. R14: todo bug corrigido ganha teste de regressão em `testeSistema.js`
+//     no mesmo ciclo; se o fluxo não for executável no editor, cobrir por
+//     diagnóstico/contrato e registrar o motivo. Nunca publicar sem teste.
 //
 // --------------------------------------------------------------------------
 //
@@ -473,7 +487,10 @@
 // - Rota de foto valida a pasta-mãe antes de servir.
 // - Chave do OpenRouter removida do código (C05); escopo do push travado por
 //   .claspignore + verificar-escopo-clasp.ps1 (C06).
-// - Regras de não-regressão: sigasMemory.md §"REGRAS DE NÃO-REGRESSÃO" (R1–R12).
+// - C44: caminho de autenticação não chama leitura protegida; usa a busca
+//   interna _buscarUsuarioPorEmail; guard auth_ciclo no diagnóstico.
+// - Regras de não-regressão: sigasMemory.md §"REGRAS DE NÃO-REGRESSÃO" (R1–R14).
+//   R14: todo bug corrigido ganha teste de regressão em testeSistema.js.
 //
 // --------------------------------------------------------------------------
 //
@@ -511,6 +528,13 @@
 //   testeSistema v1.2 (GUARD_LEITURA_MANUTENCAO); chave do OpenRouter removida
 //   do código; verificar-escopo-clasp.ps1 e gerar-espelho-memoria.ps1 local;
 //   sigasMemory v3 com a tabela de REGRAS DE NÃO-REGRESSÃO (R1–R12).
+// - 21/10: C44 — regressão do C04 no login/menu (obterDadosUsuarioFromToken →
+//   buscarUsuario → exigirLeitura → exigirSessao → obterDadosUsuarioFromToken).
+//   Corrigida com _buscarUsuarioPorEmail interno; auth_ciclo e asserção do
+//   caminho feliz no testeSistema; skip seguro da manutenção destrutiva no editor.
+// - 21/10: C02/C03/C04 validados — validarTudoRapido 114/114; validarC02C04v2
+//   21/21; validarConsultas 18/18; CRUDs 5/5, 4/4, 3/3; login/menu confirmados;
+//   versão 448 (código) / 450 (docs) em @445/@446; sigasMemory v4 e R14.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -627,4 +651,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.4 ===============================================
+// === FIM DO AGENTS_SIGAS v5.5 ===============================================

@@ -62,6 +62,7 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 | R11 | Toda função/aba/regra nova entra nos **contratos do diagnóstico** no mesmo ciclo | `infra_funcoes` + `ui_contratos` | função nova sem contrato |
 | R12 | Backups são **datados** e nunca sobrescritos (`backup/SIGAS_AAAA-MM-DD_desc/`) | revisão manual | backup sobrescrito |
 | R13 | Nenhum caminho de autenticação (`obterDadosUsuarioFromToken`/`exigirSessao`) chama leitura protegida; usar `_buscarUsuarioPorEmail` | `auth_ciclo` (diagnóstico) + asserção do caminho feliz no `testeSistema` | recursão infinita no login/menu |
+| R14 | Todo bug corrigido ganha um teste de regressão em `testeSistema.js` no mesmo ciclo; se o fluxo não for executável no editor, documentar o motivo e cobrir por diagnóstico/contrato | `validarTudoRapido` + revisão do commit | correção publicada sem teste de regressão |
 
 > **Regra de ouro:** se um guarda acusar regressão, **não desligue o guarda** —
 > corrija o código ou (se a mudança for legítima) atualize o guarda **e** este
@@ -90,14 +91,14 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
   114/114 (AUTORIZACAO_C02 32/32; GUARDS_C03_C04 37/37); `validarC02C04v2`
   21/21; `validarConsultas` 18/18; `validarCRUDFornecedor` 5/5;
   `validarCRUDItensBR` 4/4; `validarCRUDBDBRList` 3/3.
-  **C04 ainda aguarda a confirmação visual do menu no Web App** (último item
-  da definição de pronto). Servidor: `exigirLeitura`, `exigirAdminManutencao`,
+  **C04 confirmado no menu do Web App em 21/10/2026** (login + menu OK).
+  Servidor: `exigirLeitura`, `exigirAdminManutencao`,
   `exigirNivel`, `_ehInvocacaoDeTrigger`, `_editorDoProprietario`; contratos
   `FUNCOES_LEITURA_COM_GUARD` e `FUNCOES_MANUTENCAO_COM_GUARD`; 18 leituras e
   8 manutenções protegidas; `buscarUsuario` deixou de devolver o hash;
   `obterDadosUsuario` (enumeração de e-mail) foi **removida**.
   Diagnóstico v4.5: 19 → **24 testes** (`auth_ciclo` novo, C44).
-  `testeSistema` v1.2: módulo `GUARD_LEITURA_MANUTENCAO` com skip seguro no
+  `testeSistema` v1.3: módulo `GUARD_LEITURA_MANUTENCAO` com skip seguro no
   editor e asserção do caminho feliz de `obterDadosUsuarioFromToken`.
   HTMLs: as 21 chamadas de leitura agora passam `tokenAtual`.
 - C44: **corrigido em 21/10/2026** — recursão infinita no login/menu causada
@@ -191,7 +192,7 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   Se o proprietário **não** for ADMIN na aba LOGIN, rodar
   `configurarEmailProprietario()` 1x no editor.
 
-- [~] **C04 — Leituras sem token.**
+- [x] **C04 — Leituras sem token.**
   `listarUsuarios`, `listarLogs`, `getLogOptions`, `listarFornecedores`,
   `listarRegistrosLicitados`, `filtrarRegistrosLicitados`, `listarRecebimentos`,
   `listarItensBR`, `listarBDBRList`, `obterRelatorioDiagnostico` e demais
@@ -209,8 +210,8 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   **Validado no servidor em 21/10/2026:** `validarC02C04v2` 21/21 (token real:
   9 usuários, 465 fornecedores, sem hash, diagnóstico com 6 testes);
   `validarConsultas` 18/18; `validarTudoRapido` 114/114; `auth_ciclo` OK.
-  **Pendente (definição de pronto):** confirmar que o **menu do Web App** abre
-  após o login. O C44 já corrigiu a recursão que causava o timeout do menu.
+  **Menu confirmado em 21/10/2026:** login e menu abriram corretamente após o
+  C44. C04 fechado.
 
 - [x] **C44 — Recursão infinita no login/menu (regressão do C04).**
   **Causa:** o commit `e978d83` trocou, em `obterDadosUsuarioFromToken`,
@@ -229,7 +230,8 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
   bypass do proprietário está ativo).
   **Validado em 21/10/2026:** `auth_ciclo` OK; `validarC02C04v2` 21/21;
   `validarTudoRapido` 114/114; `validarConsultas` 18/18; CRUDs 5/5, 4/4, 3/3;
-  versão 448 em @445/@446. **Menu Web App:** confirmar.
+  **login + menu do Web App confirmados**; versão 448 (código) / 450 (docs)
+  em @445/@446.
 
 - [~] **C05 — Chave OpenRouter exposta em `test-router.js`.**
   **Feito (20/10/2026):** a chave hardcoded foi removida; o script lê apenas
@@ -456,6 +458,7 @@ Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
 | 20/10/2026 | OpenCode / MiniMax M3.1 Flash | C05: chave do OpenRouter removida do código (chave nunca esteve no histórico Git); C06 reforçado com `verificar-escopo-clasp.ps1` (15 arquivos confirmados) | Revogar a chave no provedor |
 | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C44: diagnosticada recursão no login (`obterDadosUsuarioFromToken` → `buscarUsuario` → `exigirSessao`); corrigida com `_buscarUsuarioPorEmail`; `auth_ciclo`; skip seguro da manutenção no editor; versão 448 em @445/@446 | Confirmar menu Web App; C42/C05/P0 |
 | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | Validação: `validarTudoRapido` 114/114; `validarC02C04v2` 21/21; `validarConsultas` 18/18; CRUDs 5/5, 4/4, 3/3; C02/C03 marcados; C04 aguarda menu | Confirmar menu; retomar C42 |
+| 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | Menu do Web App confirmado; C04 fechado; **R14** adicionada: todo bug corrigido ganha teste de regressão em `testeSistema.js` no mesmo ciclo | C42/C05/P0 |
 
 ## Definição de pronto (por item)
 
