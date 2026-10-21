@@ -10,7 +10,7 @@
 #
 # ⚠️ ESTE ARQUIVO É A DEFESA CONTRA O ITEM C06 (push inseguro).
 # Sem ele, o clasp enviaria backup/** (com funções duplicadas que quebram o
-# projeto) e test-router.js (com `require`/`process`, proibidos no V8).
+# projeto) e scripts externos (com `require`/`process`, proibidos no V8).
 #
 # VERIFICAÇÃO: rode  powershell -File verificar-escopo-clasp.ps1
 # O script confere que o conjunto de arquivos rastreados é exatamente o
@@ -27,6 +27,8 @@
 !*.html
 
 # 3) Exclusões explícitas (defesa em profundidade; vencem as regras acima).
+#    test-router/package* foram removidos no C05; as linhas ficam como defesa
+#    caso algum artefato Node reapareça.
 backup/**
 node_modules/**
 test-router.js

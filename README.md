@@ -10,7 +10,7 @@ Sistema de gestão de licitações, recebimentos e fornecedores construído em
 - `uteis.js` — sessão, login, logs, hash, Drive/fotos, helpers globais e a
   camada de autorização (`exigirSessao`, `exigirLeitura`, `exigirAdminManutencao`).
 - `mdusuarios.js`, `mdFornecedores.js`, `mdlicitados.js` — regras de negócio.
-- `diagnosticos.js` — suíte de diagnóstico (23 testes) e contratos.
+- `diagnosticos.js` — suíte de diagnóstico (25 testes) e contratos.
 - `testeSistema.js` — suíte de testes automatizados (rodar no editor).
 - `index.html`, `menuPrincipal.html`, `modulo*.html` — interface.
 - `Agents.js` — documento mestre de arquitetura e regras.
@@ -21,8 +21,8 @@ Sistema de gestão de licitações, recebimentos e fornecedores construído em
 ### Fora do push (não sobem ao Apps Script)
 
 `.claspignore`, `.clasp.json`, `verificar-escopo-clasp.ps1`,
-`gerar-espelho-memoria.ps1`, `backup/**`, `test-router.js`, `package*.json`,
-`node_modules/**`, `README.md`, `.clasprc.json`.
+`gerar-espelho-memoria.ps1`, `backup/**`, `node_modules/**` (se recriado),
+`README.md`, `.clasprc.json`.
 
 ## Desenvolvimento
 
@@ -43,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File verificar-escopo-clasp.ps1
 
 O script confere que o conjunto rastreado é exatamente o esperado e falha
 (exit 1) se algo entrar ou sair — é o guarda contra o item C06 (push com
-`backup/`, `test-router.js` ou segredos).
+`backup/`, scripts externos ou segredos).
 
 **Ao alterar a memória:**
 
@@ -60,10 +60,10 @@ powershell -ExecutionPolicy Bypass -File gerar-espelho-memoria.ps1
   impede a exposição da planilha.
 - **Nenhum hash de senha sai do servidor**; `obterDadosUsuario(email)` foi
   removida porque enumerava e-mails sem autenticação.
-- **Nunca** commitar `.clasprc.json`, `backup/`, `node_modules/` ou
-  `test-router.js` (script externo que já teve uma chave exposta — item C05).
-- A chave do OpenRouter deve ser **revogada/rotacionada** no provedor: ela foi
-  removida do código, mas a credencial antiga pode continuar ativa.
+- **Nunca** commitar `.clasprc.json`, `backup/` ou `node_modules/`.
+- O CLI `test-router.js` e as dependências Node do OpenRouter foram **removidos**
+  do projeto (21/10/2026). A chave antiga ainda deve ser revogada no provedor
+  (C05); ela não é usada pelo SIGAS nem por este assistente.
 - O repositório recomendado é **privado**, pois contém regras de negócio e
   identificadores internos.
 

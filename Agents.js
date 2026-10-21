@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.8 ===========================================
+// === INICIO DO AGENTS_SIGAS v5.9 ===========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,11 +21,12 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.8 — C20 fechado (proteção contra força bruta) e C46 fechado (21/10/2026)
+// - Versão do documento: 5.9 — C20 fechado e artefatos OpenRouter removidos (21/10/2026)
 // - Última revisão: 21/10/2026
 // - Último ciclo técnico registrado: v1.6 — C20 validado; `validarTudoRapido`
 //   141/141 (LOGIN_C20 16/16), `validarLoginC20` 16/16 e login real no menu;
-//   versão 454 em @445/@446.
+//   C05: CLI/package/node_modules removidos; falta revogar a chave no OpenRouter;
+//   produção na versão 454 em @445/@446.
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -183,7 +184,8 @@
 //   login real no menu; versão 454 em @445/@446.
 //   Residual: bloqueio por e-mail permite DoS temporário de uma conta
 //   conhecida; sem IP confiável no Apps Script e sem limite global.
-// - Próximo P0: C42 (dados deferidos; 1109 manual) e C05 (revogar chave).
+// - Próximo P0: C42 (1109 corrigida manualmente; validar a simulação antes de
+//   aplicar) e C05 (revogar a chave antiga no OpenRouter).
 // - Próximos candidatos enquanto C42/C05 dependem de ação externa: C18 (proxy
 //   de foto), C07 (filtro de data) e C08 (registrarLog).
 // - Backlog de arquitetura: trocar `USER_ACCESSING` por `USER_DEPLOYING` para
@@ -295,7 +297,7 @@
 // | SIGASMEMORY.MD         | memória viva (v4)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R14); fonte canônica. Não é enviado pelo clasp (extensão .md). |
 // | SIGASMEMORY.JS         | espelho da memória (v4)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1. |
 // | TESTESISTEMA.GS        | v1.6                     | Suíte de testes: parsers, regra de saldo, autorização (escritas, leituras, manutenção, diagnósticos), força bruta no login e regressão por bug (R14). Rodar no editor. |
-// | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, test-router.js, package*.json, node_modules/**, README.md, .clasprc.json. |
+// | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, README.md, .clasprc.json. |
 //
 // ### 4.1 Regra de definição única
 //
@@ -512,8 +514,10 @@
 // - Nunca registrar senha ou token.
 // - Whitelist em doGet.
 // - Rota de foto valida a pasta-mãe antes de servir.
-// - Chave do OpenRouter removida do código (C05); escopo do push travado por
-//   .claspignore + verificar-escopo-clasp.ps1 (C06).
+// - CLI `test-router.js`, `package*.json` e `node_modules/` removidos (C05);
+//   a chave antiga ainda precisa ser revogada no OpenRouter. O SIGAS não usa
+//   OpenRouter. Escopo do push travado por .claspignore +
+//   verificar-escopo-clasp.ps1 (C06).
 // - C44: caminho de autenticação não chama leitura protegida; usa a busca
 //   interna _buscarUsuarioPorEmail; guard auth_ciclo no diagnóstico.
 // - Regras de não-regressão: sigasMemory.md §"REGRAS DE NÃO-REGRESSÃO" (R1–R14).
@@ -582,6 +586,10 @@
 //   testeSistema v1.6 (LOGIN_FORCA_BRUTA_C20, 16 asserções). Validado:
 //   validarTudoRapido 141/141, validarLoginC20 16/16, login real no menu;
 //   versão 454 em @445/@446.
+// - 21/10: C05 (limpeza) - test-router.js, package.json, package-lock.json,
+//   node_modules/ e a cópia em backup foram removidos; nenhuma chave real no
+//   workspace; o Git nunca versionou o CLI. Falta revogar a chave antiga no
+//   OpenRouter. O SIGAS não usa OpenRouter.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -698,4 +706,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.8 ===============================================
+// === FIM DO AGENTS_SIGAS v5.9 ===============================================

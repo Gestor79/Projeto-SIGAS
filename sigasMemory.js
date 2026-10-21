@@ -123,20 +123,23 @@
 //   `_buscarUsuarioPorEmail`, sem guard; `buscarUsuario` continua protegida;
 //   `auth_ciclo` e asserção do caminho feliz no `testeSistema`. Versão 448
 //   publicada em @445/@446.
-// - C05: a chave do OpenRouter **saiu do código** (`test-router.js` agora lê
-//   apenas `process.env.OPENROUTER_API_KEY`). **Falta o proprietário revogar e
-//   rotacionar a chave no provedor** — a credencial antiga pode estar ativa.
+// - C05: o CLI `test-router.js`, `package.json`, `package-lock.json`,
+//   `node_modules/` e a cópia em backup foram **removidos** em 21/10/2026; não há
+//   chave real no projeto. **Falta o proprietário revogar a chave antiga no
+//   OpenRouter** — ela pode continuar ativa no provedor. O SIGAS não usa
+//   OpenRouter; se o CLI não for recriado, não é preciso gerar outra chave.
 // - C45: **fechado em 21/10/2026** — `validarTudoRapido` 117/117 (PARSERS 24;
 //   SALDO_CANCELADO 13; AUTENTICACAO 8; AUTORIZACAO_C02 **45/45**;
 //   GUARDS_C03_C04 **27/27**, com 10 asserções de runtime intencionalmente
 //   skipadas no editor); `validarCRUDFornecedor` 5/5 com teardown. Versão 452
 //   em @445/@446.
-// - **Próximo passo (21/10/2026):** C46 e C20 fechados; retomar C42 (corrigir
-//   1109 manualmente, simular, aplicar com backup) e C05 (revogar/rotacionar a
-//   chave). Enquanto C42/C05 dependem de ação externa, próximos candidatos são
-//   C18 (proxy de foto), C07 (filtro de data) e C08 (`registrarLog`). C42 e
-//   demais dados continuam deferidos. A troca para `USER_DEPLOYING` (planilha
-//   privada) fica no backlog de arquitetura, conforme decisão de 21/10/2026.
+// - **Próximo passo (21/10/2026):** C46 e C20 fechados; C42 com a linha 1109
+//   corrigida manualmente (validar a simulação antes de aplicar). C05 aguarda
+//   apenas a revogação da chave antiga no OpenRouter. Enquanto isso, próximos
+//   candidatos são C18 (proxy de foto), C07 (filtro de data) e C08
+//   (`registrarLog`). C42 e demais dados continuam deferidos. A troca para
+//   `USER_DEPLOYING` (planilha privada) fica no backlog de arquitetura, conforme
+//   decisão de 21/10/2026.
 //
 // ## Push do clasp (a partir desta rodada)
 //
@@ -145,8 +148,8 @@
 // `testeSistema.js`, `sigasMemory.js`, `index.html`, `menuPrincipal.html`,
 // `moduloUsuarios.html`, `moduloFornecedores.html`, `moduloLicitados.html`.
 //
-// Ficam fora: `backup/**`, `node_modules/**`, `test-router.js`, `package*.json`,
-// `.clasprc.json`, `*.md`, `verificar-escopo-clasp.ps1`.
+// Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
+// `*.md`, `verificar-escopo-clasp.ps1` e `gerar-espelho-memoria.ps1`.
 //
 // > `testeSistema.js` permanece no push de propósito: é `.js` do projeto; removê-lo
 // > do push o apagaria do projeto remoto no próximo `updateContent`.
@@ -298,15 +301,15 @@
 //   guarda das funções de teste, proteção da rota de fotos e rate limit do login.
 //
 // - [~] **C05 — Chave OpenRouter exposta em `test-router.js`.**
-//   **Feito (20/10/2026):** a chave hardcoded foi removida; o script lê apenas
-//   `process.env.OPENROUTER_API_KEY` e sai com erro se não houver.
-//   O arquivo continua fora do push (C06) e fora do Git (`.gitignore`).
-//   **Verificado em 20/10/2026:** a chave **NUNCA** foi versionada
-//   (`git log -S "sk-or-v1-…" sem resultado) e `.clasprc.json` também não.
-//   A exposição foi local (arquivo em texto claro na pasta).
-//   **Pendente (ação do proprietário):** ainda assim **revogar/rotacionar** a
-//   chave do OpenRouter no provedor — cópias da pasta podem ter circulado
-//   fora do Git. Avaliar também o token de refresh de `.clasprc.json`.
+//   **Feito (20/10/2026):** a chave hardcoded foi removida; o script passou a ler
+//   apenas `process.env.OPENROUTER_API_KEY`.
+//   **Feito (21/10/2026):** `test-router.js`, `package.json`, `package-lock.json`,
+//   `node_modules/` e a cópia em
+//   `backup/SIGAS_2026-10-20_pre_C04/test-router.js` foram removidos. Busca por
+//   chave real no workspace: nenhuma. O Git nunca versionou `test-router.js`.
+//   **Pendente (ação do proprietário):** revogar a chave antiga no OpenRouter.
+//   A rotação só é necessária se o CLI for recriado; o SIGAS não usa OpenRouter.
+//   Avaliar também o token de refresh de `.clasprc.json` se a pasta circulou.
 //
 // - [x] **C06 — Push inseguro (backup/node_modules/test-router).**
 //   **Feito:** `.claspignore` (whitelist + exclusões) + `skipSubdirectories: true`.
@@ -485,9 +488,10 @@
 //   `.clasprc.json` e `backup/` estão no `.gitignore` (20/10/2026); a
 //   credencial continua local de propósito e nunca deve ser versionada.
 //
-// - [~] **C34 — Artefatos Node no projeto.**
-//   `package.json`, `package-lock.json` e `node_modules/` estão ignorados no Git
-//   e fora do push, mas ainda existem na pasta local (só o `test-router.js` os usa).
+// - [x] **C34 — Artefatos Node no projeto.**
+//   `package.json`, `package-lock.json`, `node_modules/` e `test-router.js` foram
+//   removidos em 21/10/2026 (C05). Não há dependência Node no projeto; o clasp é
+//   global. As exclusões do `.claspignore` permanecem como defesa.
 //
 // - [ ] **C35 — Backups sem retenção.**
 //   `backup/` está fora do Git, mas cresce sem expurgo; `testeSisitema.js` é
@@ -539,6 +543,7 @@
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C45 validado: `validarTudoRapido` 117/117 (AUTORIZACAO_C02 45/45; GUARDS 27/27 com 10 skips de runtime); `validarCRUDFornecedor` 5/5; pontos de entrada permanentes no `testeSistema`; C45 fechado; versão 452 em @445/@446 | C46 (diagnósticos públicos); C42/1109; C05 |
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C46 validado: `validarTudoRapido` 125/125 (DIAGNOSTICOS_C46 8/8); `validarDiagnosticosC46` 3/3; `diag_guard` 1/1; diagnósticos com `exigirLeitura`; C46 fechado; versão 453 em @445/@446; decisão de manter `USER_ACCESSING` + compartilhamento | C42/1109; C05 |
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C20 validado: `validarTudoRapido` 141/141 (LOGIN_C20 16/16); `validarLoginC20` 16/16; login real no menu; contador por e-mail + bloqueio de 5 min em login, login forçado e troca de senha; C20 fechado; versão 454 em @445/@446 | C42/1109; C05; C18/C07 |
+// | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C05: CLI `test-router.js`, `package.json`, `package-lock.json`, `node_modules` e cópia em backup removidos; nenhuma chave real no workspace/Git; falta revogar a chave antiga no OpenRouter | Revogar chave; validar C42; C18/C07 |
 //
 // ## Definição de pronto (por item)
 //
