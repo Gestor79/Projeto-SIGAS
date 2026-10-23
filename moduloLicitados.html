@@ -460,6 +460,15 @@
       border-left-color: #64748b;
     }
 
+    /* ✅ C47 — card próprio de SALDO CANCELADO (cor distinta de Cancelados) */
+    .stat-card.saldo-cancel .stat-icon {
+      background: #0e7490;
+    }
+
+    .stat-card.saldo-cancel {
+      border-left-color: #0e7490;
+    }
+
     .stat-card .stat-content .label {
       font-size: .7rem;
       text-transform: uppercase;
@@ -1294,7 +1303,7 @@
     }
 
     .status-entrega.saldo-cancelado {
-      background: linear-gradient(135deg, #475569, #334155);
+      background: linear-gradient(135deg, #0e7490, #155e75);
       color: #fff;
     }
 
@@ -2638,7 +2647,7 @@
                   <div class="number" id="statRecCancelados">0</div>
                 </div>
               </div>
-              <div class="stat-card cancelados">
+              <div class="stat-card saldo-cancel">
                 <div class="stat-icon"><i class="fa-solid fa-circle-minus"></i></div>
                 <div class="stat-content">
                   <div class="label">Saldo Cancelado</div>

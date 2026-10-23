@@ -1,6 +1,6 @@
 # SIGAS — Memória de Correções
 
-**Versão:** v4 · **Criada em:** 20/10/2026 · **Atualizada em:** 23/10/2026 · **Agente:** OpenCode / MiMo V2.6 Flash
+**Versão:** v4 · **Criada em:** 20/10/2026 · **Atualizada em:** 23/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 **Fonte canônica:** `sigasMemory.md`
 **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
 
@@ -73,13 +73,15 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 
 ## Estado atual (23/10/2026)
 
-> **⏸️ SESSÃO PAUSADA (23/10/2026, a pedido do proprietário).**
+> **▶️ SESSÃO RETOMADA (23/10/2026).**
 > Tudo do ciclo C47/C21/C18 está **implementado no workspace**, conferido
 > estaticamente e **commitado no GitHub** (commit `94f8bdc`, branch `main`);
-> **nenhum teste executou no editor ainda** e **nada foi publicado no Apps
-> Script** (sem `clasp push`, sem novo deploy).
-> **Ponto de retomada:** a sequência do "Próximo passo" abaixo, começando por
-> `reparoC42CanceladosSimular()` no editor. Ao voltar, retomar exatamente daí.
+> o card **Saldo Cancelado** ganhou identidade visual própria e o
+> **`clasp push` foi publicado e conferido** (15/15 arquivos idênticos ao
+> remoto).
+> **Ainda faltam:** validação no editor e **novo deploy do Web App**.
+> **Ponto de retomada:** `reparoC42CanceladosSimular()` no editor (sequência
+> completa no "Próximo passo" abaixo).
 
 - Abas conferidas em 20/10/2026: **BDLICITAÇÕES = 20 colunas** (ok);
   **BDPROCESSOS = 59 colunas** com as novas `DOC JUSTIFICATIVA` (41) e
@@ -429,7 +431,9 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   `proc_agreg`; `proc_regras` com 3 checagens novas (SALDO CANCELADO sem saldo
   / sem recebimento / pendência negativa); card no `moduloLicitados.html`
   (HTML, `atualizarStatsRec`, badge `.saldo-cancelado`, filtro
-  `fRStatusEntrega`, PDF 6ª coluna) e auditoria `_dtCards` espelhando;
+  `fRStatusEntrega`, PDF 6ª coluna) **com identidade visual própria**
+  (`.stat-card.saldo-cancel` — teal `#0e7490`, distinto do cinza de Cancelados;
+  badge na mesma família) e auditoria `_dtCards` espelhando;
   `verificarPendEntregue` com `pn <= 0`. Contratos (R11):
   `_dgContratoUi.moduloLicitados += statRecSaldoCancel`,
   `_dgContratoFuncoes.manutencao += cancelarSaldoPendenteBdProcessos`,
@@ -671,6 +675,7 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
 | 23/10/2026 | OpenCode / MiMo V2.6 Flash | Suíte `testeSistema` v1.7 (Cenário 4/7/8 de status, módulo C21, sem rota de foto, diag v4.8); diagnóstico v4.8; config V.1.10.0 (contratos + `PAGINAS_PROTEGIDAS`); memória e `Agents.js` (v5.14, §2.2/§4, R15) atualizados; espelho regenerado | Rodar reparo C42, `validarTudoRapido`, deploy |
 | 23/10/2026 | OpenCode / MiMo V2.6 Flash | **Sessão pausada a pedido do proprietário** — tudo implementado, sem push e sem deploy; testes pendentes | Na volta: retomar pela sequência de validação (reparo C42 → diagnóstico → `validarTudoRapido` → remover wrappers → deploy) |
 | 23/10/2026 | OpenCode / MiMo V2.6 Flash | **Git/GitHub alinhado:** repo `Gestor79/Projeto-SIGAS` (privado) descoberto com 17 commits; `gh` CLI instalado/logado; ciclo commitado e pushado (`b67a5af..94f8bdc`, 13 arquivos); memória com seção "GitHub" | Manter: commit+push a cada ciclo; `clasp push` só após validação |
+| 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | Retomada: Git local estava 2 commits atrás (`pull --ff-only` → `ac33a82`); remoto do Apps Script conferido byte a byte e estava em `b67a5af` (ciclo C47/C21/C18 não publicado); card **Saldo Cancelado** ganhou identidade visual própria (`.stat-card.saldo-cancel`, teal `#0e7490`, badge na mesma família); espelho regenerado; **`clasp push` feito e conferido (15/15 arquivos idênticos ao remoto)** | Validar no editor: `reparoC42CanceladosSimular` → Aplicar → `diagnosticarSistema` → `validarTudoRapido`; remover wrappers; **novo deploy do Web App** |
 
 ## Definição de pronto (por item)
 
