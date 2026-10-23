@@ -1,8 +1,9 @@
 //===UTEIS.GS - INICIO =======================================================================================//
 /**
 * FUNÇÕES UTILITÁRIAS GLOBAIS - SIGAS
-* v1.7 - Foto do usuário via PROXY do web app: coluna FOTO guarda só o ID do Drive;
-*        a URL servível (?page=foto&id=...) é montada na leitura (_fotoUrlServivel).
+* v1.10 - C18: coluna FOTO guarda só o ID do Drive; a rota proxy ?page=foto foi
+*        removida e a exibição é via Data URL (_fotoUrlServivel devolve o ID;
+*        obterMinhaFotoDataUrl/obterFotosDataUrls servem os dados).
 *        Inclui BLOCO: HELPERS DRIVE + FOTO (GLOBAL) ao final.
 */
 /**
@@ -660,6 +661,33 @@ function exigirAdminManutencao(token) {
   return exigirNivel(token, NIVEL_MINIMO_MANUTENCAO);
 }
 /**
+ * ✅ C21 (23/10/2026) — Validação de sessão para as rotas internas do doGet.
+ * Somente LEITURA de SESSOES: não faz ping de ULTIMA_ATIVIDADE (não amplifica o
+ * C26) e não marca expiradas (a auto-cura fica com validarTokenSessao).
+ * Fail-closed: token vazio, inexistente, com status ≠ ATIVA ou expirado => false.
+ * É o guard que impede que ?page=menu/usuarios/licitados/fornecedores sirva a
+ * tela interna a qualquer visitante do Web App (access: ANYONE).
+ */
+function _tokenRotaValido(token) {
+  try {
+    var t = String(token == null ? '' : token);
+    if (!t) return false;
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+    if (!sh) return false;
+    var d = sh.getDataRange().getValues();
+    var agora = new Date();
+    for (var i = 1; i < d.length; i++) {
+      if (String(d[i][COL_SESSAO_TOKEN] || '') !== t) continue;
+      if (String(d[i][COL_SESSAO_STATUS] || '').trim().toUpperCase() !== STATUS_SESSAO_ATIVA) return false;
+      var av = avaliarSessaoLinha(d[i], agora);
+      return av.expirada === false;
+    }
+    return false;
+  } catch (e) {
+    return false;
+  }
+}
+/**
  * ✅ C03 — A chamada veio de um trigger realmente instalado (e não de um cliente)?
  * O evento do trigger carrega triggerUid; conferimos contra os triggers reais.
  */
@@ -762,10 +790,10 @@ return '❌ Erro: ' + e.message;
 // ############ BLOCO: HELPERS DRIVE + FOTO (GLOBAL) - INÍCIO ##
 // ############################################################
 /**
-* ✅ v1.7 — Infra Drive + foto do usuário (escopo GLOBAL, regra AGENTS §6).
-*   Modelo: coluna FOTO guarda SOMENTE o ID do arquivo no Drive.
-*   A URL servível é montada na leitura: {webapp}?page=foto&id={ID}
-*   (proxy server-side → imune a sharing e a bloqueio de cookie de terceiro).
+* ✅ v1.7/C18 — coluna FOTO guarda SOMENTE o ID do arquivo no Drive.
+*   ✅ C18 (23/10/2026): a rota proxy ?page=foto&id= foi descontinuada;
+*      _fotoUrlServivel devolve agora o ID puro e a EXIBIÇÃO é via Data URL
+*      (obterMinhaFotoDataUrl / obterFotoDataUrlPorId / obterFotosDataUrls).
 */
 function _extrairIdDriveDeUrl(v) {
 if (!v || typeof v !== 'string') return null;
@@ -780,13 +808,8 @@ m = s.match(/page=foto&id=([a-zA-Z0-9_-]+)/); if (m) return m[1];
 return null;
 }
 function _fotoUrlServivel(v) {
-var id = _extrairIdDriveDeUrl(v);
-if (!id) return '';
-var url = ScriptApp.getService().getUrl();
-if (url.indexOf('/dev') !== -1) {
-  url = url.replace('/dev', '/exec');
-}
-return url + '?page=foto&id=' + id;
+// ✅ C18: sem proxy — devolve o ID puro do Drive (exibição via Data URL).
+return _extrairIdDriveDeUrl(v) || '';
 }
 function _deletarFotoAntigaDoDrive(urlOuId) {
 try {
@@ -870,10 +893,10 @@ function testeAvatarCompleto() {
     // Testa especificamente o campo foto
     if (resultado.foto) {
       Logger.log('✅ CAMPO FOTO PRESENTE: ' + resultado.foto);
-      if (resultado.foto.indexOf('page=foto&id=') !== -1) {
-        Logger.log('✅ URL SERVÍVEL (proxy ativo)');
+      if (/^[a-zA-Z0-9_-]{10,}$/.test(resultado.foto)) {
+        Logger.log('✅ ID do Drive (C18: proxy removido; exibição via Data URL)');
       } else {
-        Logger.log('⚠️ URL NÃO É SERVÍVEL (falta proxy ou _fotoUrlServivel não está funcionando)');
+        Logger.log('⚠️ valor da foto fora do padrão ID do Drive (rodar repararFotosUrl)');
       }
     } else {
       Logger.log('❌ CAMPO FOTO VAZIO OU AUSENTE');

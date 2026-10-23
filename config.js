@@ -1,7 +1,8 @@
 //===CONFIG.GS - INICIO =======================================================================================//
 /**
 * CONFIGURAÇÕES GLOBAIS DO SISTEMA SIGAS
-* v1.9.0 - Módulo Fornecedores: constantes das 11 colunas de BDFORNECEDORES.
+* v1.10.0 - C21: páginas internas do doGet exigem sessão (gate _tokenRotaValido).
+*           C18: rota proxy ?page=foto descontinuada (exibição via Data URL).
 * Sistema Integrado de Gestão de Aquisição e Suprimentos
 */
 // === IDENTIFICAÇÃO DA PLANILHA ===
@@ -226,9 +227,16 @@ const FUNCOES_DIAGNOSTICO_COM_GUARD = [
 const FUNCOES_MANUTENCAO_COM_GUARD = [
   'recalcularAgregadosTodos', 'recalcularAgregadosCodigoUnico',
   'repararValoresNfZerados', 'reparoGeralBdProcessosV2',
+  'cancelarSaldoPendenteBdProcessos',
   'repararFotosUrl', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes',
   'limparSessoesMortas'
 ];
+
+// === C21 — PÁGINAS INTERNAS DO Web App (gate de sessão no doGet) ===
+// Toda página desta lista exige ?t=<token> válido contra a aba SESSOES
+// (validação somente leitura, fail-closed via _tokenRotaValido). O token é
+// removido da URL no iframe ao carregar (history.replaceState nos HTMLs).
+const PAGINAS_PROTEGIDAS = ['menu', 'usuarios', 'licitados', 'fornecedores'];
 
 // === C20 — PROTEÇÃO CONTRA FORÇA BRUTA NO LOGIN ===
 // Contador por e-mail no CacheService. Após LOGIN_MAX_TENTATIVAS falhas na
@@ -267,7 +275,7 @@ const MSG_SEM_PERMISSAO_MANUTENCAO = 'Operação restrita ao administrador. No e
 const MSG_LEITURA_NEGADA = 'Leitura não autorizada. Faça login novamente.';
 
 // === VERSÃO DO SISTEMA ===
-const VERSAO_SISTEMA = '<i class="fa-solid fa-cubes"></i> SIGAS V.1.9.0';
+const VERSAO_SISTEMA = '<i class="fa-solid fa-cubes"></i> SIGAS V.1.10.0';
 function obterConstanteGlobal() {
 return VERSAO_SISTEMA;
 }
@@ -282,39 +290,33 @@ function getScriptUrl() {
 return ScriptApp.getService().getUrl();
 }
 /**
-* ✅ v1.7 — PNG 1x1 transparente (fallback quando a foto não pode ser servida).
+* ✅ C21 — Página-padrão (login) servida quando uma rota protegida é pedida
+*   sem sessão válida (fail-closed).
 */
-function _fotoBlobVazio() {
-var b64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
-return Utilities.newBlob(Utilities.base64Decode(b64), 'image/png', 'vazio.png');
-}
-/**
-* PONTO DE ENTRADA DO WEB APP - ROTEAMENTO
-* ✅ v1.8: rota fornecedores (módulo Gestão de Fornecedores).
-* ✅ v1.7: rota ?page=foto&id=... (proxy LEGACY de foto).
-*/
-function doGet(e) {
-const page = (e && e.parameter && e.parameter.page) ? String(e.parameter.page).toLowerCase() : 'login';
-if (page === 'foto') {
-try {
-const id = String((e && e.parameter && e.parameter.id) || '');
-if (!id || !/^[a-zA-Z0-9_-]{10,}$/.test(id)) return _fotoBlobVazio();
-const file = DriveApp.getFileById(id);
-var ok = false;
-var parents = file.getParents();
-while (parents.hasNext()) { if (parents.next().getId() === ID_PASTA_FOTOS_DRIVE) { ok = true; break; } }
-if (!ok) return _fotoBlobVazio();
-return file.getBlob();
-} catch (err) {
-return _fotoBlobVazio();
-}
-}
-switch (page) {
-case 'login':
+function _paginaLoginPadrao() {
 return HtmlService.createTemplateFromFile('index').evaluate()
 .setTitle('Login | SIGAS')
 .setSandboxMode(HtmlService.SandboxMode.IFRAME)
 .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+/**
+* PONTO DE ENTRADA DO WEB APP - ROTEAMENTO
+* ✅ v1.8: rota fornecedores (módulo Gestão de Fornecedores).
+* ✅ C18 (23/10/2026): a rota LEGACY ?page=foto&id= foi REMOVIDA — a exibição
+*    de fotos é via Data URL (obterMinhaFotoDataUrl / obterFotosDataUrls).
+* ✅ C21 (23/10/2026): páginas internas (PAGINAS_PROTEGIDAS) exigem
+*    ?t=<token> válido contra SESSOES; sem sessão => login (fail-closed).
+*    A validação é somente leitura (_tokenRotaValido, sem ping de atividade).
+*/
+function doGet(e) {
+const page = (e && e.parameter && e.parameter.page) ? String(e.parameter.page).toLowerCase() : 'login';
+if (PAGINAS_PROTEGIDAS.indexOf(page) !== -1) {
+const t = (e && e.parameter && e.parameter.t) ? String(e.parameter.t) : '';
+if (!_tokenRotaValido(t)) return _paginaLoginPadrao();
+}
+switch (page) {
+case 'login':
+return _paginaLoginPadrao();
 case 'menu':
 return HtmlService.createTemplateFromFile('menuPrincipal').evaluate()
 .setTitle('Menu Principal | SIGAS')

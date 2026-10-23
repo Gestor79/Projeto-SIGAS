@@ -14,7 +14,7 @@
 //
 // # SIGAS — Memória de Correções
 //
-// **Versão:** v4 · **Criada em:** 20/10/2026 · **Atualizada em:** 21/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+// **Versão:** v4 · **Criada em:** 20/10/2026 · **Atualizada em:** 23/10/2026 · **Agente:** OpenCode / MiMo V2.6 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
 //
@@ -71,12 +71,13 @@
 // | R6 | O **push do clasp** envia exatamente 15 arquivos (nem backup, nem Node, nem credencial) | `verificar-escopo-clasp.ps1` (local) + `.claspignore` + `skipSubdirectories: true` | arquivo fora da lista no push |
 // | R7 | `COL_*` é posicional: coluna nova **só no fim**, com `config.js` no mesmo deploy | `infra_abas` (diagnóstico) | coluna fora de ordem / contrato violado |
 // | R8 | `_codKey` preserva zeros à esquerda; código único nunca é normalizado | `proc_agreg` + teste `CODIGO_UNICO` | normalização de código |
-// | R9 | `CANCELADO` é pegajoso: recálculo/reparo **nunca** sobrescreve | `proc_agreg` | status CANCELADO sobrescrito |
-// | R10 | `doGet` só serve rotas de uma **whitelist**; o proxy de foto valida a pasta-mãe | `infra_rotas` | rota nova fora do contrato |
+// | R9 | `CANCELADO` e `SALDO CANCELADO` são **pegajosos**: recálculo/reparo **nunca** sobrescreve (pendência negativa mantém o status + WARN) | `proc_agreg` + `proc_regras` (diagnóstico) + teste `REGRA_SALDO_CANCELADO` (`_statusTravado`) | status travado sobrescrito ou anomalia silenciosa |
+// | R10 | `doGet` só serve rotas da **whitelist**; páginas internas exigem `?t=<token>` válido (C21, fail-closed); a rota de foto **foi removida** (C18) | `infra_rotas` (exige `_tokenRotaValido`, proíbe `page === 'foto'`) | gate ausente, rota de foto reintroduzida ou rota nova fora do contrato |
 // | R11 | Toda função/aba/regra nova entra nos **contratos do diagnóstico** no mesmo ciclo | `infra_funcoes` + `ui_contratos` | função nova sem contrato |
 // | R12 | Backups são **datados** e nunca sobrescritos (`backup/SIGAS_AAAA-MM-DD_desc/`) | revisão manual | backup sobrescrito |
 // | R13 | Nenhum caminho de autenticação (`obterDadosUsuarioFromToken`/`exigirSessao`) chama leitura protegida; usar `_buscarUsuarioPorEmail` | `auth_ciclo` (diagnóstico) + asserção do caminho feliz no `testeSistema` | recursão infinita no login/menu |
 // | R14 | Todo bug corrigido ganha um teste de regressão em `testeSistema.js` no mesmo ciclo; se o fluxo não for executável no editor, documentar o motivo e cobrir por diagnóstico/contrato | `validarTudoRapido` + revisão do commit | correção publicada sem teste de regressão |
+// | R15 | Navegação para página interna monta a URL com `_urlPagina` (`?page=…&t=<token>`) e o iframe **limpa** `?t=` ao carregar (`history.replaceState`); sem token, o gate devolve o login | `infra_rotas` + teste C21 no `testeSistema` (`_tokenRotaValido` fail-closed, `doGet` sem `t` recusado) | navegação sem token, token não limpo ou gate removido |
 //
 // > **Regra de ouro:** se um guarda acusar regressão, **não desligue o guarda** —
 // > corrija o código ou (se a mudança for legítima) atualize o guarda **e** este
@@ -84,7 +85,7 @@
 //
 // ---
 //
-// ## Estado atual (21/10/2026)
+// ## Estado atual (23/10/2026)
 //
 // - Abas conferidas em 20/10/2026: **BDLICITAÇÕES = 20 colunas** (ok);
 //   **BDPROCESSOS = 59 colunas** com as novas `DOC JUSTIFICATIVA` (41) e
@@ -136,18 +137,39 @@
 //   GUARDS_C03_C04 **27/27**, com 10 asserções de runtime intencionalmente
 //   skipadas no editor); `validarCRUDFornecedor` 5/5 com teardown. Versão 452
 //   em @445/@446.
-// - **Próximo passo (21/10/2026):** C46, C20 e C05 fechados; `leit_guard` v4.7
-//   **validado no editor** (diagnóstico 12:17). C42: as **6 linhas seguras foram
-//   aplicadas** (12:46) e o diagnóstico caiu de 12 para **6 ❌**; restam as 6
-//   CANCELADO com saldo 0 (89, 158, 1093, 1595, 2002, 2779). Semântica confirmada
-//   pelo proprietário: entrega parcial + cancelamento → pendência 0; falta gravar
-//   o SALDO CANCELADO. Correção já preparada em `mdlicitados.js`
-//   (`reparoC42CanceladosSimular` / `reparoC42CanceladosAplicar`) — **retomar
-//   rodando a simulação** (ver bloco C42). Decidir se `EXCEDENTE` conta no card
-//   Entregues ou ganha card próprio (3039). Depois: C18 (proxy de foto), C07
-//   (filtro de data) e C08 (`registrarLog`). A troca para `USER_DEPLOYING`
-//   (planilha privada) fica no backlog de arquitetura, conforme decisão de
-//   21/10/2026.
+// - **Ciclo 23/10/2026 (implementado, aguarda validação no editor + deploy):**
+//   - **C47 (D1-D3 do proprietário):** status novo **`SALDO CANCELADO`**
+//     (pend=0, saldo>0, recebida>0) em `_pendStatusSaldo` v2.9; trava via
+//     `_statusTravado` nos 3 recalculos/reparos + diagnóstico (R9 estendida);
+//     **card próprio** "Saldo Cancelado" (HTML, contagem, badge
+//     `.saldo-cancelado`, filtro, PDF 6ª coluna e auditoria `_dtCards`);
+//     **EXCEDENTE conta em Entregues** (cards, `verificarPendEntregue` com
+//     `pn <= 0` e `_dtCards`). `cancelarSaldoPendenteBdProcessos` reescrito:
+//     grava `STATUS='SALDO CANCELADO'`, padroniza só-status quando o saldo já
+//     está correto (as 7 linhas do D2), pula `recebida==0` mantendo CANCELADO e
+//     avisa divergência col.QTDREC sem lançamentos; wrappers com descoberta
+//     automática `_c42CodigosCandidatos()` (~13 candidatas esperadas).
+//   - **C21 (decisão "maior segurança"):** gate `_tokenRotaValido(t)` no `doGet`
+//     para `PAGINAS_PROTEGIDAS` (menu/usuarios/licitados/fornecedores),
+//     fail-closed para o login; token via `?t=` em **todas** as navegações
+//     (helper `_urlPagina` em index, menu e 3 módulos) + strip da URL no iframe
+//     ao carregar. **Exige novo deploy do Web App.**
+//   - **C18 (D5):** rota `?page=foto` **removida** do `doGet` e
+//     `_fotoBlobVazio` excluído; `_fotoUrlServivel` devolve o ID puro; exibição
+//     via Data URL (era já o padrão da UI). `infra_rotas` e a suíte de testes
+//     passaram a **proibir** a rota.
+//   - **C39 (D4):** campo "Auton. Projetada" **permanece** no modal/PDF;
+//     implantação da coluna de origem será feita depois (item segue aberto).
+//   - Versões: `diagnosticos` v4.8, `testeSistema` v1.7, `config` V.1.10.0,
+//     `mdlicitados` v2.9, `uteis` v1.10, HTMLs conforme §4 do `Agents.js`.
+// - **Próximo passo (23/10/2026):** no editor, `reparoC42CanceladosSimular()` →
+//   conferir logs `[SIM]` → `reparoC42CanceladosAplicar()` →
+//   `diagnosticarSistema()` (proc_agreg **0 ❌** esperado; proc_regras com
+//   SALDO CANCELADO zerando as anomalias) → `validarTudoRapido()` (C47/C21 na
+//   suíte) → remover os 3 wrappers temporários → **novo deploy do Web App**
+//   (o `doGet` mudou) → testar login/navegação no `/dev`. Depois: C07 (filtro de
+//   data) e C08 (`registrarLog`). A troca para `USER_DEPLOYING` permanece no
+//   backlog (decisão de 21/10/2026).
 //
 // ## Push do clasp (a partir desta rodada)
 //
@@ -332,7 +354,7 @@
 //   `mdlicitados.js` (`'ITEM BR'` como status) e (`'BDBRList'` como status).
 //   **Ação:** `registrarLog(acao, ator, acesso, 'SUCESSO', detalhe, alteracao)`.
 //
-// - [!] **C42 — Agregados divergentes em BDPROCESSOS (6 de 12 corrigidas).**
+// - [~] **C42 — Agregados divergentes em BDPROCESSOS (6 de 12 corrigidas; reparo final preparado).**
 //   `proc_agreg` falhou em 20/10/2026 nas linhas 89, 158, 205, 1093, 1109, 1256,
 //   1595, 2002, 2092, 2779, 3039 e 3073.
 //   A linha 1109 tinha `#REF!`; o erro foi substituído manualmente por `123456`,
@@ -349,27 +371,35 @@
 //   **Bloqueadas (6):** 89, 158, 1093, 1595, 2002 e 2779 — todas CANCELADO com
 //   SALDO CANCELADO=0; o reparo geral gravaria pendências de 130 a 460970 em
 //   linhas canceladas, conflitando com a decisão pendente sobre CANCELADO (P2).
-//   **Semântica confirmada pelo proprietário (21/10/2026):** entrega parcial
-//   seguida de cancelamento (fornecedor faliu/desistiu etc.) é legítima — o
-//   status vira CANCELADO e a pendência zera. O que falta nessas 6 linhas é
-//   registrar a quantidade cancelada em SALDO CANCELADO.
-//   **Correção preparada:** `cancelarSaldoPendenteBdProcessos` (`mdlicitados.js`,
-//   simula por padrão) grava `SALDO CANCELADO = QTD − recebida`, zera a pendência
-//   e preserva CANCELADO, somente nas 6 linhas e após simulação. Wrappers
-//   temporários `reparoC42CanceladosSimular`/`reparoC42CanceladosAplicar`.
-//   **Retomada (21/10/2026 — pausa):** no editor, rodar
-//   `reparoC42CanceladosSimular()` (arquivo `mdlicitados.js`). Conferir 6 logs
-//   `[SIM]` com saldos **130, 35860, 392000, 15800, 460970, 23872** e pendência
-//   `→ 0`, status CANCELADO mantido. Aprovado o log, rodar
-//   `reparoC42CanceladosAplicar()` (6 logs `[OK]`). Depois rodar
-//   `diagnosticarSistema()` (`diagnosticos.js`): esperado `proc_agreg` **0 ❌**;
-//   `proc_regras` deve manter o WARN de 7 CANCELADO com recebimento > 0
-//   (legítimos) e reduzir "CANCELADO sem saldo" de 82 para 76. Remover os 3
-//   wrappers temporários após validar.
+//   **Semântica confirmada pelo proprietário (21/10/2026) e status novo decidido
+//   (D1-D3, 23/10/2026):** entrega parcial seguida de cancelamento (fornecedor
+//   faliu/desistiu etc.) é legítima — o status passa a ser **`SALDO CANCELADO`**
+//   (novo, com card próprio) e a pendência zera; `CANCELADO` puro fica para o
+//   cancelamento total (recebida=0). As 6 restantes **e as 7 linhas** já
+//   CANCELADO com recebimento>0 e saldo>0 migram (D2 = SIM).
+//   **Correção reescrita em 23/10/2026 (C47):** `cancelarSaldoPendenteBdProcessos`
+//   (`mdlicitados.js`, simula por padrão, lista de códigos obrigatória) grava
+//   `SALDO CANCELADO = QTD − recebida`, zera a pendência **e grava
+//   `STATUS='SALDO CANCELADO'`**; se o saldo já estiver correto, padroniza só o
+//   status (as 7 do D2); pula linhas com `recebida==0` (mantém CANCELADO) e avisa
+//   divergência quando a col.QTDREC não bate com BDCAD-REC. Wrappers temporários
+//   agora com **descoberta automática**: `_c42CodigosCandidatos()` varre
+//   BDPROCESSOS por CANCELADO com recebimento parcial (restrito a
+//   proprietário/ADMIN) e alimenta `reparoC42CanceladosSimular` /
+//   `reparoC42CanceladosAplicar` (~13 candidatas esperadas: 6 do C42 + 7 já com
+//   saldo).
+//   **Executar no editor (23/10/2026):** `reparoC42CanceladosSimular()` → conferir
+//   os logs `[SIM]` (uma linha por candidata, com QTD/recebida/saldo novo/status)
+//   → aprovado, `reparoC42CanceladosAplicar()` → `diagnosticarSistema()`:
+//   esperado `proc_agreg` **0 ❌**; `proc_regras` deve zerar "CANCELADO com
+//   recebimento > 0" e reduzir "CANCELADO sem saldo" de 82 para 76, mantendo só
+//   os casos legítimos. Depois **remover os 3 wrappers temporários**
+//   (`reparoC42CanceladosSimular`, `reparoC42CanceladosAplicar`,
+//   `_c42CodigosCandidatos`).
 //   **Efeito nos cards:** a 3039 virou `EXCEDENTE` (SALDO CANCELADO=-13, clamp da
 //   regra); o card Entregues caiu de 519 para 518 itens (391→390 OFs) e a OF
-//   0348/2026 entrou em A∖B como `EXCEDENTE(1)`. A UI não tem card de excedentes
-//   — decidir futuramente se EXCEDENTE conta em Entregues ou ganha card próprio.
+//   0348/2026 entrou em A∖B como `EXCEDENTE(1)`. **Decisão (23/10):** EXCEDENTE
+//   **conta no card Entregues** (pedido efetivo 100% recebido e mais).
 //   **Filtro por Código Único (v2.8, permanece):**
 //   `reparoGeralBdProcessosV2(true, null, [codigos])` para simular e
 //   `reparoGeralBdProcessosV2(false, null, [codigos])` para aplicar (3º parâmetro
@@ -377,6 +407,27 @@
 //   (~linha 568). O botão Executar do editor não aceita parâmetros; para um
 //   próximo lote, criar wrapper temporário como os usados em 21/10.
 //   ⚠️ Com o C03, `reparoGeralBdProcessosV2` exige ADMIN ou editor.
+//
+// - [~] **C47 — Status `SALDO CANCELADO`, card próprio e EXCEDENTE em Entregues (P0).**
+//   **Decisões do proprietário (23/10/2026):** **D1** card próprio "Saldo
+//   Cancelado" (não conta em Entregues nem Cancelados); **D2 (SIM)** padronização
+//   ampliada das 7 linhas extras; **D3 (SIM)** status pegajoso (pendência
+//   negativa mantém o status + WARN no `proc_regras`); EXCEDENTE **conta no card
+//   Entregues**.
+//   **Feito (23/10/2026):** `_pendStatusSaldo` v2.9 com o ramo
+//   `pend==0 && saldo>0 && rec>0 → SALDO CANCELADO`; helper `_statusTravado`
+//   aplicado nos 3 pontos de trava (recalc geral, recalc por código, reparo) e no
+//   `proc_agreg`; `proc_regras` com 3 checagens novas (SALDO CANCELADO sem saldo
+//   / sem recebimento / pendência negativa); card no `moduloLicitados.html`
+//   (HTML, `atualizarStatsRec`, badge `.saldo-cancelado`, filtro
+//   `fRStatusEntrega`, PDF 6ª coluna) e auditoria `_dtCards` espelhando;
+//   `verificarPendEntregue` com `pn <= 0`. Contratos (R11):
+//   `_dgContratoUi.moduloLicitados += statRecSaldoCancel`,
+//   `_dgContratoFuncoes.manutencao += cancelarSaldoPendenteBdProcessos`,
+//   `FUNCOES_MANUTENCAO_COM_GUARD` += `cancelarSaldoPendenteBdProcessos`.
+//   Testes (R14): `REGRA_SALDO_CANCELADO` v1.7 — Cenário 4 espera SALDO
+//   CANCELADO, Cenário 7 (EXCEDENTE prevalece sobre o saldo) e Cenário 8 (trava).
+//   **Validar:** `validarTudoRapido()` + conferir os 6 cards no Web App.
 //
 // ## P1 — Funcional e segurança
 //
@@ -402,10 +453,12 @@
 //   `limparSessoesMortas` ignora `ATIVA`.
 //   **Ação:** marcar vencidas como `EXPIRADA` e remover após a retenção.
 //
-// - [ ] **C14 — Versões divergentes.**
-//   `diagnosticos.js` v4.5 (payload v4.5, texto v4.5 — ok desde 20/10);
-//   `config.js` V.1.9.0; `moduloLicitados.html` v2.3 com logs v2.4/v2.8.
-//   **Ação:** unificar e atualizar a tabela §4 do `Agents.js`.
+// - [~] **C14 — Versões divergentes.**
+//   **Unificado em 23/10/2026:** `diagnosticos` v4.8, `testeSistema` v1.7,
+//   `config` V.1.10.0, `mdlicitados` v2.9, `uteis` v1.10 e rodapés dos HTMLs
+//   (index v1.5, menu v2.6, licitados v2.6, usuarios v3.4, fornecedores v1.2)
+//   iguais à tabela §4 do `Agents.js` (atualizada para v5.14).
+//   **Ação restante:** confirmar a conferência após o push/validação no editor.
 //
 // - [ ] **C15 — Fallback de DOM divergente.**
 //   `moduloLicitados.html:5006-5026` recria `modalAddItem` com `addItem`, mas o contrato
@@ -422,9 +475,15 @@
 //   (não tinha chamador). `obterDadosUsuarioFromToken(token)` é o caminho oficial.
 //   A função `buscarUsuario` agora exige sessão e **não devolve o hash** (regra R5).
 //
-// - [ ] **C18 — Proxy de foto sem autenticação de aplicação.**
-//   `config.js` (`?page=foto&id=...`) só valida a pasta no Drive.
-//   **Ação:** exigir token ou descontinuar (Data URL já atende).
+// - [~] **C18 — Proxy de foto sem autenticação de aplicação (descontinuado).**
+//   `config.js` (`?page=foto&id=...`) só validava a pasta no Drive.
+//   **Feito (23/10/2026, decisão D5 "CONCORDO"):** a rota foi **removida** do
+//   `doGet` e `_fotoBlobVazio` excluído; `_fotoUrlServivel` devolve o ID puro do
+//   Drive; a UI já usava Data URL (`obterMinhaFotoDataUrl`,
+//   `obterFotosDataUrls`, `obterFotoDataUrlPorId`) e `testeAvatarCompleto`
+//   valida o padrão ID. Guardas: `infra_rotas` **proíbe** `page === 'foto'` e a
+//   suíte v1.7 assere a ausência da rota. **Aguarda validação no editor** (ciclo
+//   23/10).
 //
 // - [ ] **C19 — `testeSistema.js` grava em produção.**
 //   Cria fornecedor/item/lista reais e registra logs.
@@ -449,19 +508,31 @@
 //   forma confiável, um atacante que conheça o e-mail pode causar DoS temporário
 //   de 5 min. Sem limite global para não permitir bloquear todos os logins.
 //
-// - [ ] **C21 — `doGet` entrega HTML interno sem checar sessão.**
-//   `config.js` serve `menu`, `usuarios`, `licitados`, `fornecedores` a qualquer um.
-//   **Ação:** validar sessão e redirecionar para `login` quando não houver.
-//   **Nota (20/10/2026):** após o C04 os HTMLs são apenas "casca" — **nenhum dado
-//   sai do servidor** sem sessão. Restam duas opções: (a) manter como está
-//   (risco residual baixo) ou (b) passar o token pela URL
-//   (`?page=menu&t=<token>`), o que grava o token no histórico do navegador.
-//   **Decisão do proprietário necessária** antes de implementar.
+// - [~] **C21 — `doGet` entregava HTML interno sem checar sessão.**
+//   `config.js` servia `menu`, `usuarios`, `licitados`, `fornecedores` a qualquer um.
+//   **Decisão do proprietário (23/10/2026): opção mais segura** — gate de sessão
+//   no servidor.
+//   **Feito (23/10/2026):** `PAGINAS_PROTEGIDAS` + gate `_tokenRotaValido(t)` no
+//   `doGet` (validação **somente leitura** de SESSOES — sem ping de atividade,
+//   fail-closed: vazio/inexistente/expirado → `_paginaLoginPadrao()`); token
+//   passado por `?t=` em todas as navegações via helper `_urlPagina` (index,
+//   menuPrincipal, licitados, usuarios, fornecedores) e **limpo do iframe ao
+//   carregar** (`history.replaceState`). Guardas (R10/R15): `infra_rotas` exige
+//   `_tokenRotaValido` no `doGet`; teste C21 no `testeSistema` v1.7
+//   (`_tokenRotaValido('')=false`, inexistente=false, token real=true, `doGet`
+//   sem `t` recusado).
+//   **Pendente:** validação no editor + **NOVO DEPLOY da versão do Web App**
+//   (o `doGet` mudou — sem isso o gate não vale em produção). **Residual
+//   aceito:** a URL da aba principal mantém `?t=` enquanto estiver aberta (o
+//   iframe limpa a própria URL; a sessão expõe o token até 20 min de inatividade
+//   / 24 h de validade máxima).
 //
 // - [ ] **C39 — "Auton. Projetada" sem coluna de origem.**
 //   O campo lia `emBreve5` (antiga coluna 57), removida na reestruturação. O modal e
 //   o PDF ainda exibem "Auton. Projetada", agora vazio.
-//   **Ação:** decidir entre remover do modal/PDF ou apontar para a nova coluna.
+//   **Decisão do proprietário (D4, 23/10/2026):** o campo **permanece** no
+//   modal/PDF; a implantação da coluna de origem será feita **posteriormente**.
+//   **Ação (adiada):** criar a coluna nova (só no fim — R7) e apontar o campo.
 //
 // ## P2 — Desempenho e escala
 //
@@ -585,6 +656,10 @@
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | `leit_guard` v4.7 validado no editor (12:17, ✅ 18 leituras); C42 simulado (12:23 e 12:40, nada gravado): 12 linhas, 6 seguras (205/1109/1256/2092/3039/3073) e 6 CANCELADO com saldo 0 bloqueadas; reparo v2.8 aceita lista de Código Único; wrappers `reparoC42Simular`/`reparoC42Aplicar` para o editor | Aplicar só as 6 seguras; C18/C07 |
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | C42 aplicado nas 6 seguras (12:46): diagnóstico 12 → 6 ❌; 3039 virou EXCEDENTE (Entregues 519→518, OF 0348/2026 em A∖B); wrappers temporários removidos; nenhuma outra gravação | Módulo de cancelamento (6 restantes); decidir card de EXCEDENTE; C18/C07 |
 // | 21/10/2026 | OpenCode / DeepSeek V4.1 Flash | Semântica de CANCELADO confirmada (entrega parcial + cancelamento → pendência 0); criada `cancelarSaldoPendenteBdProcessos` para gravar `SALDO CANCELADO = QTD − recebida` nas 6 linhas restantes, com simulação e wrappers temporários; nada gravado ainda | Rodar `reparoC42CanceladosSimular` e, conferido, `Aplicar`; depois `diagnosticarSistema` |
+// | 23/10/2026 | OpenCode / MiMo V2.6 Flash | Decisões do proprietário D1-D5: card **Saldo Cancelado** próprio; padronização ampliada (7 linhas extras); status **pegajoso**; "Auton. Projetada" permanece (C39 adiado); **proxy de foto descontinuado**; EXCEDENTE conta em Entregues | Implementar tudo no mesmo ciclo |
+// | 23/10/2026 | OpenCode / MiMo V2.6 Flash | **C47**: `_pendStatusSaldo` v2.9 (ramo SALDO CANCELADO) + `_statusTravado` nos 3 recalculos/`proc_agreg`; `proc_regras` com 3 checagens; reparo C42 reescrito com descoberta automática `_c42CodigosCandidatos`; cards/filtro/badge/PDF/`_dtCards` com Saldo Cancelado e EXCEDENTE em Entregues | Validar no editor (reparo + `validarTudoRapido`) |
+// | 23/10/2026 | OpenCode / MiMo V2.6 Flash | **C21**: gate `_tokenRotaValido` no `doGet` (`PAGINAS_PROTEGIDAS`, fail-closed) + `_paginaLoginPadrao`; `_urlPagina` nas navegações dos 5 HTMLs + strip `?t=` no iframe; **C18**: rota `?page=foto` e `_fotoBlobVazio` removidos, `_fotoUrlServivel` devolve ID, `infra_rotas` exige o gate e proíbe a foto | Validar + **novo deploy do Web App** |
+// | 23/10/2026 | OpenCode / MiMo V2.6 Flash | Suíte `testeSistema` v1.7 (Cenário 4/7/8 de status, módulo C21, sem rota de foto, diag v4.8); diagnóstico v4.8; config V.1.10.0 (contratos + `PAGINAS_PROTEGIDAS`); memória e `Agents.js` (v5.14, §2.2/§4, R15) atualizados; espelho regenerado | Rodar reparo C42, `validarTudoRapido`, deploy |
 //
 // ## Definição de pronto (por item)
 //

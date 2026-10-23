@@ -1,4 +1,4 @@
-<!-- ===MODULOLICITADOS.HTML | v2.3 - Alterações manuais feitas por Adriano - INICIO === -->
+<!-- ===MODULOLICITADOS.HTML | v2.6 - C47: card Saldo Cancelado + EXCEDENTE em Entregues; C21: navegação com ?t=token - INICIO === -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 
@@ -1290,6 +1290,11 @@
 
     .status-entrega.cancelado {
       background: linear-gradient(135deg, #64748b, #475569);
+      color: #fff;
+    }
+
+    .status-entrega.saldo-cancelado {
+      background: linear-gradient(135deg, #475569, #334155);
       color: #fff;
     }
 
@@ -2633,6 +2638,14 @@
                   <div class="number" id="statRecCancelados">0</div>
                 </div>
               </div>
+              <div class="stat-card cancelados">
+                <div class="stat-icon"><i class="fa-solid fa-circle-minus"></i></div>
+                <div class="stat-content">
+                  <div class="label">Saldo Cancelado</div>
+                  <div class="label" style="font-size:.8rem; margin-top:2px">Parcial + cancelado</div>
+                  <div class="number" id="statRecSaldoCancel">0</div>
+                </div>
+              </div>
               <div class="stat-card fornecedores">
                 <div class="stat-icon"><i class="fa-solid fa-building"></i></div>
                 <div class="stat-content">
@@ -2662,7 +2675,7 @@
                   <label>Consumidor</label><select id="fRConsumidor" class="fc"><option value="">Todos</option></select>
                 </div>
                 <div class="fg">
-                  <label>Status da Entrega</label><select id="fRStatusEntrega" class="fc"><option value="">Todos</option><option value="PENDENTE">PENDENTE</option><option value="ENTREGUE">ENTREGUE</option><option value="CANCELADO">CANCELADO</option><option value="EXCEDENTE">EXCEDENTE</option></select>
+                  <label>Status da Entrega</label><select id="fRStatusEntrega" class="fc"><option value="">Todos</option><option value="PENDENTE">PENDENTE</option><option value="ENTREGUE">ENTREGUE</option><option value="CANCELADO">CANCELADO</option><option value="SALDO CANCELADO">SALDO CANCELADO</option><option value="EXCEDENTE">EXCEDENTE</option></select>
                 </div>
                 <div class="fg"><label>Ano</label><select id="fRAno" class="fc"><option value="">Todos</option></select>
                 </div>
@@ -3177,6 +3190,9 @@
   <script>
     (function () {
 'use strict';
+// ✅ C21 — remove o token (?t=) da URL do iframe logo após o gate do doGet validar
+// (a sessão fica no storage; a URL não precisa carregar o token depois da abertura).
+try { if (window.history && window.history.replaceState && /[?&]t=/.test(window.location.search)) { var _uC21 = new URL(window.location.href); _uC21.searchParams.delete('t'); window.history.replaceState({}, document.title, _uC21.toString()); } } catch (eC21) {}
 var WD = window.__sigasWd = { v: 2.6, params: { timeoutMin: 15, avisoSeg: 20 }, lastInteraction: Date.now(), lastPing: 0, warned: false, expiredShown: false, cdTimer: null,
 log: function (m) { console.log('[SIGAS WD v2.6] ' + m); } };
 function tok() { try { return localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao'); } catch (e) { return null; } }
@@ -3296,9 +3312,16 @@ function sair() {
   if (t) google.script.run.withSuccessHandler(function() { redirecionarPara('login'); }).encerrarSessao(t);
   else redirecionarPara('login');
 }
-function redirecionarPara(p) { google.script.run.withSuccessHandler(function(u) { window.top.location.href = u + '?page=' + p; }).getScriptUrl(); }
+// ✅ C21 — monta a URL de navegação com o token da sessão (as páginas internas
+// exigem ?t= no doGet; sem token o gate devolve o login).
+function _tokNav() { try { return localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao'); } catch (e) { return null; } }
+function _urlPagina(u, page, params) {
+  var t = _tokNav() || '';
+  return u + '?page=' + page + (params ? '&' + params : '') + (t ? '&t=' + encodeURIComponent(t) : '');
+}
+function redirecionarPara(p) { google.script.run.withSuccessHandler(function(u) { window.top.location.href = _urlPagina(u, p); }).getScriptUrl(); }
 function redirecionarComAviso(page, params) {
-  google.script.run.withSuccessHandler(function(url) { window.top.location.href = url + '?page=' + page + (params ? '&' + params : ''); }).getScriptUrl();
+  google.script.run.withSuccessHandler(function(url) { window.top.location.href = _urlPagina(url, page, params); }).getScriptUrl();
 }
 function fillSelect2(sel, opts, todosLabel, parent) {
   var j = jQuery(sel);
@@ -3474,7 +3497,9 @@ var p = pend ? String(pend).trim() : '';
 if (p === '' || p.toUpperCase() === 'ENTREGUE') return true;
 var pn = parseNumero(p);
 if (isNaN(pn)) return false;
-if (pn === 0) return true;
+// ✅ C47: EXCEDENTE (pendência negativa) conta como entregue — o pedido efetivo
+// foi recebido na totalidade e até mais (decisão do proprietário em 22/10/2026).
+if (pn <= 0) return true;
 var fn = parseNumero(fEmb);
 if (!isNaN(fn) && fn > 0 && pn < fn) return true;
 return false;
@@ -3929,8 +3954,8 @@ var yPos = 33 + (linhasFiltro.length * 4.5) + 2;
 function txtCard(id) { var e = document.getElementById(id); return e ? e.textContent : ''; }
 doc.autoTable({
 startY: yPos,
-head: [['OFs - Itens', 'Entregues (OFs - Itens)', 'Pendentes', 'Cancelados', 'Fornecedores']],
-body: [[txtCard('statRecOfs'), txtCard('statRecEntregues'), txtCard('statRecPendentes'), txtCard('statRecCancelados'), txtCard('statRecFornecedores')]],
+head: [['OFs - Itens', 'Entregues (OFs - Itens)', 'Pendentes', 'Cancelados', 'Saldo Cancelado', 'Fornecedores']],
+body: [[txtCard('statRecOfs'), txtCard('statRecEntregues'), txtCard('statRecPendentes'), txtCard('statRecCancelados'), txtCard('statRecSaldoCancel'), txtCard('statRecFornecedores')]],
 theme: 'grid',
 styles: { fontSize: 9, halign: 'center', cellPadding: 2 },
 headStyles: { fillColor: [71, 85, 105], halign: 'center', fontSize: 8 },
@@ -4216,22 +4241,25 @@ function atualizarStatsRec() {
   });
   
   var ofs = {}, ofsEnt = {}, fornSet = {}; 
-  var ent = 0, pend = 0, canc = 0;
+  var ent = 0, pend = 0, canc = 0, salCanc = 0;
   
   baseSemStatus.forEach(function(r) {
     if (r.numOF) ofs[r.numOF] = 1;
     var fk = (r.fornecedor || '').trim().toUpperCase();
     if (fk) fornSet[fk] = 1;
     var st = (r.statusEntrega||'').trim().toUpperCase();
-    if (st === 'ENTREGUE') { ent++; if (r.numOF) ofsEnt[r.numOF] = 1; }
+    // ✅ C47: EXCEDENTE conta no card Entregues (pedido efetivo 100% recebido e mais).
+    if (st === 'ENTREGUE' || st === 'EXCEDENTE') { ent++; if (r.numOF) ofsEnt[r.numOF] = 1; }
     else if (st === 'PENDENTE') pend++;
     else if (st === 'CANCELADO') canc++;
+    else if (st === 'SALDO CANCELADO') salCanc++;
   });
   
   setCard('statRecOfs', Object.keys(ofs).length + ' - ' + baseSemStatus.length, 'OFs distintas - Itens de pedido no filtro atual');
-  setCard('statRecEntregues', Object.keys(ofsEnt).length + ' - ' + ent, 'OFs com itens entregues - Itens entregues no filtro atual');
+  setCard('statRecEntregues', Object.keys(ofsEnt).length + ' - ' + ent, 'OFs com itens entregues (ENTREGUE + EXCEDENTE) - Itens entregues no filtro atual');
   document.getElementById('statRecPendentes').textContent = pend;
   document.getElementById('statRecCancelados').textContent = canc;
+  document.getElementById('statRecSaldoCancel').textContent = salCanc;
   document.getElementById('statRecFornecedores').textContent = Object.keys(fornSet).length;
 }
 
@@ -4244,7 +4272,7 @@ function renderRecTable() {
   var h = '';
   ordenados.forEach(function(r) {
     var st = (r.statusEntrega||'').trim().toUpperCase();
-    var stCls = (st === 'ENTREGUE') ? 'entregue' : (st === 'PENDENTE') ? 'pendente' : (st === 'CANCELADO') ? 'cancelado' : (st === 'EXCEDENTE') ? 'excedente' : 'outro';
+    var stCls = (st === 'ENTREGUE') ? 'entregue' : (st === 'PENDENTE') ? 'pendente' : (st === 'CANCELADO') ? 'cancelado' : (st === 'SALDO CANCELADO') ? 'saldo-cancelado' : (st === 'EXCEDENTE') ? 'excedente' : 'outro';
     var btn;
     if (!podeEditar()) {
       btn = '<span style="color:#94a3b8;font-weight:600">—</span>';
@@ -5406,4 +5434,4 @@ window.loader_itens = function() {
 </body>
 
 </html>
-<!-- ===MODULOLICITADOS.HTML | v2.3 - Alterações manuais feitas por Adriano - FINAL === -->
+<!-- ===MODULOLICITADOS.HTML | v2.6 - C47: card Saldo Cancelado + EXCEDENTE em Entregues; C21: navegação com ?t=token - FINAL === -->

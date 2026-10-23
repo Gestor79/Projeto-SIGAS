@@ -1,6 +1,6 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE — v4.7 (21/10/2026) — SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE — v4.8 (23/10/2026) — SOMENTE LEITURA (não grava nas abas)
  * ARQUIVO ÚNICO: este conteúdo NÃO pode existir em outro .gs (busca global antes de colar).
  *
  * v4.7 — leit_guard: o runtime fail-closed é skipado no editor, onde o
@@ -137,13 +137,13 @@ function _dgContratoAbas() {
 }
 function _dgContratoFuncoes() {
   return {
-    'core/auth': ['getScriptUrl', 'obterConstanteGlobal', 'processarLogin', 'processarLoginForcado', 'validarToken', 'obterDadosUsuarioFromToken', 'exigirSessao', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', '_configurarEmailProprietario', 'alterarSenhaUsuario', 'encerrarSessao', 'obterEmailSessao'],
+    'core/auth': ['getScriptUrl', 'obterConstanteGlobal', 'processarLogin', 'processarLoginForcado', 'validarToken', 'obterDadosUsuarioFromToken', 'exigirSessao', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', '_configurarEmailProprietario', '_tokenRotaValido', 'alterarSenhaUsuario', 'encerrarSessao', 'obterEmailSessao'],
     'sessoes': ['obterParametrosSessao', 'renovarSessao', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'avaliarSessaoLinha'],
     'fotos': ['_extrairIdDriveDeUrl', '_fotoUrlServivel', '_uploadFotoParaDrive', '_deletarFotoAntigaDoDrive', '_fotoSniffMime', '_fotoBlobParaDataUrl', '_fotoBlobDoDrive', 'obterMinhaFotoDataUrl', 'obterFotoDataUrlPorId', 'obterFotosDataUrls', 'repararFotosUrl'],
     'usuarios': ['listarUsuarios', 'buscarUsuario', 'buscarUsuarioPorId', 'salvarUsuario', 'excluirUsuario', 'resetarSenhaUsuario', 'removerFotoUsuario', 'listarLogs', 'getLogOptions'],
     'licitados': ['listarRegistrosLicitados', 'buscarRegistroLicitadoPorId', 'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado', 'obterAnosLicitados', 'filtrarRegistrosLicitados', 'listarRecebimentos', 'getOfRecebimentoCompleta', 'confirmarRecebimento', 'obterAnosRecebimento', 'listarItensBR', 'buscarItemBRPorId', 'salvarItemBR', 'excluirItemBR', 'listarBDBRList', 'salvarItemBDBRList', 'excluirItemBDBRList'],
     'fornecedores': ['listarFornecedores', 'buscarFornecedorPorId', 'salvarFornecedor', 'excluirFornecedor'],
-    'manutencao': ['recalcularAgregadosCodigoUnico', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas'],
+    'manutencao': ['recalcularAgregadosCodigoUnico', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2', 'cancelarSaldoPendenteBdProcessos', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas'],
     'diagnostico': ['diagnosticarSistema', 'obterRelatorioDiagnostico', 'diagnosticarCardsRecebimento', 'diagPing']
   };
 }
@@ -195,7 +195,10 @@ function _dtInfraRotas() {
     pages.forEach(function (p) {
       if (src.indexOf("case '" + p + "'") === -1) probs.push('📄 CONFIG.GS: doGet SEM a rota "' + p + '" — a tela correspondente fica inalcançável via ?page=' + p + '.');
     });
-    if (src.indexOf("page === 'foto'") === -1) probs.push('📄 CONFIG.GS: doGet SEM a rota proxy de foto (page === \'foto\') — LEGACY, mas ainda referenciada.');
+    // ✅ C21 (23/10/2026): páginas internas exigem sessão validada no doGet.
+    if (src.indexOf('_tokenRotaValido') === -1) probs.push('📄 CONFIG.GS: doGet SEM o gate _tokenRotaValido (C21) — as páginas internas ficariam acessíveis sem sessão.');
+    // ✅ C18 (23/10/2026): o proxy ?page=foto foi descontinuado (exibição via Data URL).
+    if (src.indexOf("page === 'foto'") !== -1) probs.push('📄 CONFIG.GS: doGet AINDA serve a rota proxy de foto (page === \'foto\') — removida pelo C18; usar Data URL (obterMinhaFotoDataUrl/obterFotosDataUrls).');
   } catch (e) {
     probs.push('📄 CONFIG.GS: não foi possível inspecionar o source de doGet (' + e.message + ').');
   }
@@ -207,7 +210,7 @@ function _dtInfraRotas() {
     }
   });
   if (probs.length) return _dgFail('Rotas/arquivos HTML com problema (' + probs.length + ').', probs);
-  return _dgOk('Rotas doGet (' + pages.length + ' páginas + proxy foto) e ' + files.length + ' arquivos HTML OK.');
+  return _dgOk('Rotas doGet (' + pages.length + ' páginas com gate de sessão C21, sem proxy de foto) e ' + files.length + ' arquivos HTML OK.');
 }
 function _dtInfraCache() {
   try {
@@ -553,7 +556,7 @@ function _dtProcAgregados() {
   var dR = shR.getDataRange().getValues(), dP = shP.getDataRange().getValues();
   var somas = {};
   for (var i = 1; i < dR.length; i++) { var c = _codKey(dR[i][COL_REC_CODIGO]); if (c) somas[c] = (somas[c] || 0) + _numBR(dR[i][COL_REC_QTD]); }
-  var legenda = 'LEGENDA: "hoje" = o que está GRAVADO nas colunas QTD RECEBIDA / QTD PENDÊNCIA / STATUS ENTREGA da aba BDPROCESSOS; "regra" = cálculo único do sistema (recebido = soma dos lançamentos de BDCAD-REC pelo Código Único; pendência = pedido − recebido − saldo cancelado; status derivado de _pendStatusSaldo com trava de CANCELADO).';
+  var legenda = 'LEGENDA: "hoje" = o que está GRAVADO nas colunas QTD RECEBIDA / QTD PENDÊNCIA / STATUS ENTREGA da aba BDPROCESSOS; "regra" = cálculo único do sistema (recebido = soma dos lançamentos de BDCAD-REC pelo Código Único; pendência = pedido − recebido − saldo cancelado; status derivado de _pendStatusSaldo com trava de CANCELADO/SALDO CANCELADO).';
   var div = [], semOF = 0;
   var tabBody = []; // ✅ v3.9: linhas da tabela do PDF
   for (var j = 1; j < dP.length; j++) {
@@ -566,7 +569,7 @@ function _dtProcAgregados() {
     var recebida = temRec ? somas[cod] : _numBR(row[COL_PA_QTDRECEBIDA]);
     var r = _pendStatusSaldo(row[COL_PA_QTD], recebida, saldo);
     var curSt = String(row[COL_PA_STATUSENTREGA] || '').trim().toUpperCase();
-    var stFin = (curSt === 'CANCELADO') ? 'CANCELADO' : r.status;
+    var stFin = _statusTravado(curSt, r.status);   // ✅ C47 trava (CANCELADO/SALDO CANCELADO)
     var stRec = _numBR(row[COL_PA_QTDRECEBIDA]);
     var stPend = _numBR(row[COL_PA_QTDPENDENCIA]);
     if (stRec !== recebida || stPend !== r.pend || curSt !== stFin) {
@@ -608,7 +611,7 @@ function _dtProcAgregados() {
       }
     });
   }
-  return _dgOk('Agregados de BDPROCESSOS 100% coerentes com _pendStatusSaldo + trava CANCELADO. (linhas sem OF: ' + semOF + ', fora do fluxo por design)');
+  return _dgOk('Agregados de BDPROCESSOS 100% coerentes com _pendStatusSaldo + trava (CANCELADO/SALDO CANCELADO). (linhas sem OF: ' + semOF + ', fora do fluxo por design)');
 }
 /**
  * ✅ v3.9 — AVISO com TABELA ÂMBAR: uma linha por ocorrência (cap 40/grupo + nota de omissão).
@@ -619,7 +622,8 @@ function _dtProcRegras() {
   var d = shP.getDataRange().getValues(), det = [], warns = 0;
   var CAPT = 40;
   var ofBad = 0, cancComRec = 0, cancSemSaldo = 0;
-  var amostrasOf = [], amostrasCancRec = [], amostrasCancSem = [];
+  var salCancSemSaldo = 0, salCancSemRec = 0, salCancPendNeg = 0;
+  var amostrasOf = [], amostrasCancRec = [], amostrasCancSem = [], amostrasSalCanc = [];
   var tabBody = [];
   for (var i = 1; i < d.length; i++) {
     var of = _str(d[i][COL_PA_NUMOF]).trim();
@@ -634,26 +638,46 @@ function _dtProcRegras() {
     if (st === 'CANCELADO') {
       if (rec > 0) {
         cancComRec++;
-        if (amostrasCancRec.length < 6) amostrasCancRec.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=CANCELADO mas QTD RECEBIDA=' + rec + ' > 0 (caso do módulo de cancelamento, fila conhecida).');
-        if (cancComRec <= CAPT) tabBody.push([String(i + 1), of || '-', st, String(rec), String(sal), 'CANCELADO com QTD RECEBIDA > 0 (fila do módulo de cancelamento)']);
+        if (amostrasCancRec.length < 6) amostrasCancRec.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=CANCELADO mas QTD RECEBIDA=' + rec + ' > 0 (padronizar com cancelarSaldoPendenteBdProcessos → SALDO CANCELADO).');
+        if (cancComRec <= CAPT) tabBody.push([String(i + 1), of || '-', st, String(rec), String(sal), 'CANCELADO com QTD RECEBIDA > 0 (padronizar p/ SALDO CANCELADO)']);
       }
       if (sal <= 0) {
         cancSemSaldo++;
         if (amostrasCancSem.length < 6) amostrasCancSem.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=CANCELADO sem SALDO CANCELADO > 0 (marcação manual antiga; o módulo de cancelamento padronizará).');
         if (cancSemSaldo <= CAPT) tabBody.push([String(i + 1), of || '-', st, String(rec), String(sal), 'CANCELADO sem SALDO CANCELADO > 0 (marcação manual antiga)']);
       }
+    } else if (st === 'SALDO CANCELADO') {
+      var pendC = _numBR(d[i][COL_PA_QTDPENDENCIA]);
+      if (sal <= 0) {
+        salCancSemSaldo++;
+        if (amostrasSalCanc.length < 6) amostrasSalCanc.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=SALDO CANCELADO mas SALDO CANCELADO=' + sal + ' — dado sobrescrito; rodar cancelarSaldoPendenteBdProcessos (simulação) para repadronizar.');
+        if (salCancSemSaldo <= CAPT) tabBody.push([String(i + 1), of || '-', st, String(rec), String(sal), 'SALDO CANCELADO sem saldo > 0 (dado sobrescrito)']);
+      } else if (rec <= 0) {
+        salCancSemRec++;
+        if (amostrasSalCanc.length < 6) amostrasSalCanc.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=SALDO CANCELADO sem recebimento — deveria ser CANCELADO (cancelamento total).');
+        if (salCancSemRec <= CAPT) tabBody.push([String(i + 1), of || '-', st, String(rec), String(sal), 'SALDO CANCELADO sem recebimento (deveria ser CANCELADO)']);
+      } else if (pendC < 0) {
+        salCancPendNeg++;
+        if (amostrasSalCanc.length < 6) amostrasSalCanc.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=SALDO CANCELADO com PENDÊNCIA negativa (' + pendC + ') — recebimento após o cancelamento; revisar manualmente (trava R9 mantém o status).');
+        if (salCancPendNeg <= CAPT) tabBody.push([String(i + 1), of || '-', st, String(rec), String(sal), 'SALDO CANCELADO com pendência negativa (' + pendC + ')']);
+      }
     }
   }
-  var omit = (ofBad > CAPT ? ofBad - CAPT : 0) + (cancComRec > CAPT ? cancComRec - CAPT : 0) + (cancSemSaldo > CAPT ? cancSemSaldo - CAPT : 0);
+  var omit = (ofBad > CAPT ? ofBad - CAPT : 0) + (cancComRec > CAPT ? cancComRec - CAPT : 0) + (cancSemSaldo > CAPT ? cancSemSaldo - CAPT : 0) +
+    ((salCancSemSaldo > CAPT ? salCancSemSaldo - CAPT : 0) + (salCancSemRec > CAPT ? salCancSemRec - CAPT : 0) + (salCancPendNeg > CAPT ? salCancPendNeg - CAPT : 0));
   if (omit > 0) tabBody.push(['…', '', '', '', '', '(+ ' + omit + ' ocorrência(s) não listadas — ver Logger)']);
   if (ofBad) { warns++; det = det.concat(['WARN OF fora do padrão: ' + ofBad].concat(amostrasOf)); }
   if (cancComRec) { warns++; det = det.concat(['WARN CANCELADO com recebimento > 0: ' + cancComRec].concat(amostrasCancRec)); }
   if (cancSemSaldo) { warns++; det = det.concat(['WARN CANCELADO sem saldo > 0: ' + cancSemSaldo].concat(amostrasCancSem)); }
+  if (salCancSemSaldo || salCancSemRec || salCancPendNeg) {
+    warns++;
+    det = det.concat(['WARN SALDO CANCELADO anômalo (sem saldo: ' + salCancSemSaldo + ' | sem recebimento: ' + salCancSemRec + ' | pendência negativa: ' + salCancPendNeg + ')'].concat(amostrasSalCanc));
+  }
   if (warns) {
     return _dgWarn('Regras de OF/CANCELADO com ' + warns + ' ponto(s) de atenção (amostras listadas; totais no início de cada grupo).', det, {
       tabela: {
-        titulo: 'proc_regras — Formato de OF + semântica CANCELADO: ' + warns + ' ponto(s) de atenção (OF fora padrão: ' + ofBad + ' | CANCELADO c/ recebimento: ' + cancComRec + ' | CANCELADO s/ saldo: ' + cancSemSaldo + ').',
-        notas: ['AÇÃO: o grupo CANCELADO aguarda o módulo de cancelamento (fila conhecida, caso 0115/2026); NÃO editar status/saldo manualmente na planilha.'],
+        titulo: 'proc_regras — Formato de OF + semântica CANCELADO/SALDO CANCELADO: ' + warns + ' ponto(s) de atenção (OF fora padrão: ' + ofBad + ' | CANCELADO c/ recebimento: ' + cancComRec + ' | CANCELADO s/ saldo: ' + cancSemSaldo + ' | SALDO CANCELADO anômalo: ' + (salCancSemSaldo + salCancSemRec + salCancPendNeg) + ').',
+        notas: ['AÇÃO: linhas CANCELADO com recebimento e linhas SALDO CANCELADO anômalas são padronizadas por cancelarSaldoPendenteBdProcessos (simular antes de aplicar); NÃO editar status/saldo manualmente na planilha.'],
         head: ['Linha', 'Nº OF', 'Status Entrega', 'QTD Recebida', 'Saldo Cancelado', 'Apontamento'],
         widths: [15, 30, 30, 30, 30, 152],
         body: tabBody
@@ -762,7 +786,7 @@ function diagnosticarSistema(categoria, token) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.7 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.8 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');
@@ -942,7 +966,7 @@ function _diagnosticarCardsRecebimentoImpl(ano) {
     orfaos.forEach(function(o) { o.cand = procNorm[norm(o.cod)] || null; });
   }
   // ==== base RECEBIMENTO (ano processo = ANO, com OF): cards + confronto ====
-  var baseCount = 0, ent = 0, pend = 0, canc = 0;
+  var baseCount = 0, ent = 0, pend = 0, canc = 0, salCanc = 0;
   var ofsBaseSet = {}, ofsEntSet = {}, fornBaseSet = {};
   var procByOf = {};
   var entRowsByOf = {};
@@ -961,7 +985,9 @@ function _diagnosticarCardsRecebimentoImpl(ano) {
     procByOf[numOF2].st[st || '(vazio)'] = (procByOf[numOF2].st[st || '(vazio)'] || 0) + 1;
     if (st === 'PENDENTE') pend++;
     else if (st === 'CANCELADO') canc++;
-    if (st !== 'ENTREGUE') continue;
+    else if (st === 'SALDO CANCELADO') salCanc++;
+    // ✅ C47 (decisão do proprietário): EXCEDENTE conta no card Entregues.
+    if (st !== 'ENTREGUE' && st !== 'EXCEDENTE') continue;
     ent++;
     ofsEntSet[numOF2] = 1;
     var codP = _codKey(dProc[k][COL_PA_CODUNICO]);
@@ -990,7 +1016,7 @@ function _diagnosticarCardsRecebimentoImpl(ano) {
   log('   ABA RECEBIMENTO:');
   log('     card OFs (par) ............: ' + cardComAno + ' - ' + baseCount + '   ← OFs distintas - itens de pedido no ano do PROCESSO');
   log('     card Entregues (par) ......: ' + Object.keys(ofsEntSet).length + ' - ' + ent + '   ← OFs com ≥1 item ENTREGUE - itens ENTREGUE no ano do PROCESSO');
-  log('     card Pendentes / Cancelados: ' + pend + ' / ' + canc);
+  log('     card Pendentes / Cancelados / Saldo Cancelado: ' + pend + ' / ' + canc + ' / ' + salCanc);
   log('     card Fornecedores .........: ' + Object.keys(fornBaseSet).length);
   log('   💡 Nenhum par ENTRE abas é obrigado a coincidir (bases diferentes: ano do recebimento × ano do processo; lançamento × item).');
   // ==== 🔀 CONFRONTRO OFs: A (recebidos) × B (entregues) ====
@@ -1039,8 +1065,8 @@ function _diagnosticarCardsRecebimentoImpl(ano) {
   }
   // ==== LADO B ====
   log('');
-  log('📋 LADO B — ABA RECEBIMENTO → card "Entregues"');
-  log('   Linhas BDPROCESSOS com ANO PROCESSO="' + ANO + '" e STATUS=ENTREGUE: ' + ent);
+  log('📋 LADO B — ABA RECEBIMENTO → card "Entregues" (ENTREGUE + EXCEDENTE, C47)');
+  log('   Linhas BDPROCESSOS com ANO PROCESSO="' + ANO + '" e STATUS ENTREGUE/EXCEDENTE: ' + ent);
   log('   ├─ (B1) com lançamento(s) em ' + ANO + ': ' + b1);
   log('   ├─ (B2) com lançamentos SOMENTE em outro(s) ano(s): ' + b2);
   log('   ├─ (B3) SEM lançamentos, com SALDO CANCELADO > 0: ' + b3);
@@ -1089,7 +1115,7 @@ function _dgFonteHtml(nomeArquivo) {
 }
 function _dgContratoUi() {
   return {
-    moduloLicitados: ['viewRecebimento', 'recListWrap', 'recWorkspace', 'recWsTitle', 'recItensWrap', 'tblRecBody', 'countRecBadge', 'btnReceberNovo', 'btnAddItem', 'btnConfirmarRecebimento', 'btnFiltrarRec', 'btnLimparRec', 'btnPdfRecebimento', 'fROf', 'fRCodUnico', 'fREmpenho', 'fRFornecedor', 'fRDescricao', 'fRConsumidor', 'fRStatusEntrega', 'fRAno', 'rOf', 'rEmpresa', 'rProcesso', 'rEmpenho', 'rPe', 'rArp', 'rNf', 'rVTotal', 'statRecOfs', 'statRecEntregues', 'statRecPendentes', 'statRecCancelados', 'statRecFornecedores', 'modalAddItem', 'msgModalAddItem', 'addItemNo', 'addRecebido', 'addFEmb', 'addTotal', 'addPendencia', 'addRegValido', 'addVendProib', 'addManipulado', 'addFabricacao', 'addValidade', 'addIndeterminada', 'addStatusValidade', 'btnConfirmarAddItem', 'modalArmazenar', 'btnConfirmarArmazenar', 'modalEditar', 'btnSalvar', 'eId', 'eNf', 'eRecebEm'],
+    moduloLicitados: ['viewRecebimento', 'recListWrap', 'recWorkspace', 'recWsTitle', 'recItensWrap', 'tblRecBody', 'countRecBadge', 'btnReceberNovo', 'btnAddItem', 'btnConfirmarRecebimento', 'btnFiltrarRec', 'btnLimparRec', 'btnPdfRecebimento', 'fROf', 'fRCodUnico', 'fREmpenho', 'fRFornecedor', 'fRDescricao', 'fRConsumidor', 'fRStatusEntrega', 'fRAno', 'rOf', 'rEmpresa', 'rProcesso', 'rEmpenho', 'rPe', 'rArp', 'rNf', 'rVTotal', 'statRecOfs', 'statRecEntregues', 'statRecPendentes', 'statRecCancelados', 'statRecSaldoCancel', 'statRecFornecedores', 'modalAddItem', 'msgModalAddItem', 'addItemNo', 'addRecebido', 'addFEmb', 'addTotal', 'addPendencia', 'addRegValido', 'addVendProib', 'addManipulado', 'addFabricacao', 'addValidade', 'addIndeterminada', 'addStatusValidade', 'btnConfirmarAddItem', 'modalArmazenar', 'btnConfirmarArmazenar', 'modalEditar', 'btnSalvar', 'eId', 'eNf', 'eRecebEm'],
     moduloUsuarios: ['tblBody', 'tblLogsBody', 'countBadge', 'countLogsBadge', 'filterNome', 'filterPermissao', 'btnFiltrar', 'btnLimparFiltros', 'logDataIni', 'logDataFim', 'logUsuario', 'logAcao', 'btnFiltrarLogs', 'btnLimparLogs', 'btnAtualizarLogs', 'btnGerarPdfLogs', 'btnGerarPdfDiagnostico', 'modalFormUsuario', 'uId', 'uNome', 'uEmail', 'uSenha', 'uPerm', 'fgSenha', 'fotoPreview', 'inputFotoUsuario', 'btnRemoverFoto', 'btnSalvar', 'modalResetSenha', 'btnConfirmarReset', 'modalExcluir', 'btnConfirmarExcluir', 'btnAbrirConfig', 'confgDiag', 'btnFecharConfig', 'diagConsoleWrap', 'diagConsole', 'diagConsoleClock'],
     moduloFornecedores: ['tblFornBody', 'countFornBadge', 'fFornNome', 'btnFiltrarForn', 'btnLimparForn', 'btnAddFornecedor', 'btnPdfFornecedores', 'modalFormFornecedor', 'fornFormTitle', 'foId', 'foNome', 'foReferencia', 'foEmail', 'foEmailAlt', 'foContato', 'foFone1', 'foContato2', 'foFone2', 'foSite', 'foObs', 'btnSalvarFornecedor', 'modalExcluirFornecedor', 'btnConfirmarExcluirFornecedor', 'modalDetalhesFornecedor', 'fornDetGrid'],
     menuPrincipal: ['loaderWrap', 'cardsGrid', 'cardAdmin', 'btnLogout'],
@@ -1173,7 +1199,7 @@ function _dtFnOrfas() {
       try { if (typeof G[f2] === 'function') serverSrc += '\n' + G[f2].toString(); } catch (e2) { }
     });
   });
-  var manutencao = ['reparoGeralBdProcessosV2', 'recalcularAgregadosTodos', 'recalcularAgregadosCodigoUnico', 'repararValoresNfZerados', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'repararFotosUrl', 'diagnosticarSistema', 'diagnosticarCardsRecebimento', 'testeFotoDataUrl', 'testeAvatarCompleto', 'diagPing', 'diagConst', 'obterRelatorioDiagnostico', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas', '_configurarEmailProprietario', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'buscarUsuario'];
+  var manutencao = ['reparoGeralBdProcessosV2', 'recalcularAgregadosTodos', 'recalcularAgregadosCodigoUnico', 'repararValoresNfZerados', 'cancelarSaldoPendenteBdProcessos', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'repararFotosUrl', 'diagnosticarSistema', 'diagnosticarCardsRecebimento', 'testeFotoDataUrl', 'testeAvatarCompleto', 'diagPing', 'diagConst', 'obterRelatorioDiagnostico', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas', '_configurarEmailProprietario', '_tokenRotaValido', '_paginaLoginPadrao', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'buscarUsuario'];
   var orfas = [];
   Object.keys(contrato).forEach(function (grupo) {
     (contrato[grupo] || []).forEach(function (fn) {

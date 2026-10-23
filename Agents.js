@@ -21,14 +21,15 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.13 — C42: 6 seguras aplicadas; semântica de
-//   cancelamento parcial confirmada e correção das 6 restantes preparada
-// - Última revisão: 21/10/2026
-// - Último ciclo técnico registrado: v1.6 — C20 validado; `validarTudoRapido`
-//   141/141 (LOGIN_C20 16/16), `validarLoginC20` 16/16 e login real no menu;
-//   C05 encerrado (artefatos externos removidos); diagnóstico v4.7 com
-//   `leit_guard` validado no editor; C42 simulado (6 linhas seguras, 6
-//   bloqueadas por CANCELADO); produção na versão 454 em @445/@446.
+// - Versão do documento: 5.14 — C47 (status SALDO CANCELADO + card + EXCEDENTE
+//   em Entregues), C21 (gate de sessão no doGet) e C18 (proxy de foto removido)
+//   implementados; aguardam validação no editor + novo deploy
+// - Última revisão: 23/10/2026
+// - Último ciclo técnico registrado: v1.7 — testes v1.7 (C47/C21/C18),
+//   diagnóstico v4.8, config V.1.10.0; reparo C42 com descoberta automática
+//   (padroniza SALDO CANCELADO); produção na versão 454 em @445/@446.
+// - ⏸️ SESSÃO PAUSADA (23/10/2026): tudo implementado, sem push e sem deploy;
+//   retomar na validação no editor (ver "Estado atual" em sigasMemory.md).
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -154,22 +155,28 @@
 //   filtros, PDFs e regras de saldo/CANCELADO.
 // - Módulo Fornecedores: CRUD operativo, filtro dinâmico, modal de detalhes e
 //   PDF proporcional de 11 colunas.
-// - DIAGNOSTICOS Suite v4.7: 25 testes; PDF com tabelas estruturadas ordenadas
-//   FALHA -> AVISO -> OK; auditoria de cards v2.9; leitura de HTML via
-//   getRawContent() (sem Apps Script API); `diag_guard` (C46).
+// - DIAGNOSTICOS Suite v4.8: 25 testes; PDF com tabelas estruturadas ordenadas
+//   FALHA -> AVISO -> OK; auditoria de cards v2.9 (EXCEDENTE em Entregues +
+//   card Saldo Cancelado); leitura de HTML via
+//   getRawContent() (sem Apps Script API); `diag_guard` (C46); `infra_rotas`
+//   exige o gate C21 e proíbe a rota de foto (C18).
 //
 // ### 2.2 Fila atual
 //
-// - P0 (dados, parcial): C42 — **6 de 12 linhas corrigidas** em 21/10/2026
-//   12:46 (205, 1109, 1256, 2092, 3039, 3073); `proc_agreg` caiu de 12 para
-//   **6 ❌**. Restam 89, 158, 1093, 1595, 2002 e 2779 — CANCELADO com SALDO
-//   CANCELADO=0; semântica confirmada pelo proprietário: entrega parcial +
-//   cancelamento (fornecedor faliu/desistiu) → pendência 0. Correção preparada
-//   em `cancelarSaldoPendenteBdProcessos` (mdlicitados.js): grava
-//   SALDO CANCELADO = QTD − recebida, zera a pendência e preserva CANCELADO.
-//   A 3039 virou EXCEDENTE (saldo -13, clamp da regra): card Entregues 519→518
-//   e OF 0348/2026 em A∖B; decidir se EXCEDENTE conta em Entregues ou ganha
-//   card. O filtro por Código Único (v2.8) permanece em reparoGeralBdProcessosV2.
+// - P0 (dados, em validação): C42 + C47 — **6 de 12 linhas do C42 corrigidas**
+//   em 21/10/2026 12:46 (205, 1109, 1256, 2092, 3039, 3073); `proc_agreg` caiu
+//   de 12 para **6 ❌**. Em 23/10/2026 o proprietário decidiu (D1-D3): status
+//   novo **SALDO CANCELADO** (pend=0, saldo>0, recebida>0 — entrega parcial +
+//   resto cancelado) com **card próprio**; padronização ampliada (D2) cobre as 6
+//   restantes **e as 7 linhas** já CANCELADO com recebimento>0 e saldo>0; e a
+//   trava é **pegajosa** (D3): CANCELADO e SALDO CANCELADO nunca são
+//   sobrescritos, e pendência negativa mantém o status com WARN no
+//   `proc_regras`. `cancelarSaldoPendenteBdProcessos` foi reescrito (grava
+//   STATUS=SALDO CANCELADO, padroniza só-status quando o saldo já está correto,
+//   pula recebida==0 mantendo CANCELADO, avisa divergência col.QTDREC sem
+//   lançamentos); wrappers agora com descoberta automática
+//   `_c42CodigosCandidatos()` (~13 candidatas esperadas). EXCEDENTE passou a
+//   contar no card Entregues (decisão do proprietário).
 // - P0 (validado em 21/10/2026): C02/C03/C04 — guards server-side + C44.
 //   Evidências: validarTudoRapido 117/117; validarConsultas 18/18; CRUDs 5/5,
 //   4/4, 3/3; login/menu confirmados.
@@ -191,21 +198,34 @@
 //   login real no menu; versão 454 em @445/@446.
 //   Residual: bloqueio por e-mail permite DoS temporário de uma conta
 //   conhecida; sem IP confiável no Apps Script e sem limite global.
-// - Próximo P0: C42 residual — rodar `reparoC42CanceladosSimular()` e, conferido
-//   o log (saldos 130/35860/392000/15800/460970/23872), `reparoC42CanceladosAplicar()`
-//   em mdlicitados.js; depois `diagnosticarSistema` deve dar proc_agreg 0 ❌.
-//   Os wrappers temporários só saem depois da validação. Depois, decidir se
-//   EXCEDENTE conta no card Entregues ou ganha card próprio (3039). O filtro
-//   por Código Único (v2.8) permanece.
-// - Próximos candidatos: C18 (proxy de foto), C07 (filtro de data) e C08
-//   (registrarLog).
+// - Próximo P0 (validação no editor, 23/10): rodar `reparoC42CanceladosSimular()`
+//   e conferir os logs `[SIM]` (descoberta automática ~13 candidatas), depois
+//   `reparoC42CanceladosAplicar()`; em seguida `diagnosticarSistema` deve dar
+//   proc_agreg 0 ❌; então remover os wrappers temporários
+//   (`reparoC42Cancelados*` e `_c42CodigosCandidatos`).
+// - Próximo P0 (deploy): C21 mudou o `doGet` — exige **novo deploy da versão do
+//   Web App** para o gate valer na produção; validar antes com /dev.
+// - P0 (implementado em 23/10/2026, aguarda validação no editor): C18 — rota
+//   `?page=foto` removida do doGet;
+//   `_fotoBlobVazio` excluído; `_fotoUrlServivel` devolve o ID puro; exibição
+//   via Data URL (que era já o padrão da UI); `infra_rotas` e a suíte de testes
+//   inverteram a asserção (rota agora PROIBIDA).
+// - P0 (decisão registrada, 23/10): C21 — gate `_tokenRotaValido(t)` em
+//   `PAGINAS_PROTEGIDAS` (menu/usuarios/licitados/fornecedores), fail-closed
+//   para o login; token por `?t=` em todas as navegações (helper `_urlPagina`)
+//   + strip da URL no iframe (history.replaceState). Residual aceito: a URL da
+//   aba principal mantém `?t=` enquanto estiver aberta (TTL da sessão limita).
+// - P0 (decisão registrada, 23/10): C39 — campo "Auton. Projetada" PERMANECE no
+//   modal/PDF; a implantação da coluna de origem será feita posteriormente.
+// - Próximos candidatos: C07 (filtro de data) e C08 (registrarLog).
 // - Backlog de arquitetura: trocar `USER_ACCESSING` por `USER_DEPLOYING` para
 //   deixar a planilha privada. Decisão de 21/10: manter o acesso atual por ora;
-//   a troca exige hardening do `_emailDoUsuarioAtivo`, das funções de teste, da
-//   rota de fotos e rate limit do login. Ver C46 na memória.
+//   a troca exige hardening do `_emailDoUsuarioAtivo`, das funções de teste, do
+//   gate de rotas e rate limit do login. Ver C46 na memória.
 // - P1: investigar linhas 2092/3073 com listarLancamentosPorCodigo.
-// - P2: decidir semântica de CANCELADO — recomendação atual: adiar e preencher
-//   SALDO no módulo de cancelamento.
+// - P2: semântica de CANCELADO DECIDIDA (21-23/10): CANCELADO = cancelamento
+//   total (recebida=0); SALDO CANCELADO = parcial + resto cancelado (novo
+//   status, card próprio, trava pegajosa).
 // - Criar módulo de cancelamento: SALDO CANCELADO + recalcularAgregadosCodigoUnico;
 //   caso 0115/2026.
 // - Processos a Cobrar e Agendamento de Entrega: tabs 1/3 de fornecedores.
@@ -233,7 +253,15 @@
 // - Acesso (21/10/2026): manter `USER_ACCESSING` + compartilhamento da planilha.
 //   A troca para `USER_DEPLOYING` (planilha privada) fica no backlog de
 //   arquitetura e exige hardening do `_emailDoUsuarioAtivo`, das funções de
-//   teste, da rota de fotos e do login.
+//   teste, do gate de rotas e do login.
+// - Decisões do proprietário (23/10/2026): **D1** card próprio "Saldo
+//   Cancelado"; **D2 (SIM)** padronização ampliada das 7 linhas extras;
+//   **D3 (SIM)** status pegajoso (trava); **D4** campo "Auton. Projetada"
+//   permanece — implantação da coluna depois (C39 aberto); **D5** descontinuar
+//   o proxy de foto (C18 fechado, Data URL). EXCEDENTE conta no card Entregues.
+// - Cards de Recebimento (23/10): seis — SOLICITADOS (OFs-Itens), Entregues
+//   (ENTREGUE + EXCEDENTE), Pendentes, Cancelados, **Saldo Cancelado**,
+//   Fornecedores (mesma contagem no PDF e na auditoria `_dtCards`).
 //
 // --------------------------------------------------------------------------
 //
@@ -245,8 +273,9 @@
 // - Uma planilha com sete abas; COL_* são índices posicionais.
 // - HTMLs com jQuery 3.7.1, Select2 4.1, jsPDF 2.5.1, autoTable 3.8.1,
 //   Font Awesome 6.5.1 e Poppins.
-// - Entrada: doGet(e) com ?page=login|menu|usuarios|licitados|fornecedores e
-//   rota legada ?page=foto&id=.
+// - Entrada: doGet(e) com ?page=login|menu|usuarios|licitados|fornecedores;
+//   as páginas internas exigem `?t=<token>` (gate C21, fail-closed) e não há
+//   mais rota de foto (C18 removido; exibição via Data URL).
 // - /dev reflete alterações para teste; /exec exige nova versão após salvar.
 //
 // ### 3.2 Manutenção disponível
@@ -257,6 +286,8 @@
 //    _configurarEmailProprietario() uma vez no editor.
 //
 //   reparoGeralBdProcessosV2(true|false)  // simula por padrão
+//   cancelarSaldoPendenteBdProcessos(sim, tok, codigos)  // C47: lista de códigos obrigatória
+//   reparoC42CanceladosSimular() / reparoC42CanceladosAplicar()  // TEMPORÁRIOS (23/10): descoberta automática; remover após validar
 //   recalcularAgregadosTodos()
 //   repararValoresNfZerados()
 //   limparSessoesMortas()                  // também é o handler do trigger
@@ -293,21 +324,21 @@
 //
 // | Arquivo                | Versão viva              | Responsabilidade                                              |
 // |------------------------|--------------------------|---------------------------------------------------------------|
-// | CONFIG.GS              | v1.9                     | Constantes, índices, rotas, ID_PASTA_FOTOS_DRIVE, BDFORNECEDORES 11 cols, _fotoBlobVazio, contratos de guard (FUNCOES_ESCRITA/LEITURA/MANUTENCAO_COM_GUARD). |
-// | UTEIS.GS               | v1.9                     | Globais únicas, hash, sessões, logs, login, helpers Drive/foto, Data URL, reparo de fotos e AUTORIZAÇÃO (exigirSessao/exigirLeitura/exigirAdminManutencao/exigirNivel). |
+// | CONFIG.GS              | v1.10                    | Constantes, índices, rotas (gate C21 via PAGINAS_PROTEGIDAS, sem rota de foto), ID_PASTA_FOTOS_DRIVE, BDFORNECEDORES 11 cols, contratos de guard (FUNCOES_ESCRITA/LEITURA/MANUTENCAO_COM_GUARD). |
+// | UTEIS.GS               | v1.10                    | Globais únicas, hash, sessões, logs, login, helpers Drive/foto (C18: exibição via Data URL), reparo de fotos, AUTORIZAÇÃO (exigirSessao/exigirLeitura/exigirAdminManutencao/exigirNivel) e gate de rota `_tokenRotaValido` (C21). |
 // | MDUSUARIOS.GS          | v2.6                     | CRUD de usuários, foto, exclusão com lixeira, logs e opções de log. Leituras com exigirLeitura(token). |
-// | MDLICITADOS.GS         | v2.8                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo, CRUD, recálculo, reparos (filtro opcional por Código Único), cache e Recebimento. Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). |
+// | MDLICITADOS.GS         | v2.9                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo (status SALDO CANCELADO), _statusTravado, CRUD, recálculo, reparos (C42 com descoberta), cache e Recebimento. Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). |
 // | MDFORNECEDORES.GS      | v1.0                     | CRUD exclusivo da tela; grava somente BDFORNECEDORES e LOGS. Leituras com exigirLeitura(token). |
-// | DIAGNOSTICOS.GS        | v4.7                     | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46). |
-// | index.html             | v1.4                     | Login, modal de sessão, senhas, anti-loop e successState. |
-// | menuPrincipal.html     | v2.5                     | Menu por papel, watchdog v2.6, avatar Data URL e card Fornecedores. |
-// | moduloUsuarios.html    | v3.5 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B). |
-// | moduloLicitados.html   | v2.5 / w2.6              | Cinco abas, Recebimento restaurado, PDFs, loader guard, restore idempotente e watchdog. |
-// | moduloFornecedores.html| v1.4 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas e watchdog. |
-// | AGENTS.GS              | documento (v5.4)         | Somente comentários de linha; não usar /* ... */. |
-// | SIGASMEMORY.MD         | memória viva (v4)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R14); fonte canônica. Não é enviado pelo clasp (extensão .md). |
+// | DIAGNOSTICOS.GS        | v4.8                     | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46); infra_rotas exige C21 e proíbe rota de foto (C18). |
+// | index.html             | v1.5                     | Login, modal de sessão, senhas, anti-loop, successState e navegação com ?t=token (C21). |
+// | menuPrincipal.html     | v2.6                     | Menu por papel, watchdog v2.6, avatar Data URL, card Fornecedores e navegação com ?t=token + strip (C21). |
+// | moduloUsuarios.html    | v3.4 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B) e navegação com ?t=token + strip (C21). |
+// | moduloLicitados.html   | v2.6 / w2.6              | Cinco abas, Recebimento restaurado, PDFs (6 cards: + Saldo Cancelado, EXCEDENTE em Entregues), loader guard, restore idempotente, watchdog e navegação com ?t=token + strip (C21). |
+// | moduloFornecedores.html| v1.2 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). |
+// | AGENTS.GS              | documento (v5.14)        | Somente comentários de linha; não usar /* ... */. |
+// | SIGASMEMORY.MD         | memória viva (v4)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
 // | SIGASMEMORY.JS         | espelho da memória (v4)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1. |
-// | TESTESISTEMA.GS        | v1.6                     | Suíte de testes: parsers, regra de saldo, autorização (escritas, leituras, manutenção, diagnósticos), força bruta no login e regressão por bug (R14). Rodar no editor. |
+// | TESTESISTEMA.GS        | v1.7                     | Suíte de testes: parsers, regra de saldo + trava (C47), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login e regressão por bug (R14). Rodar no editor. |
 // | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, README.md, .clasprc.json. |
 //
 // ### 4.1 Regra de definição única
@@ -473,7 +504,11 @@
 // - Incidente real de upload de 0 bytes: manter guards de decode, teste fotos_saude,
 //   avatar/preview com limite 400000.
 // - Fotos legadas não quadradas dependem de object-fit: cover e object-position: center 30%.
-// - Rota ?page=foto é legada/deprecated.
+// - Rota ?page=foto foi REMOVIDA (C18, 23/10): exibição é via Data URL; qualquer
+//   reintrodução da rota é regressão (guard `infra_rotas` + suíte de testes).
+// - Páginas internas do Web App exigem `?t=<token>` (C21): não retirar o gate do
+//   doGet nem o helper `_urlPagina` dos HTMLs; a URL pode manter `?t=` na aba
+//   (residual aceito) e o iframe limpa a própria URL ao carregar.
 // - Não remover onerror do avatar nem window.aplicarAvatarTopo.
 // - PDF WinAnsi: emojis e símbolos podem quebrar; usar pdfTextoSeguro().
 // - MDFORNECEDORES e DIAGNOSTICOS dependem das colunas COL_FORN_EMAIL...COL_FORN_OBS

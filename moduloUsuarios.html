@@ -1,4 +1,4 @@
-<!-- ===MODULOUSUARIOS.HTML | v3.3 - Tabela de divergências no PDF Diagnóstico  - INICIO === -->
+<!-- ===MODULOUSUARIOS.HTML | v3.4 - C21: navegação com ?t=token + strip da URL no iframe  - INICIO === -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 
@@ -1933,6 +1933,8 @@ function ocultarLoading() {
   <script>
     (function () {
 'use strict';
+// ✅ C21 — remove o token (?t=) da URL do iframe logo após o gate do doGet validar.
+try { if (window.history && window.history.replaceState && /[?&]t=/.test(window.location.search)) { var _uC21 = new URL(window.location.href); _uC21.searchParams.delete('t'); window.history.replaceState({}, document.title, _uC21.toString()); } } catch (eC21) {}
 var WD = window.__sigasWd = { v: 2.6, params: { timeoutMin: 15, avisoSeg: 20 }, lastInteraction: Date.now(), lastPing: 0, warned: false, expiredShown: false, cdTimer: null,
 log: function (m) { console.log('[SIGAS WD v2.6] ' + m); } };
 function tok() { try { return localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao'); } catch (e) { return null; } }
@@ -2094,11 +2096,17 @@ else aplicarAvatarTopo();
       if (t) google.script.run.withSuccessHandler(function() { redirecionarPara('login'); }).encerrarSessao(t);
       else redirecionarPara('login');
     }
-    function redirecionarPara(p) { google.script.run.withSuccessHandler(function(u) { window.top.location.href = u + '?page=' + p; }).getScriptUrl(); }
+    // ✅ C21 — monta a URL de navegação com o token da sessão (as páginas internas
+    // exigem ?t= no doGet; sem token o gate devolve o login).
+    function _tokNav() { try { return localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao'); } catch (e) { return null; } }
+    function _urlPagina(u, page, params) {
+      var t = _tokNav() || '';
+      return u + '?page=' + page + (params ? '&' + params : '') + (t ? '&t=' + encodeURIComponent(t) : '');
+    }
+    function redirecionarPara(p) { google.script.run.withSuccessHandler(function(u) { window.top.location.href = _urlPagina(u, p); }).getScriptUrl(); }
     function redirecionarComAviso(page, params) {
       google.script.run.withSuccessHandler(function(url) {
-        var finalUrl = url + '?page=' + page + (params ? '&' + params : '');
-        window.top.location.href = finalUrl;
+        window.top.location.href = _urlPagina(url, page, params);
       }).getScriptUrl();
     }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
@@ -2744,4 +2752,4 @@ if (__btnPdfDiag) __btnPdfDiag.onclick = gerarPdfDiagnosticoCliente;
 </body>
 
 </html>
-<!-- ===MODULOUSUARIOS.HTML | v3.3 - Tabela de divergências no PDF Diagnóstico  - FINAL === -->
+<!-- ===MODULOUSUARIOS.HTML | v3.4 - C21: navegação com ?t=token + strip da URL no iframe  - FINAL === -->

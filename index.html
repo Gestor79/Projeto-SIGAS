@@ -1,4 +1,4 @@
-<!-- ===INDEX.HTML | v1.4 - SIGAS  - INICIO === -->
+<!-- ===INDEX.HTML | v1.5 - C21: navegação login→páginas com ?t=token  - INICIO === -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -797,6 +797,14 @@ const i = document.getElementById(id), ic = i.nextElementSibling;
 if (i.type === 'password') { i.type = 'text'; ic.classList.replace('fa-eye', 'fa-eye-slash'); }
 else { i.type = 'password'; ic.classList.replace('fa-eye-slash', 'fa-eye'); }
 }
+function tok() { try { return localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao'); } catch (e) { return null; } }
+// ✅ C21 — monta a URL de navegação com o token da sessão (as páginas internas
+// exigem ?t= no doGet; sem token o gate devolve o login). O token já foi salvo
+// por salvarToken() antes de redirecionarPara() em todos os fluxos de login.
+function _urlPagina(u, page, params) {
+const t = tok() || '';
+return u + '?page=' + page + (params ? '&' + params : '') + (t ? '&t=' + encodeURIComponent(t) : '');
+}
 function redirecionarPara(page) {
 console.log('🔄 [SIGAS] Iniciando redirecionamento para: ' + page);
 __redirectAlvo = page;
@@ -813,7 +821,7 @@ if (b) b.style.display = 'flex';
 google.script.run
 .withSuccessHandler(function(url) {
 if (!url) { alert("Erro: Não foi possível obter a URL do sistema."); return; }
-window.top.location.href = url + '?page=' + page;
+window.top.location.href = _urlPagina(url, page);
 })
 .withFailureHandler(function(err) {
 if (__redirectSafety) clearTimeout(__redirectSafety);
@@ -932,4 +940,4 @@ msgBox.className = 'message-box error'; msgBox.style.display = 'flex';
 </script>
 </body>
 </html>
-<!-- ===INDEX.HTML | v1.4 - SIGAS  - FINAL === -->
+<!-- ===INDEX.HTML | v1.5 - C21: navegação login→páginas com ?t=token  - FINAL === -->

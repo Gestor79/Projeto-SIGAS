@@ -1,6 +1,6 @@
 //===TESTESISTEMA.GS - INICIO ===================================================================//
 /**
- * SIGAS TEST SUITE — v1.6 (21/10/2026)
+ * SIGAS TEST SUITE — v1.7 (23/10/2026)
  * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
  * v1.1 — C02: autorização server-side (guard), contrato das 14 escritas e
  *        sessão temporária com teardown para os testes de CRUD.
@@ -17,6 +17,11 @@
  * v1.6 — C20: contador de falhas por e-mail no CacheService + bloqueio
  *        temporário em processarLogin, processarLoginForcado e
  *        alterarSenhaUsuario; módulo LOGIN_FORCA_BRUTA_C20.
+ * v1.7 — C47: status SALDO CANCELADO (Cenário 4), precedência de EXCEDENTE
+ *        (Cenário 7) e trava _statusTravado (Cenário 8); C21: gate do doGet
+ *        (_tokenRotaValido fail-closed + página interna sem ?t= recusada);
+ *        C18: teste do proxy ?page=foto removido (rota descontinuada);
+ *        DIAGNOSTICOS_C46 passa a exigir a suíte v4.8.
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -167,10 +172,11 @@ function testarRegraSaldoCancelado(rel) {
   _assertEqual(c3.status, 'CANCELADO', 'Cenário 3: Status deve ser CANCELADO (trava de cancelamento total)', mod, rel);
 
   // Cenário 4: Entrega Parcial + Cancelamento do Saldo Restante (Pedido 100, Recebido 40, Saldo Cancelado 60)
-  // pedidoEfetivo = 100 - 60 = 40. pend = 40 - 40 = 0 -> ENTREGUE
+  // ✅ C47 (decisão D1/D2, 22-23/10/2026): pedidoEfetivo = 100 - 60 = 40; pend = 40 - 40 = 0
+  // e há recebimento parcial => SALDO CANCELADO (status novo, card próprio).
   var c4 = _pendStatusSaldo(100, 40, 60);
   _assertEqual(c4.pend, 0, 'Cenário 4: Pendência deve ser 0 quando o restante foi cancelado', mod, rel);
-  _assertEqual(c4.status, 'ENTREGUE', 'Cenário 4: Status deve ser ENTREGUE quando o pedido efetivo foi 100% recebido', mod, rel);
+  _assertEqual(c4.status, 'SALDO CANCELADO', 'Cenário 4: Status deve ser SALDO CANCELADO (entrega parcial + saldo cancelado)', mod, rel);
 
   // Cenário 5: Excedente (Recebido mais que o pedido efetivo)
   var c5 = _pendStatusSaldo(100, 110, 0);
@@ -182,6 +188,21 @@ function testarRegraSaldoCancelado(rel) {
   _assertEqual(c6.saldoEfetivo, 50, 'Cenário 6: Saldo efetivo não pode superar a QTD do pedido (clamp)', mod, rel);
   _assertEqual(c6.pend, 0, 'Cenário 6: Pendência deve ser 0', mod, rel);
   _assertEqual(c6.status, 'CANCELADO', 'Cenário 6: Status deve ser CANCELADO', mod, rel);
+
+  // Cenário 7 (C47): Excedente tem precedência sobre SALDO CANCELADO
+  // pedidoEfetivo = 100 - 40 = 60; recebido 70 => pend = -10 => EXCEDENTE.
+  var c7 = _pendStatusSaldo(100, 70, 40);
+  _assertEqual(c7.pend, -10, 'Cenário 7: Pendência negativa mesmo com saldo cancelado', mod, rel);
+  _assertEqual(c7.status, 'EXCEDENTE', 'Cenário 7: EXCEDENTE prevalece sobre SALDO CANCELADO', mod, rel);
+
+  // Cenário 8 (C47/R9): TRAVA pegajosa — CANCELADO e SALDO CANCELADO nunca viram
+  // outro status no recálculo; status comum continua fluindo normalmente.
+  _assertEqual(_statusTravado('CANCELADO', 'ENTREGUE'), 'CANCELADO', 'Cenário 8: CANCELADO deve manter o status no recálculo', mod, rel);
+  _assertEqual(_statusTravado('CANCELADO', 'EXCEDENTE'), 'CANCELADO', 'Cenário 8: CANCELADO deve resistir a pendência negativa', mod, rel);
+  _assertEqual(_statusTravado('SALDO CANCELADO', 'PENDENTE'), 'SALDO CANCELADO', 'Cenário 8: SALDO CANCELADO deve manter o status no recálculo', mod, rel);
+  _assertEqual(_statusTravado('SALDO CANCELADO', 'EXCEDENTE'), 'SALDO CANCELADO', 'Cenário 8: SALDO CANCELADO deve resistir a pendência negativa (WARN no proc_regras)', mod, rel);
+  _assertEqual(_statusTravado('PENDENTE', 'ENTREGUE'), 'ENTREGUE', 'Cenário 8: status comum (PENDENTE) não deve ser travado', mod, rel);
+  _assertEqual(_statusTravado('', 'PENDENTE'), 'PENDENTE', 'Cenário 8: status vazio deve fluir para o status novo', mod, rel);
 }
 
 // ####################################################################################
@@ -690,13 +711,31 @@ function testarConsultasELeituras(rel) {
       _assert(false, 'listarLogs / getLogOptions lançou exceção: ' + eLog.message, mod, rel);
     }
 
-    // 7. Simulação de Roteamento doGet(e)
+    // 7. Simulação de Roteamento doGet(e) — C21 (gate de sessão) e C18 (foto fora)
     try {
       var outLogin = doGet({ parameter: { page: 'login' } });
       _assert(outLogin != null, 'doGet(?page=login) deve retornar objeto de saída HTML', mod, rel);
 
-      var outFotoVazia = doGet({ parameter: { page: 'foto', id: 'id_invalido' } });
-      _assert(outFotoVazia != null, 'doGet(?page=foto&id=...) com ID inválido deve retornar fallback de imagem vazia', mod, rel);
+      // ✅ C21: página interna SEM ?t= deve ser recusada (o gate serve o login).
+      var outSemTok = doGet({ parameter: { page: 'licitados' } });
+      _assert(outSemTok != null, 'doGet(?page=licitados sem t) deve retornar saída HTML (o gate devolve o login)', mod, rel);
+      var srcDoGet = String(doGet.toString());
+      _assert(srcDoGet.indexOf('_tokenRotaValido') !== -1, 'doGet deve conter o gate _tokenRotaValido (C21)', mod, rel);
+      _assert(srcDoGet.indexOf('_paginaLoginPadrao') !== -1, 'doGet deve ter página de login para rotas recusadas (C21)', mod, rel);
+
+      // ✅ C21: validação de token é fail-closed.
+      _assertEqual(_tokenRotaValido(''), false, '_tokenRotaValido(\"\") deve ser false (fail-closed)', mod, rel);
+      _assertEqual(_tokenRotaValido('TOKEN_INEXISTENTE_C21'), false, '_tokenRotaValido(token inexistente) deve ser false', mod, rel);
+      _assertEqual(_tokenRotaValido(null), false, '_tokenRotaValido(null) deve ser false', mod, rel);
+      if (sessao && sessao.token) {
+        _assertEqual(_tokenRotaValido(sessao.token), true, '_tokenRotaValido(token de sessão ativa real) deve ser true', mod, rel);
+        var outComTok = doGet({ parameter: { page: 'licitados', t: sessao.token } });
+        _assert(outComTok != null, 'doGet(?page=licitados&t=token válido) deve servir a página', mod, rel);
+      }
+
+      // ✅ C18: a rota proxy de foto foi descontinuada (exibição via Data URL).
+      _assert(srcDoGet.indexOf("page === 'foto'") === -1, 'doGet NÃO deve servir mais a rota proxy de foto (?page=foto removida no C18)', mod, rel);
+      _assert(srcDoGet.indexOf('_fotoBlobVazio') === -1, 'doGet não deve referenciar o fallback _fotoBlobVazio (removido no C18)', mod, rel);
     } catch (eDoGet) {
       _assert(false, 'doGet lançou exceção em teste de roteamento: ' + eDoGet.message, mod, rel);
     }
@@ -1039,7 +1078,7 @@ function testarSistemaCompleto() {
  */
 function validarTudoRapido() {
   var rel = _novoRelatorioTeste();
-  Logger.log('🧪 validarTudoRapido v1.6 (P0) — início');
+  Logger.log('🧪 validarTudoRapido v1.7 (P0) — início');
   var n0 = rel.total; testarParsersEFormatadores(rel); Logger.log('⏱️ PARSERS: ' + (rel.total - n0));
   n0 = rel.total; testarRegraSaldoCancelado(rel); Logger.log('⏱️ SALDO_CANCELADO: ' + (rel.total - n0));
   n0 = rel.total; testarAutenticacaoESessoes(rel); Logger.log('⏱️ AUTENTICACAO: ' + (rel.total - n0));
@@ -1068,7 +1107,7 @@ function validarDiagnosticosC46() {
   var mod = 'DIAGNOSTICOS_C46';
   Logger.log('🧪 validarDiagnosticosC46 v1.6 (P0) — módulo isolado');
   var out = diagnosticarSistema('diag_guard');
-  _assert(typeof out === 'string' && out.indexOf('SIGAS DIAGNOSTIC SUITE v4.7') !== -1,
+  _assert(typeof out === 'string' && out.indexOf('SIGAS DIAGNOSTIC SUITE v4.8') !== -1,
     'diagnosticarSistema deve responder no editor (C46)', mod, rel);
   _assert(typeof out === 'string' && out.indexOf('⛔') === -1,
     'diagnosticarSistema NÃO pode ser negado para o proprietário (C46)', mod, rel);

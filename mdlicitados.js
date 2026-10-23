@@ -1,6 +1,8 @@
 //===MDLICITADOS.GS - INICIO ===================================================================//
 /**
  * MÓDULO GESTÃO DE LICITADOS - BACKEND
+ * v2.9 - C47: status SALDO CANCELADO + trava _statusTravado (CANCELADO/SALDO
+ *        CANCELADO são pegajosos) + reparo C42 com descoberta automática.
  * v2.5 - Regra unificada de SALDO CANCELADO + reparos em lote + parser robusto pt-BR
  *
  * REGRA DO SALDO CANCELADO (aplicada em TODOS os cálculos de pendência/status):
@@ -8,9 +10,12 @@
  *   pedidoEfetivo  = QTD - saldoEfetivo
  *   pendencia      = pedidoEfetivo - QTD_RECEBIDA
  *   status:
+ *     pend == 0 e saldo > 0 e recebida == 0 → CANCELADO (cancelamento total)
+ *     pend == 0 e saldo > 0 e recebida >  0 → SALDO CANCELADO (parcial + cancelado)
  *     pend == 0  → ENTREGUE
  *     pend >  0  → PENDENTE
- *     pend <  0  → EXCEDENTE (só ocorre se recebeu mais que o pedido efetivo)
+ *     pend <  0  → EXCEDENTE (só ocorre se recebeu mais que o pedido efetivo;
+ *                  prevalece mesmo com saldo cancelado — C47)
  *
  * Cancelamento NUNCA gera pendência negativa; negativa só por recebimento a mais
  * sem cancelamento correspondente.
@@ -82,16 +87,19 @@ function _parseQtdSeguro(v) {
   return isNaN(n) ? 0 : n;
 }
 /**
- * ✅ v2.7 — REGRA UNIFICADA PENDÊNCIA/STATUS com SALDO CANCELADO + CANCELADO:
+ * ✅ v2.9/C47 — REGRA UNIFICADA PENDÊNCIA/STATUS com SALDO CANCELADO + CANCELADO
+ * + SALDO CANCELADO (novo status, decisão do proprietário em 23/10/2026):
  *   saldoEfetivo  = clamp(saldo, 0, qtd)
  *   pedidoEfetivo = qtd − saldoEfetivo
  *   pend          = pedidoEfetivo − recebida
  *   STATUS:
  *     pend == 0 E saldo > 0 E recebida == 0 → CANCELADO (cancelamento total, nada recebido)
+ *     pend == 0 E saldo > 0 E recebida > 0  → SALDO CANCELADO (entrega parcial + resto cancelado)
  *     pend == 0 (demais)                    → ENTREGUE
  *     pend >  0                             → PENDENTE
  *     pend <  0                             → EXCEDENTE
- * ⚠️ A trava "CANCELADO é pegajoso" é aplicada no BLOCO 3 (recalcs/reparo nunca sobrescrevem).
+ * ⚠️ A trava "CANCELADO/SALDO CANCELADO é pegajoso" é aplicada no BLOCO 3 e no
+ * diagnóstico via _statusTravado (recalcs/reparo nunca sobrescrevem).
  */
 function _pendStatusSaldo(qtdOrig, recebida, saldoCancelado) {
   var qtd = _numBR(qtdOrig);
@@ -103,8 +111,20 @@ function _pendStatusSaldo(qtdOrig, recebida, saldoCancelado) {
   var pend = pedidoEfetivo - rec;
   var status;
   if (pend === 0 && saldo > 0 && rec === 0) status = 'CANCELADO';
+  else if (pend === 0 && saldo > 0 && rec > 0) status = 'SALDO CANCELADO';
   else status = (pend === 0) ? 'ENTREGUE' : (pend > 0 ? 'PENDENTE' : 'EXCEDENTE');
   return { pend: pend, status: status, pedidoEfetivo: pedidoEfetivo, saldoEfetivo: saldo };
+}
+/**
+ * ✅ C47 — TRAVA PEGAJOSA (regra R9 estendida): CANCELADO e SALDO CANCELADO são
+ * finais; recalcs/reparo/diagnóstico nunca os sobrescrevem. Se um lançamento
+ * futuro tornar a pendência negativa numa linha travada, ela mantém o status e
+ * o diagnóstico (proc_regras) emite WARN para revisão manual.
+ */
+function _statusTravado(curSt, novoSt) {
+  var st = String(curSt == null ? '' : curSt).trim().toUpperCase();
+  if (st === 'CANCELADO' || st === 'SALDO CANCELADO') return st;
+  return novoSt;
 }
 // ##############################################################################################
 // ############ BLOCO 1: HELPERS GLOBAIS (PARSE / FORMATACAO / REGRA UNIFICADA) - FINAL ########
@@ -442,7 +462,7 @@ function recalcularAgregadosCodigoUnico(codigo, token) {
       if (_codKey(dProc[k][COL_PA_CODUNICO]) === cod) {
         var r = _pendStatusSaldo(dProc[k][COL_PA_QTD], soma, dProc[k][COL_PA_SALDOCANCELADO]);
         var curSt = String(dProc[k][COL_PA_STATUSENTREGA] || '').trim().toUpperCase();
-        var stFin = (curSt === 'CANCELADO') ? 'CANCELADO' : r.status;   // ✅ v2.7 trava
+        var stFin = _statusTravado(curSt, r.status);   // ✅ C47 trava (CANCELADO/SALDO CANCELADO)
         shProc.getRange(k + 1, COL_PA_QTDRECEBIDA + 1).setValue(soma);
         shProc.getRange(k + 1, COL_PA_QTDPENDENCIA + 1).setValue(r.pend);
         shProc.getRange(k + 1, COL_PA_STATUSENTREGA + 1).setValue(stFin);
@@ -491,7 +511,7 @@ function recalcularAgregadosTodos(token) {
       var recebida = temRec ? somas[codProc] : _numBR(row[COL_PA_QTDRECEBIDA]);
       var r = _pendStatusSaldo(row[COL_PA_QTD], recebida, saldo);
       var curSt = String(row[COL_PA_STATUSENTREGA] || '').trim().toUpperCase();
-      var stFin = (curSt === 'CANCELADO') ? 'CANCELADO' : r.status;   // ✅ v2.7 trava
+      var stFin = _statusTravado(curSt, r.status);   // ✅ C47 trava (CANCELADO/SALDO CANCELADO)
       if (_numBR(row[COL_PA_QTDRECEBIDA]) !== recebida ||
           _numBR(row[COL_PA_QTDPENDENCIA]) !== r.pend ||
           curSt !== stFin) alterados++;
@@ -618,7 +638,7 @@ function reparoGeralBdProcessosV2(somenteSimular, token, codigos) {
       var curRec = _parseQtdSeguro(row[COL_PA_QTDRECEBIDA]);
       var curPend = _parseQtdSeguro(row[COL_PA_QTDPENDENCIA]);
       var curStatus = String(row[COL_PA_STATUSENTREGA] || '').trim();
-      var stFin = (curStatus.toUpperCase() === 'CANCELADO') ? 'CANCELADO' : r.status;   // ✅ v2.7 trava
+      var stFin = _statusTravado(curStatus, r.status);   // ✅ C47 trava (CANCELADO/SALDO CANCELADO)
       if (curRec !== recebida || curPend !== r.pend || curStatus !== stFin) {
         totalMud++;
         if (amostra.length < 30) {
@@ -648,15 +668,18 @@ function reparoGeralBdProcessosV2(somenteSimular, token, codigos) {
   }
 }
 /**
- * ✅ C42/P2 — Registra o cancelamento do saldo remanescente em BDPROCESSOS.
- * Regra de negócio (21/10/2026): quando um processo é cancelado após entrega
- * parcial (fornecedor faliu/desistiu etc.), o que faltava é cancelado:
- *   SALDO CANCELADO = QTD − QTD RECEBIDA (soma real dos lançamentos)
- *   QTD PENDÊNCIA  = 0
- *   STATUS         = CANCELADO (preservado)
- * Só atua em linhas com STATUS=CANCELADO e SALDO CANCELADO<=0, e apenas nos
- * Códigos Únicos informados (lista obrigatória — evita cancelamento em massa).
- * Simula por padrão; aplique com somenteSimular=false.
+ * ✅ C47/P2 (v2.9) — Registra o cancelamento do saldo remanescente em BDPROCESSOS.
+ * REGRA (semântica confirmada pelo proprietário em 21/10/2026; status novo em 22/10):
+ *   entrega parcial seguida de cancelamento (fornecedor faliu/desistiu etc.):
+ *     SALDO CANCELADO = QTD − QTD RECEBIDA (soma real dos lançamentos)
+ *     QTD PENDÊNCIA   = 0
+ *     STATUS          = SALDO CANCELADO  (novo status; CANCELADO puro fica para
+ *                      cancelamento total, sem nenhum recebimento)
+ * Também padroniza linhas já CANCELADO que já têm saldo > 0 e recebimento > 0
+ * (nesses, só o STATUS muda para SALDO CANCELADO).
+ * Só atua em linhas com STATUS=CANCELADO e apenas nos Códigos Únicos informados
+ * (lista obrigatória — evita cancelamento em massa). Simula por padrão;
+ * aplique com somenteSimular=false.
  */
 function cancelarSaldoPendenteBdProcessos(somenteSimular, token, codigos) {
   var g = exigirAdminManutencao(token || null);
@@ -695,26 +718,35 @@ function cancelarSaldoPendenteBdProcessos(somenteSimular, token, codigos) {
         continue;
       }
       var saldo = _parseQtdSeguro(row[COL_PA_SALDOCANCELADO]);
-      if (saldo > 0) {
-        amostra.push('⏭️ linha ' + (j + 1) + ' | cod "' + cod + '" | SALDO CANCELADO já = ' + saldo + ' — ignorada.');
+      var qtd = _parseQtdSeguro(row[COL_PA_QTD]);
+      var colRec = _parseQtdSeguro(row[COL_PA_QTDRECEBIDA]);
+      var temRec = (cod in somas);
+      var recebida = temRec ? somas[cod] : colRec;
+      if (!temRec && colRec > 0) {
+        amostra.push('⚠️ linha ' + (j + 1) + ' | cod "' + cod + '" | col.QTD RECEBIDA=' + colRec + ' mas SEM lançamentos em BDCAD-REC — divergência; revisar manualmente; ignorada.');
         continue;
       }
-      var qtd = _parseQtdSeguro(row[COL_PA_QTD]);
-      var recebida = (cod in somas) ? somas[cod] : _parseQtdSeguro(row[COL_PA_QTDRECEBIDA]);
+      if (recebida === 0) {
+        amostra.push('⏭️ linha ' + (j + 1) + ' | cod "' + cod + '" | sem recebimento — cancelamento total legítimo; STATUS CANCELADO mantido.');
+        continue;
+      }
       if (recebida > qtd) {
         amostra.push('⚠️ linha ' + (j + 1) + ' | cod "' + cod + '" | recebida ' + recebida + ' > QTD ' + qtd + ' — revisar manualmente; ignorada.');
         continue;
       }
       var novoSaldo = qtd - recebida;
       var pendAtual = _parseQtdSeguro(row[COL_PA_QTDPENDENCIA]);
-      if (novoSaldo === saldo && pendAtual === 0) {
-        amostra.push('✔️ linha ' + (j + 1) + ' | cod "' + cod + '" | já consistente (saldo ' + saldo + ').');
+      if (saldo === novoSaldo && pendAtual === 0) {
+        if (!simular) shP.getRange(j + 1, COL_PA_STATUSENTREGA + 1).setValue('SALDO CANCELADO');
+        amostra.push((simular ? '[SIM] ' : '[OK] ') + 'linha ' + (j + 1) + ' | cod "' + cod + '" | saldo já correto (' + saldo + ') e pendência 0 | STATUS: CANCELADO → SALDO CANCELADO (padronização)');
+        mud++;
         continue;
       }
-      amostra.push((simular ? '[SIM] ' : '[OK] ') + 'linha ' + (j + 1) + ' | cod "' + cod + '" | QTD=' + qtd + ' | recebida=' + recebida + ' | SALDO: ' + saldo + ' → ' + novoSaldo + ' | PEND: ' + pendAtual + ' → 0 | status CANCELADO (mantido)');
+      amostra.push((simular ? '[SIM] ' : '[OK] ') + 'linha ' + (j + 1) + ' | cod "' + cod + '" | QTD=' + qtd + ' | recebida=' + recebida + ' | SALDO: ' + saldo + ' → ' + novoSaldo + ' | PEND: ' + pendAtual + ' → 0 | STATUS: CANCELADO → SALDO CANCELADO');
       if (!simular) {
         shP.getRange(j + 1, COL_PA_SALDOCANCELADO + 1).setValue(novoSaldo);
         shP.getRange(j + 1, COL_PA_QTDPENDENCIA + 1).setValue(0);
+        shP.getRange(j + 1, COL_PA_STATUSENTREGA + 1).setValue('SALDO CANCELADO');
       }
       mud++;
     }
@@ -722,7 +754,7 @@ function cancelarSaldoPendenteBdProcessos(somenteSimular, token, codigos) {
     var faltando = Object.keys(alvo).filter(function (k) { return !achados[k]; });
     if (faltando.length) Logger.log('⚠️ Códigos não encontrados em BDPROCESSOS: ' + faltando.join(', '));
     if (!Object.keys(achados).length) return '❌ Nenhum Código Único da lista foi encontrado. Nada foi gravado.';
-    return (simular ? '✅ SIMULAÇÃO: ' : '✅ APLICADO: ') + mud + ' linha(s) com saldo cancelado' + (simular ? '' : ' gravada(s)') + '. Veja detalhes no Logger.';
+    return (simular ? '✅ SIMULAÇÃO: ' : '✅ APLICADO: ') + mud + ' linha(s) padronizada(s) com SALDO CANCELADO' + (simular ? '' : ' gravada(s)') + '. Veja detalhes no Logger.';
   } catch (e) {
     Logger.log('cancelarSaldoPendenteBdProcessos: ' + e.message);
     return '❌ Erro: ' + e.message;
@@ -731,21 +763,57 @@ function cancelarSaldoPendenteBdProcessos(somenteSimular, token, codigos) {
   }
 }
 /**
- * ⚠️ C42/P2 — USO ÚNICO (21/10/2026): registra o SALDO CANCELADO das 6 linhas
- * com entrega parcial + cancelamento. No editor:
- *   1) reparoC42CanceladosSimular()  → confere os 6 logs [SIM]
- *   2) reparoC42CanceladosAplicar()  → grava os saldos
- * Remover estas 3 funções depois de aplicar e validar.
+ * ✅ C47/P2 — USO ÚNICO (23/10/2026): padroniza como SALDO CANCELADO as linhas
+ * CANCELADO com recebimento parcial (as 6 restantes do C42 + as demais já com
+ * saldo > 0 que ainda estavam como CANCELADO — decisão D2 do proprietário).
+ * A descoberta (_c42CodigosCandidatos) é somente leitura e restrita a
+ * proprietário/ADMIN. No editor:
+ *   1) reparoC42CanceladosSimular()  → confere os logs [SIM]
+ *   2) reparoC42CanceladosAplicar()  → grava saldos/pendências/status
+ * Depois: diagnosticarSistema() (proc_agreg esperado 0 ❌) e remover estas
+ * 3 funções temporárias.
  */
-function _c42CanceladosCodigos() {
-  return ['004842024', '0081152024', '0025202025', '0256302025', '0574302025', '0115332026'];
+function _c42CodigosCandidatos() {
+  var gT = _podeRodarTestes();
+  if (!gT || !gT.ok) return [];
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var shR = ss.getSheetByName(ABA_BDCAD_REC);
+    var shP = ss.getSheetByName(ABA_BDPROCESSOS);
+    if (!shR || !shP) return [];
+    var dR = shR.getDataRange().getValues();
+    var dP = shP.getDataRange().getValues();
+    var somas = {};
+    for (var i = 1; i < dR.length; i++) {
+      var c = _codKey(dR[i][COL_REC_CODIGO]);
+      if (c) somas[c] = (somas[c] || 0) + _numBR(dR[i][COL_REC_QTD]);
+    }
+    var cods = [];
+    for (var j = 1; j < dP.length; j++) {
+      var row = dP[j];
+      if (String(row[COL_PA_STATUSENTREGA] || '').trim().toUpperCase() !== 'CANCELADO') continue;
+      var cod = _codKey(row[COL_PA_CODUNICO]);
+      if (!cod) continue;
+      var recebida = (cod in somas) ? somas[cod] : _parseQtdSeguro(row[COL_PA_QTDRECEBIDA]);
+      if (recebida > 0) cods.push(cod);
+    }
+    return cods;
+  } catch (e) {
+    Logger.log('_c42CodigosCandidatos: ' + e.message);
+    return [];
+  }
 }
 function reparoC42CanceladosSimular() {
-  return cancelarSaldoPendenteBdProcessos(true, null, _c42CanceladosCodigos());
+  var cods = _c42CodigosCandidatos();
+  if (!cods.length) return '✅ Nenhuma linha CANCELADO com recebimento parcial pendente de padronização.';
+  Logger.log('🔎 C47 — candidatos a SALDO CANCELADO (' + cods.length + '): ' + cods.join(', '));
+  return cancelarSaldoPendenteBdProcessos(true, null, cods);
 }
 function reparoC42CanceladosAplicar() {
-  Logger.log('⚠️ C42/P2 — registrando saldo cancelado: ' + _c42CanceladosCodigos().join(', '));
-  return cancelarSaldoPendenteBdProcessos(false, null, _c42CanceladosCodigos());
+  var cods = _c42CodigosCandidatos();
+  if (!cods.length) return '✅ Nenhuma linha CANCELADO com recebimento parcial pendente de padronização.';
+  Logger.log('⚠️ C47 — gravando SALDO CANCELADO (' + cods.length + '): ' + cods.join(', '));
+  return cancelarSaldoPendenteBdProcessos(false, null, cods);
 }
 // ##############################################################################################
 // ############ BLOCO 3: RECALCULAR AGREGADOS E REPAROS (COM SALDO CANCELADO) - FINAL #########
