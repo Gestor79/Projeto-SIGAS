@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.13 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.17 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,14 +21,16 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.16 — C11 (SPREADSHEET_ID por Script Property +
-//   fallback validado); canal remoto **descartado** (GCP fora de escopo —
-//   validação manual no editor); C48 registrado (suíte isolada em cópia
-//   temporária da planilha); C47/C21/C18 aguardam validação
+// - Versão do documento: 5.17 — C05 confirmado (chave OpenRouter revogada em
+//   23/10/2026); C11 (SPREADSHEET_ID por Script Property + fallback validado);
+//   canal remoto **descartado** (GCP fora de escopo — validação manual no
+//   editor); C48 registrado (suíte isolada em cópia temporária da planilha);
+//   C47/C21/C18 aguardam validação
 // - Última revisão: 23/10/2026
 // - Último ciclo técnico registrado: v1.8 — testes v1.8 (C11, 145 asserções),
 //   diagnóstico v4.9, config V.1.11.0; reparo C42 com descoberta automática
-//   (padroniza SALDO CANCELADO); produção na versão 454 em @445/@446.
+//   (padroniza SALDO CANCELADO); C05: chave antiga revogada em 23/10/2026;
+//   produção na versão 454 em @445/@446.
 // - ▶️ SESSÃO RETOMADA (23/10/2026): C47/C21/C18 publicados via `clasp push`
 //   (15/15) e no GitHub; C11 implementado. Validação **no editor** (o canal
 //   remoto por Apps Script API foi descartado: exigiria projeto GCP).
@@ -565,7 +567,8 @@
 // - Whitelist em doGet.
 // - Rota de foto valida a pasta-mãe antes de servir.
 // - Nenhum CLI externo, `package*.json` ou `node_modules/` no projeto (C05);
-//   o SIGAS não usa serviço externo de LLM. Escopo do push travado por
+//   a chave antiga do OpenRouter foi revogada em 23/10/2026 e nenhuma nova foi
+//   criada; o SIGAS não usa serviço externo de LLM. Escopo do push travado por
 //   .claspignore + verificar-escopo-clasp.ps1 (C06).
 // - C44: caminho de autenticação não chama leitura protegida; usa a busca
 //   interna _buscarUsuarioPorEmail; guard auth_ciclo no diagnóstico.
@@ -639,6 +642,8 @@
 //   node_modules/ e a cópia em backup foram removidos, assim como as
 //   referências ao serviço; nenhuma credencial no workspace e o Git nunca
 //   versionou o CLI. O SIGAS não usa serviço externo de LLM.
+//   23/10: o proprietário confirmou a revogação da chave antiga no OpenRouter;
+//   nenhuma chave nova foi criada.
 // - 21/10: diagnóstico v4.7 - `leit_guard` deixou de acusar falha falsa no
 //   editor: o runtime fail-closed é skipado quando o proprietário está ativo
 //   (design do C03/C04) e continua coberto pelo `testeSistema` no Web App.
@@ -770,4 +775,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.13 =============================================
+// === FIM DO AGENTS_SIGAS v5.17 =============================================
