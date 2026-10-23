@@ -1,6 +1,6 @@
 //===TESTESISTEMA.GS - INICIO ===================================================================//
 /**
- * SIGAS TEST SUITE - v1.9 (23/10/2026)
+ * SIGAS TEST SUITE - v1.10 (23/10/2026)
  * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
  * v1.1 — C02: autorização server-side (guard), contrato das 14 escritas e
  *        sessão temporária com teardown para os testes de CRUD.
@@ -26,6 +26,11 @@
  * v1.9 - Lote A: regressoes C07/C08/C10/C12/C13/C15/C16/C37/C40; diagnostico v4.10.
  *        (não depende de planilha ativa); módulo CONFIG_C11. Passa a exigir a
  *        suíte de diagnóstico v4.9.
+ * v1.10 - 23/10/2026: C37 passou a ler o retorno estruturado de _dtFnOrfas
+ *        (antes quebrava a suíte com "out.indexOf is not a function");
+ *        C02 segue a delegação _executarComLock -> _...SemLock ao exigir
+ *        exigirSessao() e acusa helper delegado inexistente.
+ *        Suíte completa: 236 asserções (236 OK em 23/10/2026).
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -329,13 +334,25 @@ function testarInfraAbasC40(rel) {
     'C40: normalizacao deve remover acentos e pontuacao', mod, rel);
 }
 
+/**
+ * C37 — _dtFnOrfas e um diagnostico ESTRUTURADO ({status,msg,detalhes}), nao uma
+ * string. A versao anterior tratava o retorno como texto e derrubava a suite
+ * inteira com "out.indexOf is not a function" (corrigido em 23/10/2026).
+ */
 function testarFuncoesOrfasC37(rel) {
   var mod = 'FUNCOES_ORFAS_C37';
-  var out = '';
-  try { out = _dtFnOrfas(); } catch (e) { out = ''; }
-  _assert(typeof out === 'string' && out.length > 0, 'C37: _dtFnOrfas deve responder', mod, rel);
-  _assert(out.indexOf('renovarSessao') === -1, 'C37: renovarSessao nao deve aparecer como funcao contratada', mod, rel);
-  _assert(out.indexOf('avaliarSessaoLinha') === -1, 'C37: avaliarSessaoLinha nao pode ser falso positivo', mod, rel);
+  var r = null;
+  try { r = _dtFnOrfas(); } catch (e) { r = null; }
+  _assert(!!r && typeof r === 'object' && typeof r.status === 'string' && r.status.length > 0,
+    'C37: _dtFnOrfas deve responder com objeto {status,msg,detalhes}', mod, rel);
+  var txt = '';
+  if (r && typeof r === 'object') {
+    txt = String(r.msg || '');
+    var det37 = (r.detalhes && r.detalhes.length) ? r.detalhes.join('\n') : '';
+    if (det37) txt += '\n' + det37;
+  }
+  _assert(txt.indexOf('renovarSessao') === -1, 'C37: renovarSessao nao deve aparecer como funcao contratada', mod, rel);
+  _assert(txt.indexOf('avaliarSessaoLinha') === -1, 'C37: avaliarSessaoLinha nao pode ser falso positivo', mod, rel);
 }
 
 function testarIsolamentoC48(rel) {
@@ -399,6 +416,28 @@ function testarAutenticacaoESessoes(rel) {
 // ####################################################################################
 // ############ MÓDULO 3B: AUTORIZAÇÃO SERVER-SIDE (C02) ##############################
 // ####################################################################################
+
+/**
+ * C02/C12 — A guarda de sessão pode estar na função pública ou no helper
+ * "_...SemLock" que ela chama via _executarComLock. A versão anterior olhava só
+ * o corpo da função pública e dava falso negativo em salvarUsuario,
+ * confirmarRecebimento, salvarItemBR e salvarItemBDBRList (corrigido em 23/10/2026).
+ * Retorna { src, faltando } — src concatena função + helpers delegados.
+ */
+function _fonteFuncaoComDelegacao(fn, g) {
+  var src = '';
+  try { src = Function.prototype.toString.call(fn); } catch (e) { return { src: '', faltando: [] }; }
+  var faltando = [];
+  var extra = '';
+  var re = /(_[A-Za-z0-9_]+SemLock)\s*\(/g;
+  var m;
+  while ((m = re.exec(src)) !== null) {
+    var alvo = g ? g[m[1]] : null;
+    if (typeof alvo !== 'function') { faltando.push(m[1]); continue; }
+    try { extra += '\n' + Function.prototype.toString.call(alvo); } catch (e2) { }
+  }
+  return { src: src + extra, faltando: faltando };
+}
 
 function testarAutorizacaoServidor(rel) {
   var mod = 'AUTORIZACAO_SERVIDOR';
@@ -492,9 +531,12 @@ function testarAutorizacaoServidor(rel) {
         _assert(false, 'Função de escrita ' + nome + ' não existe no projeto', mod, rel);
         return;
       }
-      var src = '';
-      try { src = Function.prototype.toString.call(fn); } catch (e) {}
-      _assert(src.indexOf('exigirSessao(') !== -1, nome + ' deve chamar exigirSessao() antes de escrever', mod, rel);
+      var fontes = _fonteFuncaoComDelegacao(fn, g);
+      if (fontes.faltando.length) {
+        _assert(false, nome + ': helper delegado inexistente (' + fontes.faltando.join(', ') + ')', mod, rel);
+      }
+      _assert(fontes.src.indexOf('exigirSessao(') !== -1,
+        nome + ' deve chamar exigirSessao() antes de escrever', mod, rel);
     });
   }
 
@@ -1212,7 +1254,8 @@ function _executarComPlanilhaTemporaria(fn) {
     return fn();
   } catch (e) {
     var rel = _novoRelatorioTeste();
-    _assert(false, 'C48: falha ao criar/executar a copia temporaria: ' + e.message, 'ISOLAMENTO_C48', rel);
+    _assert(false, 'C48: falha ao criar/executar a copia temporaria: ' + e.message +
+      (e.stack ? ' | ' + String(e.stack).split('\n').slice(0, 3).join(' <- ') : ''), 'ISOLAMENTO_C48', rel);
     _imprimirRelatorioTestes(rel);
     return rel;
   } finally {

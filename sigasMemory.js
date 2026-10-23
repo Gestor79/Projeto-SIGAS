@@ -91,12 +91,13 @@
 // > Tudo do ciclo C47/C21/C18 e do C11 está **publicado** (clasp push 15/15) e
 // > no GitHub. O **Lote A** (C07/C08/C10/C12/C13/C14/C15/C16-XSS/C36/C37/C40),
 // > o **C09** (sal por usuário + migração no login) e o **C48** (suíte destrutiva
-// > em cópia temporária da planilha) estão **implementados no workspace**,
-// > com `node --check` e `verificar-escopo-clasp.ps1` OK, mas **sem `clasp push`**
-// > e **sem validação no editor**.
-// > **Ponto de retomada:** `clasp push` → `validarTudoRapido()` (esperado
-// > **189/189**) → `testarSistemaCompleto()` (confirmar a cópia `SIGAS_TESTE_*`)
-// > → login legado (C09) → `reparoC42CanceladosSimular()` → novo deploy (C21).
+// > em cópia temporária da planilha) estão implementados, publicados no HEAD
+// > (@dev) e **`testarSistemaCompleto()` já passou 236/236 no editor em
+// > 23/10/2026**, com a cópia `SIGAS_TESTE_*` isolando os testes de escrita.
+// > **Ponto de retomada:** `validarTudoRapido()` (esperado **236/236**) →
+// > `validarConsultas()` 18/18 → `validarDiagnosticosC46()` 3/3 →
+// > `validarLoginC20()` 16/16 → login legado (C09) →
+// > `reparoC42CanceladosSimular()` → novo deploy (C21).
 //
 // - Abas conferidas em 20/10/2026: **BDLICITAÇÕES = 20 colunas** (ok);
 //   **BDPROCESSOS = 59 colunas** com as novas `DOC JUSTIFICATIVA` (41) e
@@ -172,19 +173,20 @@
 //     passaram a **proibir** a rota.
 //   - **C39 (D4):** campo "Auton. Projetada" **permanece** no modal/PDF;
 //     implantação da coluna de origem será feita depois (item segue aberto).
-//   - Versões: `diagnosticos` v4.10, `testeSistema` v1.9, `config` V.1.11.0,
+//   - Versões: `diagnosticos` v4.10, `testeSistema` v1.10, `config` V.1.11.0,
 //     `mdlicitados` v3.0, `uteis` v1.11, `mdusuarios` v2.7; HTMLs index v1.6,
 //     licitados v2.7, usuarios v3.5 e fornecedores v1.3 (conforme §4 do
-//     `Agents.js`, atualizado para v5.18).
+//     `Agents.js`, atualizado para v5.19).
 //   - **C11 (23/10/2026, em validação):** `SPREADSHEET_ID` passou a ser resolvido
 //     por `_resolverSpreadsheetId()` (Script Property `SIGAS_SPREADSHEET_ID` →
 //     planilha ativa → container `1T6GIs8z…` validado pela aba LOGIN). Ganho
 //     imediato: o script não quebra mais no load quando não há planilha ativa.
 //     (O canal remoto via API foi testado e **descartado** por decisão do
 //     proprietário: GCP fora de escopo.) A suíte passou de 141 para 145
-//     asserções (chegou a **189** com o Lote A/C09/C48).
+//     asserções (chegou a **236** com o Lote A/C09/C48 e as correções de 23/10/2026).
 //   - **Lote A (C07/C08/C10/C12/C13/C14/C15/C16-XSS/C36/C37/C40), C09 e C48
-//     implementados em 23/10/2026 (aguardam validação no editor):**
+//     implementados e publicados no HEAD em 23/10/2026, com a suíte completa
+//     validada em 236/236:**
 //     - **C07:** `_parseDataFiltroLocal()` interpreta `AAAA-MM-DD` e `DD/MM/AAAA`
 //       no fuso local; `filtrarRegistrosLicitados` usa o helper em início e fim
 //       (não recua mais um dia em `America/Sao_Paulo`).
@@ -236,13 +238,13 @@
 //       `SESSOES_C13` (4), `FALLBACK_DOM_C15` (1), `XSS_C16` (6),
 //       `INFRA_ABAS_C40` (4), `FUNCOES_ORFAS_C37` (3), `C09` (5 dentro de
 //       `PARSERS`) e `ISOLAMENTO_C48` (5); agregados em `testarRegressoesLoteA`.
-//       Total esperado de `validarTudoRapido`: **189/189**.
+//       Total esperado de `validarTudoRapido`: **236/236**.
 // - **Próximo passo = sequência de retomada (executar na volta, no editor):**
-//   1. `validarTudoRapido()` → **189/189**; `validarConsultas()` → 18/18;
+//   1. `validarTudoRapido()` → **236/236**; `validarConsultas()` → 18/18;
 //      `validarDiagnosticosC46()` → 3/3; `validarLoginC20()` → 16/16.
-//   2. `testarSistemaCompleto()` → confirmar a cópia `SIGAS_TESTE_*` criada,
-//      usada e enviada para a lixeira; produção **sem** fornecedor/item/lista
-//      novos.
+//   2. `testarSistemaCompleto()` → **já passou 236/236 em 23/10/2026**; falta
+//      confirmar no Drive que a cópia `SIGAS_TESTE_*` foi criada, usada e enviada
+//      para a lixeira, e que a produção ficou **sem** fornecedor/item/lista novos.
 //   3. Login real com usuário legado → conferir `LOGIN.SENHA` virou
 //      `sha256$...`; validar C40 (warnings), C47 (6 cards), C21/C18/C11 (menu e
 //      fotos).
@@ -628,7 +630,7 @@
 //   **Unificado em 23/10/2026 (Lote A):** `diagnosticos` v4.10, `testeSistema`
 //   v1.9, `config` V.1.11.0, `mdlicitados` v3.0, `uteis` v1.11, `mdusuarios` v2.7
 //   e rodapés dos HTMLs (index v1.6, menu v2.6, licitados v2.7, usuarios v3.5,
-//   fornecedores v1.3) iguais à tabela §4 do `Agents.js` (v5.18).
+//   fornecedores v1.3) iguais à tabela §4 do `Agents.js` (v5.19).
 //   **Ação restante:** conferir após o push/validação no editor.
 //
 // - [x] **C15 — Fallback de DOM divergente.**
@@ -800,8 +802,8 @@
 // - [x] **C36 — Tabela de arquivos do `Agents.js` desatualizada.**
 //   **Tratada em 23/10/2026 (Lote A):** §4 atualizada para as versões do ciclo
 //   (`uteis` v1.11, `mdusuarios` v2.7, `mdlicitados` v3.0, `diagnosticos` v4.10,
-//   `testeSistema` v1.9, `index` v1.6, `licitados` v2.7, `usuarios` v3.5,
-//   `fornecedores` v1.3) e documento em v5.18.
+//   `testeSistema` v1.10, `index` v1.6, `licitados` v2.7, `usuarios` v3.5,
+//   `fornecedores` v1.3) e documento em v5.19.
 //
 // - [x] **C37 — Funções sem chamador.**
 //   Em 21/10/2026 o `fn_orfas` listou 4: `obterEmailSessao`, `renovarSessao`,
@@ -885,7 +887,8 @@
 // | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | Retomada: Git local estava 2 commits atrás (`pull --ff-only` → `ac33a82`); remoto do Apps Script conferido byte a byte e estava em `b67a5af` (ciclo C47/C21/C18 não publicado); card **Saldo Cancelado** ganhou identidade visual própria (`.stat-card.saldo-cancel`, teal `#0e7490`, badge na mesma família); espelho regenerado; **`clasp push` feito e conferido (15/15 arquivos idênticos ao remoto)** | Validar no editor: `reparoC42CanceladosSimular` → Aplicar → `diagnosticarSistema` → `validarTudoRapido`; remover wrappers; **novo deploy do Web App** |
 // | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **C11**: `_resolverSpreadsheetId()` (property/ativa/container validado) para não quebrar no load fora do editor; `cancelarSaldoPendenteBdProcessos`/wrappers devolvem o detalhe no retorno; diag v4.9 (contrato + self-check) e suíte v1.8 (`CONFIG_C11`). Canal remoto testado e **descartado** (GCP fora de escopo por decisão do proprietário); validação segue manual no editor | Rodar `reparoC42CanceladosSimular` → Aplicar → `diagnosticarSistema` → `validarTudoRapido` (145) |
 // | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | Registrado o pedido **C48** (ambiente de testes isolado: cópia temporária da planilha + suíte destrutiva contra a cópia, com `try/finally` restaurando o ID de produção e descartando a cópia); ressalva registrada de que UI/cliques não são testáveis server-side | Implementar C48 em ciclo próprio |
-// | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Lote A implementado:** C07 (`_parseDataFiltroLocal`), C08 (status SUCESSO), C10 (UUID), C12 (`_executarComLock` em 4 escritas), C13 (faxina marca ATIVA vencida), C15 (fallback desligado no DOM real), C16-XSS (`textContent` + `escJs` com `\x22`), C37 (`renovarSessao`/`removerFotoUsuario` removidas; `fn_orfas` ajustado), C40 (`heads` + normalização de cabeçalho), C36/C14 (versões §4); **C09** (sal por usuário + migração no login) e **C48** (suíte destrutiva em cópia `SIGAS_TESTE_*` com `makeCopy`/`setTrashed`). Regressões somam 44 asserções novas; `validarTudoRapido` esperado **189/189**. `node --check` OK e `verificar-escopo-clasp.ps1` OK (15 arquivos). | `clasp push`; validar no editor (189/189, C48, login C09, deploy C21) |
+// | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Lote A implementado:** C07 (`_parseDataFiltroLocal`), C08 (status SUCESSO), C10 (UUID), C12 (`_executarComLock` em 4 escritas), C13 (faxina marca ATIVA vencida), C15 (fallback desligado no DOM real), C16-XSS (`textContent` + `escJs` com `\x22`), C37 (`renovarSessao`/`removerFotoUsuario` removidas; `fn_orfas` ajustado), C40 (`heads` + normalização de cabeçalho), C36/C14 (versões §4); **C09** (sal por usuário + migração no login) e **C48** (suíte destrutiva em cópia `SIGAS_TESTE_*` com `makeCopy`/`setTrashed`). Regressões somam 44 asserções novas; `validarTudoRapido` esperado **236/236**. `node --check` OK e `verificar-escopo-clasp.ps1` OK (15 arquivos). | `clasp push`; validar no editor (189/189, C48, login C09, deploy C21) |
+// | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Suíte validada no editor: `testarSistemaCompleto()` 236/236 em 90s** (cópia `SIGAS_TESTE_*` isolando CRUD; teardowns OK). Dois bugs **de teste** corrigidos: (1) `FUNCOES_ORFAS_C37` tratava o retorno estruturado de `_dtFnOrfas()` como string e abortava a suíte com `out.indexOf is not a function`; (2) `AUTORIZACAO_SERVIDOR` não seguia a delegação `_executarComLock` → `_...SemLock` e dava falso negativo em `salvarUsuario`, `confirmarRecebimento`, `salvarItemBR` e `salvarItemBDBRList`. `testeSistema` v1.10; runner temporário `?page=runner` removido do `config.js` (nunca commitado). | Rodar `validarTudoRapido`/`validarConsultas`/`validarDiagnosticosC46`/`validarLoginC20`; conferir lixeira; login legado (C09); C42 simular → aplicar → deploy |
 //
 // ## Definição de pronto (por item)
 //

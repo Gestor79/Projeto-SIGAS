@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.18 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.19 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,23 +21,28 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.18 - Lote A (C07/C08/C10/C12/C13/C14/C15/C16-XSS/C36/C37/C40); C05 confirmado (chave OpenRouter revogada em
+// - Versão do documento: 5.19 - Suíte completa validada no editor: 236/236
+//   (23/10/2026), com dois bugs de teste corrigidos (C37 e C02); runner
+//   temporário `?page=runner` removido. Lote A
+//   (C07/C08/C10/C12/C13/C14/C15/C16-XSS/C36/C37/C40); C05 confirmado (chave OpenRouter revogada em
 //   23/10/2026); C11 (SPREADSHEET_ID por Script Property + fallback validado);
 //   canal remoto **descartado** (GCP fora de escopo — validação manual no
 //   editor); C48 implementado (suíte isolada em cópia temporária da planilha);
 //   C09 implementado (sal por usuário + migração no login);
 //   C47/C21/C18 aguardam validação
 // - Última revisão: 23/10/2026
-// - Último ciclo técnico registrado: v1.9 - testes v1.9 (Lote A, 189 asserções),
-//   diagnóstico v4.10, config V.1.11.0; reparo C42 com descoberta automática
-//   (padroniza SALDO CANCELADO); C05: chave antiga revogada em 23/10/2026;
-//   produção na versão 454 em @445/@446.
+// - Último ciclo técnico registrado: v1.10 - testes v1.10 (236 asserções,
+//   236/236 no editor), diagnóstico v4.10, config V.1.11.0; reparo C42 com
+//   descoberta automática (padroniza SALDO CANCELADO); C05: chave antiga
+//   revogada em 23/10/2026; produção na versão 454 em @445/@446.
 // - ▶️ SESSÃO RETOMADA (23/10/2026): C47/C21/C18 publicados via `clasp push`
 //   (15/15) e no GitHub; C11 implementado. Validação **no editor** (o canal
 //   remoto por Apps Script API foi descartado: exigiria projeto GCP).
-//   Lote A/C09/C48 implementados no workspace (node --check e escopo do clasp
-//   OK); falta `clasp push` e a validação manual (189/189, cópia C48, login
-//   legado). A cada ciclo: commit + push no GitHub.
+//   Lote A/C09/C48 publicados no HEAD e aprovados por
+//   `testarSistemaCompleto()` (236/236); faltam os validadores isolados
+//   (`validarTudoRapido`, `validarConsultas`, `validarDiagnosticosC46`,
+//   `validarLoginC20`), a conferência da cópia `SIGAS_TESTE_*` na lixeira, o
+//   login legado (C09) e o C42. A cada ciclo: commit + push no GitHub.
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -236,7 +241,10 @@
 //   `removerFotoUsuario` removidas e `fn_orfas` ajustado; C40 cabeçalhos
 //   críticos com warning de deslocamento. **C09** (sal por usuário + migração
 //   no login) e **C48** (suíte destrutiva em cópia temporária da planilha).
-//   Testes: 44 asserções novas; `validarTudoRapido` esperado **189/189**.
+//   Testes: 44 asserções novas; suíte total **236 asserções**, aprovada
+//   236/236 no editor em 23/10/2026 (as duas falhas restantes eram dos próprios
+//   testes: C37 lia retorno estruturado como string e C02 não seguia a
+//   delegação `_executarComLock` → `_...SemLock`).
 // - Backlog de arquitetura: trocar `USER_ACCESSING` por `USER_DEPLOYING` para
 //   deixar a planilha privada. Decisão de 21/10: manter o acesso atual por ora;
 //   a troca exige hardening do `_emailDoUsuarioAtivo`, das funções de teste, do
@@ -367,10 +375,10 @@
 // | moduloUsuarios.html    | v3.5 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B) e navegação com ?t=token + strip (C21). |
 // | moduloLicitados.html   | v2.7 / w2.6              | Cinco abas, Recebimento restaurado, PDFs (6 cards: + Saldo Cancelado, EXCEDENTE em Entregues), loader guard, restore idempotente, watchdog e navegação com ?t=token + strip (C21). |
 // | moduloFornecedores.html| v1.3 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). |
-// | AGENTS.GS              | documento (v5.18)        | Somente comentários de linha; não usar /* ... */. |
+// | AGENTS.GS              | documento (v5.19)        | Somente comentários de linha; não usar /* ... */. |
 // | SIGASMEMORY.MD         | memória viva (v5)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
 // | SIGASMEMORY.JS         | espelho da memória (v5)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1. |
-// | TESTESISTEMA.GS        | v1.9                     | Suíte de testes: parsers (C09), regra de saldo + trava (C47), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária) e regressão por bug (R14). Rodar no editor ou via API (canal @HEAD + devMode). |
+// | TESTESISTEMA.GS        | v1.10                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária) e regressão por bug (R14). Rodar no editor (canal @HEAD + devMode descartado). |
 // | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, README.md, .clasprc.json. |
 //
 // ### 4.1 Regra de definição única
@@ -694,8 +702,15 @@
 //   `setTrashed`, `SPREADSHEET_ID` de `const` para `var`). Versões: uteis
 //   v1.11, mdusuarios v2.7, mdlicitados v3.0, diagnosticos v4.10, testeSistema
 //   v1.9, index v1.6, licitados v2.7, usuarios v3.5, fornecedores v1.3.
-//   Testes: 44 asserções novas (189/189 esperado). `node --check` e
-//   `verificar-escopo-clasp.ps1` OK. Aguarda `clasp push` + validação manual.
+//   Testes: 44 asserções novas. `node --check` e
+//   `verificar-escopo-clasp.ps1` OK.
+// - 23/10 (validação): `testarSistemaCompleto()` → **236/236** no editor, em
+//   90s, com a cópia `SIGAS_TESTE_*` isolando o CRUD. Dois bugs **de teste**
+//   corrigidos: C37 tratava o objeto de `_dtFnOrfas()` como string (abortava a
+//   suíte com `out.indexOf is not a function`) e C02 não enxergava a guarda
+//   dentro dos helpers `_...SemLock`. `testeSistema` v1.10; runner temporário
+//   `?page=runner` removido do `config.js` (nunca commitado). Versão 454 de
+//   produção intocada.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -812,4 +827,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.18 =============================================
+// === FIM DO AGENTS_SIGAS v5.19 =============================================
