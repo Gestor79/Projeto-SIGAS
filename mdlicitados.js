@@ -1,7 +1,8 @@
 //===MDLICITADOS.GS - INICIO ===================================================================//
 /**
  * MÓDULO GESTÃO DE LICITADOS - BACKEND
- * v2.9 - C47: status SALDO CANCELADO + trava _statusTravado (CANCELADO/SALDO
+ * v3.0 - Lote A: C07 data local no filtro; C08 status SUCESSO nos logs de exclusao; C12 lock nas escritas com ID.
+ *        C47 (v2.9): status SALDO CANCELADO + trava _statusTravado (CANCELADO/SALDO
  *        CANCELADO são pegajosos) + reparo C42 com descoberta automática.
  * v2.5 - Regra unificada de SALDO CANCELADO + reparos em lote + parser robusto pt-BR
  *
@@ -372,6 +373,18 @@ function _converterDataBRParaDate(dataStr) {
   const d = new Date(s);
   return isNaN(d.getTime()) ? null : d;
 }
+/**
+ * C07 - Parse local de data de filtro.
+ * new Date('AAAA-MM-DD') e UTC; em America/Sao_Paulo cai no dia anterior.
+ * Aceita AAAA-MM-DD (input date) e DD/MM/AAAA (legado), sem UTC.
+ */
+function _parseDataFiltroLocal(dataStr) {
+  if (!dataStr) return null;
+  var s = String(dataStr).trim();
+  var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+  return _converterDataBRParaDate(s);
+}
 
 function filtrarRegistrosLicitados(filtros, token) {
   try {
@@ -402,20 +415,24 @@ function filtrarRegistrosLicitados(filtros, token) {
       resultados = resultados.filter(r => String(r.ano).trim() === filtros.ano);
     }
     if (filtros.dataInicio) {
-      const di = new Date(filtros.dataInicio);
-      di.setHours(0, 0, 0, 0);
-      resultados = resultados.filter(r => {
-        const d = _converterDataBRParaDate(r.recebEm);
-        return d && d >= di;
-      });
+      const di = _parseDataFiltroLocal(filtros.dataInicio);
+      if (di) {
+        di.setHours(0, 0, 0, 0);
+        resultados = resultados.filter(r => {
+          const d = _converterDataBRParaDate(r.recebEm);
+          return d && d >= di;
+        });
+      }
     }
     if (filtros.dataFim) {
-      const df = new Date(filtros.dataFim);
-      df.setHours(23, 59, 59, 999);
-      resultados = resultados.filter(r => {
-        const d = _converterDataBRParaDate(r.recebEm);
-        return d && d <= df;
-      });
+      const df = _parseDataFiltroLocal(filtros.dataFim);
+      if (df) {
+        df.setHours(23, 59, 59, 999);
+        resultados = resultados.filter(r => {
+          const d = _converterDataBRParaDate(r.recebEm);
+          return d && d <= df;
+        });
+      }
     }
     return resultados;
   } catch (e) {
@@ -1035,6 +1052,11 @@ function getItensOfRecebimento(numOF, token) {
  *  - COMPARAÇÃO EXATA do Código Único (_codKey) — zeros à esquerda preservados.
  */
 function confirmarRecebimento(dados, token) {
+  return _executarComLock(function () {
+    return _confirmarRecebimentoSemLock(dados, token);
+  }, 120000);
+}
+function _confirmarRecebimentoSemLock(dados, token) {
   var sessao = exigirSessao(token, PERMISSAO_COLAB);
   if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
   var ator = sessao.email;
@@ -1223,6 +1245,11 @@ function buscarItemBRPorId(id, token) {
  * Salva um item (cria ou edita).
  */
 function salvarItemBR(id, codigoBR, item, apresentacao, classificacao, programa, padronizacao, brAnterior, token) {
+  return _executarComLock(function () {
+    return _salvarItemBRSemLock(id, codigoBR, item, apresentacao, classificacao, programa, padronizacao, brAnterior, token);
+  }, 30000);
+}
+function _salvarItemBRSemLock(id, codigoBR, item, apresentacao, classificacao, programa, padronizacao, brAnterior, token) {
   var sessao = exigirSessao(token, PERMISSAO_COLAB);
   if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
   var ator = sessao.email;
@@ -1315,7 +1342,7 @@ function excluirItemBR(id, token) {
     
     // Exclusão física
     sh.deleteRow(linha);
-    registrarLog('EXCLUIR_ITEM_BR', ator, 'excluirItemBR', 'ITEM BR', id, 'ITEM: ' + itemNome);
+    registrarLog('EXCLUIR_ITEM_BR', ator, 'excluirItemBR', 'SUCESSO', id, 'ITEM: ' + itemNome);
     
     return { sucesso: true, mensagem: 'Item excluído com sucesso.' };
     
@@ -1330,6 +1357,11 @@ function excluirItemBR(id, token) {
  * @param {Sheet} sh - Planilha.
  * @param {number} colIndex - Índice da coluna ID.
  * @returns {number} Próximo ID.
+ */
+/**
+ * C12 - Gera o proximo ID numerico. Deve ser chamada dentro de
+ * _executarComLock (salvarItemBR/salvarItemBDBRList) para que leitura e
+ * append sejam atomicos.
  */
 function _gerarProximoId(sh, colIndex) {
   var d = sh.getDataRange().getValues();
@@ -1398,6 +1430,11 @@ function listarBDBRList(token) {
  * Salva um item na BDBRList (cria ou edita).
  */
 function salvarItemBDBRList(id, tipo, item, token) {
+  return _executarComLock(function () {
+    return _salvarItemBDBRListSemLock(id, tipo, item, token);
+  }, 30000);
+}
+function _salvarItemBDBRListSemLock(id, tipo, item, token) {
   var sessao = exigirSessao(token, PERMISSAO_COLAB);
   if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
   var ator = sessao.email;
@@ -1489,7 +1526,7 @@ function excluirItemBDBRList(id, token) {
     if (linha === -1) return { sucesso: false, mensagem: 'Item não encontrado.' };
 
     sh.deleteRow(linha);
-    registrarLog('EXCLUIR_ITEM_BDBR_LIST', ator, 'excluirItemBDBRList', 'BDBRList', id, 'TIPO: ' + itemTipo + ' | ITEM: ' + itemNome);
+    registrarLog('EXCLUIR_ITEM_BDBR_LIST', ator, 'excluirItemBDBRList', 'SUCESSO', id, 'TIPO: ' + itemTipo + ' | ITEM: ' + itemNome);
 
     return { sucesso: true, mensagem: 'Item excluído com sucesso.' };
   } catch (e) {

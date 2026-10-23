@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.17 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.18 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,21 +21,23 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.17 — C05 confirmado (chave OpenRouter revogada em
+// - Versão do documento: 5.18 - Lote A (C07/C08/C10/C12/C13/C14/C15/C16-XSS/C36/C37/C40); C05 confirmado (chave OpenRouter revogada em
 //   23/10/2026); C11 (SPREADSHEET_ID por Script Property + fallback validado);
 //   canal remoto **descartado** (GCP fora de escopo — validação manual no
-//   editor); C48 registrado (suíte isolada em cópia temporária da planilha);
+//   editor); C48 implementado (suíte isolada em cópia temporária da planilha);
+//   C09 implementado (sal por usuário + migração no login);
 //   C47/C21/C18 aguardam validação
 // - Última revisão: 23/10/2026
-// - Último ciclo técnico registrado: v1.8 — testes v1.8 (C11, 145 asserções),
-//   diagnóstico v4.9, config V.1.11.0; reparo C42 com descoberta automática
+// - Último ciclo técnico registrado: v1.9 - testes v1.9 (Lote A, 189 asserções),
+//   diagnóstico v4.10, config V.1.11.0; reparo C42 com descoberta automática
 //   (padroniza SALDO CANCELADO); C05: chave antiga revogada em 23/10/2026;
 //   produção na versão 454 em @445/@446.
 // - ▶️ SESSÃO RETOMADA (23/10/2026): C47/C21/C18 publicados via `clasp push`
 //   (15/15) e no GitHub; C11 implementado. Validação **no editor** (o canal
 //   remoto por Apps Script API foi descartado: exigiria projeto GCP).
-//   Depois: rodar a suíte isolada do C48 contra uma cópia da planilha.
-//   A cada ciclo: commit + push no GitHub.
+//   Lote A/C09/C48 implementados no workspace (node --check e escopo do clasp
+//   OK); falta `clasp push` e a validação manual (189/189, cópia C48, login
+//   legado). A cada ciclo: commit + push no GitHub.
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -223,7 +225,18 @@
 //   aba principal mantém `?t=` enquanto estiver aberta (TTL da sessão limita).
 // - P0 (decisão registrada, 23/10): C39 — campo "Auton. Projetada" PERMANECE no
 //   modal/PDF; a implantação da coluna de origem será feita posteriormente.
-// - Próximos candidatos: C07 (filtro de data) e C08 (registrarLog).
+// - Lote A (implementado em 23/10/2026, aguarda validação no editor): C07
+//   `_parseDataFiltroLocal` (data local no filtro); C08 status `SUCESSO` nos
+//   logs de exclusão; C10 token/ID de sessão via `Utilities.getUuid`; C12
+//   `_executarComLock` em `salvarUsuario`, `confirmarRecebimento`,
+//   `salvarItemBR` e `salvarItemBDBRList` (ID gerado dentro do lock); C13
+//   faxina marca sessão ATIVA vencida como EXPIRADA; C15 fallback de DOM só
+//   roda sem `recWorkspace`/`modalAddItem` reais; C16-XSS `exibirMsg` com
+//   `textContent` e `escJs` neutralizando `"`; C37 `renovarSessao` e
+//   `removerFotoUsuario` removidas e `fn_orfas` ajustado; C40 cabeçalhos
+//   críticos com warning de deslocamento. **C09** (sal por usuário + migração
+//   no login) e **C48** (suíte destrutiva em cópia temporária da planilha).
+//   Testes: 44 asserções novas; `validarTudoRapido` esperado **189/189**.
 // - Backlog de arquitetura: trocar `USER_ACCESSING` por `USER_DEPLOYING` para
 //   deixar a planilha privada. Decisão de 21/10: manter o acesso atual por ora;
 //   a troca exige hardening do `_emailDoUsuarioAtivo`, das funções de teste, do
@@ -268,6 +281,19 @@
 // - Cards de Recebimento (23/10): seis — SOLICITADOS (OFs-Itens), Entregues
 //   (ENTREGUE + EXCEDENTE), Pendentes, Cancelados, **Saldo Cancelado**,
 //   Fornecedores (mesma contagem no PDF e na auditoria `_dtCards`).
+// - C09 (23/10/2026): sal por usuário no próprio campo SENHA
+//   (`sha256$<salt>$<hash>`), hash legado de 64 hex aceito e regravado no
+//   próximo login. **Sem reset em massa**; a senha padrão `123456` permanece,
+//   agora com sal.
+// - C16 (23/10/2026): manter o token em `localStorage` (decisão do
+//   proprietário); a correção foi só de XSS (`textContent`/`escJs`).
+// - C42 (23/10/2026): **nunca aplicar sem simulação prévia** e autorização do
+//   proprietário — `reparoC42CanceladosSimular()` → logs `[SIM]` → OK →
+//   `reparoC42CanceladosAplicar()`.
+// - C48 (23/10/2026): a suíte destrutiva roda em **cópia temporária** da
+//   planilha (`SIGAS_TESTE_*`), com restauração do ID e `setTrashed` no
+//   `finally`. Funções `testarCiclo*` chamadas diretamente ainda são residuais
+//   de C19.
 //
 // --------------------------------------------------------------------------
 //
@@ -331,20 +357,20 @@
 // | Arquivo                | Versão viva              | Responsabilidade                                              |
 // |------------------------|--------------------------|---------------------------------------------------------------|
 // | CONFIG.GS              | v1.11                    | Constantes, índices, rotas (gate C21 via PAGINAS_PROTEGIDAS, sem rota de foto), ID_PASTA_FOTOS_DRIVE, BDFORNECEDORES 11 cols, contratos de guard (FUNCOES_ESCRITA/LEITURA/MANUTENCAO_COM_GUARD); C11: SPREADSHEET_ID por Script Property + fallback validado. |
-// | UTEIS.GS               | v1.10                    | Globais únicas, hash, sessões, logs, login, helpers Drive/foto (C18: exibição via Data URL), reparo de fotos, AUTORIZAÇÃO (exigirSessao/exigirLeitura/exigirAdminManutencao/exigirNivel) e gate de rota `_tokenRotaValido` (C21). |
-// | MDUSUARIOS.GS          | v2.6                     | CRUD de usuários, foto, exclusão com lixeira, logs e opções de log. Leituras com exigirLeitura(token). |
-// | MDLICITADOS.GS         | v2.9                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo (status SALDO CANCELADO), _statusTravado, CRUD, recálculo, reparos (C42 com descoberta), cache e Recebimento. Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). |
+// | UTEIS.GS               | v1.11                    | Globais únicas, hash (C09: sal por usuário `sha256$salt$hash` + migração do legado), sessões (C10: UUID; C13: faxina marca ATIVA vencida), `_executarComLock` (C12), logs, login, helpers Drive/foto (C18: exibição via Data URL), reparo de fotos, AUTORIZAÇÃO (exigirSessao/exigirLeitura/exigirAdminManutencao/exigirNivel) e gate de rota `_tokenRotaValido` (C21). |
+// | MDUSUARIOS.GS          | v2.7                     | CRUD de usuários (C09: senha com sal; C12: lock), foto, exclusão com lixeira, logs e opções de log. Leituras com exigirLeitura(token). |
+// | MDLICITADOS.GS         | v3.0                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo (status SALDO CANCELADO), _statusTravado, CRUD, recálculo, reparos (C42 com descoberta), cache e Recebimento; C07 data local no filtro; C08 status SUCESSO nos logs; C12 lock nas escritas com ID. Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). |
 // | MDFORNECEDORES.GS      | v1.0                     | CRUD exclusivo da tela; grava somente BDFORNECEDORES e LOGS. Leituras com exigirLeitura(token). |
-// | DIAGNOSTICOS.GS        | v4.9                     | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46); infra_rotas exige C21 e proíbe rota de foto (C18); self-check do SPREADSHEET_ID (C11). |
-// | index.html             | v1.5                     | Login, modal de sessão, senhas, anti-loop, successState e navegação com ?t=token (C21). |
+// | DIAGNOSTICOS.GS        | v4.10                    | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46); infra_rotas exige C21 e proíbe rota de foto (C18); self-check do SPREADSHEET_ID (C11); C40 confere cabeçalhos críticos (warning de deslocamento). |
+// | index.html             | v1.6                     | Login, modal de sessão, senhas, anti-loop, successState e navegação com ?t=token (C21). |
 // | menuPrincipal.html     | v2.6                     | Menu por papel, watchdog v2.6, avatar Data URL, card Fornecedores e navegação com ?t=token + strip (C21). |
-// | moduloUsuarios.html    | v3.4 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B) e navegação com ?t=token + strip (C21). |
-// | moduloLicitados.html   | v2.6 / w2.6              | Cinco abas, Recebimento restaurado, PDFs (6 cards: + Saldo Cancelado, EXCEDENTE em Entregues), loader guard, restore idempotente, watchdog e navegação com ?t=token + strip (C21). |
-// | moduloFornecedores.html| v1.2 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). |
-// | AGENTS.GS              | documento (v5.16)        | Somente comentários de linha; não usar /* ... */. |
-// | SIGASMEMORY.MD         | memória viva (v4)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
-// | SIGASMEMORY.JS         | espelho da memória (v4)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1. |
-// | TESTESISTEMA.GS        | v1.8                     | Suíte de testes: parsers, regra de saldo + trava (C47), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11) e regressão por bug (R14). Rodar no editor ou via API (canal @HEAD + devMode). |
+// | moduloUsuarios.html    | v3.5 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B) e navegação com ?t=token + strip (C21). |
+// | moduloLicitados.html   | v2.7 / w2.6              | Cinco abas, Recebimento restaurado, PDFs (6 cards: + Saldo Cancelado, EXCEDENTE em Entregues), loader guard, restore idempotente, watchdog e navegação com ?t=token + strip (C21). |
+// | moduloFornecedores.html| v1.3 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). |
+// | AGENTS.GS              | documento (v5.18)        | Somente comentários de linha; não usar /* ... */. |
+// | SIGASMEMORY.MD         | memória viva (v5)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
+// | SIGASMEMORY.JS         | espelho da memória (v5)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1. |
+// | TESTESISTEMA.GS        | v1.9                     | Suíte de testes: parsers (C09), regra de saldo + trava (C47), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária) e regressão por bug (R14). Rodar no editor ou via API (canal @HEAD + devMode). |
 // | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, README.md, .clasprc.json. |
 //
 // ### 4.1 Regra de definição única
@@ -659,6 +685,17 @@
 //   é legítima (status CANCELADO, pendência 0). Criada
 //   `cancelarSaldoPendenteBdProcessos` para gravar o SALDO CANCELADO das 6
 //   linhas restantes, com simulação e wrappers; nada gravado ainda.
+// - 23/10: C47/C21/C18 publicados (clasp push 15/15) e no GitHub; C11
+//   implementado (`_resolverSpreadsheetId`). Canal remoto por API DESCARTADO
+//   (GCP fora de escopo) — validação segue manual no editor.
+// - 23/10 (Lote A): C07/C08/C10/C12/C13/C14/C15/C16-XSS/C36/C37/C40
+//   implementados. C09: sal por usuário + migração do legado no login. C48:
+//   suíte destrutiva em cópia temporária `SIGAS_TESTE_*` (`makeCopy` +
+//   `setTrashed`, `SPREADSHEET_ID` de `const` para `var`). Versões: uteis
+//   v1.11, mdusuarios v2.7, mdlicitados v3.0, diagnosticos v4.10, testeSistema
+//   v1.9, index v1.6, licitados v2.7, usuarios v3.5, fornecedores v1.3.
+//   Testes: 44 asserções novas (189/189 esperado). `node --check` e
+//   `verificar-escopo-clasp.ps1` OK. Aguarda `clasp push` + validação manual.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -775,4 +812,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.17 =============================================
+// === FIM DO AGENTS_SIGAS v5.18 =============================================

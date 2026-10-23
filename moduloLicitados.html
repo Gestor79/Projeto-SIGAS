@@ -1,4 +1,4 @@
-<!-- ===MODULOLICITADOS.HTML | v2.6 - C47: card Saldo Cancelado + EXCEDENTE em Entregues; C21: navegação com ?t=token - INICIO === -->
+<!-- ===MODULOLICITADOS.HTML | v2.7 - C15/C16/C21: card Saldo Cancelado + EXCEDENTE em Entregues; C21: navegação com ?t=token - INICIO === -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 
@@ -3293,11 +3293,13 @@ function debounce(fn, ms) {
 function val(id){ var e=document.getElementById(id); return e?e.value:''; }
 function setVal(id,v){ var e=document.getElementById(id); if(e) e.value=(v==null?'':v); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-function escJs(s) { return String(s == null ? '' : s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+function escJs(s) { return String(s == null ? '' : s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'\\x22').replace(/\r?\n/g,'\\n'); }
 function exibirMsg(t, tip) {
   var b = document.getElementById('msgBox');
   var icons = { error: 'fa-circle-xmark', success: 'fa-circle-check', warning: 'fa-triangle-exclamation' };
-  b.innerHTML = '<i class="fa-solid ' + icons[tip] + '"></i> <span>' + t + '</span>';
+  var ic = document.createElement('i'); ic.className = 'fa-solid ' + (icons[tip] || icons.warning);
+  var sp = document.createElement('span'); sp.textContent = String(t == null ? '' : t);
+  b.innerHTML = ''; b.appendChild(ic); b.appendChild(document.createTextNode(' ')); b.appendChild(sp);
   b.className = 'msg ' + tip; b.style.display = 'flex';
   setTimeout(function() { b.style.display = 'none'; }, 4000);
 }
@@ -5078,6 +5080,11 @@ console.error('Erro ao montar PDF de recebimento:', e);
   }
 
   function init() {
+    if (el('recWorkspace') && el('modalAddItem')) {
+      bindSafety();
+      console.log('[RECEBER-RESTORE] DOM real presente; fallback desativado (C15).');
+      return;
+    }
     var r = [];
     r.push('recWorkspace=' + buildWorkspace());
     r.push('modalAddItem=' + buildModalAdd());
@@ -5443,4 +5450,4 @@ window.loader_itens = function() {
 </body>
 
 </html>
-<!-- ===MODULOLICITADOS.HTML | v2.6 - C47: card Saldo Cancelado + EXCEDENTE em Entregues; C21: navegação com ?t=token - FINAL === -->
+<!-- ===MODULOLICITADOS.HTML | v2.7 - C15/C16/C21: card Saldo Cancelado + EXCEDENTE em Entregues; C21: navegação com ?t=token - FINAL === -->

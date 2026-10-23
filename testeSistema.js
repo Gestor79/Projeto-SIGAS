@@ -1,6 +1,6 @@
 //===TESTESISTEMA.GS - INICIO ===================================================================//
 /**
- * SIGAS TEST SUITE — v1.8 (23/10/2026)
+ * SIGAS TEST SUITE - v1.9 (23/10/2026)
  * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
  * v1.1 — C02: autorização server-side (guard), contrato das 14 escritas e
  *        sessão temporária com teardown para os testes de CRUD.
@@ -22,7 +22,8 @@
  *        (_tokenRotaValido fail-closed + página interna sem ?t= recusada);
  *        C18: teste do proxy ?page=foto removido (rota descontinuada);
  *        DIAGNOSTICOS_C46 passa a exigir a suíte v4.8.
- * v1.8 — C11: SPREADSHEET_ID resolvido por Script Property + fallback validado
+ * v1.8 - C11: SPREADSHEET_ID resolvido por Script Property + fallback validado
+ * v1.9 - Lote A: regressoes C07/C08/C10/C12/C13/C15/C16/C37/C40; diagnostico v4.10.
  *        (não depende de planilha ativa); módulo CONFIG_C11. Passa a exigir a
  *        suíte de diagnóstico v4.9.
  * 
@@ -136,6 +137,15 @@ function testarParsersEFormatadores(rel) {
   _assert(validarSenha('123456', hash123456), 'validarSenha deve validar senha correta contra hash armazenado', mod, rel);
   _assert(!validarSenha('senha_errada', hash123456), 'validarSenha deve rejeitar senha incorreta', mod, rel);
 
+  // 5B. C09: hash com sal + compatibilidade/migracao do legado
+  var hashSal = _gerarHashComSal('123456');
+  _assert(/^sha256\$[0-9a-f]{32}\$[0-9a-f]{64}$/i.test(hashSal),
+    'C09: hash novo deve ter formato sha256$salt$hash', mod, rel);
+  _assert(validarSenha('123456', hashSal), 'C09: senha correta deve validar contra hash com sal', mod, rel);
+  _assert(!validarSenha('senha_errada', hashSal), 'C09: senha incorreta deve ser rejeitada no hash com sal', mod, rel);
+  _assert(_senhaPrecisaMigrar(hash123456) === true, 'C09: hash legado de 64 hex deve ser marcado para migracao', mod, rel);
+  _assert(_senhaPrecisaMigrar(hashSal) === false, 'C09: hash com sal nao deve ser migrado novamente', mod, rel);
+
   // 6. Magic Bytes MIME Sniffer (_fotoSniffMime)
   var bytesPng = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
   var bytesJpg = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -211,6 +221,151 @@ function testarRegraSaldoCancelado(rel) {
 // ####################################################################################
 // ############ MÓDULO 3: AUTENTICAÇÃO, SESSÕES E TOKENS ###############################
 // ####################################################################################
+
+// ####################################################################################
+// ############ MODULO 2B: REGRESSOES DO LOTE A (C07/C08/C10/C12/C13/C15/C16/C37/C40) ##
+// ####################################################################################
+
+function testarFiltroDataC07(rel) {
+  var mod = 'FILTRO_DATA_C07';
+  var d1 = _parseDataFiltroLocal('2026-10-19');
+  _assert(d1 instanceof Date && d1.getFullYear() === 2026 && d1.getMonth() === 9 && d1.getDate() === 19,
+    'C07: data AAAA-MM-DD deve ser interpretada no fuso local (dia 19)', mod, rel);
+  var d2 = _parseDataFiltroLocal('19/10/2026');
+  _assert(d2 instanceof Date && d2.getDate() === 19 && d2.getMonth() === 9,
+    'C07: data DD/MM/AAAA deve continuar funcionando', mod, rel);
+  _assertEqual(_parseDataFiltroLocal(''), null, 'C07: data vazia deve retornar null', mod, rel);
+  var d3 = _parseDataFiltroLocal('2026-10-19'); d3.setHours(0, 0, 0, 0);
+  _assertEqual(d3.getTime(), new Date(2026, 9, 19, 0, 0, 0, 0).getTime(),
+    'C07: inicio do dia nao pode recuar para 18/10', mod, rel);
+}
+
+function testarLogsC08(rel) {
+  var mod = 'LOGS_C08';
+  var s1 = '', s2 = '';
+  try { s1 = Function.prototype.toString.call(excluirItemBR); } catch (e) { }
+  try { s2 = Function.prototype.toString.call(excluirItemBDBRList); } catch (e) { }
+  _assert(s1.indexOf("'SUCESSO'") !== -1 && s1.indexOf("'ITEM BR'") === -1,
+    'C08: excluirItemBR deve registrar status SUCESSO (nao ITEM BR)', mod, rel);
+  _assert(s2.indexOf("'SUCESSO'") !== -1 && s2.indexOf("'BDBRList'") === -1,
+    'C08: excluirItemBDBRList deve registrar status SUCESSO (nao BDBRList)', mod, rel);
+}
+
+function testarTokenSessaoC10(rel) {
+  var mod = 'TOKEN_SESSAO_C10';
+  var t1 = gerarTokenSessao('a@sigas.com');
+  var t2 = gerarTokenSessao('a@sigas.com');
+  _assert(t1 !== t2, 'C10: dois tokens do mesmo e-mail nao podem ser iguais', mod, rel);
+  _assert(/^[0-9a-f]{64}$/.test(t1), 'C10: token deve continuar com 64 hexadecimais', mod, rel);
+  _assert(gerarTokenSessao.toString().indexOf('Utilities.getUuid') !== -1,
+    'C10: gerarTokenSessao deve usar Utilities.getUuid (nao Math.random)', mod, rel);
+  _assert(_registrarSessao.toString().indexOf('Utilities.getUuid') !== -1,
+    'C10: ID da sessao deve usar UUID, nao Math.random', mod, rel);
+}
+
+function testarConcorrenciaC12(rel) {
+  var mod = 'CONCORRENCIA_C12';
+  _assert(typeof _executarComLock === 'function', 'C12: helper _executarComLock deve existir', mod, rel);
+  var srcLock = '';
+  try { srcLock = Function.prototype.toString.call(_executarComLock); } catch (e) { }
+  _assert(srcLock.indexOf('LockService') !== -1, 'C12: helper deve usar LockService', mod, rel);
+  ['salvarUsuario', 'confirmarRecebimento', 'salvarItemBR', 'salvarItemBDBRList'].forEach(function (nome) {
+    var src = '';
+    try { src = Function.prototype.toString.call(globalThis[nome]); } catch (e) { }
+    _assert(src.indexOf('_executarComLock') !== -1, 'C12: ' + nome + ' deve executar sob lock', mod, rel);
+  });
+}
+
+function testarSessoesC13(rel) {
+  var mod = 'SESSOES_C13';
+  var agora = new Date();
+  var velho = new Date(agora.getTime() - (TIMEOUT_INATIVIDADE_MINUTOS + 1) * 60000);
+  var row = [];
+  row[COL_SESSAO_DATA_INICIO] = agora;
+  row[COL_SESSAO_ULTIMA_ATIVIDADE] = velho;
+  _assert(avaliarSessaoLinha(row, agora).expirada === true,
+    'C13: sessao ATIVA sem atividade deve ser detectada como expirada', mod, rel);
+  var row2 = [];
+  row2[COL_SESSAO_DATA_INICIO] = agora;
+  row2[COL_SESSAO_ULTIMA_ATIVIDADE] = agora;
+  _assert(avaliarSessaoLinha(row2, agora).expirada === false,
+    'C13: sessao ATIVA recente nao deve ser expirada', mod, rel);
+  var src = '';
+  try { src = Function.prototype.toString.call(limparSessoesMortas); } catch (e) { }
+  _assert(src.indexOf('avaliarSessaoLinha') !== -1 && src.indexOf('_marcarSessaoExpirada') !== -1,
+    'C13: faxina deve avaliar e marcar sessoes ATIVAS vencidas', mod, rel);
+  _assert(src.indexOf("if (st === STATUS_SESSAO_ATIVA) continue;") === -1,
+    'C13: faxina nao pode ignorar ATIVA incondicionalmente', mod, rel);
+}
+
+function testarFallbackDomC15(rel) {
+  var mod = 'FALLBACK_DOM_C15';
+  var src = '';
+  try { src = HtmlService.createTemplateFromFile('moduloLicitados').getRawContent(); } catch (e) { }
+  _assert(src.indexOf('DOM real presente; fallback desativado') !== -1,
+    'C15: fallback deve ser desativado quando o DOM real existe', mod, rel);
+}
+
+function testarXssC16(rel) {
+  var mod = 'XSS_C16';
+  function raw(nome) { try { return HtmlService.createTemplateFromFile(nome).getRawContent(); } catch (e) { return ''; } }
+  var idx = raw('index'), lic = raw('moduloLicitados'), usr = raw('moduloUsuarios'), forn = raw('moduloFornecedores');
+  _assert(idx.indexOf('sp.textContent') !== -1, 'C16: exibirMsg do login deve usar textContent', mod, rel);
+  _assert(lic.indexOf('sp.textContent') !== -1, 'C16: exibirMsg de Licitados deve usar textContent', mod, rel);
+  _assert(usr.indexOf('sp.textContent') !== -1, 'C16: exibirMsg de Usuarios deve usar textContent', mod, rel);
+  _assert(forn.indexOf('sp.textContent') !== -1, 'C16: exibirMsg de Fornecedores deve usar textContent', mod, rel);
+  _assert(lic.indexOf('x22') !== -1, 'C16: escJs de Licitados deve neutralizar aspas duplas', mod, rel);
+  _assert(idx.indexOf("'<span>' + txt") === -1, 'C16: login nao pode concatenar txt em innerHTML', mod, rel);
+}
+
+function testarInfraAbasC40(rel) {
+  var mod = 'INFRA_ABAS_C40';
+  _assert(typeof _dgCabecalhoConfere === 'function', 'C40: helper de cabecalho deve existir', mod, rel);
+  _assert(_dgCabecalhoConfere('Status Entrega', ['STATUSENTREGA']) === true,
+    'C40: deve reconhecer cabecalho critico com acento/espaco', mod, rel);
+  _assert(_dgCabecalhoConfere('QTD RECEBIDA', ['STATUSENTREGA']) === false,
+    'C40: deve recusar cabecalho fora da coluna critica', mod, rel);
+  _assertEqual(_dgNormCabecalho('C\u00d3D. \u00daNICO'), 'CODUNICO',
+    'C40: normalizacao deve remover acentos e pontuacao', mod, rel);
+}
+
+function testarFuncoesOrfasC37(rel) {
+  var mod = 'FUNCOES_ORFAS_C37';
+  var out = '';
+  try { out = _dtFnOrfas(); } catch (e) { out = ''; }
+  _assert(typeof out === 'string' && out.length > 0, 'C37: _dtFnOrfas deve responder', mod, rel);
+  _assert(out.indexOf('renovarSessao') === -1, 'C37: renovarSessao nao deve aparecer como funcao contratada', mod, rel);
+  _assert(out.indexOf('avaliarSessaoLinha') === -1, 'C37: avaliarSessaoLinha nao pode ser falso positivo', mod, rel);
+}
+
+function testarIsolamentoC48(rel) {
+  var mod = 'ISOLAMENTO_C48';
+  var srcSuite = '', srcIso = '', srcCrud = '';
+  try { srcSuite = Function.prototype.toString.call(testarSistemaCompleto); } catch (e) { }
+  try { srcIso = Function.prototype.toString.call(_executarComPlanilhaTemporaria); } catch (e) { }
+  try { srcCrud = Function.prototype.toString.call(validarCRUDFornecedor); } catch (e) { }
+  _assert(srcSuite.indexOf('_executarComPlanilhaTemporaria') !== -1,
+    'C48: suite completa deve rodar em copia temporaria', mod, rel);
+  _assert(srcIso.indexOf('makeCopy') !== -1, 'C48: isolamento deve copiar a planilha', mod, rel);
+  _assert(srcIso.indexOf('setTrashed') !== -1, 'C48: copia deve ser enviada para a lixeira no finally', mod, rel);
+  _assert(srcIso.indexOf('SPREADSHEET_ID = original') !== -1,
+    'C48: ID original deve ser restaurado no finally', mod, rel);
+  _assert(srcCrud.indexOf('_executarComPlanilhaTemporaria') !== -1,
+    'C48: testes CRUD publicos tambem devem isolar a planilha', mod, rel);
+}
+
+function testarRegressoesLoteA(rel) {
+  testarFiltroDataC07(rel);
+  testarLogsC08(rel);
+  testarTokenSessaoC10(rel);
+  testarConcorrenciaC12(rel);
+  testarSessoesC13(rel);
+  testarFallbackDomC15(rel);
+  testarXssC16(rel);
+  testarInfraAbasC40(rel);
+  testarFuncoesOrfasC37(rel);
+  testarIsolamentoC48(rel);
+}
 
 function testarAutenticacaoESessoes(rel) {
   var mod = 'AUTENTICACAO_E_SESSOES';
@@ -1039,7 +1194,41 @@ function testarCicloBDBRList(rel) {
  * Ponto de entrada principal para teste e validação completa.
  * @returns {Object} Relatório com totais de aprovados, falhas e lista de asserções.
  */
+var _MODO_PLANILHA_TEMPORARIA = false;
+var _PLANILHA_TESTE_ORIGINAL_ID = '';
+/**
+ * C48 - Executa a suite destrutiva contra uma copia temporaria da planilha.
+ * O ID original e restaurado no finally e a copia vai para a lixeira.
+ */
+function _executarComPlanilhaTemporaria(fn) {
+  var original = SPREADSHEET_ID;
+  var copia = null;
+  try {
+    var nome = 'SIGAS_TESTE_' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
+    copia = DriveApp.getFileById(original).makeCopy(nome);
+    _PLANILHA_TESTE_ORIGINAL_ID = original;
+    _MODO_PLANILHA_TEMPORARIA = true;
+    SPREADSHEET_ID = copia.getId();
+    return fn();
+  } catch (e) {
+    var rel = _novoRelatorioTeste();
+    _assert(false, 'C48: falha ao criar/executar a copia temporaria: ' + e.message, 'ISOLAMENTO_C48', rel);
+    _imprimirRelatorioTestes(rel);
+    return rel;
+  } finally {
+    _MODO_PLANILHA_TEMPORARIA = false;
+    SPREADSHEET_ID = original;
+    if (copia) {
+      try { copia.setTrashed(true); } catch (e2) { Logger.log('C48: falha ao enviar copia para a lixeira: ' + e2.message); }
+    }
+  }
+}
 function testarSistemaCompleto() {
+  return _executarComPlanilhaTemporaria(function () {
+    return _testarSistemaCompletoNaPlanilha();
+  });
+}
+function _testarSistemaCompletoNaPlanilha() {
   var relatorio = _novoRelatorioTeste();
 
   Logger.log('');
@@ -1050,6 +1239,16 @@ function testarSistemaCompleto() {
   // 1. Módulos Puros e Parsers (Em memória)
   testarParsersEFormatadores(relatorio);
   testarRegraSaldoCancelado(relatorio);
+  testarFiltroDataC07(relatorio);
+  testarLogsC08(relatorio);
+  testarTokenSessaoC10(relatorio);
+  testarConcorrenciaC12(relatorio);
+  testarSessoesC13(relatorio);
+  testarFallbackDomC15(relatorio);
+  testarXssC16(relatorio);
+  testarInfraAbasC40(relatorio);
+  testarFuncoesOrfasC37(relatorio);
+  testarIsolamentoC48(relatorio);
 
   // 2. Autenticação e Sessão
   testarAutenticacaoESessoes(relatorio);
@@ -1085,7 +1284,11 @@ function testarConfiguracaoPlanilhaC11(rel) {
   var id = '';
   try { id = _resolverSpreadsheetId(); } catch (e) { }
   _assert(typeof id === 'string' && /^[a-zA-Z0-9_-]{20,}$/.test(id), 'SPREADSHEET_ID deve resolver um ID válido sem planilha ativa (C11)', mod, rel);
-  _assert(id === SPREADSHEET_ID, 'SPREADSHEET_ID deve vir do resolvedor único (C11)', mod, rel);
+  if (_MODO_PLANILHA_TEMPORARIA) {
+    _assert(id === _PLANILHA_TESTE_ORIGINAL_ID, 'SPREADSHEET_ID temporario deve derivar do ID original da planilha (C11/C48)', mod, rel);
+  } else {
+    _assert(id === SPREADSHEET_ID, 'SPREADSHEET_ID deve vir do resolvedor unico (C11)', mod, rel);
+  }
   var abriu = false;
   try { abriu = !!SpreadsheetApp.openById(id).getSheetByName(ABA_LOGIN); } catch (e2) { }
   _assert(abriu, 'a planilha resolvida deve abrir e conter a aba LOGIN (C11)', mod, rel);
@@ -1104,6 +1307,7 @@ function validarTudoRapido() {
   Logger.log('🧪 validarTudoRapido v1.8 (P0) — início');
   var n0 = rel.total; testarParsersEFormatadores(rel); Logger.log('⏱️ PARSERS: ' + (rel.total - n0));
   n0 = rel.total; testarRegraSaldoCancelado(rel); Logger.log('⏱️ SALDO_CANCELADO: ' + (rel.total - n0));
+  testarRegressoesLoteA(rel);
   n0 = rel.total; testarAutenticacaoESessoes(rel); Logger.log('⏱️ AUTENTICACAO: ' + (rel.total - n0));
   n0 = rel.total; testarAutorizacaoServidor(rel); Logger.log('⏱️ AUTORIZACAO_C02: ' + (rel.total - n0));
   n0 = rel.total; testarGuardLeituraEManutencao(rel); Logger.log('⏱️ GUARDS_C03_C04: ' + (rel.total - n0));
@@ -1131,7 +1335,7 @@ function validarDiagnosticosC46() {
   var mod = 'DIAGNOSTICOS_C46';
   Logger.log('🧪 validarDiagnosticosC46 v1.6 (P0) — módulo isolado');
   var out = diagnosticarSistema('diag_guard');
-  _assert(typeof out === 'string' && out.indexOf('SIGAS DIAGNOSTIC SUITE v4.9') !== -1,
+  _assert(typeof out === 'string' && out.indexOf('SIGAS DIAGNOSTIC SUITE v4.10') !== -1,
     'diagnosticarSistema deve responder no editor (C46)', mod, rel);
   _assert(typeof out === 'string' && out.indexOf('⛔') === -1,
     'diagnosticarSistema NÃO pode ser negado para o proprietário (C46)', mod, rel);
@@ -1162,26 +1366,32 @@ function validarConsultas() {
 
 /** CRUD de Fornecedores com teardown (5 asserções). */
 function validarCRUDFornecedor() {
-  var rel = _novoRelatorioTeste();
-  testarCicloFornecedor(rel);
-  _imprimirRelatorioTestes(rel);
-  return rel;
+  return _executarComPlanilhaTemporaria(function () {
+    var rel = _novoRelatorioTeste();
+    testarCicloFornecedor(rel);
+    _imprimirRelatorioTestes(rel);
+    return rel;
+  });
 }
 
 /** CRUD de Itens BDBR com teardown (4 asserções). */
 function validarCRUDItensBR() {
-  var rel = _novoRelatorioTeste();
-  testarCicloItensBR(rel);
-  _imprimirRelatorioTestes(rel);
-  return rel;
+  return _executarComPlanilhaTemporaria(function () {
+    var rel = _novoRelatorioTeste();
+    testarCicloItensBR(rel);
+    _imprimirRelatorioTestes(rel);
+    return rel;
+  });
 }
 
 /** CRUD de BDBRList com teardown (3 asserções). */
 function validarCRUDBDBRList() {
-  var rel = _novoRelatorioTeste();
-  testarCicloBDBRList(rel);
-  _imprimirRelatorioTestes(rel);
-  return rel;
+  return _executarComPlanilhaTemporaria(function () {
+    var rel = _novoRelatorioTeste();
+    testarCicloBDBRList(rel);
+    _imprimirRelatorioTestes(rel);
+    return rel;
+  });
 }
 
 //===TESTESISTEMA.GS - FINAL ===================================================================//

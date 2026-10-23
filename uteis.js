@@ -1,7 +1,7 @@
 //===UTEIS.GS - INICIO =======================================================================================//
 /**
 * FUNÇÕES UTILITÁRIAS GLOBAIS - SIGAS
-* v1.10 - C18: coluna FOTO guarda só o ID do Drive; a rota proxy ?page=foto foi
+* v1.11 - Lote A (C10/C12/C13/C37): token/UUID, LockService, faxina de ATIVA vencida, remocao de funcoes mortas. C18: coluna FOTO guarda só o ID do Drive; a rota proxy ?page=foto foi
 *        removida e a exibição é via Data URL (_fotoUrlServivel devolve o ID;
 *        obterMinhaFotoDataUrl/obterFotosDataUrls servem os dados).
 *        Inclui BLOCO: HELPERS DRIVE + FOTO (GLOBAL) ao final.
@@ -65,9 +65,12 @@ function _autenticarUsuario(email, senha) {
     const dados = sheet.getDataRange().getValues();
     for (let i = 1; i < dados.length; i++) {
       if (dados[i][COL_LOGIN_EMAIL] === email) {
-        if (!validarSenha(senha, dados[i][COL_LOGIN_SENHA])) {
+        var hashArmazenado = dados[i][COL_LOGIN_SENHA];
+        if (!validarSenha(senha, hashArmazenado)) {
           return { ok: false, motivo: 'SENHA_INVALIDA', usuario: null };
         }
+        // C09: hash legado (sem sal) e regravado com sal no proximo login.
+        _migrarSenhaSeLegada(sheet, i + 1, senha, hashArmazenado);
         return {
           ok: true,
           motivo: null,
@@ -94,11 +97,49 @@ return ('0' + (byte & 0xFF).toString(16)).slice(-2);
 }).join('');
 }
 function validarSenha(senhaInformada, senhaArmazenada) {
-return gerarHashSHA256(senhaInformada) === senhaArmazenada;
+  var arm = String(senhaArmazenada == null ? '' : senhaArmazenada);
+  var texto = String(senhaInformada == null ? '' : senhaInformada);
+  // C09: formato novo = sha256$<salt>$<hash>; legado = 64 hex sem sal.
+  if (/^sha256\$[0-9a-f]{32}\$[0-9a-f]{64}$/i.test(arm)) {
+    var p = arm.split('$');
+    return _compararHashSeguro(gerarHashSHA256(p[1] + texto), p[2]);
+  }
+  if (/^[0-9a-f]{64}$/i.test(arm)) {
+    return _compararHashSeguro(gerarHashSHA256(texto), arm);
+  }
+  return false;
+}
+function _compararHashSeguro(a, b) {
+  var x = String(a == null ? '' : a);
+  var y = String(b == null ? '' : b);
+  if (x.length !== y.length) return false;
+  var diff = 0;
+  for (var i = 0; i < x.length; i++) diff |= (x.charCodeAt(i) ^ y.charCodeAt(i));
+  return diff === 0;
+}
+/** C09: hash novo com sal por usuario. O sal fica no proprio campo SENHA. */
+function _gerarHashComSal(senha) {
+  var salt = Utilities.getUuid().replace(/-/g, '');
+  return 'sha256$' + salt + '$' + gerarHashSHA256(salt + String(senha == null ? '' : senha));
+}
+/** C09: reconhece hash legado (64 hex) que deve ser regravado no proximo login. */
+function _senhaPrecisaMigrar(senhaArmazenada) {
+  return /^[0-9a-f]{64}$/i.test(String(senhaArmazenada == null ? '' : senhaArmazenada));
+}
+/** C09: migra o hash legado apos senha validada; falha de escrita nao impede o login. */
+function _migrarSenhaSeLegada(sheet, rowIndex, senha, senhaArmazenada) {
+  if (!_senhaPrecisaMigrar(senhaArmazenada)) return false;
+  try {
+    sheet.getRange(rowIndex, COL_LOGIN_SENHA + 1).setValue(_gerarHashComSal(senha));
+    return true;
+  } catch (e) {
+    Logger.log('C09: falha ao migrar hash de senha: ' + e.message);
+    return false;
+  }
 }
 function gerarTokenSessao(email) {
 const timestamp = new Date().getTime();
-const random = Math.random().toString(36).substring(2, 15);
+const random = Utilities.getUuid();
 return gerarHashSHA256(email + timestamp + random);
 }
 function obterParametrosSessao() {
@@ -141,7 +182,7 @@ try {
 const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
 const agora = new Date();
 _encerrarSessoesAnteriores(email);
-const idSessao = 'SES-' + agora.getTime() + '-' + Math.floor(Math.random() * 1000);
+const idSessao = 'SES-' + agora.getTime() + '-' + Utilities.getUuid().substring(0, 8);
 sheet.appendRow([idSessao, email, token, agora, agora, STATUS_SESSAO_ATIVA, dispositivo]);
 registrarLog('LOGIN', email, 'Início de sessão', 'SUCESSO', 'Sessão iniciada: ' + idSessao, '');
 return idSessao;
@@ -214,10 +255,6 @@ registrarLog('ERRO', 'SISTEMA', 'validarTokenSessao', 'ERRO', erro.message, '');
 return null;
 }
 }
-function renovarSessao(token) {
-const s = validarTokenSessao(token);
-return { sucesso: !!s };
-}
 function encerrarSessao(token) {
 try {
 const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
@@ -244,6 +281,26 @@ SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGS)
 } catch (erro) {
 Logger.log('Erro ao registrar log: ' + erro.message);
 }
+}
+/**
+ * C12 - Executa uma operacao de escrita sob LockService.
+ * Evita corrida na geracao de ID (max+1) e em anexos simultaneos.
+ */
+function _executarComLock(fn, timeoutMs) {
+  var lock;
+  try {
+    lock = LockService.getScriptLock();
+  } catch (e) {
+    return { sucesso: false, mensagem: 'LockService indisponivel. Tente novamente.' };
+  }
+  if (!lock.tryLock(Number(timeoutMs) || 30000)) {
+    return { sucesso: false, mensagem: 'Ja existe um processo em execucao. Aguarde e tente novamente.' };
+  }
+  try {
+    return fn();
+  } finally {
+    try { lock.releaseLock(); } catch (e2) { }
+  }
 }
 // === C20 — CONTADOR DE FALHAS DE LOGIN (CACHE + BLOQUEIO TEMPORÁRIO) ===
 // O contador é por e-mail (normalizado) e fica no CacheService. A chave é
@@ -468,7 +525,7 @@ const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
 const dados = sheet.getDataRange().getValues();
 for (let i = 1; i < dados.length; i++) {
 if (dados[i][COL_LOGIN_EMAIL] === email) {
-const hashNovaSenha = gerarHashSHA256(novaSenha);
+const hashNovaSenha = _gerarHashComSal(novaSenha);
 sheet.getRange(i + 1, COL_LOGIN_SENHA + 1).setValue(hashNovaSenha);
 registrarLog('ALTERACAO_SENHA', emailLog, 'SISTEMA', 'SUCESSO', 'Senha alterada com sucesso', '');
 return { sucesso: true, mensagem: 'Senha alterada com sucesso!' };
@@ -742,15 +799,25 @@ const dados = sheet.getDataRange().getValues();
 const agora = new Date();
 const corte = RETENCAO_SESSOES_MORTAS_DIAS * 24 * 3600000;
 const paraExcluir = [];
+let marcadas = 0;
 for (let i = 1; i < dados.length; i++) {
 const st = String(dados[i][COL_SESSAO_STATUS] || '').trim().toUpperCase();
-if (st === STATUS_SESSAO_ATIVA) continue;
+if (st === STATUS_SESSAO_ATIVA) {
+  // C13: sessao ATIVA vencida nao pode ficar para sempre. Marca EXPIRADA
+  // agora; o expurgo por idade ocorre nas proximas execucoes.
+  const av = avaliarSessaoLinha(dados[i], agora);
+  if (!av.expirada) continue;
+  _marcarSessaoExpirada(sheet, i, dados[i], av.motivo);
+  marcadas++;
+  continue;
+}
 const ref = _sessaoParseData(dados[i][COL_SESSAO_ULTIMA_ATIVIDADE]) || _sessaoParseData(dados[i][COL_SESSAO_DATA_INICIO]);
 if (!ref || (agora - ref) > corte) paraExcluir.push(i + 1);
 }
 for (let k = paraExcluir.length - 1; k >= 0; k--) sheet.deleteRow(paraExcluir[k]);
 if (paraExcluir.length) registrarLog('MANUTENCAO_SESSOES', 'SISTEMA', 'limparSessoesMortas', 'SUCESSO', 'Linhas mortas removidas: ' + paraExcluir.length, '');
-Logger.log('limparSessoesMortas: ' + paraExcluir.length + ' linha(s) removida(s).');
+if (marcadas) registrarLog('MANUTENCAO_SESSOES', 'SISTEMA', 'limparSessoesMortas', 'SUCESSO', 'Sessoes ATIVAS vencidas marcadas como EXPIRADA: ' + marcadas, '');
+Logger.log('limparSessoesMortas: ' + paraExcluir.length + ' linha(s) removida(s); ' + marcadas + ' marcada(s) como EXPIRADA.');
 return '✅ Faxina concluída: ' + paraExcluir.length + ' sessão(ões) morta(s) removida(s).';
 } catch (e) {
 Logger.log('limparSessoesMortas: ' + e.message);

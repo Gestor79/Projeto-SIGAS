@@ -1,6 +1,6 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE — v4.9 (23/10/2026) — SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE — v4.10 (23/10/2026) — SOMENTE LEITURA (não grava nas abas)
  * ARQUIVO ÚNICO: este conteúdo NÃO pode existir em outro .gs (busca global antes de colar).
  *
  * v4.7 — leit_guard: o runtime fail-closed é skipado no editor, onde o
@@ -125,22 +125,72 @@ function diagConst() {
 // ############################# CONTRATOS (LAZY) #############################
 function _dgContratoAbas() {
   return [
-    { nome: ABA_LOGIN, cols: COL_LOGIN_FOTO + 1 },
-    { nome: ABA_LOGS, cols: COL_LOG_STATUS + 1 },
-    { nome: ABA_SESSOES, cols: COL_SESSAO_DISPOSITIVO + 1 },
-    { nome: ABA_BDCAD_REC, cols: COL_REC_ARMAZENADO + 1 },
-    { nome: ABA_BDPROCESSOS, cols: COL_PA_STATUSFINAL + 1 },
-    { nome: ABA_BDLICITACOES, cols: COL_LIC_CONSUMIDOR + 1 }, 
-    { nome: ABA_BDBR, cols: COL_BR_BR_ANTERIOR + 1 },
-    { nome: ABA_BDBR_LIST, cols: COL_BRL_ITEM + 1 }
+    { nome: ABA_LOGIN, cols: COL_LOGIN_FOTO + 1, heads: [
+      { col: COL_LOGIN_ID, termos: ['ID'] },
+      { col: COL_LOGIN_EMAIL, termos: ['EMAIL'] },
+      { col: COL_LOGIN_SENHA, termos: ['SENHA'] },
+      { col: COL_LOGIN_PERMISSAO, termos: ['PERMISSAO'] }
+    ] },
+    { nome: ABA_LOGS, cols: COL_LOG_STATUS + 1, heads: [
+      { col: COL_LOG_USUARIO, termos: ['USUARIO'] },
+      { col: COL_LOG_ACAO, termos: ['ACAO'] },
+      { col: COL_LOG_STATUS, termos: ['STATUS'] }
+    ] },
+    { nome: ABA_SESSOES, cols: COL_SESSAO_DISPOSITIVO + 1, heads: [
+      { col: COL_SESSAO_EMAIL, termos: ['EMAIL'] },
+      { col: COL_SESSAO_TOKEN, termos: ['TOKEN'] },
+      { col: COL_SESSAO_STATUS, termos: ['STATUS'] }
+    ] },
+    { nome: ABA_BDCAD_REC, cols: COL_REC_ARMAZENADO + 1, heads: [
+      { col: COL_REC_CODIGO, termos: ['CODIGO'] },
+      { col: COL_REC_QTD, termos: ['QTD'] },
+      { col: COL_REC_RECEB_EM, termos: ['RECEB'] }
+    ] },
+    { nome: ABA_BDPROCESSOS, cols: COL_PA_STATUSFINAL + 1, heads: [
+      { col: COL_PA_CODUNICO, termos: ['CODUNICO'] },
+      { col: COL_PA_QTDRECEBIDA, termos: ['QTDRECEBIDA'] },
+      { col: COL_PA_SALDOCANCELADO, termos: ['SALDOCANCELADO'] },
+      { col: COL_PA_QTDPENDENCIA, termos: ['QTDPENDENCIA'] },
+      { col: COL_PA_STATUSENTREGA, termos: ['STATUSENTREGA'] }
+    ] },
+    { nome: ABA_BDLICITACOES, cols: COL_LIC_CONSUMIDOR + 1, heads: [
+      { col: COL_LIC_CODIGO, termos: ['CODIGO'] },
+      { col: COL_LIC_DESCRICAO, termos: ['DESCRICAO', 'ITEM'] }
+    ] },
+    { nome: ABA_BDBR, cols: COL_BR_BR_ANTERIOR + 1, heads: [
+      { col: COL_BR_CODIGO, termos: ['CODIGO'] },
+      { col: COL_BR_ITEM, termos: ['ITEM'] }
+    ] },
+    { nome: ABA_BDBR_LIST, cols: COL_BRL_ITEM + 1, heads: [
+      { col: COL_BRL_TIPO, termos: ['TIPO'] },
+      { col: COL_BRL_ITEM, termos: ['ITEM'] }
+    ] }
   ];
+}
+function _dgNormCabecalho(v) {
+  var s = String(v == null ? '' : v).toUpperCase();
+  s = s.replace(/[\u00c1\u00c0\u00c2\u00c3\u00c4]/g, 'A')
+       .replace(/[\u00c9\u00c8\u00ca\u00cb]/g, 'E')
+       .replace(/[\u00cd\u00cc\u00ce\u00cf]/g, 'I')
+       .replace(/[\u00d3\u00d2\u00d4\u00d5\u00d6]/g, 'O')
+       .replace(/[\u00da\u00d9\u00db\u00dc]/g, 'U')
+       .replace(/\u00c7/g, 'C');
+  return s.replace(/[^A-Z0-9]/g, '');
+}
+function _dgCabecalhoConfere(valor, termos) {
+  var n = _dgNormCabecalho(valor);
+  if (!n) return false;
+  for (var i = 0; i < (termos || []).length; i++) {
+    if (n.indexOf(_dgNormCabecalho(termos[i])) !== -1) return true;
+  }
+  return false;
 }
 function _dgContratoFuncoes() {
   return {
     'core/auth': ['getScriptUrl', 'obterConstanteGlobal', 'processarLogin', 'processarLoginForcado', 'validarToken', 'obterDadosUsuarioFromToken', 'exigirSessao', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', '_configurarEmailProprietario', '_tokenRotaValido', '_resolverSpreadsheetId', 'alterarSenhaUsuario', 'encerrarSessao', 'obterEmailSessao'],
-    'sessoes': ['obterParametrosSessao', 'renovarSessao', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'avaliarSessaoLinha'],
+    'sessoes': ['obterParametrosSessao', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'avaliarSessaoLinha', 'validarTokenSessao', '_verificarSessaoAtiva'],
     'fotos': ['_extrairIdDriveDeUrl', '_fotoUrlServivel', '_uploadFotoParaDrive', '_deletarFotoAntigaDoDrive', '_fotoSniffMime', '_fotoBlobParaDataUrl', '_fotoBlobDoDrive', 'obterMinhaFotoDataUrl', 'obterFotoDataUrlPorId', 'obterFotosDataUrls', 'repararFotosUrl'],
-    'usuarios': ['listarUsuarios', 'buscarUsuario', 'buscarUsuarioPorId', 'salvarUsuario', 'excluirUsuario', 'resetarSenhaUsuario', 'removerFotoUsuario', 'listarLogs', 'getLogOptions'],
+    'usuarios': ['listarUsuarios', 'buscarUsuario', 'buscarUsuarioPorId', 'salvarUsuario', 'excluirUsuario', 'resetarSenhaUsuario', 'listarLogs', 'getLogOptions'],
     'licitados': ['listarRegistrosLicitados', 'buscarRegistroLicitadoPorId', 'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado', 'obterAnosLicitados', 'filtrarRegistrosLicitados', 'listarRecebimentos', 'getOfRecebimentoCompleta', 'confirmarRecebimento', 'obterAnosRecebimento', 'listarItensBR', 'buscarItemBRPorId', 'salvarItemBR', 'excluirItemBR', 'listarBDBRList', 'salvarItemBDBRList', 'excluirItemBDBRList'],
     'fornecedores': ['listarFornecedores', 'buscarFornecedorPorId', 'salvarFornecedor', 'excluirFornecedor'],
     'manutencao': ['recalcularAgregadosCodigoUnico', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2', 'cancelarSaldoPendenteBdProcessos', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas'],
@@ -168,12 +218,23 @@ function _dtInfraAbas() {
     var sh = _dgSheet(c.nome);
     if (!sh) { probs.push('📄 Planilha (arquivo Sheets): aba "' + c.nome + '" AUSENTE — criar a aba ou corrigir o nome no CONFIG.GS.'); return; }
     var cols = sh.getDataRange().getNumColumns();
+    var d = sh.getDataRange().getValues();
     if (cols < c.cols) probs.push('📄 Aba "' + c.nome + '": tem ' + cols + ' coluna(s), o contrato exige ' + c.cols + ' — faltam colunas; conferir COL_* no CONFIG.GS.');
     else if (cols > c.cols) extras.push('📄 Aba "' + c.nome + '": +' + (cols - c.cols) + ' coluna(s) além do contrato — se for permanente, atualizar CONFIG.GS e _dgContratoAbas().');
+    // C40: a quantidade de colunas nao basta; confere os cabecalhos criticos.
+    var header = d.length ? d[0] : [];
+    (c.heads || []).forEach(function (h) {
+      var val = header[h.col];
+      if (val == null || String(val).trim() === '') {
+        probs.push('📄 Aba "' + c.nome + '", coluna ' + (h.col + 1) + ': cabecalho vazio — contrato C40 exige ' + (h.termos || []).join('/') + '.');
+      } else if (!_dgCabecalhoConfere(val, h.termos)) {
+        extras.push('📄 Aba "' + c.nome + '", coluna ' + (h.col + 1) + ': cabecalho "' + String(val).trim() + '" nao contem ' + (h.termos || []).join('/') + ' (possivel deslocamento de coluna — C40).');
+      }
+    });
   });
   if (probs.length) return _dgFail('Contrato de abas violado (' + probs.length + ').', probs.concat(extras));
-  if (extras.length) return _dgWarn('Abas presentes, com colunas extras não contratadas.', extras);
-  return _dgOk('Todas as ' + _dgContratoAbas().length + ' abas existem com o mínimo de colunas do contrato.');
+  if (extras.length) return _dgWarn('Abas presentes, com colunas/cabeçalhos fora do contrato.', extras);
+  return _dgOk('Todas as ' + _dgContratoAbas().length + ' abas existem com o mínimo de colunas e cabeçalhos críticos do contrato.');
 }
 function _dtInfraFuncoes() {
   var faltas = [], total = 0;
@@ -789,7 +850,7 @@ function diagnosticarSistema(categoria, token) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.9 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.10 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');

@@ -1,4 +1,4 @@
-<!-- ===MODULOFORNECEDORES.HTML | v1.2 - C21: navegação com ?t=token + strip da URL no iframe - INICIO === -->
+<!-- ===MODULOFORNECEDORES.HTML | v1.3 - C16/C21: navegação com ?t=token + strip da URL no iframe - INICIO === -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -948,7 +948,9 @@ if (icon) { icon.classList.remove('fa-chevron-up'); icon.classList.add('fa-chevr
 function exibirMsg(t, tip) {
 var b = document.getElementById('msgBox');
 var icons = { error: 'fa-circle-xmark', success: 'fa-circle-check', warning: 'fa-triangle-exclamation' };
-b.innerHTML = '<i class="fa-solid ' + icons[tip] + '"></i> <span>' + t + '</span>';
+var ic = document.createElement('i'); ic.className = 'fa-solid ' + (icons[tip] || icons.warning);
+var sp = document.createElement('span'); sp.textContent = String(t == null ? '' : t);
+b.innerHTML = ''; b.appendChild(ic); b.appendChild(document.createTextNode(' ')); b.appendChild(sp);
 b.className = 'msg ' + tip;
 b.style.display = 'flex';
 setTimeout(function() { b.style.display = 'none'; }, 4000);
@@ -974,7 +976,7 @@ window.top.location.href = _urlPagina(url, page, params);
 }).getScriptUrl();
 }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-function escJs(s) { return String(s == null ? '' : s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+function escJs(s) { return String(s == null ? '' : s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'\\x22').replace(/\r?\n/g,'\\n'); }
 // ############################################################
 // ############ BLOCO FRAMEWORK CORE - FINAL ##################
 // ############################################################
@@ -1293,6 +1295,6 @@ document.getElementById('btnPdfFornecedores').addEventListener('click', gerarPdf
 </script>
 </body>
 </html>
-<!-- ===MODULOFORNECEDORES.HTML | v1.2 - C21: navegação com ?t=token + strip da URL no iframe - FINAL === -->
+<!-- ===MODULOFORNECEDORES.HTML | v1.3 - C16/C21: navegação com ?t=token + strip da URL no iframe - FINAL === -->
 
 

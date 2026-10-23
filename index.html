@@ -1,4 +1,4 @@
-<!-- ===INDEX.HTML | v1.5 - C21: navegação login→páginas com ?t=token  - INICIO === -->
+<!-- ===INDEX.HTML | v1.6 - C16/C21: navegação login→páginas com ?t=token  - INICIO === -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -892,7 +892,9 @@ exibirMsg('Erro: ' + err.message, 'error');
 function cancelarNovaSessao() { document.getElementById('modalSessaoAtiva').style.display = 'none'; credPend = null; exibirMsg('Login cancelado.', 'warning'); }
 function exibirMsg(txt, tipo) {
 const b = document.getElementById('messageBox'), icons = { error: 'fa-circle-xmark', success: 'fa-circle-check', warning: 'fa-triangle-exclamation' };
-b.innerHTML = '<i class="fa-solid ' + icons[tipo] + '"></i> <span>' + txt + '</span>';
+var ic = document.createElement('i'); ic.className = 'fa-solid ' + (icons[tipo] || icons.warning);
+var sp = document.createElement('span'); sp.textContent = String(txt == null ? '' : txt);
+b.innerHTML = ''; b.appendChild(ic); b.appendChild(document.createTextNode(' ')); b.appendChild(sp);
 b.className = 'message-box ' + tipo; b.style.display = 'flex';
 if (tipo === 'success') setTimeout(function() { b.style.display = 'none'; }, 5000);
 }
@@ -940,4 +942,4 @@ msgBox.className = 'message-box error'; msgBox.style.display = 'flex';
 </script>
 </body>
 </html>
-<!-- ===INDEX.HTML | v1.5 - C21: navegação login→páginas com ?t=token  - FINAL === -->
+<!-- ===INDEX.HTML | v1.6 - C16/C21: navegação login→páginas com ?t=token  - FINAL === -->

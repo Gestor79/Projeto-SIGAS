@@ -30,7 +30,9 @@ function _resolverSpreadsheetId() {
   } catch (e2) { }
   throw new Error('SPREADSHEET_ID indisponível: defina a Script Property ' + PROP_SPREADSHEET_ID + ' (ID da planilha BDGeral) ou execute dentro da planilha.');
 }
-const SPREADSHEET_ID = _resolverSpreadsheetId();
+// C48: var (nao const) para a suite isolada poder apontar para uma copia
+// temporaria da planilha e restaurar o ID original no finally.
+var SPREADSHEET_ID = _resolverSpreadsheetId();
 // === NOMES DAS ABAS ===
 const ABA_LOGIN = 'LOGIN';
 const ABA_LOGS = 'LOGS';
@@ -216,7 +218,7 @@ const PERMISSAO_CONVIDADO = 'CONVIDADO';
 // antes de qualquer setValue/appendRow/deleteRow. O testeSistema e o diagnóstico
 // inspecionam o source dessas funções para impedir regressão.
 const FUNCOES_ESCRITA_COM_GUARD = [
-  'salvarUsuario', 'excluirUsuario', 'removerFotoUsuario', 'resetarSenhaUsuario',
+  'salvarUsuario', 'excluirUsuario', 'resetarSenhaUsuario',
   'salvarFornecedor', 'excluirFornecedor',
   'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado',
   'confirmarRecebimento', 'salvarItemBR', 'excluirItemBR',

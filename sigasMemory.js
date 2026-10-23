@@ -14,7 +14,7 @@
 //
 // # SIGAS — Memória de Correções
 //
-// **Versão:** v4 · **Criada em:** 20/10/2026 · **Atualizada em:** 23/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+// **Versão:** v5 · **Criada em:** 20/10/2026 · **Atualizada em:** 23/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
 //
@@ -87,15 +87,16 @@
 //
 // ## Estado atual (23/10/2026)
 //
-// > **▶️ SESSÃO RETOMADA (23/10/2026).**
-// > Tudo do ciclo C47/C21/C18 está **implementado no workspace**, conferido
-// > estaticamente e **commitado no GitHub** (commit `94f8bdc`, branch `main`);
-// > o card **Saldo Cancelado** ganhou identidade visual própria e o
-// > **`clasp push` foi publicado e conferido** (15/15 arquivos idênticos ao
-// > remoto).
-// > **Ainda faltam:** validação no editor e **novo deploy do Web App**.
-// > **Ponto de retomada:** `reparoC42CanceladosSimular()` no editor (sequência
-// > completa no "Próximo passo" abaixo).
+// > **▶️ LOTE A + C09 + C48 (23/10/2026).**
+// > Tudo do ciclo C47/C21/C18 e do C11 está **publicado** (clasp push 15/15) e
+// > no GitHub. O **Lote A** (C07/C08/C10/C12/C13/C14/C15/C16-XSS/C36/C37/C40),
+// > o **C09** (sal por usuário + migração no login) e o **C48** (suíte destrutiva
+// > em cópia temporária da planilha) estão **implementados no workspace**,
+// > com `node --check` e `verificar-escopo-clasp.ps1` OK, mas **sem `clasp push`**
+// > e **sem validação no editor**.
+// > **Ponto de retomada:** `clasp push` → `validarTudoRapido()` (esperado
+// > **189/189**) → `testarSistemaCompleto()` (confirmar a cópia `SIGAS_TESTE_*`)
+// > → login legado (C09) → `reparoC42CanceladosSimular()` → novo deploy (C21).
 //
 // - Abas conferidas em 20/10/2026: **BDLICITAÇÕES = 20 colunas** (ok);
 //   **BDPROCESSOS = 59 colunas** com as novas `DOC JUSTIFICATIVA` (41) e
@@ -171,22 +172,86 @@
 //     passaram a **proibir** a rota.
 //   - **C39 (D4):** campo "Auton. Projetada" **permanece** no modal/PDF;
 //     implantação da coluna de origem será feita depois (item segue aberto).
-//   - Versões: `diagnosticos` v4.9, `testeSistema` v1.8, `config` V.1.11.0,
-//     `mdlicitados` v2.9, `uteis` v1.10, HTMLs conforme §4 do `Agents.js`.
+//   - Versões: `diagnosticos` v4.10, `testeSistema` v1.9, `config` V.1.11.0,
+//     `mdlicitados` v3.0, `uteis` v1.11, `mdusuarios` v2.7; HTMLs index v1.6,
+//     licitados v2.7, usuarios v3.5 e fornecedores v1.3 (conforme §4 do
+//     `Agents.js`, atualizado para v5.18).
 //   - **C11 (23/10/2026, em validação):** `SPREADSHEET_ID` passou a ser resolvido
 //     por `_resolverSpreadsheetId()` (Script Property `SIGAS_SPREADSHEET_ID` →
 //     planilha ativa → container `1T6GIs8z…` validado pela aba LOGIN). Ganho
 //     imediato: o script não quebra mais no load quando não há planilha ativa.
 //     (O canal remoto via API foi testado e **descartado** por decisão do
-//     proprietário: GCP fora de escopo.) A suíte passa de 141 para 145 asserções.
-// - **Próximo passo = sequência de retomada (executar na volta, no editor):** `reparoC42CanceladosSimular()` →
-//   conferir logs `[SIM]` → `reparoC42CanceladosAplicar()` →
-//   `diagnosticarSistema()` (proc_agreg **0 ❌** esperado; proc_regras com
-//   SALDO CANCELADO zerando as anomalias) → `validarTudoRapido()` (C47/C21 na
-//   suíte) → remover os 3 wrappers temporários → **novo deploy do Web App**
-//   (o `doGet` mudou) → testar login/navegação no `/dev`. Depois: C07 (filtro de
-//   data) e C08 (`registrarLog`). A troca para `USER_DEPLOYING` permanece no
-//   backlog (decisão de 21/10/2026).
+//     proprietário: GCP fora de escopo.) A suíte passou de 141 para 145
+//     asserções (chegou a **189** com o Lote A/C09/C48).
+//   - **Lote A (C07/C08/C10/C12/C13/C14/C15/C16-XSS/C36/C37/C40), C09 e C48
+//     implementados em 23/10/2026 (aguardam validação no editor):**
+//     - **C07:** `_parseDataFiltroLocal()` interpreta `AAAA-MM-DD` e `DD/MM/AAAA`
+//       no fuso local; `filtrarRegistrosLicitados` usa o helper em início e fim
+//       (não recua mais um dia em `America/Sao_Paulo`).
+//     - **C08:** `excluirItemBR` e `excluirItemBDBRList` registram
+//       `status='SUCESSO'` (antes gravavam `'ITEM BR'`/`'BDBRList'` no campo
+//       status).
+//     - **C10:** token de sessão e ID de sessão usam `Utilities.getUuid()`
+//       (fim do `Math.random()`); o token continua com 64 hexadecimais.
+//     - **C12:** helper `_executarComLock(fn, timeoutMs)` com `LockService`
+//       envolvendo `salvarUsuario`, `confirmarRecebimento`, `salvarItemBR` e
+//       `salvarItemBDBRList`; `_gerarProximoId` roda dentro do lock (o
+//       `maxId + 1` e o `append` ficam atômicos).
+//     - **C13:** `limparSessoesMortas` avalia as sessões `ATIVA` com
+//       `avaliarSessaoLinha` e marca as vencidas como `EXPIRADA` via
+//       `_marcarSessaoExpirada` (antes o `continue` incondicional as mantinha
+//       para sempre), além do expurgo por idade já existente.
+//     - **C15:** o fallback de DOM de `moduloLicitados.html` é **desativado**
+//       quando `recWorkspace` e `modalAddItem` reais existem (`bindSafety()` é
+//       chamado e o `init` retorna); o bloco antigo só roda quando o DOM real
+//       falta.
+//     - **C16 (parte segura):** `exibirMsg` dos 4 HTMLs passou a montar o ícone e
+//       o `<span>` com `textContent` (nada de concatenar `txt` em `innerHTML`);
+//       `escJs` neutraliza aspas duplas (`\x22`) e quebras de linha. O token
+//       **continua** em `localStorage` por decisão do proprietário.
+//     - **C37:** `renovarSessao` e `removerFotoUsuario` foram **removidas** do
+//       servidor (o botão do modal apenas limpa a foto no fluxo de edição);
+//       `obterEmailSessao` segue como API usada por teste; `fn_orfas` deixou de
+//       acusar `avaliarSessaoLinha` (falso positivo — ela é chamada por
+//       `validarTokenSessao`). Contratos de `config.js` e `diagnosticos.js`
+//       ajustados.
+//     - **C40:** `_dgContratoAbas` ganhou `heads` (colunas críticas por aba);
+//       `_dgNormCabecalho`/`_dgCabecalhoConfere` normalizam acentos/pontuação;
+//       cabeçalho vazio **falha** e nome divergente gera warning (possível
+//       deslocamento de coluna). Conferir os warnings no editor.
+//     - **C09:** hash novo `sha256$<32hex-salt>$<64hex>`; `validarSenha` aceita o
+//       legado de 64 hex e `_autenticarUsuario` regrava com sal no próximo login
+//       (`_migrarSenhaSeLegada`); `salvarUsuario`, `resetarSenhaUsuario` e
+//       `alterarSenhaUsuario` já gravam com sal. Não houve reset em massa.
+//     - **C48:** `testarSistemaCompleto`, `validarCRUDFornecedor`,
+//       `validarCRUDItensBR` e `validarCRUDBDBRList` rodam em uma **cópia
+//       temporária** da planilha (`DriveApp.makeCopy` + `SPREADSHEET_ID`
+//       re-apontado); `_executarComPlanilhaTemporaria` restaura o ID de produção
+//       no `finally` e manda a cópia para a lixeira (`setTrashed`). Para isso,
+//       `SPREADSHEET_ID` passou de `const` para `var`. **Residual (C19):**
+//       `testarCicloFornecedor`/`testarCicloItensBR`/`testarCicloBDBRList`
+//       chamados **diretamente** no editor ainda gravam na produção.
+//     - **Testes (R14):** módulos `FILTRO_DATA_C07` (4), `LOGS_C08` (2),
+//       `TOKEN_SESSAO_C10` (4), `CONCORRENCIA_C12` (6 no runtime),
+//       `SESSOES_C13` (4), `FALLBACK_DOM_C15` (1), `XSS_C16` (6),
+//       `INFRA_ABAS_C40` (4), `FUNCOES_ORFAS_C37` (3), `C09` (5 dentro de
+//       `PARSERS`) e `ISOLAMENTO_C48` (5); agregados em `testarRegressoesLoteA`.
+//       Total esperado de `validarTudoRapido`: **189/189**.
+// - **Próximo passo = sequência de retomada (executar na volta, no editor):**
+//   1. `validarTudoRapido()` → **189/189**; `validarConsultas()` → 18/18;
+//      `validarDiagnosticosC46()` → 3/3; `validarLoginC20()` → 16/16.
+//   2. `testarSistemaCompleto()` → confirmar a cópia `SIGAS_TESTE_*` criada,
+//      usada e enviada para a lixeira; produção **sem** fornecedor/item/lista
+//      novos.
+//   3. Login real com usuário legado → conferir `LOGIN.SENHA` virou
+//      `sha256$...`; validar C40 (warnings), C47 (6 cards), C21/C18/C11 (menu e
+//      fotos).
+//   4. C42: `reparoC42CanceladosSimular()` → conferir logs `[SIM]` →
+//      `reparoC42CanceladosAplicar()` → `diagnosticarSistema()` (`proc_agreg`
+//      **0 ❌**; `proc_regras` "CANCELADO sem saldo" 82 → 76) → remover os 3
+//      wrappers temporários → **novo deploy do Web App** (o `doGet` mudou).
+//   Depois: decidir C32/C35/C41 e iniciar o Lote D (performance). A troca para
+//   `USER_DEPLOYING` permanece no backlog (decisão de 21/10/2026).
 //
 // ## Push do clasp (a partir desta rodada)
 //
@@ -420,14 +485,19 @@
 //   **Reforçado em 20/10/2026:** `verificar-escopo-clasp.ps1` automatiza a
 //   conferência (exit 1 se a lista divergir) — é o guarda da regra R6.
 //
-// - [ ] **C07 — Filtro de data desloca 1 dia.**
+// - [x] **C07 — Filtro de data desloca 1 dia.**
 //   `mdlicitados.js:370-385`: `new Date('AAAA-MM-DD')` é UTC e, em `America/Sao_Paulo`,
 //   cai no dia anterior.
-//   **Ação:** parse manual (`new Date(ano, mes-1, dia)`) para início e fim.
+//   **Feito (23/10/2026):** `_parseDataFiltroLocal()` faz o parse manual
+//   (`new Date(ano, mes-1, dia)`) e aceita `DD/MM/AAAA`; usado em início e fim do
+//   filtro. Regressão `FILTRO_DATA_C07` (4 asserções). **Aguarda validação no
+//   editor.**
 //
-// - [ ] **C08 — `registrarLog` com argumentos trocados.**
+// - [x] **C08 — `registrarLog` com argumentos trocados.**
 //   `mdlicitados.js` (`'ITEM BR'` como status) e (`'BDBRList'` como status).
-//   **Ação:** `registrarLog(acao, ator, acesso, 'SUCESSO', detalhe, alteracao)`.
+//   **Feito (23/10/2026):** as duas exclusões gravam
+//   `registrarLog(acao, ator, acesso, 'SUCESSO', detalhe, alteracao)`. Regressão
+//   `LOGS_C08` (2 asserções). **Aguarda validação no editor.**
 //
 // - [~] **C42 — Agregados divergentes em BDPROCESSOS (6 de 12 corrigidas; reparo final preparado).**
 //   `proc_agreg` falhou em 20/10/2026 nas linhas 89, 158, 205, 1093, 1109, 1256,
@@ -508,15 +578,23 @@
 //
 // ## P1 — Funcional e segurança
 //
-// - [ ] **C09 — Hash de senha sem sal + senha padrão repetida.**
+// - [~] **C09 — Hash de senha sem sal + senha padrão repetida.**
 //   `uteis.js`; literais `'123456'` em `mdusuarios.js`.
-//   **Ação:** sal por usuário (coluna nova no fim de `LOGIN`) ou identidade Google;
-//   usar `SENHA_PADRAO` como fonte única.
+//   **Feito (23/10/2026, aguarda login real):** hash novo
+//   `sha256$<32hex-salt>$<64hex>` (`_gerarHashComSal`), com sal gerado por
+//   `Utilities.getUuid()`; `validarSenha` aceita o legado de 64 hex e
+//   `_autenticarUsuario` **regrava com sal no próximo login**
+//   (`_migrarSenhaSeLegada`, falha de escrita não bloqueia o login);
+//   `salvarUsuario`, `resetarSenhaUsuario` e `alterarSenhaUsuario` já gravam com
+//   sal. **Não houve reset em massa.** A senha padrão `123456` permanece, agora
+//   com sal.
 //   ⚠️ O hash não pode mais **sair** de `_autenticarUsuario` (regra R5).
 //
-// - [ ] **C10 — Token de sessão previsível.**
-//   `uteis.js` usa `Math.random()`.
-//   **Ação:** `Utilities.getUuid()` + entropia adequada.
+// - [x] **C10 — Token de sessão previsível.**
+//   `uteis.js` usava `Math.random()`.
+//   **Feito (23/10/2026):** `gerarTokenSessao` e `_registrarSessao` usam
+//   `Utilities.getUuid()`; o token continua com 64 hexadecimais. Regressão
+//   `TOKEN_SESSAO_C10` (4 asserções). **Aguarda validação no editor.**
 //
 // - [~] **C11 — `SPREADSHEET_ID` calculado no escopo global.**
 //   `config.js` usava `getActiveSpreadsheet()` no load; fora do editor/planilha
@@ -527,32 +605,49 @@
 //   em `diagnosticos` v4.9 (`core/auth` + `fn_orfas`) e teste de regressão
 //   `CONFIG_C11` na suíte v1.8. Efeito colateral desejado: habilita a execução
 //   remota via API (ver "Canal de execução remota").
-//   **Pendente:** `clasp push` + rodar a validação remota.
+//   **Pendente:** `clasp push` + validação manual no editor (o canal remoto foi
+//   descartado; GCP fora de escopo).
 //
-// - [ ] **C12 — Sem `LockService` na geração de ID.**
+// - [x] **C12 — Sem `LockService` na geração de ID.**
 //   `_gerarProximoId`, `salvarUsuario` (novo) e `confirmarRecebimento` usam `maxId + 1`.
-//   **Ação:** lock de script nas três rotinas.
+//   **Feito (23/10/2026):** `_executarComLock(fn, timeoutMs)` (wrapper de
+//   `LockService.getScriptLock`) envolve `salvarUsuario`, `confirmarRecebimento`,
+//   `salvarItemBR` e `salvarItemBDBRList`; `_gerarProximoId` é chamado dentro do
+//   lock, então leitura do máximo e `append` ficam atômicos. Se o lock não for
+//   obtido, a função devolve `{sucesso:false}` com mensagem de espera. Regressão
+//   `CONCORRENCIA_C12` (6 asserções no runtime). **Aguarda validação no editor.**
 //
-// - [ ] **C13 — Sessões `ATIVA` órfãs nunca são expurgadas.**
-//   `limparSessoesMortas` ignora `ATIVA`.
-//   **Ação:** marcar vencidas como `EXPIRADA` e remover após a retenção.
+// - [x] **C13 — Sessões `ATIVA` órfãs nunca são expurgadas.**
+//   `limparSessoesMortas` ignorava `ATIVA` incondicionalmente.
+//   **Feito (23/10/2026):** a faxina chama `avaliarSessaoLinha`; sessão `ATIVA`
+//   vencida é marcada como `EXPIRADA` por `_marcarSessaoExpirada` (e removida nas
+//   execuções seguintes, após a retenção). Regressão `SESSOES_C13`
+//   (4 asserções). **Aguarda validação no editor.**
 //
 // - [~] **C14 — Versões divergentes.**
-//   **Unificado em 23/10/2026:** `diagnosticos` v4.9, `testeSistema` v1.8,
-//   `config` V.1.11.0, `mdlicitados` v2.9, `uteis` v1.10 e rodapés dos HTMLs
-//   (index v1.5, menu v2.6, licitados v2.6, usuarios v3.4, fornecedores v1.2)
-//   iguais à tabela §4 do `Agents.js` (atualizada para v5.16).
-//   **Ação restante:** confirmar a conferência após o push/validação no editor.
+//   **Unificado em 23/10/2026 (Lote A):** `diagnosticos` v4.10, `testeSistema`
+//   v1.9, `config` V.1.11.0, `mdlicitados` v3.0, `uteis` v1.11, `mdusuarios` v2.7
+//   e rodapés dos HTMLs (index v1.6, menu v2.6, licitados v2.7, usuarios v3.5,
+//   fornecedores v1.3) iguais à tabela §4 do `Agents.js` (v5.18).
+//   **Ação restante:** conferir após o push/validação no editor.
 //
-// - [ ] **C15 — Fallback de DOM divergente.**
-//   `moduloLicitados.html:5006-5026` recria `modalAddItem` com `addItem`, mas o contrato
-//   usa `addItemNo` e vários campos.
-//   **Ação:** alinhar ao contrato real ou remover o bloco.
+// - [x] **C15 — Fallback de DOM divergente.**
+//   `moduloLicitados.html:5006-5026` recriava `modalAddItem` com `addItem`, mas o
+//   contrato usa `addItemNo` e vários campos.
+//   **Feito (23/10/2026):** o `init()` do fallback agora verifica
+//   `recWorkspace` + `modalAddItem` reais; se existirem, chama `bindSafety()` e
+//   retorna — o fallback antigo **não roda** no DOM real. Regressão
+//   `FALLBACK_DOM_C15` (1 asserção). **Aguarda validação no editor.**
 //
-// - [ ] **C16 — `innerHTML` com dados do servidor + token em `localStorage`.**
-//   `exibirMsg` injeta `r.mensagem`/`e.message`; `escJs` não escapa `"` e é usado
-//   dentro de `onclick="..."` (XSS armazenado via nome de usuário).
-//   **Ação:** `textContent` ou sanitização; reavaliar persistência do token.
+// - [~] **C16 — `innerHTML` com dados do servidor + token em `localStorage`.**
+//   `exibirMsg` injetava `r.mensagem`/`e.message`; `escJs` não escapava `"` e é
+//   usado dentro de `onclick="..."` (XSS armazenado via nome de usuário).
+//   **Feito (23/10/2026, parte segura):** `exibirMsg` dos 4 HTMLs monta ícone +
+//   `<span>` com `textContent` (sem concatenar `txt` em `innerHTML`); `escJs`
+//   neutraliza `"` como `\x22` e quebras de linha. Regressão `XSS_C16`
+//   (6 asserções). **Decisão do proprietário:** o token **permanece** em
+//   `localStorage` (não migrar para `sessionStorage`). **Aguarda validação no
+//   editor.**
 //
 // - [x] **C17 — `obterDadosUsuario(email)` sem autenticação.**
 //   Permitia enumerar e-mails de qualquer conta. **Removido em 20/10/2026**
@@ -569,12 +664,18 @@
 //   suíte v1.7 assere a ausência da rota. **Aguarda validação no editor** (ciclo
 //   23/10).
 //
-// - [ ] **C19 — `testeSistema.js` grava em produção.**
+// - [~] **C19 — `testeSistema.js` grava em produção.**
 //   Cria fornecedor/item/lista reais e registra logs.
 //   **Parcialmente tratado (20/10/2026):** `_obterTokenTesteParaCrud` agora
 //   **registra** a sessão temporária em SESSOES (antes devolvia um token não
 //   registrado, que o guard C02/C04 rejeitaria) e faz teardown.
-//   **Pendente:** planilha de homologação ou limpeza garantida.
+//   **Avanço (23/10/2026, C48):** `testarSistemaCompleto`, `validarCRUDFornecedor`,
+//   `validarCRUDItensBR` e `validarCRUDBDBRList` rodam contra uma **cópia
+//   temporária** da planilha (`_executarComPlanilhaTemporaria`), que é descartada
+//   no `finally`.
+//   **Residual:** `testarCicloFornecedor`, `testarCicloItensBR` e
+//   `testarCicloBDBRList` chamados **diretamente** no editor ainda gravam na
+//   produção; não usar esses entry points crus.
 //
 // - [x] **C20 — Sem proteção contra força bruta (P0).**
 //   `processarLogin`, `processarLoginForcado` e `alterarSenhaUsuario` comparavam
@@ -661,9 +762,15 @@
 //   `filtrarRegistrosLicitados` chama `listarRegistrosLicitados` de novo.
 //   **Ação:** filtrar a lista já carregada no cliente.
 //
-// - [ ] **C40 — `infra_abas` valida só a quantidade de colunas.**
-//   A reestruturação manteve 59 colunas, então o teste não detecta ordem/nomes.
-//   **Ação:** comparar os cabeçalhos esperados (ou as colunas críticas) no contrato.
+// - [x] **C40 — `infra_abas` valida só a quantidade de colunas.**
+//   A reestruturação manteve 59 colunas, então o teste não detectava ordem/nomes.
+//   **Feito (23/10/2026):** `_dgContratoAbas` ganhou `heads` (colunas críticas por
+//   aba); `_dgNormCabecalho`/`_dgCabecalhoConfere` normalizam acentos e pontuação;
+//   cabeçalho vazio **falha**; nome divergente na coluna crítica gera **warning**
+//   (indício de deslocamento). Regressão `INFRA_ABAS_C40` (4 asserções).
+//   **Ação no editor:** conferir os warnings de nome — se forem só diferenças
+//   cosméticas, ajustar os `termos`; se indicarem deslocamento, corrigir a aba.
+//   **Aguarda validação.**
 //
 // ## P3 — Governança e higiene
 //
@@ -690,18 +797,22 @@
 //   duplicado com erro de digitação.
 //   **Ação:** política de retenção e remoção do duplicado.
 //
-// - [ ] **C36 — Tabela de arquivos do `Agents.js` desatualizada.**
-//   **Parcialmente tratada (20/10/2026):** §4 foi atualizada neste ciclo.
-//   **Ação:** revisar de novo após C14.
+// - [x] **C36 — Tabela de arquivos do `Agents.js` desatualizada.**
+//   **Tratada em 23/10/2026 (Lote A):** §4 atualizada para as versões do ciclo
+//   (`uteis` v1.11, `mdusuarios` v2.7, `mdlicitados` v3.0, `diagnosticos` v4.10,
+//   `testeSistema` v1.9, `index` v1.6, `licitados` v2.7, `usuarios` v3.5,
+//   `fornecedores` v1.3) e documento em v5.18.
 //
-// - [ ] **C37 — Funções sem chamador.**
+// - [x] **C37 — Funções sem chamador.**
 //   Em 21/10/2026 o `fn_orfas` listou 4: `obterEmailSessao`, `renovarSessao`,
-//   `avaliarSessaoLinha` e `removerFotoUsuario`. Diagnóstico fino: `renovarSessao`
-//   e `removerFotoUsuario` são realmente mortas; `obterEmailSessao` é usada só
-//   por teste; `avaliarSessaoLinha` é **falso positivo** do scanner (é chamada
-//   por `validarTokenSessao`). `obterDadosUsuario` foi **removida** em 20/10/2026
-//   (C17). **Ação:** remover as duas mortas ou documentar como API; corrigir o
-//   scanner para enxergar `validarTokenSessao`.
+//   `avaliarSessaoLinha` e `removerFotoUsuario`.
+//   **Feito (23/10/2026):** `renovarSessao` e `removerFotoUsuario` foram
+//   **removidas** do servidor; `obterEmailSessao` é usada por teste (mantida como
+//   API); `avaliarSessaoLinha` era **falso positivo** (é chamada por
+//   `validarTokenSessao`) e o scanner/diagnóstico foi ajustado. Contratos de
+//   `config.js` (`FUNCOES_ESCRITA_COM_GUARD`) e `diagnosticos.js`
+//   (`_dgContratoFuncoes`) atualizados. Regressão `FUNCOES_ORFAS_C37`
+//   (3 asserções). **Aguarda validação no editor.**
 //
 // - [ ] **C38 — PDFs dependem de CDN e do logo no DOM.**
 //   Sem `jspdf`/`autotable`, o botão falha; o logo é rasterizado do SVG da sidebar.
@@ -711,29 +822,29 @@
 //   `DOC JUSTIFICATIVA` (41) e `PROXIMA COBRANÇA` (42) existem na aba, mas não têm
 //   campo/UI. **Ação:** confirmar se são manuais ou se precisam de tela/relatório.
 //
-// - [ ] **C48 — Ambiente de testes isolado (cópia temporária da planilha).**
+// - [~] **C48 — Ambiente de testes isolado (cópia temporária da planilha).**
 //   Pedido do proprietário (23/10/2026): clonar a planilha no Drive e rodar a
 //   suíte **destrutiva** contra a cópia (gravações, exclusões, recebimento,
 //   reparos), para validar o sistema de ponta a ponta sem tocar a produção.
-//   **Desenho proposto (a implementar em ciclo próprio):**
-//   1. `SPREADSHEET_ID` passa de `const` para `var`, para poder ser re-apontado
-//      em tempo de execução (hoje o `const` é resolvido no load — ver C11).
-//   2. `_apontarPlanilhaDeTeste(id)` privada (exige `_podeRodarTestes`).
-//   3. Orquestrador `executarSuiteIsolada()`:
-//      - `DriveApp.getFileById(SPREADSHEET_ID).makeCopy('SIGAS_TESTES_<ts>')`
-//        (a cópia **não** leva o script vinculado — perfeito: as funções rodam do
-//        projeto original apontando para a cópia);
-//      - valida as 9 abas esperadas; higieniza `SESSOES` e cria 1 ADMIN de teste
-//        em `LOGIN` (o resto dos dados reais fica preservado para os fluxos);
-//      - re-aponta o global, roda `testarSistemaCompleto` (inclui CRUD real,
-//        recebimento, reparos e o payload dos PDFs no server);
-//      - **sempre** em `try/finally`: restaura o ID de produção e manda a cópia
-//        para a lixeira (`setTrashed(true)`), devolvendo o resumo no retorno.
+//   **Implementado em 23/10/2026:**
+//   1. `SPREADSHEET_ID` passou de `const` para `var` (permite re-apontar em
+//      runtime; o C11 continua resolvendo no load).
+//   2. `_executarComPlanilhaTemporaria(fn)` faz
+//      `DriveApp.getFileById(SPREADSHEET_ID).makeCopy('SIGAS_TESTE_<ts>')`,
+//      guarda o ID original em `_PLANILHA_TESTE_ORIGINAL_ID`, liga
+//      `_MODO_PLANILHA_TEMPORARIA` e re-aponta `SPREADSHEET_ID`.
+//   3. `testarSistemaCompleto`, `validarCRUDFornecedor`, `validarCRUDItensBR` e
+//      `validarCRUDBDBRList` são os entry points isolados; no `finally` o ID de
+//      produção é restaurado e a cópia vai para a lixeira (`setTrashed(true)`).
+//      Se a cópia não puder ser criada, o relatório falha com
+//      `ISOLAMENTO_C48`.
+//   4. `CONFIG_C11` compara com `_PLANILHA_TESTE_ORIGINAL_ID` no modo temporário.
 //   **Limite honesto:** Apps Script não simula cliques nem renderiza HTML — a
 //   cópia cobre tudo que é **server-side** (dados, guardas, cálculos, PDF payload,
 //   contratos). UI/render continua exigindo navegador logado.
-//   **Riscos:** cópia de planilha grande perto do limite de 6 min; a cópia contém
-//   dados reais (fica privada e é descartada ao fim); conferir o escopo de Drive.
+//   **Riscos/conferir no editor:** a cópia contém dados reais (fica privada e é
+//   descartada ao fim); planilha grande perto do limite de 6 min; permissão de
+//   Drive para copiar. Regressão `ISOLAMENTO_C48` (5 asserções).
 //
 // ---
 //
@@ -774,6 +885,7 @@
 // | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | Retomada: Git local estava 2 commits atrás (`pull --ff-only` → `ac33a82`); remoto do Apps Script conferido byte a byte e estava em `b67a5af` (ciclo C47/C21/C18 não publicado); card **Saldo Cancelado** ganhou identidade visual própria (`.stat-card.saldo-cancel`, teal `#0e7490`, badge na mesma família); espelho regenerado; **`clasp push` feito e conferido (15/15 arquivos idênticos ao remoto)** | Validar no editor: `reparoC42CanceladosSimular` → Aplicar → `diagnosticarSistema` → `validarTudoRapido`; remover wrappers; **novo deploy do Web App** |
 // | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **C11**: `_resolverSpreadsheetId()` (property/ativa/container validado) para não quebrar no load fora do editor; `cancelarSaldoPendenteBdProcessos`/wrappers devolvem o detalhe no retorno; diag v4.9 (contrato + self-check) e suíte v1.8 (`CONFIG_C11`). Canal remoto testado e **descartado** (GCP fora de escopo por decisão do proprietário); validação segue manual no editor | Rodar `reparoC42CanceladosSimular` → Aplicar → `diagnosticarSistema` → `validarTudoRapido` (145) |
 // | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | Registrado o pedido **C48** (ambiente de testes isolado: cópia temporária da planilha + suíte destrutiva contra a cópia, com `try/finally` restaurando o ID de produção e descartando a cópia); ressalva registrada de que UI/cliques não são testáveis server-side | Implementar C48 em ciclo próprio |
+// | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Lote A implementado:** C07 (`_parseDataFiltroLocal`), C08 (status SUCESSO), C10 (UUID), C12 (`_executarComLock` em 4 escritas), C13 (faxina marca ATIVA vencida), C15 (fallback desligado no DOM real), C16-XSS (`textContent` + `escJs` com `\x22`), C37 (`renovarSessao`/`removerFotoUsuario` removidas; `fn_orfas` ajustado), C40 (`heads` + normalização de cabeçalho), C36/C14 (versões §4); **C09** (sal por usuário + migração no login) e **C48** (suíte destrutiva em cópia `SIGAS_TESTE_*` com `makeCopy`/`setTrashed`). Regressões somam 44 asserções novas; `validarTudoRapido` esperado **189/189**. `node --check` OK e `verificar-escopo-clasp.ps1` OK (15 arquivos). | `clasp push`; validar no editor (189/189, C48, login C09, deploy C21) |
 //
 // ## Definição de pronto (por item)
 //

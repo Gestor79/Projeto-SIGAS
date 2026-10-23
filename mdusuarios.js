@@ -1,6 +1,6 @@
 //===MDUSUARIOS.GS - INICIO =======================================================================================//
 /**
-* CRUD COMPLETO - MÓDULO USUÁRIOS (v2.6 — 05/10/2026)
+* CRUD COMPLETO - MÓDULO USUÁRIOS (v2.7 — 05/10/2026)
 * ✅ v2.6: foto via proxy do web app — coluna FOTO guarda ID do Drive;
 *   leituras devolvem URL servível via _fotoUrlServivel (helper GLOBAL no UTEIS v1.7).
 *   Helpers de Drive NÃO vivem aqui (estão no UTEIS).
@@ -55,6 +55,11 @@ return null;
 * SALVA USUÁRIO (COM FOTO OPCIONAL EM DRIVE).
 */
 function salvarUsuario(id, nome, email, senha, perm, token, fotoBase64, fotoMime, fotoNome, manterFotoAtual) {
+  return _executarComLock(function () {
+    return _salvarUsuarioSemLock(id, nome, email, senha, perm, token, fotoBase64, fotoMime, fotoNome, manterFotoAtual);
+  }, 60000);
+}
+function _salvarUsuarioSemLock(id, nome, email, senha, perm, token, fotoBase64, fotoMime, fotoNome, manterFotoAtual) {
   const sessao = exigirSessao(token, PERMISSAO_COLAB);
   if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
   const ator = sessao.email;
@@ -94,7 +99,7 @@ function salvarUsuario(id, nome, email, senha, perm, token, fotoBase64, fotoMime
       sh.getRange(linha + 1, COL_LOGIN_PERMISSAO + 1).setValue(perm);
       sh.getRange(linha + 1, COL_LOGIN_FOTO + 1).setValue(fotoFinal);
       if (senha && senha.trim() !== '') {
-        sh.getRange(linha + 1, COL_LOGIN_SENHA + 1).setValue(gerarHashSHA256(senha));
+        sh.getRange(linha + 1, COL_LOGIN_SENHA + 1).setValue(_gerarHashComSal(senha));
       }
       
       // ✅ REGISTRA ANTES E DEPOIS
@@ -109,7 +114,7 @@ function salvarUsuario(id, nome, email, senha, perm, token, fotoBase64, fotoMime
         nid = isNaN(ult) ? 1 : ult + 1;
       }
       const senhaFinal = (senha && senha.trim() !== '') ? senha : '123456';
-      sh.appendRow([nid, nome, email, gerarHashSHA256(senhaFinal), perm, fotoFinal]);
+      sh.appendRow([nid, nome, email, _gerarHashComSal(senhaFinal), perm, fotoFinal]);
       
       const estadoDepois = 'ID: ' + nid + ' | Nome: ' + nome + ' | Email: ' + email + ' | Permissão: ' + perm + (senha && senha.trim() !== '' ? '' : ' | Senha padrão: 123456') + (fotoFinal ? ' | Foto: (com foto)' : '');
       registrarLog('CRIACAO_USUARIO', ator, 'SISTEMA', 'SUCESSO', 'NOVO REGISTRO', estadoDepois);
@@ -144,28 +149,6 @@ return { sucesso: false, mensagem: 'Não encontrado' };
 return { sucesso: false, mensagem: 'Erro ao excluir' };
 }
 }
-function removerFotoUsuario(id, token) {
-const sessao = exigirSessao(token, PERMISSAO_COLAB);
-if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
-const ator = sessao.email;
-try {
-const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
-const d = sh.getDataRange().getValues();
-for (let i = 1; i < d.length; i++) {
-if (String(d[i][COL_LOGIN_ID]) === String(id)) {
-const foto = String(d[i][COL_LOGIN_FOTO] || '');
-const alvo = d[i][COL_LOGIN_USUARIO] + ' (' + d[i][COL_LOGIN_EMAIL] + ')';
-if (foto) _deletarFotoAntigaDoDrive(foto);
-sh.getRange(i + 1, COL_LOGIN_FOTO + 1).setValue('');
-registrarLog('REMOCAO_FOTO', ator, 'SISTEMA', 'SUCESSO', 'Foto removida de: ' + alvo + ' ID:' + id, '');
-return { sucesso: true, mensagem: 'Foto removida.' };
-}
-}
-return { sucesso: false, mensagem: 'Usuário não encontrado.' };
-} catch (e) {
-return { sucesso: false, mensagem: 'Erro ao remover foto: ' + e.message };
-}
-}
 function resetarSenhaUsuario(id, token) {
 const sessao = exigirSessao(token, PERMISSAO_COLAB);
 if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
@@ -175,7 +158,7 @@ const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
 const d = sh.getDataRange().getValues();
 for (let i = 1; i < d.length; i++) {
 if (String(d[i][COL_LOGIN_ID]) === String(id)) {
-sh.getRange(i + 1, COL_LOGIN_SENHA + 1).setValue(gerarHashSHA256('123456'));
+sh.getRange(i + 1, COL_LOGIN_SENHA + 1).setValue(_gerarHashComSal('123456'));
 registrarLog('RESET_SENHA', ator, 'SISTEMA', 'SUCESSO',
 'Senha resetada para 123456 do usuário: ' + d[i][COL_LOGIN_EMAIL] + ' (ID:' + id + ')', '');
 return { sucesso: true, mensagem: 'Senha resetada para o padrão: 123456' };
