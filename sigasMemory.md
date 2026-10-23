@@ -80,8 +80,8 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 > em cópia temporária da planilha) estão implementados, publicados no HEAD
 > (@dev) e **`testarSistemaCompleto()` já passou 236/236 no editor em
 > 23/10/2026**, com a cópia `SIGAS_TESTE_*` isolando os testes de escrita.
-> **Ponto de retomada:** `validarTudoRapido()` (esperado **236/236**) →
-> `validarConsultas()` 18/18 → `validarDiagnosticosC46()` 3/3 →
+> **Ponto de retomada:** `validarTudoRapido()` (esperado **197/197**) →
+> `validarConsultas()` 27/27 → `validarDiagnosticosC46()` 3/3 →
 > `validarLoginC20()` 16/16 → login legado (C09) →
 > `reparoC42CanceladosSimular()` → novo deploy (C21).
 
@@ -224,10 +224,12 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
       `SESSOES_C13` (4), `FALLBACK_DOM_C15` (1), `XSS_C16` (6),
       `INFRA_ABAS_C40` (4), `FUNCOES_ORFAS_C37` (3), `C09` (5 dentro de
       `PARSERS`) e `ISOLAMENTO_C48` (5); agregados em `testarRegressoesLoteA`.
-      Total esperado de `validarTudoRapido`: **236/236**.
+      Total esperado de `validarTudoRapido`: **197/197** (a suíte completa
+      `testarSistemaCompleto`, que inclui os ciclos de CRUD, tem 236).
 - **Próximo passo = sequência de retomada (executar na volta, no editor):**
-  1. `validarTudoRapido()` → **236/236**; `validarConsultas()` → 18/18;
-     `validarDiagnosticosC46()` → 3/3; `validarLoginC20()` → 16/16.
+  1. `validarTudoRapido()` → **197/197**; `validarConsultas()` → 27/27;
+     `validarDiagnosticosC46()` → 3/3; `validarLoginC20()` → 16/16. *(Os quatro
+     já passaram em 23/10/2026; ver histórico.)*
   2. `testarSistemaCompleto()` → **já passou 236/236 em 23/10/2026**; falta
      confirmar no Drive que a cópia `SIGAS_TESTE_*` foi criada, usada e enviada
      para a lixeira, e que a produção ficou **sem** fornecedor/item/lista novos.
@@ -873,8 +875,8 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
 | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | Retomada: Git local estava 2 commits atrás (`pull --ff-only` → `ac33a82`); remoto do Apps Script conferido byte a byte e estava em `b67a5af` (ciclo C47/C21/C18 não publicado); card **Saldo Cancelado** ganhou identidade visual própria (`.stat-card.saldo-cancel`, teal `#0e7490`, badge na mesma família); espelho regenerado; **`clasp push` feito e conferido (15/15 arquivos idênticos ao remoto)** | Validar no editor: `reparoC42CanceladosSimular` → Aplicar → `diagnosticarSistema` → `validarTudoRapido`; remover wrappers; **novo deploy do Web App** |
 | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **C11**: `_resolverSpreadsheetId()` (property/ativa/container validado) para não quebrar no load fora do editor; `cancelarSaldoPendenteBdProcessos`/wrappers devolvem o detalhe no retorno; diag v4.9 (contrato + self-check) e suíte v1.8 (`CONFIG_C11`). Canal remoto testado e **descartado** (GCP fora de escopo por decisão do proprietário); validação segue manual no editor | Rodar `reparoC42CanceladosSimular` → Aplicar → `diagnosticarSistema` → `validarTudoRapido` (145) |
 | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | Registrado o pedido **C48** (ambiente de testes isolado: cópia temporária da planilha + suíte destrutiva contra a cópia, com `try/finally` restaurando o ID de produção e descartando a cópia); ressalva registrada de que UI/cliques não são testáveis server-side | Implementar C48 em ciclo próprio |
-| 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Lote A implementado:** C07 (`_parseDataFiltroLocal`), C08 (status SUCESSO), C10 (UUID), C12 (`_executarComLock` em 4 escritas), C13 (faxina marca ATIVA vencida), C15 (fallback desligado no DOM real), C16-XSS (`textContent` + `escJs` com `\x22`), C37 (`renovarSessao`/`removerFotoUsuario` removidas; `fn_orfas` ajustado), C40 (`heads` + normalização de cabeçalho), C36/C14 (versões §4); **C09** (sal por usuário + migração no login) e **C48** (suíte destrutiva em cópia `SIGAS_TESTE_*` com `makeCopy`/`setTrashed`). Regressões somam 44 asserções novas; `validarTudoRapido` esperado **236/236**. `node --check` OK e `verificar-escopo-clasp.ps1` OK (15 arquivos). | `clasp push`; validar no editor (189/189, C48, login C09, deploy C21) |
-| 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Suíte validada no editor: `testarSistemaCompleto()` 236/236 em 90s** (cópia `SIGAS_TESTE_*` isolando CRUD; teardowns OK). Dois bugs **de teste** corrigidos: (1) `FUNCOES_ORFAS_C37` tratava o retorno estruturado de `_dtFnOrfas()` como string e abortava a suíte com `out.indexOf is not a function`; (2) `AUTORIZACAO_SERVIDOR` não seguia a delegação `_executarComLock` → `_...SemLock` e dava falso negativo em `salvarUsuario`, `confirmarRecebimento`, `salvarItemBR` e `salvarItemBDBRList`. `testeSistema` v1.10; runner temporário `?page=runner` removido do `config.js` (nunca commitado). | Rodar `validarTudoRapido`/`validarConsultas`/`validarDiagnosticosC46`/`validarLoginC20`; conferir lixeira; login legado (C09); C42 simular → aplicar → deploy |
+| 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Lote A implementado:** C07 (`_parseDataFiltroLocal`), C08 (status SUCESSO), C10 (UUID), C12 (`_executarComLock` em 4 escritas), C13 (faxina marca ATIVA vencida), C15 (fallback desligado no DOM real), C16-XSS (`textContent` + `escJs` com `\x22`), C37 (`renovarSessao`/`removerFotoUsuario` removidas; `fn_orfas` ajustado), C40 (`heads` + normalização de cabeçalho), C36/C14 (versões §4); **C09** (sal por usuário + migração no login) e **C48** (suíte destrutiva em cópia `SIGAS_TESTE_*` com `makeCopy`/`setTrashed`). Regressões somam 44 asserções novas; `testarSistemaCompleto` esperado **236/236** (`validarTudoRapido` 197). `node --check` OK e `verificar-escopo-clasp.ps1` OK (15 arquivos). | `clasp push`; validar no editor (189/189, C48, login C09, deploy C21) |
+| 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Suíte validada no editor: `testarSistemaCompleto()` 236/236 em 90s** (cópia `SIGAS_TESTE_*` isolando CRUD; teardowns OK). Dois bugs **de teste** corrigidos: (1) `FUNCOES_ORFAS_C37` tratava o retorno estruturado de `_dtFnOrfas()` como string e abortava a suíte com `out.indexOf is not a function`; (2) `AUTORIZACAO_SERVIDOR` não seguia a delegação `_executarComLock` → `_...SemLock` e dava falso negativo em `salvarUsuario`, `confirmarRecebimento`, `salvarItemBR` e `salvarItemBDBRList`. `testeSistema` v1.10; runner temporário `?page=runner` removido do `config.js` (nunca commitado); **validadores no editor: `validarTudoRapido` 197/197 (PARSERS 29, SALDO_CANCELADO 21, AUTORIZACAO_C02 44, GUARDS 28, DIAGNOSTICOS_C46 8, LOGIN_C20 16, CONFIG_C11 4), `validarConsultas` 27/27, `validarDiagnosticosC46` 3/3 e `validarLoginC20` 16/16**. | Conferir lixeira (`SIGAS_TESTE_*`); login legado (C09); C42 simular → aplicar → **novo deploy** |
 
 ## Definição de pronto (por item)
 

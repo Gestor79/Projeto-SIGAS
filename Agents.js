@@ -39,10 +39,11 @@
 //   (15/15) e no GitHub; C11 implementado. Validação **no editor** (o canal
 //   remoto por Apps Script API foi descartado: exigiria projeto GCP).
 //   Lote A/C09/C48 publicados no HEAD e aprovados por
-//   `testarSistemaCompleto()` (236/236); faltam os validadores isolados
-//   (`validarTudoRapido`, `validarConsultas`, `validarDiagnosticosC46`,
-//   `validarLoginC20`), a conferência da cópia `SIGAS_TESTE_*` na lixeira, o
-//   login legado (C09) e o C42. A cada ciclo: commit + push no GitHub.
+//   `testarSistemaCompleto()` (236/236) e pelos validadores
+//   (`validarTudoRapido` 197/197, `validarConsultas` 27/27,
+//   `validarDiagnosticosC46` 3/3, `validarLoginC20` 16/16). Faltam: a
+//   conferência da cópia `SIGAS_TESTE_*` na lixeira, o login legado (C09), o
+//   C42 e o novo deploy (C21). A cada ciclo: commit + push no GitHub.
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -710,7 +711,11 @@
 //   suíte com `out.indexOf is not a function`) e C02 não enxergava a guarda
 //   dentro dos helpers `_...SemLock`. `testeSistema` v1.10; runner temporário
 //   `?page=runner` removido do `config.js` (nunca commitado). Versão 454 de
-//   produção intocada.
+//   produção intocada. Validadores no editor: `validarTudoRapido` 197/197
+//   (PARSERS 29, SALDO_CANCELADO 21, AUTORIZACAO_C02 44, GUARDS 28,
+//   DIAGNOSTICOS_C46 8, LOGIN_C20 16, CONFIG_C11 4), `validarConsultas` 27/27,
+//   `validarDiagnosticosC46` 3/3, `validarLoginC20` 16/16. Nota: o deploy
+//   `AKfycb…Ow` foi republicado pelo proprietário como @455 (sem descrição).
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
