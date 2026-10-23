@@ -28,8 +28,10 @@
 // - Último ciclo técnico registrado: v1.7 — testes v1.7 (C47/C21/C18),
 //   diagnóstico v4.8, config V.1.10.0; reparo C42 com descoberta automática
 //   (padroniza SALDO CANCELADO); produção na versão 454 em @445/@446.
-// - ⏸️ SESSÃO PAUSADA (23/10/2026): tudo implementado, sem push e sem deploy;
-//   retomar na validação no editor (ver "Estado atual" em sigasMemory.md).
+// - ⏸️ SESSÃO PAUSADA (23/10/2026): tudo implementado e **pushado no GitHub**
+//   (repo privado Gestor79/Projeto-SIGAS, commit `94f8bdc`); sem `clasp push`
+//   e sem deploy; retomar na validação no editor (ver "Estado atual" em
+//   sigasMemory.md). A cada ciclo: commit + push no GitHub.
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados

@@ -87,6 +87,14 @@
 //
 // ## Estado atual (23/10/2026)
 //
+// > **⏸️ SESSÃO PAUSADA (23/10/2026, a pedido do proprietário).**
+// > Tudo do ciclo C47/C21/C18 está **implementado no workspace**, conferido
+// > estaticamente e **commitado no GitHub** (commit `94f8bdc`, branch `main`);
+// > **nenhum teste executou no editor ainda** e **nada foi publicado no Apps
+// > Script** (sem `clasp push`, sem novo deploy).
+// > **Ponto de retomada:** a sequência do "Próximo passo" abaixo, começando por
+// > `reparoC42CanceladosSimular()` no editor. Ao voltar, retomar exatamente daí.
+//
 // - Abas conferidas em 20/10/2026: **BDLICITAÇÕES = 20 colunas** (ok);
 //   **BDPROCESSOS = 59 colunas** com as novas `DOC JUSTIFICATIVA` (41) e
 //   `PROXIMA COBRANÇA` (42), bloco seguinte deslocado +2 e Em Breve 4/5 removidas.
@@ -162,7 +170,7 @@
 //     implantação da coluna de origem será feita depois (item segue aberto).
 //   - Versões: `diagnosticos` v4.8, `testeSistema` v1.7, `config` V.1.10.0,
 //     `mdlicitados` v2.9, `uteis` v1.10, HTMLs conforme §4 do `Agents.js`.
-// - **Próximo passo (23/10/2026):** no editor, `reparoC42CanceladosSimular()` →
+// - **Próximo passo = sequência de retomada (executar na volta, no editor):** `reparoC42CanceladosSimular()` →
 //   conferir logs `[SIM]` → `reparoC42CanceladosAplicar()` →
 //   `diagnosticarSistema()` (proc_agreg **0 ❌** esperado; proc_regras com
 //   SALDO CANCELADO zerando as anomalias) → `validarTudoRapido()` (C47/C21 na
@@ -185,6 +193,21 @@
 // > do push o apagaria do projeto remoto no próximo `updateContent`.
 // >
 // > **Antes de todo `clasp push`:** `powershell -File verificar-escopo-clasp.ps1`.
+//
+// ---
+//
+// ## GitHub (alinhamento das frentes)
+//
+// - **Repositório:** `https://github.com/Gestor79/Projeto-SIGAS` (**privado**),
+//   branch `main`, identidade local `Gestor79 <Gestor79@users.noreply.github.com>`.
+// - **Autenticação:** GitHub CLI (`gh`) instalado via winget e logado em
+//   23/10/2026; o `git` usa as credenciais do `gh` (`gh auth setup-git`).
+// - **Fluxo (a partir do ciclo 23/10/2026):** a cada ciclo fechado no workspace,
+//   commitar e dar push no GitHub (o `clasp push` continua sendo feito à parte,
+//   após validação no editor — regras R6/R15 não mudam).
+// - **Último commit:** `94f8bdc` (23/10/2026) — ciclo C47/C21/C18; antes dele,
+//   `b67a5af` (C42 preparado, 21/10/2026). Nada de segredos versionado:
+//   `.clasprc.json`/`.env`/`backup/`/`node_modules/` estão no `.gitignore`.
 //
 // ---
 //
@@ -660,6 +683,8 @@
 // | 23/10/2026 | OpenCode / MiMo V2.6 Flash | **C47**: `_pendStatusSaldo` v2.9 (ramo SALDO CANCELADO) + `_statusTravado` nos 3 recalculos/`proc_agreg`; `proc_regras` com 3 checagens; reparo C42 reescrito com descoberta automática `_c42CodigosCandidatos`; cards/filtro/badge/PDF/`_dtCards` com Saldo Cancelado e EXCEDENTE em Entregues | Validar no editor (reparo + `validarTudoRapido`) |
 // | 23/10/2026 | OpenCode / MiMo V2.6 Flash | **C21**: gate `_tokenRotaValido` no `doGet` (`PAGINAS_PROTEGIDAS`, fail-closed) + `_paginaLoginPadrao`; `_urlPagina` nas navegações dos 5 HTMLs + strip `?t=` no iframe; **C18**: rota `?page=foto` e `_fotoBlobVazio` removidos, `_fotoUrlServivel` devolve ID, `infra_rotas` exige o gate e proíbe a foto | Validar + **novo deploy do Web App** |
 // | 23/10/2026 | OpenCode / MiMo V2.6 Flash | Suíte `testeSistema` v1.7 (Cenário 4/7/8 de status, módulo C21, sem rota de foto, diag v4.8); diagnóstico v4.8; config V.1.10.0 (contratos + `PAGINAS_PROTEGIDAS`); memória e `Agents.js` (v5.14, §2.2/§4, R15) atualizados; espelho regenerado | Rodar reparo C42, `validarTudoRapido`, deploy |
+// | 23/10/2026 | OpenCode / MiMo V2.6 Flash | **Sessão pausada a pedido do proprietário** — tudo implementado, sem push e sem deploy; testes pendentes | Na volta: retomar pela sequência de validação (reparo C42 → diagnóstico → `validarTudoRapido` → remover wrappers → deploy) |
+// | 23/10/2026 | OpenCode / MiMo V2.6 Flash | **Git/GitHub alinhado:** repo `Gestor79/Projeto-SIGAS` (privado) descoberto com 17 commits; `gh` CLI instalado/logado; ciclo commitado e pushado (`b67a5af..94f8bdc`, 13 arquivos); memória com seção "GitHub" | Manter: commit+push a cada ciclo; `clasp push` só após validação |
 //
 // ## Definição de pronto (por item)
 //
