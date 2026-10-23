@@ -170,8 +170,12 @@
 //     passaram a **proibir** a rota.
 //   - **C39 (D4):** campo "Auton. Projetada" **permanece** no modal/PDF;
 //     implantação da coluna de origem será feita depois (item segue aberto).
-//   - Versões: `diagnosticos` v4.8, `testeSistema` v1.7, `config` V.1.10.0,
+//   - Versões: `diagnosticos` v4.9, `testeSistema` v1.8, `config` V.1.11.0,
 //     `mdlicitados` v2.9, `uteis` v1.10, HTMLs conforme §4 do `Agents.js`.
+//   - **C11 (23/10/2026, em validação):** `SPREADSHEET_ID` passou a ser resolvido
+//     por `_resolverSpreadsheetId()` (Script Property `SIGAS_SPREADSHEET_ID` →
+//     planilha ativa → container `1T6GIs8z…` validado pela aba LOGIN). Isso
+//     destravou a execução remota via Apps Script API (ver seção do canal).
 // - **Próximo passo = sequência de retomada (executar na volta, no editor):** `reparoC42CanceladosSimular()` →
 //   conferir logs `[SIM]` → `reparoC42CanceladosAplicar()` →
 //   `diagnosticarSistema()` (proc_agreg **0 ❌** esperado; proc_regras com
@@ -208,8 +212,49 @@
 //   commitar e dar push no GitHub (o `clasp push` continua sendo feito à parte,
 //   após validação no editor — regras R6/R15 não mudam).
 // - **Último commit:** `94f8bdc` (23/10/2026) — ciclo C47/C21/C18; antes dele,
-//   `b67a5af` (C42 preparado, 21/10/2026). Nada de segredos versionado:
+//   `b67a5af` (C42 preparado, 21/10/2026). Depois: `7bd215e` (card Saldo
+//   Cancelado) e o commit do C11. Nada de segredos versionado:
 //   `.clasprc.json`/`.env`/`backup/`/`node_modules/` estão no `.gitignore`.
+//
+// ---
+//
+// ## Canal de execução remota (Apps Script API) — BLOQUEADO
+//
+// > Tentativa em 23/10/2026. **Conclusão: não dá para executar remotamente
+// > ainda.** O caminho exige o setup oficial de GCP (ver abaixo).
+//
+// - **Script:** `16cZijm7nDsAbwci7iPynHIolCA_ZJBWPHyoqxansGEyuSkelkzzYO3oz`
+//   (container/planilha **BDGeral** `1T6GIs8znEd5U8-O34VN12jQ2BJj9WJ5-V9e_ooZXDIE`,
+//   dono `gestor.planilhas.ctsmc@gmail.com`).
+// - **`clasp run` NÃO funciona:** manda o `scriptId` e recebe `NOT_FOUND`.
+// - **O que foi testado:**
+//   - `POST /v1/scripts/<deployment @HEAD>:run` com `devMode:true` responde
+//     `done:true` + `USER_ERROR` "reading from storage. Error code NOT_FOUND" —
+//     **inclusive para função inexistente** e para a versão 454. Ou seja: o erro
+//     acontece antes de resolver a função; não é o nosso código.
+//   - Projeto **standalone de teste** com manifest `executionApi.access=MYSELF`,
+//     versão e deployment criados como `EXECUTION_API` (via API, sem `entryPoint`
+//     no corpo: o tipo é derivado do manifest) → `scripts.run` devolve
+//     **403 PERMISSION_DENIED "The caller does not have permission"**.
+//   - Causa: o cliente OAuth do clasp (Google) **não pertence ao projeto GCP do
+//     script**. A API exige que o app chamador compartilhe o mesmo projeto GCP.
+// - **Setup oficial necessário (só o proprietário faz, no navegador/console):**
+//   1. Criar um projeto GCP + **ativar a Apps Script API** nele.
+//   2. Vincular o projeto ao script (editor → Configurações do projeto → projeto
+//      do Google Cloud).
+//   3. Criar um **OAuth Client ID (Desktop)** + tela de consentimento.
+//   4. `clasp login --creds client_secret.json` (consentimento no navegador).
+//   5. Publicar como **API executable** (feito automaticamente quando o manifest
+//      tem `executionApi`; o deployment via API já sai com `entryPoint`
+//      `EXECUTION_API`).
+// - **Custo/risco:** vincular um projeto GCP ao script de produção é mudança
+//   real; não fazer sem decisão explícita.
+// - **Retorno:** a API devolve só o valor de retorno (nada de `Logger.log`); as
+//   funções de validação precisam **retornar** o relatório (já ajustado em
+//   `cancelarSaldoPendenteBdProcessos`/wrappers; `validarTudoRapido` retorna `rel`).
+// - **Limite:** UI (login, menu, cards, PDF) continua exigindo navegador logado.
+// - **Pré-requisito de código (feito):** C11 (`_resolverSpreadsheetId`) — sem ele
+//   o script quebra no load quando não há planilha ativa.
 //
 // ---
 //
@@ -468,9 +513,16 @@
 //   `uteis.js` usa `Math.random()`.
 //   **Ação:** `Utilities.getUuid()` + entropia adequada.
 //
-// - [ ] **C11 — `SPREADSHEET_ID` calculado no escopo global.**
-//   `config.js:8` usa `getActiveSpreadsheet()`; sem planilha ativa, tudo quebra no load.
-//   **Ação:** ID fixo via Script Properties ou fallback validado.
+// - [~] **C11 — `SPREADSHEET_ID` calculado no escopo global.**
+//   `config.js` usava `getActiveSpreadsheet()` no load; fora do editor/planilha
+//   ativa o script quebrava (`NOT_FOUND` na leitura de storage).
+//   **Feito (23/10/2026, em validação):** `_resolverSpreadsheetId()` com ordem
+//   Script Property `SIGAS_SPREADSHEET_ID` → planilha ativa → container
+//   `1T6GIs8z…` validado pela aba LOGIN; erro claro se nada resolver. Contrato
+//   em `diagnosticos` v4.9 (`core/auth` + `fn_orfas`) e teste de regressão
+//   `CONFIG_C11` na suíte v1.8. Efeito colateral desejado: habilita a execução
+//   remota via API (ver "Canal de execução remota").
+//   **Pendente:** `clasp push` + rodar a validação remota.
 //
 // - [ ] **C12 — Sem `LockService` na geração de ID.**
 //   `_gerarProximoId`, `salvarUsuario` (novo) e `confirmarRecebimento` usam `maxId + 1`.
@@ -481,10 +533,10 @@
 //   **Ação:** marcar vencidas como `EXPIRADA` e remover após a retenção.
 //
 // - [~] **C14 — Versões divergentes.**
-//   **Unificado em 23/10/2026:** `diagnosticos` v4.8, `testeSistema` v1.7,
-//   `config` V.1.10.0, `mdlicitados` v2.9, `uteis` v1.10 e rodapés dos HTMLs
+//   **Unificado em 23/10/2026:** `diagnosticos` v4.9, `testeSistema` v1.8,
+//   `config` V.1.11.0, `mdlicitados` v2.9, `uteis` v1.10 e rodapés dos HTMLs
 //   (index v1.5, menu v2.6, licitados v2.6, usuarios v3.4, fornecedores v1.2)
-//   iguais à tabela §4 do `Agents.js` (atualizada para v5.14).
+//   iguais à tabela §4 do `Agents.js` (atualizada para v5.15).
 //   **Ação restante:** confirmar a conferência após o push/validação no editor.
 //
 // - [ ] **C15 — Fallback de DOM divergente.**
@@ -690,6 +742,7 @@
 // | 23/10/2026 | OpenCode / MiMo V2.6 Flash | **Sessão pausada a pedido do proprietário** — tudo implementado, sem push e sem deploy; testes pendentes | Na volta: retomar pela sequência de validação (reparo C42 → diagnóstico → `validarTudoRapido` → remover wrappers → deploy) |
 // | 23/10/2026 | OpenCode / MiMo V2.6 Flash | **Git/GitHub alinhado:** repo `Gestor79/Projeto-SIGAS` (privado) descoberto com 17 commits; `gh` CLI instalado/logado; ciclo commitado e pushado (`b67a5af..94f8bdc`, 13 arquivos); memória com seção "GitHub" | Manter: commit+push a cada ciclo; `clasp push` só após validação |
 // | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | Retomada: Git local estava 2 commits atrás (`pull --ff-only` → `ac33a82`); remoto do Apps Script conferido byte a byte e estava em `b67a5af` (ciclo C47/C21/C18 não publicado); card **Saldo Cancelado** ganhou identidade visual própria (`.stat-card.saldo-cancel`, teal `#0e7490`, badge na mesma família); espelho regenerado; **`clasp push` feito e conferido (15/15 arquivos idênticos ao remoto)** | Validar no editor: `reparoC42CanceladosSimular` → Aplicar → `diagnosticarSistema` → `validarTudoRapido`; remover wrappers; **novo deploy do Web App** |
+// | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **C11**: `_resolverSpreadsheetId()` (property/ativa/container validado) para não quebrar no load fora do editor; `cancelarSaldoPendenteBdProcessos`/wrappers devolvem o detalhe no retorno; diag v4.9 (contrato + self-check) e suíte v1.8 (`CONFIG_C11`). **Canal remoto testado e BLOQUEADO**: `scripts.run` falha até para função inexistente e um deployment `EXECUTION_API` real devolve 403 (cliente OAuth do clasp fora do projeto GCP do script) — exige setup GCP do proprietário | Validar no editor (simulação → aplicar → diagnóstico → `validarTudoRapido`) |
 //
 // ## Definição de pronto (por item)
 //

@@ -1,6 +1,6 @@
 //===TESTESISTEMA.GS - INICIO ===================================================================//
 /**
- * SIGAS TEST SUITE — v1.7 (23/10/2026)
+ * SIGAS TEST SUITE — v1.8 (23/10/2026)
  * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
  * v1.1 — C02: autorização server-side (guard), contrato das 14 escritas e
  *        sessão temporária com teardown para os testes de CRUD.
@@ -22,6 +22,9 @@
  *        (_tokenRotaValido fail-closed + página interna sem ?t= recusada);
  *        C18: teste do proxy ?page=foto removido (rota descontinuada);
  *        DIAGNOSTICOS_C46 passa a exigir a suíte v4.8.
+ * v1.8 — C11: SPREADSHEET_ID resolvido por Script Property + fallback validado
+ *        (não depende de planilha ativa); módulo CONFIG_C11. Passa a exigir a
+ *        suíte de diagnóstico v4.9.
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -1058,6 +1061,9 @@ function testarSistemaCompleto() {
   // 3. Consultas e Leituras de Banco
   testarConsultasELeituras(relatorio);
 
+  // 3.1 Configuração de planilha (C11)
+  testarConfiguracaoPlanilhaC11(relatorio);
+
   // 4. Testes Funcionais de CRUD (com Teardown)
   testarCicloFornecedor(relatorio);
   testarCicloItensBR(relatorio);
@@ -1066,6 +1072,23 @@ function testarSistemaCompleto() {
   // Impressão e Retorno
   _imprimirRelatorioTestes(relatorio);
   return relatorio;
+}
+
+/**
+ * ✅ C11 (R14) — O ID da planilha não pode depender de planilha ativa.
+ * Cobre a regressão do load global (`getActiveSpreadsheet()` fora do editor) e
+ * a integridade do fallback: o ID resolvido precisa abrir a planilha e conter LOGIN.
+ */
+function testarConfiguracaoPlanilhaC11(rel) {
+  var mod = 'CONFIG_C11';
+  _assert(typeof _resolverSpreadsheetId === 'function', '_resolverSpreadsheetId() deve existir (C11)', mod, rel);
+  var id = '';
+  try { id = _resolverSpreadsheetId(); } catch (e) { }
+  _assert(typeof id === 'string' && /^[a-zA-Z0-9_-]{20,}$/.test(id), 'SPREADSHEET_ID deve resolver um ID válido sem planilha ativa (C11)', mod, rel);
+  _assert(id === SPREADSHEET_ID, 'SPREADSHEET_ID deve vir do resolvedor único (C11)', mod, rel);
+  var abriu = false;
+  try { abriu = !!SpreadsheetApp.openById(id).getSheetByName(ABA_LOGIN); } catch (e2) { }
+  _assert(abriu, 'a planilha resolvida deve abrir e conter a aba LOGIN (C11)', mod, rel);
 }
 
 // ####################################################################################
@@ -1078,7 +1101,7 @@ function testarSistemaCompleto() {
  */
 function validarTudoRapido() {
   var rel = _novoRelatorioTeste();
-  Logger.log('🧪 validarTudoRapido v1.7 (P0) — início');
+  Logger.log('🧪 validarTudoRapido v1.8 (P0) — início');
   var n0 = rel.total; testarParsersEFormatadores(rel); Logger.log('⏱️ PARSERS: ' + (rel.total - n0));
   n0 = rel.total; testarRegraSaldoCancelado(rel); Logger.log('⏱️ SALDO_CANCELADO: ' + (rel.total - n0));
   n0 = rel.total; testarAutenticacaoESessoes(rel); Logger.log('⏱️ AUTENTICACAO: ' + (rel.total - n0));
@@ -1086,6 +1109,7 @@ function validarTudoRapido() {
   n0 = rel.total; testarGuardLeituraEManutencao(rel); Logger.log('⏱️ GUARDS_C03_C04: ' + (rel.total - n0));
   n0 = rel.total; testarDiagnosticosPublicos(rel); Logger.log('⏱️ DIAGNOSTICOS_C46: ' + (rel.total - n0));
   n0 = rel.total; testarProtecaoForcaBrutaLogin(rel); Logger.log('⏱️ LOGIN_C20: ' + (rel.total - n0));
+  n0 = rel.total; testarConfiguracaoPlanilhaC11(rel); Logger.log('⏱️ CONFIG_C11: ' + (rel.total - n0));
   _imprimirRelatorioTestes(rel);
   Logger.log('⏱️ TOTAL RÁPIDO: ' + rel.aprovados + ' OK / ' + rel.falhas + ' falha(s) de ' + rel.total);
   return rel;
@@ -1107,7 +1131,7 @@ function validarDiagnosticosC46() {
   var mod = 'DIAGNOSTICOS_C46';
   Logger.log('🧪 validarDiagnosticosC46 v1.6 (P0) — módulo isolado');
   var out = diagnosticarSistema('diag_guard');
-  _assert(typeof out === 'string' && out.indexOf('SIGAS DIAGNOSTIC SUITE v4.8') !== -1,
+  _assert(typeof out === 'string' && out.indexOf('SIGAS DIAGNOSTIC SUITE v4.9') !== -1,
     'diagnosticarSistema deve responder no editor (C46)', mod, rel);
   _assert(typeof out === 'string' && out.indexOf('⛔') === -1,
     'diagnosticarSistema NÃO pode ser negado para o proprietário (C46)', mod, rel);

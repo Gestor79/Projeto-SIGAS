@@ -1,12 +1,36 @@
 //===CONFIG.GS - INICIO =======================================================================================//
 /**
 * CONFIGURAÇÕES GLOBAIS DO SISTEMA SIGAS
+* v1.11.0 - C11: SPREADSHEET_ID resolvido por Script Property com fallback
+*           validado (não depende mais de planilha ativa no load).
 * v1.10.0 - C21: páginas internas do doGet exigem sessão (gate _tokenRotaValido).
 *           C18: rota proxy ?page=foto descontinuada (exibição via Data URL).
 * Sistema Integrado de Gestão de Aquisição e Suprimentos
 */
-// === IDENTIFICAÇÃO DA PLANILHA ===
-const SPREADSHEET_ID = SpreadsheetApp.getActiveSpreadsheet().getId();
+// === IDENTIFICAÇÃO DA PLANILHA (C11) ===
+// Ordem de resolução: Script Property SIGAS_SPREADSHEET_ID → planilha ativa
+// (editor/Web App vinculado) → planilha-container conhecida, validada pela aba
+// LOGIN. Sem isso, uma execução fora do editor (Apps Script API / script
+// standalone) quebrava no load, porque getActiveSpreadsheet() devolve NOT_FOUND.
+const PROP_SPREADSHEET_ID = 'SIGAS_SPREADSHEET_ID';
+const SPREADSHEET_ID_CONTAINER = '1T6GIs8znEd5U8-O34VN12jQ2BJj9WJ5-V9e_ooZXDIE';
+function _resolverSpreadsheetId() {
+  var daPropriedade = '';
+  try {
+    daPropriedade = String(PropertiesService.getScriptProperties().getProperty(PROP_SPREADSHEET_ID) || '').trim();
+  } catch (e0) { }
+  if (daPropriedade) return daPropriedade;
+  try {
+    var ativa = SpreadsheetApp.getActiveSpreadsheet();
+    if (ativa) return ativa.getId();
+  } catch (e1) { }
+  try {
+    var container = SpreadsheetApp.openById(SPREADSHEET_ID_CONTAINER);
+    if (container && container.getSheetByName('LOGIN')) return SPREADSHEET_ID_CONTAINER;
+  } catch (e2) { }
+  throw new Error('SPREADSHEET_ID indisponível: defina a Script Property ' + PROP_SPREADSHEET_ID + ' (ID da planilha BDGeral) ou execute dentro da planilha.');
+}
+const SPREADSHEET_ID = _resolverSpreadsheetId();
 // === NOMES DAS ABAS ===
 const ABA_LOGIN = 'LOGIN';
 const ABA_LOGS = 'LOGS';
@@ -275,7 +299,7 @@ const MSG_SEM_PERMISSAO_MANUTENCAO = 'Operação restrita ao administrador. No e
 const MSG_LEITURA_NEGADA = 'Leitura não autorizada. Faça login novamente.';
 
 // === VERSÃO DO SISTEMA ===
-const VERSAO_SISTEMA = '<i class="fa-solid fa-cubes"></i> SIGAS V.1.10.0';
+const VERSAO_SISTEMA = '<i class="fa-solid fa-cubes"></i> SIGAS V.1.11.0';
 function obterConstanteGlobal() {
 return VERSAO_SISTEMA;
 }

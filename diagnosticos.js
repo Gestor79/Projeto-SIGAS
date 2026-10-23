@@ -1,6 +1,6 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE — v4.8 (23/10/2026) — SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE — v4.9 (23/10/2026) — SOMENTE LEITURA (não grava nas abas)
  * ARQUIVO ÚNICO: este conteúdo NÃO pode existir em outro .gs (busca global antes de colar).
  *
  * v4.7 — leit_guard: o runtime fail-closed é skipado no editor, onde o
@@ -137,7 +137,7 @@ function _dgContratoAbas() {
 }
 function _dgContratoFuncoes() {
   return {
-    'core/auth': ['getScriptUrl', 'obterConstanteGlobal', 'processarLogin', 'processarLoginForcado', 'validarToken', 'obterDadosUsuarioFromToken', 'exigirSessao', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', '_configurarEmailProprietario', '_tokenRotaValido', 'alterarSenhaUsuario', 'encerrarSessao', 'obterEmailSessao'],
+    'core/auth': ['getScriptUrl', 'obterConstanteGlobal', 'processarLogin', 'processarLoginForcado', 'validarToken', 'obterDadosUsuarioFromToken', 'exigirSessao', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', '_configurarEmailProprietario', '_tokenRotaValido', '_resolverSpreadsheetId', 'alterarSenhaUsuario', 'encerrarSessao', 'obterEmailSessao'],
     'sessoes': ['obterParametrosSessao', 'renovarSessao', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'avaliarSessaoLinha'],
     'fotos': ['_extrairIdDriveDeUrl', '_fotoUrlServivel', '_uploadFotoParaDrive', '_deletarFotoAntigaDoDrive', '_fotoSniffMime', '_fotoBlobParaDataUrl', '_fotoBlobDoDrive', 'obterMinhaFotoDataUrl', 'obterFotoDataUrlPorId', 'obterFotosDataUrls', 'repararFotosUrl'],
     'usuarios': ['listarUsuarios', 'buscarUsuario', 'buscarUsuarioPorId', 'salvarUsuario', 'excluirUsuario', 'resetarSenhaUsuario', 'removerFotoUsuario', 'listarLogs', 'getLogOptions'],
@@ -156,6 +156,9 @@ function _dtSelfCheck() {
   if (typeof obterParametrosSessao !== 'function') probs.push('📄 UTEIS.GS / anexo CONFIG: função obterParametrosSessao() ausente.');
   // ✅ v3.9: constantes do módulo Fornecedores (CONFIG v1.9)
   if (typeof COL_FORN_OBS !== 'number' || typeof COL_FORN_EMAIL !== 'number') probs.push('📄 CONFIG.GS DESATUALIZADO: constantes de fornecedores (COL_FORN_EMAIL…COL_FORN_OBS, v1.9) ausentes — mdFornecedores.gs e o teste forn_integ dependem delas; colar CONFIG v1.9.');
+  // ✅ C11 (23/10/2026): o ID da planilha não pode depender de planilha ativa.
+  if (typeof SPREADSHEET_ID !== 'string' || !/^[a-zA-Z0-9_-]{20,}$/.test(SPREADSHEET_ID)) probs.push('📄 CONFIG.GS: SPREADSHEET_ID não resolvido (C11) — conferir _resolverSpreadsheetId()/Script Property SIGAS_SPREADSHEET_ID.');
+  if (typeof _resolverSpreadsheetId !== 'function') probs.push('📄 CONFIG.GS / UTEIS.GS: _resolverSpreadsheetId() ausente (C11).');
   if (probs.length) return _dgFail('Self-check falhou em ' + probs.length + ' constante(s)/função(ões).', probs);
   return _dgOk('Self-check OK (consts + contrato de sessão acessíveis).', ['timeout=' + TIMEOUT_INATIVIDADE_MINUTOS + 'min']);
 }
@@ -786,7 +789,7 @@ function diagnosticarSistema(categoria, token) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.8 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.9 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');
@@ -1199,7 +1202,7 @@ function _dtFnOrfas() {
       try { if (typeof G[f2] === 'function') serverSrc += '\n' + G[f2].toString(); } catch (e2) { }
     });
   });
-  var manutencao = ['reparoGeralBdProcessosV2', 'recalcularAgregadosTodos', 'recalcularAgregadosCodigoUnico', 'repararValoresNfZerados', 'cancelarSaldoPendenteBdProcessos', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'repararFotosUrl', 'diagnosticarSistema', 'diagnosticarCardsRecebimento', 'testeFotoDataUrl', 'testeAvatarCompleto', 'diagPing', 'diagConst', 'obterRelatorioDiagnostico', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas', '_configurarEmailProprietario', '_tokenRotaValido', '_paginaLoginPadrao', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'buscarUsuario'];
+  var manutencao = ['reparoGeralBdProcessosV2', 'recalcularAgregadosTodos', 'recalcularAgregadosCodigoUnico', 'repararValoresNfZerados', 'cancelarSaldoPendenteBdProcessos', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'repararFotosUrl', 'diagnosticarSistema', 'diagnosticarCardsRecebimento', 'testeFotoDataUrl', 'testeAvatarCompleto', 'diagPing', 'diagConst', 'obterRelatorioDiagnostico', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas', '_configurarEmailProprietario', '_tokenRotaValido', '_paginaLoginPadrao', '_resolverSpreadsheetId', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'buscarUsuario'];
   var orfas = [];
   Object.keys(contrato).forEach(function (grupo) {
     (contrato[grupo] || []).forEach(function (fn) {

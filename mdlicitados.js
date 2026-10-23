@@ -754,7 +754,12 @@ function cancelarSaldoPendenteBdProcessos(somenteSimular, token, codigos) {
     var faltando = Object.keys(alvo).filter(function (k) { return !achados[k]; });
     if (faltando.length) Logger.log('⚠️ Códigos não encontrados em BDPROCESSOS: ' + faltando.join(', '));
     if (!Object.keys(achados).length) return '❌ Nenhum Código Único da lista foi encontrado. Nada foi gravado.';
-    return (simular ? '✅ SIMULAÇÃO: ' : '✅ APLICADO: ') + mud + ' linha(s) padronizada(s) com SALDO CANCELADO' + (simular ? '' : ' gravada(s)') + '. Veja detalhes no Logger.';
+    // C11/validação remota: devolve o detalhe no RETORNO (o Logger não volta
+    // pela Apps Script API). O texto é o mesmo que vai para o log.
+    var detalhe = '';
+    if (amostra.length) detalhe = '\n' + amostra.join('\n');
+    if (faltando.length) detalhe += '\n⚠️ Códigos não encontrados em BDPROCESSOS: ' + faltando.join(', ');
+    return (simular ? '✅ SIMULAÇÃO: ' : '✅ APLICADO: ') + mud + ' linha(s) padronizada(s) com SALDO CANCELADO' + (simular ? '' : ' gravada(s)') + '.' + detalhe;
   } catch (e) {
     Logger.log('cancelarSaldoPendenteBdProcessos: ' + e.message);
     return '❌ Erro: ' + e.message;
@@ -807,13 +812,15 @@ function reparoC42CanceladosSimular() {
   var cods = _c42CodigosCandidatos();
   if (!cods.length) return '✅ Nenhuma linha CANCELADO com recebimento parcial pendente de padronização.';
   Logger.log('🔎 C47 — candidatos a SALDO CANCELADO (' + cods.length + '): ' + cods.join(', '));
-  return cancelarSaldoPendenteBdProcessos(true, null, cods);
+  return '🔎 Candidatos (' + cods.length + '): ' + cods.join(', ') + '\n' +
+    cancelarSaldoPendenteBdProcessos(true, null, cods);
 }
 function reparoC42CanceladosAplicar() {
   var cods = _c42CodigosCandidatos();
   if (!cods.length) return '✅ Nenhuma linha CANCELADO com recebimento parcial pendente de padronização.';
   Logger.log('⚠️ C47 — gravando SALDO CANCELADO (' + cods.length + '): ' + cods.join(', '));
-  return cancelarSaldoPendenteBdProcessos(false, null, cods);
+  return '⚠️ Gravando em ' + cods.length + ' candidato(s): ' + cods.join(', ') + '\n' +
+    cancelarSaldoPendenteBdProcessos(false, null, cods);
 }
 // ##############################################################################################
 // ############ BLOCO 3: RECALCULAR AGREGADOS E REPAROS (COM SALDO CANCELADO) - FINAL #########

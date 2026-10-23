@@ -21,17 +21,16 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.14 — C47 (status SALDO CANCELADO + card + EXCEDENTE
-//   em Entregues), C21 (gate de sessão no doGet) e C18 (proxy de foto removido)
-//   implementados; aguardam validação no editor + novo deploy
+// - Versão do documento: 5.15 — C11 (SPREADSHEET_ID por Script Property +
+//   fallback validado); canal remoto testado e **bloqueado** (exige projeto
+//   GCP + OAuth próprio do proprietário); C47/C21/C18 aguardam validação
 // - Última revisão: 23/10/2026
-// - Último ciclo técnico registrado: v1.7 — testes v1.7 (C47/C21/C18),
-//   diagnóstico v4.8, config V.1.10.0; reparo C42 com descoberta automática
-//   (padroniza SALDO CANCELADO); produção na versão 454 em @445/@446.
-// - ▶️ SESSÃO RETOMADA (23/10/2026): tudo implementado, **pushado no GitHub**
-//   (repo privado Gestor79/Projeto-SIGAS, commit `94f8bdc`) e **publicado via
-//   `clasp push`** (15/15 arquivos conferidos); falta validar no editor e fazer
-//   o **novo deploy do Web App** (ver "Estado atual" em sigasMemory.md).
+// - Último ciclo técnico registrado: v1.8 — testes v1.8 (C11), diagnóstico
+//   v4.9, config V.1.11.0; reparo C42 com descoberta automática (padroniza
+//   SALDO CANCELADO); produção na versão 454 em @445/@446.
+// - ▶️ SESSÃO RETOMADA (23/10/2026): C47/C21/C18 publicados via `clasp push`
+//   (15/15) e no GitHub; C11 implementado. Validação continua **no editor**;
+//   `scripts.run` não executa (403/NOT_FOUND) sem o setup GCP oficial.
 //   A cada ciclo: commit + push no GitHub.
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
@@ -327,21 +326,21 @@
 //
 // | Arquivo                | Versão viva              | Responsabilidade                                              |
 // |------------------------|--------------------------|---------------------------------------------------------------|
-// | CONFIG.GS              | v1.10                    | Constantes, índices, rotas (gate C21 via PAGINAS_PROTEGIDAS, sem rota de foto), ID_PASTA_FOTOS_DRIVE, BDFORNECEDORES 11 cols, contratos de guard (FUNCOES_ESCRITA/LEITURA/MANUTENCAO_COM_GUARD). |
+// | CONFIG.GS              | v1.11                    | Constantes, índices, rotas (gate C21 via PAGINAS_PROTEGIDAS, sem rota de foto), ID_PASTA_FOTOS_DRIVE, BDFORNECEDORES 11 cols, contratos de guard (FUNCOES_ESCRITA/LEITURA/MANUTENCAO_COM_GUARD); C11: SPREADSHEET_ID por Script Property + fallback validado. |
 // | UTEIS.GS               | v1.10                    | Globais únicas, hash, sessões, logs, login, helpers Drive/foto (C18: exibição via Data URL), reparo de fotos, AUTORIZAÇÃO (exigirSessao/exigirLeitura/exigirAdminManutencao/exigirNivel) e gate de rota `_tokenRotaValido` (C21). |
 // | MDUSUARIOS.GS          | v2.6                     | CRUD de usuários, foto, exclusão com lixeira, logs e opções de log. Leituras com exigirLeitura(token). |
 // | MDLICITADOS.GS         | v2.9                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo (status SALDO CANCELADO), _statusTravado, CRUD, recálculo, reparos (C42 com descoberta), cache e Recebimento. Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). |
 // | MDFORNECEDORES.GS      | v1.0                     | CRUD exclusivo da tela; grava somente BDFORNECEDORES e LOGS. Leituras com exigirLeitura(token). |
-// | DIAGNOSTICOS.GS        | v4.8                     | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46); infra_rotas exige C21 e proíbe rota de foto (C18). |
+// | DIAGNOSTICOS.GS        | v4.9                     | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46); infra_rotas exige C21 e proíbe rota de foto (C18); self-check do SPREADSHEET_ID (C11). |
 // | index.html             | v1.5                     | Login, modal de sessão, senhas, anti-loop, successState e navegação com ?t=token (C21). |
 // | menuPrincipal.html     | v2.6                     | Menu por papel, watchdog v2.6, avatar Data URL, card Fornecedores e navegação com ?t=token + strip (C21). |
 // | moduloUsuarios.html    | v3.4 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B) e navegação com ?t=token + strip (C21). |
 // | moduloLicitados.html   | v2.6 / w2.6              | Cinco abas, Recebimento restaurado, PDFs (6 cards: + Saldo Cancelado, EXCEDENTE em Entregues), loader guard, restore idempotente, watchdog e navegação com ?t=token + strip (C21). |
 // | moduloFornecedores.html| v1.2 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). |
-// | AGENTS.GS              | documento (v5.14)        | Somente comentários de linha; não usar /* ... */. |
+// | AGENTS.GS              | documento (v5.15)        | Somente comentários de linha; não usar /* ... */. |
 // | SIGASMEMORY.MD         | memória viva (v4)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
 // | SIGASMEMORY.JS         | espelho da memória (v4)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1. |
-// | TESTESISTEMA.GS        | v1.7                     | Suíte de testes: parsers, regra de saldo + trava (C47), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login e regressão por bug (R14). Rodar no editor. |
+// | TESTESISTEMA.GS        | v1.8                     | Suíte de testes: parsers, regra de saldo + trava (C47), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11) e regressão por bug (R14). Rodar no editor ou via API (canal @HEAD + devMode). |
 // | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, README.md, .clasprc.json. |
 //
 // ### 4.1 Regra de definição única
