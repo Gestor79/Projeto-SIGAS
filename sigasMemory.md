@@ -160,8 +160,10 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
     `mdlicitados` v2.9, `uteis` v1.10, HTMLs conforme §4 do `Agents.js`.
   - **C11 (23/10/2026, em validação):** `SPREADSHEET_ID` passou a ser resolvido
     por `_resolverSpreadsheetId()` (Script Property `SIGAS_SPREADSHEET_ID` →
-    planilha ativa → container `1T6GIs8z…` validado pela aba LOGIN). Isso
-    destravou a execução remota via Apps Script API (ver seção do canal).
+    planilha ativa → container `1T6GIs8z…` validado pela aba LOGIN). Ganho
+    imediato: o script não quebra mais no load quando não há planilha ativa.
+    (O canal remoto via API foi testado e **descartado** por decisão do
+    proprietário: GCP fora de escopo.) A suíte passa de 141 para 145 asserções.
 - **Próximo passo = sequência de retomada (executar na volta, no editor):** `reparoC42CanceladosSimular()` →
   conferir logs `[SIM]` → `reparoC42CanceladosAplicar()` →
   `diagnosticarSistema()` (proc_agreg **0 ❌** esperado; proc_regras com
@@ -204,10 +206,11 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
 
 ---
 
-## Canal de execução remota (Apps Script API) — BLOQUEADO
+## Canal de execução remota (Apps Script API) — DESCARTADO
 
-> Tentativa em 23/10/2026. **Conclusão: não dá para executar remotamente
-> ainda.** O caminho exige o setup oficial de GCP (ver abaixo).
+> **Decisão do proprietário (23/10/2026): GCP está fora de escopo.** Não usar.
+> A validação continua **manual, no editor**. O registro abaixo fica como
+> histórico para não se repetir a tentativa.
 
 - **Script:** `16cZijm7nDsAbwci7iPynHIolCA_ZJBWPHyoqxansGEyuSkelkzzYO3oz`
   (container/planilha **BDGeral** `1T6GIs8znEd5U8-O34VN12jQ2BJj9WJ5-V9e_ooZXDIE`,
@@ -522,7 +525,7 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   **Unificado em 23/10/2026:** `diagnosticos` v4.9, `testeSistema` v1.8,
   `config` V.1.11.0, `mdlicitados` v2.9, `uteis` v1.10 e rodapés dos HTMLs
   (index v1.5, menu v2.6, licitados v2.6, usuarios v3.4, fornecedores v1.2)
-  iguais à tabela §4 do `Agents.js` (atualizada para v5.15).
+  iguais à tabela §4 do `Agents.js` (atualizada para v5.16).
   **Ação restante:** confirmar a conferência após o push/validação no editor.
 
 - [ ] **C15 — Fallback de DOM divergente.**
@@ -692,6 +695,30 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   `DOC JUSTIFICATIVA` (41) e `PROXIMA COBRANÇA` (42) existem na aba, mas não têm
   campo/UI. **Ação:** confirmar se são manuais ou se precisam de tela/relatório.
 
+- [ ] **C48 — Ambiente de testes isolado (cópia temporária da planilha).**
+  Pedido do proprietário (23/10/2026): clonar a planilha no Drive e rodar a
+  suíte **destrutiva** contra a cópia (gravações, exclusões, recebimento,
+  reparos), para validar o sistema de ponta a ponta sem tocar a produção.
+  **Desenho proposto (a implementar em ciclo próprio):**
+  1. `SPREADSHEET_ID` passa de `const` para `var`, para poder ser re-apontado
+     em tempo de execução (hoje o `const` é resolvido no load — ver C11).
+  2. `_apontarPlanilhaDeTeste(id)` privada (exige `_podeRodarTestes`).
+  3. Orquestrador `executarSuiteIsolada()`:
+     - `DriveApp.getFileById(SPREADSHEET_ID).makeCopy('SIGAS_TESTES_<ts>')`
+       (a cópia **não** leva o script vinculado — perfeito: as funções rodam do
+       projeto original apontando para a cópia);
+     - valida as 9 abas esperadas; higieniza `SESSOES` e cria 1 ADMIN de teste
+       em `LOGIN` (o resto dos dados reais fica preservado para os fluxos);
+     - re-aponta o global, roda `testarSistemaCompleto` (inclui CRUD real,
+       recebimento, reparos e o payload dos PDFs no server);
+     - **sempre** em `try/finally`: restaura o ID de produção e manda a cópia
+       para a lixeira (`setTrashed(true)`), devolvendo o resumo no retorno.
+  **Limite honesto:** Apps Script não simula cliques nem renderiza HTML — a
+  cópia cobre tudo que é **server-side** (dados, guardas, cálculos, PDF payload,
+  contratos). UI/render continua exigindo navegador logado.
+  **Riscos:** cópia de planilha grande perto do limite de 6 min; a cópia contém
+  dados reais (fica privada e é descartada ao fim); conferir o escopo de Drive.
+
 ---
 
 ## Histórico de execução
@@ -728,7 +755,8 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
 | 23/10/2026 | OpenCode / MiMo V2.6 Flash | **Sessão pausada a pedido do proprietário** — tudo implementado, sem push e sem deploy; testes pendentes | Na volta: retomar pela sequência de validação (reparo C42 → diagnóstico → `validarTudoRapido` → remover wrappers → deploy) |
 | 23/10/2026 | OpenCode / MiMo V2.6 Flash | **Git/GitHub alinhado:** repo `Gestor79/Projeto-SIGAS` (privado) descoberto com 17 commits; `gh` CLI instalado/logado; ciclo commitado e pushado (`b67a5af..94f8bdc`, 13 arquivos); memória com seção "GitHub" | Manter: commit+push a cada ciclo; `clasp push` só após validação |
 | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | Retomada: Git local estava 2 commits atrás (`pull --ff-only` → `ac33a82`); remoto do Apps Script conferido byte a byte e estava em `b67a5af` (ciclo C47/C21/C18 não publicado); card **Saldo Cancelado** ganhou identidade visual própria (`.stat-card.saldo-cancel`, teal `#0e7490`, badge na mesma família); espelho regenerado; **`clasp push` feito e conferido (15/15 arquivos idênticos ao remoto)** | Validar no editor: `reparoC42CanceladosSimular` → Aplicar → `diagnosticarSistema` → `validarTudoRapido`; remover wrappers; **novo deploy do Web App** |
-| 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **C11**: `_resolverSpreadsheetId()` (property/ativa/container validado) para não quebrar no load fora do editor; `cancelarSaldoPendenteBdProcessos`/wrappers devolvem o detalhe no retorno; diag v4.9 (contrato + self-check) e suíte v1.8 (`CONFIG_C11`). **Canal remoto testado e BLOQUEADO**: `scripts.run` falha até para função inexistente e um deployment `EXECUTION_API` real devolve 403 (cliente OAuth do clasp fora do projeto GCP do script) — exige setup GCP do proprietário | Validar no editor (simulação → aplicar → diagnóstico → `validarTudoRapido`) |
+| 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **C11**: `_resolverSpreadsheetId()` (property/ativa/container validado) para não quebrar no load fora do editor; `cancelarSaldoPendenteBdProcessos`/wrappers devolvem o detalhe no retorno; diag v4.9 (contrato + self-check) e suíte v1.8 (`CONFIG_C11`). Canal remoto testado e **descartado** (GCP fora de escopo por decisão do proprietário); validação segue manual no editor | Rodar `reparoC42CanceladosSimular` → Aplicar → `diagnosticarSistema` → `validarTudoRapido` (145) |
+| 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | Registrado o pedido **C48** (ambiente de testes isolado: cópia temporária da planilha + suíte destrutiva contra a cópia, com `try/finally` restaurando o ID de produção e descartando a cópia); ressalva registrada de que UI/cliques não são testáveis server-side | Implementar C48 em ciclo próprio |
 
 ## Definição de pronto (por item)
 

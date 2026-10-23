@@ -21,16 +21,18 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.15 — C11 (SPREADSHEET_ID por Script Property +
-//   fallback validado); canal remoto testado e **bloqueado** (exige projeto
-//   GCP + OAuth próprio do proprietário); C47/C21/C18 aguardam validação
+// - Versão do documento: 5.16 — C11 (SPREADSHEET_ID por Script Property +
+//   fallback validado); canal remoto **descartado** (GCP fora de escopo —
+//   validação manual no editor); C48 registrado (suíte isolada em cópia
+//   temporária da planilha); C47/C21/C18 aguardam validação
 // - Última revisão: 23/10/2026
-// - Último ciclo técnico registrado: v1.8 — testes v1.8 (C11), diagnóstico
-//   v4.9, config V.1.11.0; reparo C42 com descoberta automática (padroniza
-//   SALDO CANCELADO); produção na versão 454 em @445/@446.
+// - Último ciclo técnico registrado: v1.8 — testes v1.8 (C11, 145 asserções),
+//   diagnóstico v4.9, config V.1.11.0; reparo C42 com descoberta automática
+//   (padroniza SALDO CANCELADO); produção na versão 454 em @445/@446.
 // - ▶️ SESSÃO RETOMADA (23/10/2026): C47/C21/C18 publicados via `clasp push`
-//   (15/15) e no GitHub; C11 implementado. Validação continua **no editor**;
-//   `scripts.run` não executa (403/NOT_FOUND) sem o setup GCP oficial.
+//   (15/15) e no GitHub; C11 implementado. Validação **no editor** (o canal
+//   remoto por Apps Script API foi descartado: exigiria projeto GCP).
+//   Depois: rodar a suíte isolada do C48 contra uma cópia da planilha.
 //   A cada ciclo: commit + push no GitHub.
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
@@ -337,7 +339,7 @@
 // | moduloUsuarios.html    | v3.4 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B) e navegação com ?t=token + strip (C21). |
 // | moduloLicitados.html   | v2.6 / w2.6              | Cinco abas, Recebimento restaurado, PDFs (6 cards: + Saldo Cancelado, EXCEDENTE em Entregues), loader guard, restore idempotente, watchdog e navegação com ?t=token + strip (C21). |
 // | moduloFornecedores.html| v1.2 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). |
-// | AGENTS.GS              | documento (v5.15)        | Somente comentários de linha; não usar /* ... */. |
+// | AGENTS.GS              | documento (v5.16)        | Somente comentários de linha; não usar /* ... */. |
 // | SIGASMEMORY.MD         | memória viva (v4)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
 // | SIGASMEMORY.JS         | espelho da memória (v4)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1. |
 // | TESTESISTEMA.GS        | v1.8                     | Suíte de testes: parsers, regra de saldo + trava (C47), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11) e regressão por bug (R14). Rodar no editor ou via API (canal @HEAD + devMode). |
