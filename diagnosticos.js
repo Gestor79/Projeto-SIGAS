@@ -317,17 +317,38 @@ function _dtSessGuard() {
   var semGuard = [];
   var listaGuard = (typeof FUNCOES_ESCRITA_COM_GUARD === 'undefined') ? [] : FUNCOES_ESCRITA_COM_GUARD;
   if (!listaGuard.length) probs.push('FUNCOES_ESCRITA_COM_GUARD ausente ou vazia no CONFIG.');
+  var gGuard = (typeof globalThis !== 'undefined') ? globalThis : this;
   listaGuard.forEach(function (nome) {
     var fn = null;
-    try { fn = (typeof globalThis !== 'undefined' ? globalThis : this)[nome]; } catch (e) {}
+    try { fn = gGuard[nome]; } catch (e) {}
     if (typeof fn !== 'function') { semGuard.push(nome + ' (ausente)'); return; }
     var src = '';
-    try { src = Function.prototype.toString.call(fn); } catch (e) {}
-    if (src.indexOf('exigirSessao(') === -1) semGuard.push(nome);
+    try { src = Function.prototype.toString.call(fn); } catch (e2) {}
+    // ✅ 25/10/2026 — correção do FALSO POSITIVO: a guarda pode estar no helper
+    // "_...SemLock" chamado via _executarComLock (delegação C12), como já faz o
+    // teste AUTORIZACAO_SERVIDOR (_fonteFuncaoComDelegacao). O scanner anterior
+    // olhava só o corpo público e acusava salvarUsuario, confirmarRecebimento,
+    // salvarItemBR e salvarItemBDBRList sem motivo.
+    var extra = '', helperAusente = [];
+    var reSemLock = /(_[A-Za-z0-9_]+SemLock)\s*\(/g;
+    var mSem;
+    while ((mSem = reSemLock.exec(src)) !== null) {
+      var alvo = null;
+      try { alvo = gGuard[mSem[1]]; } catch (e3) {}
+      if (typeof alvo !== 'function') { helperAusente.push(mSem[1]); continue; }
+      try { extra += '\n' + Function.prototype.toString.call(alvo); } catch (e4) {}
+    }
+    if (helperAusente.length) {
+      semGuard.push(nome + ' (delega via _executarComLock mas o helper ' + helperAusente.join(',') + ' não existe)');
+      return;
+    }
+    // Remove comentários para não confundir menção em documentação com chamada.
+    var codigo = (src + extra).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    if (codigo.indexOf('exigirSessao(') === -1) semGuard.push(nome);
   });
   if (semGuard.length) probs.push('📄 Escritas sem exigirSessao(): ' + semGuard.join(', '));
   if (probs.length) return _dgFail('Guard server-side com ' + probs.length + ' problema(s).', probs);
-  return _dgOk('Guard OK: token vazio/falso rejeitado; ' + listaGuard.length + ' escrita(s) chamam exigirSessao().');
+  return _dgOk('Guard OK: token vazio/falso rejeitado; ' + listaGuard.length + ' escrita(s) chamam exigirSessao() (delegação C12 → _...SemLock considerada).');
 }
 /**
  * ✅ C44 (21/10/2026) — CICLO DE AUTENTICAÇÃO.

@@ -807,61 +807,6 @@ function cancelarSaldoPendenteBdProcessos(somenteSimular, token, codigos) {
     lock.releaseLock();
   }
 }
-/**
- * ✅ C47/P2 — USO ÚNICO (23/10/2026): padroniza como SALDO CANCELADO as linhas
- * CANCELADO com recebimento parcial (as 6 restantes do C42 + as demais já com
- * saldo > 0 que ainda estavam como CANCELADO — decisão D2 do proprietário).
- * A descoberta (_c42CodigosCandidatos) é somente leitura e restrita a
- * proprietário/ADMIN. No editor:
- *   1) reparoC42CanceladosSimular()  → confere os logs [SIM]
- *   2) reparoC42CanceladosAplicar()  → grava saldos/pendências/status
- * Depois: diagnosticarSistema() (proc_agreg esperado 0 ❌) e remover estas
- * 3 funções temporárias.
- */
-function _c42CodigosCandidatos() {
-  var gT = _podeRodarTestes();
-  if (!gT || !gT.ok) return [];
-  try {
-    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    var shR = ss.getSheetByName(ABA_BDCAD_REC);
-    var shP = ss.getSheetByName(ABA_BDPROCESSOS);
-    if (!shR || !shP) return [];
-    var dR = shR.getDataRange().getValues();
-    var dP = shP.getDataRange().getValues();
-    var somas = {};
-    for (var i = 1; i < dR.length; i++) {
-      var c = _codKey(dR[i][COL_REC_CODIGO]);
-      if (c) somas[c] = (somas[c] || 0) + _numBR(dR[i][COL_REC_QTD]);
-    }
-    var cods = [];
-    for (var j = 1; j < dP.length; j++) {
-      var row = dP[j];
-      if (String(row[COL_PA_STATUSENTREGA] || '').trim().toUpperCase() !== 'CANCELADO') continue;
-      var cod = _codKey(row[COL_PA_CODUNICO]);
-      if (!cod) continue;
-      var recebida = (cod in somas) ? somas[cod] : _parseQtdSeguro(row[COL_PA_QTDRECEBIDA]);
-      if (recebida > 0) cods.push(cod);
-    }
-    return cods;
-  } catch (e) {
-    Logger.log('_c42CodigosCandidatos: ' + e.message);
-    return [];
-  }
-}
-function reparoC42CanceladosSimular() {
-  var cods = _c42CodigosCandidatos();
-  if (!cods.length) return '✅ Nenhuma linha CANCELADO com recebimento parcial pendente de padronização.';
-  Logger.log('🔎 C47 — candidatos a SALDO CANCELADO (' + cods.length + '): ' + cods.join(', '));
-  return '🔎 Candidatos (' + cods.length + '): ' + cods.join(', ') + '\n' +
-    cancelarSaldoPendenteBdProcessos(true, null, cods);
-}
-function reparoC42CanceladosAplicar() {
-  var cods = _c42CodigosCandidatos();
-  if (!cods.length) return '✅ Nenhuma linha CANCELADO com recebimento parcial pendente de padronização.';
-  Logger.log('⚠️ C47 — gravando SALDO CANCELADO (' + cods.length + '): ' + cods.join(', '));
-  return '⚠️ Gravando em ' + cods.length + ' candidato(s): ' + cods.join(', ') + '\n' +
-    cancelarSaldoPendenteBdProcessos(false, null, cods);
-}
 // ##############################################################################################
 // ############ BLOCO 3: RECALCULAR AGREGADOS E REPAROS (COM SALDO CANCELADO) - FINAL #########
 // #############################################################################################

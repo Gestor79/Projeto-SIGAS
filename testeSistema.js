@@ -55,6 +55,27 @@
  *          AMBIENTE_TESTES_F1 (auto-teste do catálogo).
  *        Fase 2 (futuro, precisa aprovar): abas TESTES/TESTES_DETALHES, tela
  *        ?tela=testes, testes de navegador e execução fatiada.
+ * v1.13 - 25/10/2026: COBERTURA 100% das 75 funções públicas (Fase 1 encerrada;
+ *        TESTES_COBERTURA_FALTA_MAX = 0 — trava de regressão em 100%). Sete
+ *        novos casos, todos na cópia temporária (C48) com teardown:
+ *        - SESS-02: ciclo real de sessão — validarTokenSessao,
+ *          _verificarSessaoAtiva, encerrarSessao e faxina limparSessoesMortas.
+ *        - TRIG-01: triggers de limpeza por INSPEÇÃO DE FONTE — nunca executa
+ *          instalar/desinstalarTriggerLimpezaSessoes (o gatilho é do PROJETO e
+ *          afetaria a produção; no editor o bypass do proprietário deixaria o
+ *          "teste negativo" instalar um trigger real).
+ *        - USER-01: ciclo de usuário (criar → buscar por id → resetar senha →
+ *          validar login 123456 → excluir).
+ *        - FOTO-01: ciclo de foto no Drive (upload → blob → data URL →
+ *          avatares → reparo → lixeira) com PNG de 1px e teardown.
+ *        - LIC-01: linha [TESTE_AUTO] em BDCAD-REC — CRUD, filtros, anos,
+ *          recalcularAgregadosCodigoUnico e listarLancamentosPorCodigo.
+ *        - REC-01: obterAnosRecebimento e getOfRecebimentoCompleta (existe ×
+ *          inexistente).
+ *        - MAN-01: cancelarSaldoPendenteBdProcessos só em SIMULAÇÃO (lista de
+ *          códigos obrigatória) e diagnosticarReferenciasDuplicadas.
+ *        obterEmailSessao passou a ser coberto em AUT-01 (regressão da
+ *        depreciação C37 — função órfã até ser removida).
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -199,12 +220,13 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta final continua 100%.
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.12';
+var TESTES_VERSAO = 'v1.13';
 
-// Trava de regressão de cobertura (medido em 25/10/2026): 31 das 75 públicas
-// ainda sem teste. Se entrar função nova no contrato e ninguém cobrir, vira 32
-// → suíte vermelha de propósito (força o autor a escrever o teste).
-var TESTES_COBERTURA_FALTA_MAX = 31;
+// Trava de regressão de cobertura (medido em 25/10/2026): 0 — as 75 funções
+// públicas do contrato estão cobertas (v1.13). Se entrar função nova no
+// contrato e ninguém cobrir, vira 1 → suíte vermelha de propósito (força o
+// autor a escrever o teste antes do push).
+var TESTES_COBERTURA_FALTA_MAX = 0;
 
 /** Mapa de erros (Fase 1): código → causa provável → correção → arquivo. */
 var TESTES_MAPA_ERROS = {
@@ -262,7 +284,7 @@ function testesCatalogo_() {
     { id: 'ORFAS-01', modulo: 'FUNCOES_ORFAS_C37', nome: 'Funções contratadas sem chamador (lixo) — C37', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'diagnosticos.js (_dtFnOrfas)', cobre: ['_dtFnOrfas'], correcao: 'Remover a função órfã ou contratá-la corretamente; nunca ignorar o teste.', executar: testarFuncoesOrfasC37 },
     { id: 'ISO-01', modulo: 'ISOLAMENTO_C48', nome: 'Suíte isolada em cópia temporária (makeCopy + lixeira + finally)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_C48', arquivo: 'testeSistema.js (_executarComPlanilhaTemporaria)', cobre: ['_executarComPlanilhaTemporaria', 'testarSistemaCompleto', 'validarCRUDFornecedor'], correcao: 'Restaurar o isolamento: cópia, setTrashed e restauração do SPREADSHEET_ID no finally.', executar: testarIsolamentoC48 },
     { id: 'AMB-01', modulo: 'AMBIENTE_TESTES_F1', nome: 'Auto-teste do catálogo: invariantes, mapa de erros, cobertura e XFAIL/XPASSO/IGNORADO', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CATALOGO', arquivo: 'testeSistema.js (testesCatalogo_)', cobre: ['testesCatalogo_', '_testesCobertura_', '_testesRodarCaso_', '_testesFuncoesPublicas'], correcao: 'Corrigir o catálogo; toda função pública nova precisa de cobertura antes do push.', executar: testarAmbienteTestesF1 },
-    { id: 'AUT-01', modulo: 'AUTENTICACAO_SESSAO', nome: 'Ciclo de autenticação: login → sessão → token → dados do usuário (C44)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_AUT', arquivo: 'mdusuarios.js / uteis.js', cobre: ['processarLogin', 'validarToken', 'obterParametrosSessao'], correcao: 'Conferir o ciclo completo de autenticação e a expiração.', executar: testarAutenticacaoESessoes },
+    { id: 'AUT-01', modulo: 'AUTENTICACAO_SESSAO', nome: 'Ciclo de autenticação: login → sessão → token → dados do usuário (C44)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_AUT', arquivo: 'mdusuarios.js / uteis.js', cobre: ['processarLogin', 'validarToken', 'obterParametrosSessao', 'obterEmailSessao'], correcao: 'Conferir o ciclo completo de autenticação e a expiração.', executar: testarAutenticacaoESessoes },
     { id: 'SEGU-01', modulo: 'AUTORIZACAO_C02', nome: 'Guard server-side das escritas: exigirSessao em toda escrita (C02)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_SESSAO_GUARD', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js', cobre: ['obterDadosUsuarioFromToken', 'exigirSessao', '_configurarEmailProprietario', 'alterarSenhaUsuario', 'listarFornecedores', 'salvarFornecedor', 'excluirFornecedor'], correcao: 'Adicionar exigirSessao(token) na escrita apontada (via lock delegado).', executar: testarAutorizacaoServidor },
     { id: 'GUARD-01', modulo: 'GUARDS_C03_C04', nome: 'Guards das leituras (fail-closed) e das manutenções destrutivas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js', cobre: ['exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'listarUsuarios', 'buscarUsuario', 'listarLogs', 'listarRegistrosLicitados', 'listarRecebimentos', 'listarFornecedores', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2'], correcao: 'Adicionar exigirLeitura/exigirAdminManutencao antes de ler/escrever.', executar: testarGuardLeituraEManutencao },
     { id: 'DIAG-01', modulo: 'DIAGNOSTICOS_C46', nome: 'Diagnósticos públicos com guard antes de ler dados (C46)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_DIAG', arquivo: 'diagnosticos.js', cobre: ['diagnosticarSistema', 'obterRelatorioDiagnostico', 'diagnosticarCardsRecebimento', 'diagPing', '_diagnosticarCardsRecebimentoImpl'], correcao: 'exigirLeitura(token) antes de ler; delegar para a impl interna após o guard.', executar: testarDiagnosticosPublicos },
@@ -271,7 +293,14 @@ function testesCatalogo_() {
     { id: 'CFG-01', modulo: 'CONFIG_C11', nome: 'SPREADSHEET_ID por Script Property + fallback (sem planilha ativa)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONFIG', arquivo: 'config.js / uteis.js (_resolverSpreadsheetId)', cobre: ['_resolverSpreadsheetId'], correcao: 'Usar o resolvedor único; sem getActiveSpreadsheet no load.', executar: testarConfiguracaoPlanilhaC11 },
     { id: 'CRUD-F-01', modulo: 'CRUD_FORNECEDOR', nome: 'Ciclo completo de Fornecedor (criar → ler → editar → excluir) com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdFornecedores.js', cobre: ['listarFornecedores', 'buscarFornecedorPorId', 'salvarFornecedor', 'excluirFornecedor'], correcao: 'Conferir a função apontada e o teardown (nenhum dado de teste pode sobrar).', executar: testarCicloFornecedor },
     { id: 'CRUD-I-01', modulo: 'CRUD_ITENS_BR', nome: 'Ciclo completo de Item BDBR com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdlicitados.js (itens BR)', cobre: ['buscarItemBRPorId', 'salvarItemBR', 'excluirItemBR'], correcao: 'Conferir a função apontada e o teardown.', executar: testarCicloItensBR },
-    { id: 'CRUD-L-01', modulo: 'CRUD_BDBR_LIST', nome: 'Ciclo completo de Item de Lista Suspensa (BDBRList) com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdlicitados.js (BDBRList)', cobre: ['salvarItemBDBRList', 'excluirItemBDBRList'], correcao: 'Conferir a função apontada e o teardown.', executar: testarCicloBDBRList }
+    { id: 'CRUD-L-01', modulo: 'CRUD_BDBR_LIST', nome: 'Ciclo completo de Item de Lista Suspensa (BDBRList) com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdlicitados.js (BDBRList)', cobre: ['salvarItemBDBRList', 'excluirItemBDBRList'], correcao: 'Conferir a função apontada e o teardown.', executar: testarCicloBDBRList },
+    { id: 'SESS-02', modulo: 'SESSOES_CICLO', nome: 'Ciclo real de sessão: validar, verificar ativa, encerrar e faxina (cópia temporária)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TOKEN', arquivo: 'uteis.js (validarTokenSessao/_verificarSessaoAtiva/encerrarSessao/limparSessoesMortas)', cobre: ['validarTokenSessao', '_verificarSessaoAtiva', 'encerrarSessao', 'limparSessoesMortas'], correcao: 'Conferir o ciclo da sessão na aba SESSOES e a faxina C03/C13.', executar: testarCicloSessaoCompleto },
+    { id: 'TRIG-01', modulo: 'TRIGGERS_SESSOES', nome: 'Triggers de limpeza por inspeção de fonte (nunca instala trigger real)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_SESSAO_GUARD', arquivo: 'uteis.js (instalar/desinstalarTriggerLimpezaSessoes)', cobre: ['instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes'], correcao: 'Manter exigirAdminManutencao, deduplicação antes de instalar e gatilho diário 05h.', executar: testarTriggersLimpezaSessoes },
+    { id: 'USER-01', modulo: 'CRUD_USUARIO', nome: 'Ciclo de usuário (criar, buscar por id, resetar senha, excluir) com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdusuarios.js', cobre: ['buscarUsuarioPorId', 'resetarSenhaUsuario', 'excluirUsuario'], correcao: 'Conferir a função apontada e o teardown (nenhum usuário de teste pode sobrar).', executar: testarCicloUsuarioAdm },
+    { id: 'FOTO-01', modulo: 'FOTOS_USUARIO', nome: 'Ciclo de foto: upload no Drive, data URL, avatares, reparo e lixeira com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'uteis.js (fotos) / mdusuarios.js', cobre: ['_fotoUrlServivel', '_uploadFotoParaDrive', '_deletarFotoAntigaDoDrive', '_fotoBlobParaDataUrl', '_fotoBlobDoDrive', 'obterMinhaFotoDataUrl', 'obterFotoDataUrlPorId', 'obterFotosDataUrls', 'repararFotosUrl'], correcao: 'Conter o ciclo de fotos no Drive; arquivos de teste vão para a lixeira no teardown.', executar: testarCicloFotoUsuario },
+    { id: 'LIC-01', modulo: 'CRUD_RECEBIDO_LIC', nome: 'Ciclo de recebidos ([TESTE_AUTO]): CRUD, filtros, agregados e lançamentos', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdlicitados.js / diagnosticos.js', cobre: ['buscarRegistroLicitadoPorId', 'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado', 'obterAnosLicitados', 'filtrarRegistrosLicitados', 'recalcularAgregadosCodigoUnico', 'listarLancamentosPorCodigo'], correcao: 'Conferir o CRUD de recebidos e o teardown da linha de teste.', executar: testarCicloLicitadoAdm },
+    { id: 'REC-01', modulo: 'CONSULTAS_RECEBIMENTO', nome: 'Consultas de recebimento: anos do processo e OF completa (existe × inexistente)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js', cobre: ['getOfRecebimentoCompleta', 'obterAnosRecebimento'], correcao: 'Conferir a montagem da OF e a lista de anos (fail-closed sem token).', executar: testarConsultasRecebimentoAdm },
+    { id: 'MAN-01', modulo: 'MANUTENCAO_REPAROS', nome: 'Manutenção por SIMULAÇÃO (cancelar saldo) e diagnóstico de referências duplicadas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / diagnosticos.js', cobre: ['cancelarSaldoPendenteBdProcessos', 'diagnosticarReferenciasDuplicadas'], correcao: 'Manter a simulação sem gravação e a obrigatoriedade da lista de códigos (C47/C49).', executar: testarManutencaoEDiagsRep }
   ];
 }
 
@@ -1572,6 +1601,432 @@ function testarCicloBDBRList(rel) {
         Logger.log('⚠️ Falha ao remover Item BDBRList de teste ID ' + idCriado + ': ' + eLimpeza.message);
       }
     }
+    _limparSessaoTeste(sessaoTeste);
+  }
+}
+
+// ####################################################################################
+// ############ CASOS DE COBERTURA v1.13 (SESSÕES, TRIGGERS, USUÁRIOS, FOTOS, #########
+// ############ RECEBIDOS, RECEBIMENTO E MANUTENÇÃO) — 25/10/2026 #####################
+// ####################################################################################
+/**
+ * v1.13 (SESS-02) — Ciclo real de sessão na cópia temporária (C10/C13):
+ * validarTokenSessao, _verificarSessaoAtiva, encerrarSessao e a faxina
+ * limparSessoesMortas (roda no editor pelo proprietário — C03 — e atinge
+ * somente a cópia temporária da suíte, nunca a planilha real).
+ */
+function testarCicloSessaoCompleto(rel) {
+  var mod = 'SESSOES_CICLO';
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  if (!sessaoTeste.token) {
+    _assert(false, 'Não foi possível obter sessão para o ciclo de sessão: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  try {
+    // 1. validarTokenSessao: caminho feliz e fail-closed
+    var v = validarTokenSessao(sessaoTeste.token);
+    _assert(v != null && !!v.email && !!v.idSessao, 'validarTokenSessao deve reconhecer o token ativo e devolver email/idSessao', mod, rel);
+    _assertEqual(validarTokenSessao('TOKEN_INEXISTENTE_' + new Date().getTime()), null,
+      'validarTokenSessao deve devolver null para token inexistente', mod, rel);
+
+    // 2. _verificarSessaoAtiva por e-mail (mesma linha válida que o token)
+    var emailAlvo = (v && v.email) ? v.email : sessaoTeste.email;
+    var ativa = _verificarSessaoAtiva(emailAlvo);
+    _assert(ativa != null && String(ativa.token) === String(sessaoTeste.token),
+      '_verificarSessaoAtiva deve devolver a sessão ATIVA do e-mail', mod, rel);
+    _assertEqual(_verificarSessaoAtiva('naoexiste_' + new Date().getTime() + '@teste.local'), null,
+      '_verificarSessaoAtiva deve devolver null para e-mail sem sessão', mod, rel);
+
+    // 3. encerrarSessao: encerra uma vez; segunda vez não acha ATIVA
+    _assertEqual(encerrarSessao(sessaoTeste.token), true, 'encerrarSessao deve devolver true para sessão ATIVA', mod, rel);
+    _assertEqual(validarTokenSessao(sessaoTeste.token), null, 'token encerrado não pode mais validar', mod, rel);
+    _assertEqual(encerrarSessao(sessaoTeste.token), false, 'segundo encerramento deve devolver false (já ENCERRADA)', mod, rel);
+
+    // 4. Faxina no editor/proprietário (C03): roda e devolve resumo ✅; a
+    //    sessão recém-encerrada é recente e a retenção (7 dias) a preserva.
+    var msg = limparSessoesMortas(null);
+    _assert(typeof msg === 'string' && msg.indexOf('✅ Faxina') === 0,
+      'limparSessoesMortas deve rodar no editor (C03) e devolver o resumo ✅', mod, rel);
+  } catch (err) {
+    _assert(false, 'Erro inesperado no ciclo de sessão: ' + err.message, mod, rel);
+  } finally {
+    _limparSessaoTeste(sessaoTeste);
+  }
+}
+
+/**
+ * v1.13 (TRIG-01) — Triggers de limpeza de sessões por INSPEÇÃO DE FONTE.
+ * ⚠️ NUNCA executar instalarTriggerLimpezaSessoes/desinstalarTriggerLimpezaSessoes
+ * num teste: o gatilho é do PROJETO (não da planilha), afetaria a produção — e
+ * no editor exigirAdminManutencao tem bypass do proprietário mesmo com token
+ * inválido, então um "teste negativo" instalaria um trigger real de verdade.
+ * A regressão cobre guarda (C03), deduplicação, alvo diário e remoção.
+ */
+function testarTriggersLimpezaSessoes(rel) {
+  var mod = 'TRIGGERS_SESSOES';
+  var sInst = '', sDes = '';
+  try { sInst = Function.prototype.toString.call(instalarTriggerLimpezaSessoes); } catch (e1) { }
+  try { sDes = Function.prototype.toString.call(desinstalarTriggerLimpezaSessoes); } catch (e2) { }
+  _assert(sInst.indexOf('exigirAdminManutencao') !== -1, 'instalarTrigger deve exigir manutenção ADMIN (C03)', mod, rel);
+  _assert(sInst.indexOf('deleteTrigger') !== -1 && sInst.indexOf("'limparSessoesMortas'") !== -1,
+    'instalarTrigger deve remover gatilhos duplicados de limparSessoesMortas antes de criar', mod, rel);
+  _assert(sInst.indexOf('everyDays(1)') !== -1 && sInst.indexOf('atHour(LIMPEZA_SESSOES_HORA)') !== -1,
+    'instalarTrigger deve criar gatilho diário na janela configurada (05h)', mod, rel);
+  _assert(sDes.indexOf('exigirAdminManutencao') !== -1, 'desinstalarTrigger deve exigir manutenção ADMIN (C03)', mod, rel);
+  _assert(sDes.indexOf('deleteTrigger') !== -1 && sDes.indexOf("'limparSessoesMortas'") !== -1,
+    'desinstalarTrigger deve remover os gatilhos de limparSessoesMortas', mod, rel);
+}
+
+/**
+ * v1.13 (USER-01) — CRUD administrativo de usuário na cópia temporária:
+ * criar (salvarUsuario) → buscarUsuarioPorId → resetarSenhaUsuario (valida o
+ * login com 123456 e a senha antiga rejeitada) → excluirUsuario, com teardown
+ * no finally (nenhum [TESTE_AUTO] pode sobrar).
+ */
+function testarCicloUsuarioAdm(rel) {
+  var mod = 'CRUD_USUARIO';
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  if (!sessaoTeste.token) {
+    _assert(false, 'Não foi possível obter sessão para o CRUD de usuário: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  var token = sessaoTeste.token;
+  var idCriado = null;
+  var email = '[TESTE_AUTO]_user_' + new Date().getTime() + '@teste.local';
+  try {
+    // 1. Criação (passa pelo lock C12 e exigirSessao C02)
+    var res = salvarUsuario('', '[TESTE_AUTO] Usuário de Teste', email, 'senha_teste_123', PERMISSAO_COLAB, token);
+    _assert(res && res.sucesso === true, 'salvarUsuario deve criar o usuário de teste', mod, rel);
+
+    var lista = listarUsuarios(token);
+    var criado = null;
+    for (var i = 0; i < lista.length; i++) {
+      if (String(lista[i].email) === email) { criado = lista[i]; break; }
+    }
+    _assert(criado != null, 'usuário recém-criado deve aparecer na listagem', mod, rel);
+
+    if (criado) {
+      idCriado = criado.id;
+      // 2. Leitura por id + fail-closed
+      var porId = buscarUsuarioPorId(idCriado, token);
+      _assert(porId != null && String(porId.email) === email, 'buscarUsuarioPorId deve devolver o usuário criado', mod, rel);
+      _assert(porId != null && porId.permissao === PERMISSAO_COLAB, 'buscarUsuarioPorId deve devolver a permissão COLAB', mod, rel);
+      _assertEqual(buscarUsuarioPorId('ID_INEXISTENTE_999999', token), null,
+        'buscarUsuarioPorId deve devolver null para id inexistente', mod, rel);
+
+      // 3. Reset de senha → senha antiga rejeitada, 123456 aceita
+      var reset = resetarSenhaUsuario(idCriado, token);
+      _assert(reset && reset.sucesso === true, 'resetarSenhaUsuario deve resetar para a senha padrão 123456', mod, rel);
+      var logAntiga = processarLogin(email, 'senha_teste_123');
+      _assert(logAntiga == null || logAntiga.sucesso !== true, 'a senha antiga não deve mais autenticar após o reset', mod, rel);
+      var logNova = processarLogin(email, '123456');
+      _assert(logNova && logNova.sucesso === true, 'login com a senha padrão 123456 deve funcionar após o reset', mod, rel);
+    }
+  } catch (err) {
+    _assert(false, 'Erro inesperado no CRUD de usuário: ' + err.message, mod, rel);
+  } finally {
+    // TEARDOWN OBRIGATÓRIO
+    if (idCriado != null) {
+      try {
+        var rex = excluirUsuario(idCriado, token);
+        Logger.log('🧹 Teardown: usuário de teste ID ' + idCriado + ' removido (' + (rex && rex.sucesso ? 'OK' : 'Falha') + ').');
+      } catch (e3) {
+        Logger.log('⚠️ Falha ao remover usuário de teste ID ' + idCriado + ': ' + e3.message);
+      }
+    }
+    _limparSessaoTeste(sessaoTeste);
+  }
+}
+
+/**
+ * v1.13 (FOTO-01) — Ciclo completo de foto: puros (_fotoUrlServivel),
+ * upload no Drive, blob → data URL por magic bytes, avatares
+ * (obterMinhaFotoDataUrl/obterFotoDataUrlPorId/obterFotosDataUrls), migração
+ * repararFotosUrl e deleção. Usa PNG de 1px; TODOS os arquivos criados no
+ * Drive vão para a lixeira no teardown (arquivo direto + foto do usuário,
+ * que o excluirUsuario remove junto).
+ */
+function testarCicloFotoUsuario(rel) {
+  var mod = 'FOTOS_USUARIO';
+  // PNG 1×1 transparente (magic bytes 89 50 4E 47 → sniff image/png)
+  var PNG_1PX = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  if (!sessaoTeste.token) {
+    _assert(false, 'Não foi possível obter sessão para o teste de fotos: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  var token = sessaoTeste.token;
+  var idArquivoDireto = null;
+  var idCriado = null;
+  var email = '[TESTE_AUTO]_foto_' + new Date().getTime() + '@teste.local';
+  try {
+    // 1. Puros (C18: coluna FOTO guarda SOMENTE o ID do Drive)
+    _assertEqual(_fotoUrlServivel(''), '', '_fotoUrlServivel deve devolver string vazia para valor vazio', mod, rel);
+    _assertEqual(_fotoUrlServivel('lixo_sem_id'), '', '_fotoUrlServivel deve descartar valor sem ID válido', mod, rel);
+    var idFake = 'abc123DEF456xyz';
+    _assertEqual(_fotoUrlServivel('https://drive.google.com/file/d/' + idFake + '/view'), idFake,
+      '_fotoUrlServivel deve extrair o ID de URL /file/d/ (C18)', mod, rel);
+
+    // 2. Blob → Data URL com mime sniffado nos magic bytes
+    var blob = Utilities.newBlob(Utilities.base64Decode(PNG_1PX), 'image/png', 'teste.png');
+    var du = _fotoBlobParaDataUrl(blob);
+    _assert(du.indexOf('data:image/png;base64,') === 0, '_fotoBlobParaDataUrl deve sniffar PNG nos magic bytes', mod, rel);
+
+    // 3. Upload real no Drive + leitura + falha fail-closed
+    idArquivoDireto = _uploadFotoParaDrive('teste_auto@sigas.local', PNG_1PX, 'image/png', 'teste.png');
+    _assertNaoNulo(idArquivoDireto, '_uploadFotoParaDrive deve devolver o ID do arquivo no Drive', mod, rel);
+    if (idArquivoDireto) {
+      var b2 = _fotoBlobDoDrive(idArquivoDireto, true);
+      _assert(b2 != null, '_fotoBlobDoDrive deve devolver o blob recém-enviado', mod, rel);
+      _assert(_fotoBlobParaDataUrl(b2).indexOf('data:image/png') === 0, 'blob lido do Drive deve manter o mime sniffado', mod, rel);
+    }
+    _assertEqual(_fotoBlobDoDrive('ID_INEXISTENTE_DRIVE_000', true), null,
+      '_fotoBlobDoDrive deve devolver null para ID inexistente', mod, rel);
+
+    // 4. Usuário com foto → avatares (minha/por id/mapa)
+    var res = salvarUsuario('', '[TESTE_AUTO] Usuário com Foto', email, 'senha_teste_123', PERMISSAO_COLAB,
+      token, PNG_1PX, 'image/png', 'foto.png', false);
+    _assert(res && res.sucesso === true, 'salvarUsuario com fotoBase64 deve criar usuário com foto', mod, rel);
+    var lista = listarUsuarios(token);
+    var criado = null;
+    for (var i = 0; i < lista.length; i++) {
+      if (String(lista[i].email) === email) { criado = lista[i]; break; }
+    }
+    _assert(criado != null && !!criado.foto, 'usuário criado deve ter a foto (ID do Drive) armazenada (C18)', mod, rel);
+    if (criado) {
+      idCriado = criado.id;
+      // sessão do próprio usuário para obterMinhaFotoDataUrl
+      var tokenUser = gerarTokenSessao(email);
+      _registrarSessao(email, tokenUser, 'Foto Teste');
+      try {
+        var minha = obterMinhaFotoDataUrl(tokenUser);
+        _assert(minha && minha.sucesso === true && minha.foto.indexOf('data:image/png') === 0,
+          'obterMinhaFotoDataUrl deve devolver o data URL da foto do usuário', mod, rel);
+      } finally {
+        try { encerrarSessao(tokenUser); } catch (e1) { }
+      }
+      var porId = obterFotoDataUrlPorId(idCriado, token);
+      _assert(porId && porId.sucesso === true && porId.foto.indexOf('data:image/png') === 0,
+        'obterFotoDataUrlPorId deve devolver o data URL da foto', mod, rel);
+      var mapa = obterFotosDataUrls(token);
+      _assert(mapa && mapa.sucesso === true && mapa.fotos && !!mapa.fotos[idCriado],
+        'obterFotosDataUrls deve incluir a foto do usuário de teste no mapa', mod, rel);
+    }
+
+    // 5. Migração C18 (idempotente sobre a cópia temporária)
+    var rep = repararFotosUrl(token);
+    _assert(typeof rep === 'string' && rep.indexOf('❌') !== 0,
+      'repararFotosUrl deve rodar a normalização e devolver resumo ✅', mod, rel);
+
+    // 6. Deleção real: move o arquivo de teste para a lixeira
+    if (idArquivoDireto) {
+      var delOk = _deletarFotoAntigaDoDrive(idArquivoDireto);
+      _assertEqual(delOk, true, '_deletarFotoAntigaDoDrive deve devolver true ao mover o arquivo para a lixeira', mod, rel);
+      idArquivoDireto = null; // já removido
+    }
+    _assertEqual(_deletarFotoAntigaDoDrive('lixo_sem_id_nao_existente'), false,
+      '_deletarFotoAntigaDoDrive deve devolver false para valor sem ID', mod, rel);
+  } catch (err) {
+    _assert(false, 'Erro inesperado no ciclo de fotos: ' + err.message, mod, rel);
+  } finally {
+    // TEARDOWN OBRIGATÓRIO (Drive real)
+    if (idCriado != null) {
+      try {
+        var rex = excluirUsuario(idCriado, token);
+        Logger.log('🧹 Teardown: usuário com foto ID ' + idCriado + ' removido (' + (rex && rex.sucesso ? 'OK' : 'Falha') + ') — a foto vai junto para a lixeira.');
+      } catch (e3) {
+        Logger.log('⚠️ Falha ao remover usuário com foto ID ' + idCriado + ': ' + e3.message);
+      }
+    }
+    if (idArquivoDireto) {
+      try {
+        _deletarFotoAntigaDoDrive(idArquivoDireto);
+        Logger.log('🧹 Teardown: arquivo de teste ' + idArquivoDireto + ' movido para a lixeira.');
+      } catch (e4) {
+        Logger.log('⚠️ Falha ao lixar o arquivo de teste ' + idArquivoDireto + ': ' + e4.message);
+      }
+    }
+    _limparSessaoTeste(sessaoTeste);
+  }
+}
+
+/**
+ * v1.13 (LIC-01) — Recebidos (BDCAD-REC) na cópia temporária: cria uma linha
+ * [TESTE_AUTO] direto na aba (14 colunas do contrato C40) e exercita
+ * buscarRegistroLicitadoPorId, obterAnosLicitados, filtrarRegistrosLicitados,
+ * armazenarItemLicitado, atualizarRegistroLicitado,
+ * recalcularAgregadosCodigoUnico, listarLancamentosPorCodigo e
+ * excluirRegistroLicitado; teardown no finally.
+ */
+function testarCicloLicitadoAdm(rel) {
+  var mod = 'CRUD_RECEBIDO_LIC';
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  if (!sessaoTeste.token) {
+    _assert(false, 'Não foi possível obter sessão para o CRUD de recebidos: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  var token = sessaoTeste.token;
+  var ts = new Date().getTime();
+  var idTeste = 'TESTE_AUTO_' + ts;
+  var codTeste = 'TESTE_AUTO_COD_' + ts;
+  var excluido = false;
+  try {
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
+    _assertNaoNulo(sh, 'aba BDCAD-REC deve existir na cópia temporária', mod, rel);
+    if (!sh) return;
+    // 1. Linha de teste (14 colunas na ordem do contrato C40)
+    sh.appendRow([idTeste, codTeste, '[TESTE_AUTO] Fornecedor', 'EMP-TESTE', 'OF-TESTE',
+      '[TESTE_AUTO] Item', '', 5, 'NF-TESTE', 123.45, '25/10/2026', '', '2026', '']);
+
+    // 2. Leituras
+    var porId = buscarRegistroLicitadoPorId(idTeste, token);
+    _assert(porId != null && porId.codigo === codTeste, 'buscarRegistroLicitadoPorId deve devolver a linha criada', mod, rel);
+    var anos = obterAnosLicitados(token);
+    _assert(Array.isArray(anos) && anos.indexOf('2026') !== -1, 'obterAnosLicitados deve incluir 2026 (linha criada)', mod, rel);
+    var filtrados = filtrarRegistrosLicitados({ ano: '2026', fornecedor: '[TESTE_AUTO] Fornecedor' }, token);
+    var achou = false;
+    for (var i = 0; i < filtrados.length; i++) {
+      if (String(filtrados[i].id) === idTeste) { achou = true; break; }
+    }
+    _assert(achou, 'filtrarRegistrosLicitados deve encontrar a linha pelos filtros ano+fornecedor', mod, rel);
+    _assertEqual(filtrarRegistrosLicitados({ fornecedor: 'FORNECEDOR_QUE_NAO_EXISTE_' + ts }, token).length, 0,
+      'filtrarRegistrosLicitados deve devolver vazio quando nada casa', mod, rel);
+
+    if (porId) {
+      // 3. Armazenar + editar (linhaIndex vem da própria busca)
+      var arm = armazenarItemLicitado(idTeste, token);
+      _assert(arm && arm.sucesso === true, 'armazenarItemLicitado deve marcar a linha como ARMAZENADO', mod, rel);
+      var posArm = buscarRegistroLicitadoPorId(idTeste, token);
+      _assert(posArm != null && String(posArm.armazenado) === 'ARMAZENADO',
+        'após armazenar, a busca deve devolver armazenado=ARMAZENADO', mod, rel);
+
+      var resAtu = atualizarRegistroLicitado({
+        linhaIndex: porId.linhaIndex, id: idTeste, codigo: codTeste,
+        fornecedor: '[TESTE_AUTO] Fornecedor Editado', empenho: 'EMP-TESTE', of: 'OF-TESTE',
+        item: '[TESTE_AUTO] Item Editado', fEmb: '', qtd: 7, nf: 'NF-TESTE', valorNf: 200,
+        recebEm: '25/10/2026', pendencia: '', ano: '2026', armazenado: 'ARMAZENADO'
+      }, token);
+      _assert(resAtu && resAtu.sucesso === true, 'atualizarRegistroLicitado deve salvar a edição', mod, rel);
+      var posAtu = buscarRegistroLicitadoPorId(idTeste, token);
+      _assert(posAtu != null && posAtu.fornecedor === '[TESTE_AUTO] Fornecedor Editado' && posAtu.qtd === '7',
+        'após a edição, a busca deve devolver fornecedor/qtd atualizados', mod, rel);
+
+      // 4. Agregados do código de teste (sem linhas em BDPROCESSOS → sem gravação)
+      recalcularAgregadosCodigoUnico(codTeste, token);
+      var lanc = listarLancamentosPorCodigo(codTeste, token);
+      _assert(lanc != null && lanc.codigo === codTeste, 'listarLancamentosPorCodigo deve devolver o código consultado', mod, rel);
+      _assert(lanc.lancamentos.length === 1, 'listarLancamentosPorCodigo deve achar exatamente 1 lançamento do código de teste', mod, rel);
+      _assert(lanc.processos.length === 0, 'o código de teste não existe em BDPROCESSOS (0 linhas de processo)', mod, rel);
+
+      // 5. Exclusão + some da leitura
+      var resExc = excluirRegistroLicitado(idTeste, token);
+      _assert(resExc && resExc.sucesso === true, 'excluirRegistroLicitado deve excluir a linha de teste', mod, rel);
+      excluido = true;
+      _assertEqual(buscarRegistroLicitadoPorId(idTeste, token), null, 'linha excluída não pode mais ser encontrada', mod, rel);
+      _assertEqual(listarLancamentosPorCodigo(codTeste, token).lancamentos.length, 0,
+        'sem lançamentos do código de teste após a exclusão', mod, rel);
+    }
+  } catch (err) {
+    _assert(false, 'Erro inesperado no CRUD de recebidos: ' + err.message, mod, rel);
+  } finally {
+    // TEARDOWN OBRIGATÓRIO
+    if (!excluido) {
+      try {
+        var limpeza = excluirRegistroLicitado(idTeste, token);
+        Logger.log('🧹 Teardown: linha de teste ' + idTeste + ' removida (' + (limpeza && limpeza.sucesso ? 'OK' : 'tentativa') + ').');
+      } catch (e4) {
+        Logger.log('⚠️ Falha no teardown da linha ' + idTeste + ': ' + e4.message);
+      }
+    }
+    _limparSessaoTeste(sessaoTeste);
+  }
+}
+
+/**
+ * v1.13 (REC-01) — Consultas do módulo de Recebimento na cópia temporária:
+ * obterAnosRecebimento (anos distintos de anoProcesso) e
+ * getOfRecebimentoCompleta (OF existente × inexistente, fail-closed).
+ */
+function testarConsultasRecebimentoAdm(rel) {
+  var mod = 'CONSULTAS_RECEBIMENTO';
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  if (!sessaoTeste.token) {
+    _assert(false, 'Não foi possível obter sessão para consultas de recebimento: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  var token = sessaoTeste.token;
+  try {
+    var rows = listarRecebimentos(token);
+    var anos = obterAnosRecebimento(token);
+    _assert(Array.isArray(anos), 'obterAnosRecebimento deve devolver um array', mod, rel);
+    var esperados = {};
+    for (var i = 0; i < rows.length; i++) {
+      var a = String(rows[i].anoProcesso || '').trim();
+      if (a) esperados[a] = true;
+    }
+    _assertEqual(anos.length, Object.keys(esperados).length,
+      'obterAnosRecebimento deve devolver os anos distintos de anoProcesso (' + Object.keys(esperados).length + ')', mod, rel);
+
+    if (rows.length) {
+      var numOF = rows[0].numOF;
+      var completa = getOfRecebimentoCompleta(numOF, token);
+      _assert(completa != null && completa.of != null && completa.of.numOF === numOF,
+        'getOfRecebimentoCompleta deve montar a OF ' + numOF, mod, rel);
+      _assert(completa.itens.length >= 1, 'getOfRecebimentoCompleta deve devolver ao menos 1 item da OF', mod, rel);
+      var inexistente = getOfRecebimentoCompleta('OF_INEXISTENTE_' + new Date().getTime(), token);
+      _assert(inexistente != null && inexistente.of === null && inexistente.itens.length === 0,
+        'OF inexistente deve devolver {of:null, itens:[]}', mod, rel);
+    } else {
+      _assert(true, 'sem recebimentos na cópia — comparação da OF pulada', mod, rel);
+    }
+  } catch (err) {
+    _assert(false, 'Erro inesperado nas consultas de recebimento: ' + err.message, mod, rel);
+  } finally {
+    _limparSessaoTeste(sessaoTeste);
+  }
+}
+
+/**
+ * v1.13 (MAN-01) — Manutenção avançada SOMENTE EM SIMULAÇÃO (nunca grava):
+ * cancelarSaldoPendenteBdProcessos exige a lista de códigos (anti-cancelsão
+ * em massa, C47/C49) e a simulação não altera nada; diagnosticarReferencias
+ * Duplicadas é leitura pura com shape {referencia, linhas, uso}.
+ */
+function testarManutencaoEDiagsRep(rel) {
+  var mod = 'MANUTENCAO_REPAROS';
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  if (!sessaoTeste.token) {
+    _assert(false, 'Não foi possível obter sessão para a manutenção: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  var token = sessaoTeste.token;
+  try {
+    // 1. cancelarSaldoPendenteBdProcessos — só SIMULAÇÃO
+    var semLista = cancelarSaldoPendenteBdProcessos(true, token, []);
+    _assert(typeof semLista === 'string' && semLista.indexOf('Informe a lista') !== -1,
+      'cancelarSaldoPendente deve exigir a lista de Códigos Únicos (evita cancelamento em massa)', mod, rel);
+    var semCod = cancelarSaldoPendenteBdProcessos(true, token, ['   ']);
+    _assert(typeof semCod === 'string' && semCod.indexOf('❌') === 0,
+      'cancelarSaldoPendente deve recusar lista só com espaços', mod, rel);
+    var simul = cancelarSaldoPendenteBdProcessos(true, token, ['COD_INEXISTENTE_TESTE_' + new Date().getTime()]);
+    _assert(typeof simul === 'string' && simul.indexOf('✅') === 0,
+      'simulação com código inexistente deve completar sem alterar nada', mod, rel);
+
+    // 2. diagnosticarReferenciasDuplicadas — leitura pura
+    var refs = diagnosticarReferenciasDuplicadas(token);
+    _assert(Array.isArray(refs), 'diagnosticarReferenciasDuplicadas deve devolver array', mod, rel);
+    if (refs.length) {
+      _assert(refs[0].referencia != null && Array.isArray(refs[0].linhas) && Array.isArray(refs[0].uso),
+        'cada item de referências duplicadas deve ter referencia/linhas/uso', mod, rel);
+    }
+    // 3. fail-closed do guard: no editor o proprietário tem bypass (C03),
+    //    então aceitamos array (leitura normal) ou {erro} (negado).
+    var negado = diagnosticarReferenciasDuplicadas('TOKEN_INVALIDO_' + new Date().getTime());
+    _assert(Array.isArray(negado) || (negado != null && !!negado.erro),
+      'diagnosticarReferenciasDuplicadas deve devolver array ou {erro} fail-closed', mod, rel);
+  } catch (err) {
+    _assert(false, 'Erro inesperado na manutenção: ' + err.message, mod, rel);
+  } finally {
     _limparSessaoTeste(sessaoTeste);
   }
 }

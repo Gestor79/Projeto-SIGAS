@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.20 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.22 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,12 +21,24 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.21 - Fase 1 do Ambiente de Testes (25/10/2026,
-//   plano `PROMPT_AMBIENTE_TESTES.md` aprovado): testeSistema v1.12 com CATÁLOGO
+// - Versão do documento: 5.22 - Cobertura 100% das 75 funções públicas
+//   (25/10/2026, Fase 1 encerrada): testeSistema v1.13 com 7 casos novos
+//   (SESS-02 ciclo de sessão real; TRIG-01 triggers por INSPEÇÃO DE FONTE —
+//   nunca executa instalar/desinstalarTriggerLimpezaSessoes, pois o gatilho é
+//   do projeto e afetaria a produção; USER-01 CRUD de usuário; FOTO-01 ciclo
+//   de foto no Drive com teardown; LIC-01 CRUD de recebidos [TESTE_AUTO];
+//   REC-01 consultas de recebimento; MAN-01 manutenção só em SIMULAÇÃO).
+//   TESTES_COBERTURA_FALTA_MAX = 0 (trava em 100%). Também: scanner
+//   `sess_guard` corrigido (diagnosticos v4.11.1 — segue a delegação C12 →
+//   `_...SemLock`, fim do falso positivo); wrappers C42
+//   (`reparoC42Cancelados*`/`_c42CodigosCandidatos`) REMOVIDOS do
+//   mdlicitados (reparo já aplicado e validado); produção republicada como
+//   **@456** (mesmo deployment ID/URL; `clasp deploy -i`). Anterior: 5.21 -
+//   Fase 1 do Ambiente de Testes (25/10/2026, plano
+//   `PROMPT_AMBIENTE_TESTES.md` aprovado): testeSistema v1.12 com CATÁLOGO
 //   de casos (metadados), estados XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS
-//   (código→causa→correção→arquivo), cobertura das 75 funções públicas com
-//   trava de regressão (TESTES_COBERTURA_FALTA_MAX=31; hoje 44/75 = 59%; meta
-//   100%), relatório com tabela de casos + JSON copiável e o validador
+//   (código→causa→correção→arquivo), trava de regressão de cobertura,
+//   relatório com tabela de casos + JSON copiável e o validador
 //   `validarCatalogoTestes()`; tudo dentro do testeSistema.js (escopo clasp
 //   continua 15). Anterior: 5.20 - C49 (25/10/2026): STATUS EMPENHO (col. 18)
 //   vira o fator decisivo de CANCELADO/SALDO CANCELADO em `_pendStatusSaldo`
@@ -42,19 +54,12 @@
 //   C09 implementado (sal por usuário + migração no login);
 //   C47/C21/C18 aguardam validação
 // - Última revisão: 25/10/2026
-// - Último ciclo técnico registrado: v1.12 - testes v1.12 (Fase 1 do Ambiente
-//   de Testes: catálogo/XFAIL/mapa de erros/cobertura; a suíte completa agora
-//   roda pelo catálogo), C49 fechado de ponta a ponta (reparo aplicado 25/10:
-//   proc_agreg 505→0, cards 2026 140/9/1; commits 29f3c1c/3e7e9e4/bd2077e no
-//   GitHub); `sess_guard` = FALSO POSITIVO conhecido (scanner não segue a
-//   delegação C12 → `_...SemLock`); produção na versão 454 em @445/@446
-//   (deploy pós-C49 pendente).
-// - ▶️ SESSÃO RETOMADA (25/10/2026): comparativo dos diagnósticos provou que o
-//   reparo C47 funciona (proc_agreg 505→499; CANCELADO c/ recebimento 7→0);
-//   a planilha foi revertida pelo proprietário para 24/10 (reparo desfeito nos
-//   dados; wrappers temporários seguem no código). C49 implementado no
-//   workspace (aguarda `clasp push` + validação no editor). A cada ciclo:
-//   commit + push no GitHub.
+// - Último ciclo técnico registrado: v1.13 - testes v1.13 (cobertura 75/75 =
+//   100%; AMB-01 18/18 no harness local; aguarda `testarSistemaCompleto()` no
+//   editor), Fase 1 validada no editor (267/267 em 48,3s, v1.12), C49 fechado
+//   de ponta a ponta (reparo aplicado 25/10: proc_agreg 505→0, cards 2026
+//   140/9/1), `sess_guard` com o scanner corrigido (falso positivo zerado),
+//   produção **@456** (deploy via `clasp deploy -i`, mesma URL).
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -320,8 +325,10 @@
 // - C16 (23/10/2026): manter o token em `localStorage` (decisão do
 //   proprietário); a correção foi só de XSS (`textContent`/`escJs`).
 // - C42 (23/10/2026): **nunca aplicar sem simulação prévia** e autorização do
-//   proprietário — `reparoC42CanceladosSimular()` → logs `[SIM]` → OK →
-//   `reparoC42CanceladosAplicar()`.
+//   proprietário. Reparo APLICADO e validado em 25/10 (proc_agreg 505→0 via
+//   C49); os wrappers `reparoC42Cancelados*` foram REMOVIDOS. O fluxo vigente
+//   para cancelamento de saldo é `cancelarSaldoPendenteBdProcessos(true, tok,
+//   codigos)` (simulação) → `false` (gravação), com lista de códigos obrigatória.
 // - C48 (23/10/2026): a suíte destrutiva roda em **cópia temporária** da
 //   planilha (`SIGAS_TESTE_*`), com restauração do ID e `setTrashed` no
 //   `finally`. Funções `testarCiclo*` chamadas diretamente ainda são residuais
@@ -350,8 +357,7 @@
 //    _configurarEmailProprietario() uma vez no editor.
 //
 //   reparoGeralBdProcessosV2(true|false)  // simula por padrão
-//   cancelarSaldoPendenteBdProcessos(sim, tok, codigos)  // C47: lista de códigos obrigatória
-//   reparoC42CanceladosSimular() / reparoC42CanceladosAplicar()  // TEMPORÁRIOS (23/10): descoberta automática; remover após validar
+//   cancelarSaldoPendenteBdProcessos(sim, tok, codigos)  // C47/C49: lista de códigos obrigatória
 //   recalcularAgregadosTodos()
 //   repararValoresNfZerados()
 //   limparSessoesMortas()                  // também é o handler do trigger
@@ -755,6 +761,20 @@
 //   exemplos), config V.1.12.0, Agents v5.20. **Nenhum dado alterado.**
 //   `node --check` OK. Aguarda `verificar-escopo-clasp.ps1` + `clasp push` +
 //   validação no editor (`testarSistemaCompleto()` e `diagnosticarSistema()`).
+// - 25/10 (Fase 1 validada): `testarSistemaCompleto()` → **267/267 em 48,3s**
+//   no editor (v1.12); commits 5570875 + 299d078 no GitHub.
+// - 25/10 (deploy @456): produção republicada via `clasp deploy -i` no MESMO
+//   deployment ID (`AKfycb…Ow`) — URL inalterada; agora roda C49 + Fase 1.
+// - 25/10 (faxina): scanner `sess_guard` corrigido em diagnosticos.js — segue
+//   a delegação `_executarComLock` → `_...SemLock` e remove comentários antes
+//   de comparar (fim do falso positivo das 4 escritas); wrappers C42
+//   `reparoC42CanceladosSimular/Aplicar` e `_c42CodigosCandidatos` removidos
+//   do mdlicitados (reparo já aplicado e validado; Agents tabela limpa).
+// - 25/10 (cobertura 100%): testeSistema v1.13 — 7 casos novos (SESS-02,
+//   TRIG-01 por inspeção de fonte, USER-01, FOTO-01, LIC-01, REC-01, MAN-01)
+//   + obterEmailSessao coberto em AUT-01; TESTES_COBERTURA_FALTA_MAX=0.
+//   Harness local: AMB-01 18/18, catálogo com 30 casos, cobertura 75/75.
+//   `node --check` e `verificar-escopo-clasp.ps1` OK.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -871,4 +891,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.19 =============================================
+// === FIM DO AGENTS_SIGAS v5.22 =============================================

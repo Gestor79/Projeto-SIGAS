@@ -73,23 +73,36 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 
 ## Estado atual (25/10/2026)
 
-> **▶️ FASE 1 DO AMBIENTE DE TESTES — IMPLEMENTADA (25/10/2026).**
-> `testeSistema.js` v1.12 (plano `PROMPT_AMBIENTE_TESTES.md` aprovado pelo
-> proprietário): CATÁLOGO de 23 casos com metadados (id, módulo, severidade,
-> limpar, modo, esperaFalha, ignorar, codigoErro, arquivo, cobre[],
-> correção); estados PASSOU / FALHOU / FALHA_CONHECIDA (XFAIL) / XPASSO /
-> IGNORADO; `TESTES_MAPA_ERROS` (código → causa → correção → arquivo); mapa de
-> cobertura das 75 funções públicas com trava de regressão
-> (`TESTES_COBERTURA_FALTA_MAX = 31`; hoje **44/75 = 59%**; meta 100%);
-> relatório com tabela de casos + JSON copiável; novo ponto de entrada
-> `validarCatalogoTestes()`. A suíte completa agora executa pelo catálogo
-> (mesmas asserções/ordem da v1.11). Tudo dentro do testeSistema.js — escopo
-> clasp permanece 15 arquivos. **✅ Validado no editor (25/10 12:50):**
-> `testarSistemaCompleto()` **267/267** em 48,3s — tabela de 23 casos ✅, JSON
-> copiável OK, painel de cobertura 44/75 (59%). `validarCatalogoTestes()` é o
-> modo isolado do mesmo AMB-01 (seletor do editor atualiza com F5 após push).
-> Fase 2 (futuro, precisa aprovação): abas TESTES/TESTES_DETALHES, tela
+> **▶️ FASE 1 DO AMBIENTE DE TESTES — ENCERRADA (25/10/2026): COBERTURA 100%.**
+> `testeSistema.js` **v1.13** (plano `PROMPT_AMBIENTE_TESTES.md`): CATÁLOGO de
+> **30 casos** com metadados; estados PASSOU / FALHOU / FALHA_CONHECIDA (XFAIL)
+> / XPASSO / IGNORADO; `TESTES_MAPA_ERROS`; mapa de cobertura das 75 funções
+> públicas com trava de regressão em **100%** (`TESTES_COBERTURA_FALTA_MAX =
+> 0` — hoje **75/75**); relatório com tabela de casos + JSON copiável;
+> `validarCatalogoTestes()` (modo isolado do AMB-01). Os 7 casos novos da
+> v1.13: SESS-02 (validarTokenSessao/_verificarSessaoAtiva/encerrarSessao/
+> limparSessoesMortas em cópia temporária), TRIG-01 (triggers **por inspeção
+> de fonte** — nunca executa instalar/desinstalarTrigger, pois o gatilho é do
+> projeto e afetaria a produção), USER-01 (criar/buscar/resetar senha/excluir),
+> FOTO-01 (upload no Drive → data URL → avatares → reparo → lixeira, PNG de
+> 1px, teardown), LIC-01 (linha [TESTE_AUTO] em BDCAD-REC: CRUD, filtros,
+> recalcularAgregadosCodigoUnico, listarLancamentosPorCodigo), REC-01
+> (obterAnosRecebimento/getOfRecebimentoCompleta) e MAN-01 (cancelarSaldo
+> PendenteBdProcessos só em SIMULAÇÃO + diagnosticarReferenciasDuplicadas).
+> Harness local: AMB-01 18/18, cobertura 75/75. **⏳ Aguarda
+> `testarSistemaCompleto()` no editor (esperado 267 + novas asserções).**
+> Fase 2 (próximo ciclo próprio): abas TESTES/TESTES_DETALHES, tela
 > `?tela=testes`, testes de navegador e execução fatiada.
+>
+> **▶️ PRODUÇÃO @456 (25/10/2026) — MESMA URL.** Redeploy via `clasp deploy -i`
+> no mesmo deployment ID (`AKfycb…Ow`): produção roda C49 + Fase 1.
+>
+> **▶️ FAXINA PÓS-C49 (25/10/2026).** Scanner `sess_guard` corrigido em
+> `diagnosticos.js` (segue a delegação `_executarComLock` → `_...SemLock` e
+> ignora comentários — fim do falso positivo das 4 escritas; esperado ✅ no
+> próximo `diagnosticarSistema()`). Wrappers C42 (`reparoC42Cancelados*` e
+> `_c42CodigosCandidatos`) **removidos** do `mdlicitados.js` (reparo já
+> aplicado e validado); nota do Agents.js limpa (v5.22).
 >
 > **▶️ C49 — REGRA CORRIGIDA (STATUS EMPENHO decide CANCELADO/SALDO CANCELADO).**
 > O proprietário apontou (25/10, com 4 exemplos canônicos) que a regra v2.9 do
@@ -929,6 +942,7 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
 | 25/10/2026 | OpenCode / MiMo V2.6 Flash | Retomada: `git pull` → `f05c40c` (workspace estava 5 commits atrás do GitHub); 15/15 arquivos conferidos byte a byte contra o editor (dif. só CRLF/LF). Comparativo dos diagnósticos (reparo aplicado × planilha revertida 24/10) provou que o reparo C47 funciona: proc_agreg 505→499, CANCELADO c/ recebimento 7→0, sem saldo 82→75, card Saldo Cancelado 0→1. `sess_guard` ❌ = **falso positivo** do scanner (C12 delegou as 4 escritas para `_...SemLock` que têm `exigirSessao`; o scanner só olha o `toString()` público) | Corrigir scanner `_dtSessGuard` (seguir delegação) |
 | 25/10/2026 | OpenCode / MiMo V2.6 Flash | **C49 — proprietário apontou que a regra C47 v2.9 estava ERRADA** (4 exemplos canônicos): o fator decisivo de CANCELADO/SALDO CANCELADO é o **STATUS EMPENHO** (COL_PA_STATUSEMP, col. 18), não a coluna SALDO CANCELADO. `_pendStatusSaldo` ganhou o 4º argumento; coluna vazia = empenho ainda não existe → fluxo normal; acento/maiúsculas normalizados (`_statusEmpenhoCancelado`). **Nenhum dado alterado** — as ~499 linhas ENTREGUE estavam certas, a régua é que estava errada | ✅ `clasp push` 15 arquivos (25/10 11:59:10) + validado no editor: **249/249**, v4.11, V.1.12.0, **proc_agreg 505→3**, simulação 7 candidatos com "STATUS EMPENHO → CANCELADO" | ✅ Reparo aplicado pelo proprietário (25/10 12:19, 7 linhas): **proc_agreg 505→0**, cards 2026 140/9/1, resumo diag 20✅/4⚠️/1❌ (só sess_guard) |
 | 25/10/2026 | OpenCode / MiMo V2.6 Flash | **Fase 1 do Ambiente de Testes** (`PROMPT_AMBIENTE_TESTES.md`, aprovada): catálogo de 23 casos com metadados; estados XFAIL/XPASSO/IGNORADO; `TESTES_MAPA_ERROS`; cobertura das 75 funções públicas com trava de regressão (44/75 = 59%, falta 31); relatório com tabela de casos + JSON copiável; suíte completa itera o catálogo; novo `validarCatalogoTestes()`. Validado localmente (harness Node: AMB-01 18/18; 1 erro real pego e corrigido: `registrarLog`) | ✅ Validado no editor (25/10 12:50): **267/267** em 48,3s, 23 casos ✅, JSON copiável OK |
+| 25/10/2026 | OpenCode / MiMo V2.6 Flash | **Lote "executar todos os passos"**: (1) **deploy @456** via `clasp deploy -i` no mesmo deployment ID — URL de produção inalterada (webfetch confirmou @455 servindo login Google antes); (2) scanner `_dtSessGuard` corrigido (segue delegação C12 → `_...SemLock`, remove comentários — fim do falso positivo); (3) wrappers C42 `reparoC42Cancelados*`/`_c42CodigosCandidatos` **removidos** do `mdlicitados.js`; (4) **cobertura 100%**: `testeSistema` v1.13 com 7 casos novos (SESS-02, TRIG-01 por inspeção de fonte, USER-01, FOTO-01, LIC-01, REC-01, MAN-01) + `obterEmailSessao` em AUT-01; `TESTES_COBERTURA_FALTA_MAX = 0`. Harness local: AMB-01 18/18, catálogo 30 casos, cobertura **75/75**. Agents v5.22 | ⏳ `clasp push` + `testarSistemaCompleto()` no editor (esperado 267+); `diagnosticarSistema()` (sess_guard ✅ esperado); conferir abertura do web app @456; Fase 2 como ciclo próprio |
 
 ## Definição de pronto (por item)
 
