@@ -1,7 +1,15 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE — v4.10 (23/10/2026) — SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE — v4.11 (25/10/2026) — SOMENTE LEITURA (não grava nas abas)
  * ARQUIVO ÚNICO: este conteúdo NÃO pode existir em outro .gs (busca global antes de colar).
+ *
+ * v4.11 — C49: STATUS EMPENHO (COL_PA_STATUSEMP, col. 18) vira o fator decisivo
+ *        de CANCELADO/SALDO CANCELADO em proc_agreg (passa o 4º argumento para
+ *        _pendStatusSaldo) e proc_regras é refeito: saem os avisos "CANCELADO
+ *        sem saldo" e "SALDO CANCELADO sem saldo" (normais pela semântica nova)
+ *        e entram "status cancelado sem empenho marcado" e "empenho cancelado
+ *        com status comum". Corrige as ~499 divergências ENTREGUE × SALDO
+ *        CANCELADO (regra v2.9 errada; dados intactos).
  *
  * v4.7 — leit_guard: o runtime fail-closed é skipado no editor, onde o
  *        proprietário é autorizado por design (_editorDoProprietario). Antes, o
@@ -620,7 +628,7 @@ function _dtProcAgregados() {
   var dR = shR.getDataRange().getValues(), dP = shP.getDataRange().getValues();
   var somas = {};
   for (var i = 1; i < dR.length; i++) { var c = _codKey(dR[i][COL_REC_CODIGO]); if (c) somas[c] = (somas[c] || 0) + _numBR(dR[i][COL_REC_QTD]); }
-  var legenda = 'LEGENDA: "hoje" = o que está GRAVADO nas colunas QTD RECEBIDA / QTD PENDÊNCIA / STATUS ENTREGA da aba BDPROCESSOS; "regra" = cálculo único do sistema (recebido = soma dos lançamentos de BDCAD-REC pelo Código Único; pendência = pedido − recebido − saldo cancelado; status derivado de _pendStatusSaldo com trava de CANCELADO/SALDO CANCELADO).';
+  var legenda = 'LEGENDA: "hoje" = o que está GRAVADO nas colunas QTD RECEBIDA / QTD PENDÊNCIA / STATUS ENTREGA da aba BDPROCESSOS; "regra" = cálculo único do sistema (recebido = soma dos lançamentos de BDCAD-REC pelo Código Único; pendência = pedido − recebido − saldo cancelado, zerada quando o EMPENHO está CANCELADO; status derivado de _pendStatusSaldo — C49: STATUS EMPENHO (col. 18) decide CANCELADO/SALDO CANCELADO — com trava de CANCELADO/SALDO CANCELADO).';
   var div = [], semOF = 0;
   var tabBody = []; // ✅ v3.9: linhas da tabela do PDF
   for (var j = 1; j < dP.length; j++) {
@@ -631,7 +639,7 @@ function _dtProcAgregados() {
     var temRec = (cod && (cod in somas));
     if (!temRec && saldo <= 0) continue;
     var recebida = temRec ? somas[cod] : _numBR(row[COL_PA_QTDRECEBIDA]);
-    var r = _pendStatusSaldo(row[COL_PA_QTD], recebida, saldo);
+    var r = _pendStatusSaldo(row[COL_PA_QTD], recebida, saldo, row[COL_PA_STATUSEMP]);
     var curSt = String(row[COL_PA_STATUSENTREGA] || '').trim().toUpperCase();
     var stFin = _statusTravado(curSt, r.status);   // ✅ C47 trava (CANCELADO/SALDO CANCELADO)
     var stRec = _numBR(row[COL_PA_QTDRECEBIDA]);
@@ -685,70 +693,77 @@ function _dtProcRegras() {
   if (!shP) return _dgFail('📄 Planilha: aba BDPROCESSOS ausente.');
   var d = shP.getDataRange().getValues(), det = [], warns = 0;
   var CAPT = 40;
-  var ofBad = 0, cancComRec = 0, cancSemSaldo = 0;
-  var salCancSemSaldo = 0, salCancSemRec = 0, salCancPendNeg = 0;
-  var amostrasOf = [], amostrasCancRec = [], amostrasCancSem = [], amostrasSalCanc = [];
+  var ofBad = 0, cancComRec = 0, cancSemEmp = 0;
+  var salCancSemRec = 0, salCancPendNeg = 0, empCancStComum = 0;
+  var amostrasOf = [], amostrasCancRec = [], amostrasSemEmp = [], amostrasSalCanc = [], amostrasEmpCanc = [];
   var tabBody = [];
   for (var i = 1; i < d.length; i++) {
     var of = _str(d[i][COL_PA_NUMOF]).trim();
     var st = String(d[i][COL_PA_STATUSENTREGA] || '').trim().toUpperCase();
+    var emp = _str(d[i][COL_PA_STATUSEMP]).trim().toUpperCase();
+    var empCanc = _statusEmpenhoCancelado(d[i][COL_PA_STATUSEMP]);
     var rec = _numBR(d[i][COL_PA_QTDRECEBIDA]);
     var sal = _numBR(d[i][COL_PA_SALDOCANCELADO]);
     if (of && !/^\d{4}\/\d{4}$/.test(of)) {
       ofBad++;
       if (amostrasOf.length < 6) amostrasOf.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': Nº OF "' + of + '" fora do padrão 0000/0000.');
-      if (ofBad <= CAPT) tabBody.push([String(i + 1), of, st || '-', String(rec), String(sal), 'Nº OF fora do padrão 0000/0000']);
+      if (ofBad <= CAPT) tabBody.push([String(i + 1), of, st || '-', emp || '-', String(rec), String(sal), 'Nº OF fora do padrão 0000/0000']);
     }
-    if (st === 'CANCELADO') {
-      if (rec > 0) {
-        cancComRec++;
-        if (amostrasCancRec.length < 6) amostrasCancRec.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=CANCELADO mas QTD RECEBIDA=' + rec + ' > 0 (padronizar com cancelarSaldoPendenteBdProcessos → SALDO CANCELADO).');
-        if (cancComRec <= CAPT) tabBody.push([String(i + 1), of || '-', st, String(rec), String(sal), 'CANCELADO com QTD RECEBIDA > 0 (padronizar p/ SALDO CANCELADO)']);
-      }
-      if (sal <= 0) {
-        cancSemSaldo++;
-        if (amostrasCancSem.length < 6) amostrasCancSem.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=CANCELADO sem SALDO CANCELADO > 0 (marcação manual antiga; o módulo de cancelamento padronizará).');
-        if (cancSemSaldo <= CAPT) tabBody.push([String(i + 1), of || '-', st, String(rec), String(sal), 'CANCELADO sem SALDO CANCELADO > 0 (marcação manual antiga)']);
-      }
-    } else if (st === 'SALDO CANCELADO') {
-      var pendC = _numBR(d[i][COL_PA_QTDPENDENCIA]);
-      if (sal <= 0) {
-        salCancSemSaldo++;
-        if (amostrasSalCanc.length < 6) amostrasSalCanc.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=SALDO CANCELADO mas SALDO CANCELADO=' + sal + ' — dado sobrescrito; rodar cancelarSaldoPendenteBdProcessos (simulação) para repadronizar.');
-        if (salCancSemSaldo <= CAPT) tabBody.push([String(i + 1), of || '-', st, String(rec), String(sal), 'SALDO CANCELADO sem saldo > 0 (dado sobrescrito)']);
-      } else if (rec <= 0) {
+    if (st === 'CANCELADO' && rec > 0) {
+      cancComRec++;
+      if (amostrasCancRec.length < 6) amostrasCancRec.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=CANCELADO mas QTD RECEBIDA=' + rec + ' > 0 (padronizar com cancelarSaldoPendenteBdProcessos → SALDO CANCELADO + EMPENHO CANCELADO).');
+      if (cancComRec <= CAPT) tabBody.push([String(i + 1), of || '-', st, emp || '-', String(rec), String(sal), 'CANCELADO com QTD RECEBIDA > 0 (padronizar p/ SALDO CANCELADO)']);
+    }
+    // ✅ C49 — CANCELADO/SALDO CANCELADO só se derivam do STATUS EMPENHO (col. 18);
+    // saldo cancelado > 0 NÃO decide mais status (ex. 1 do proprietário: ENTREGUE).
+    if ((st === 'CANCELADO' || st === 'SALDO CANCELADO') && !empCanc) {
+      cancSemEmp++;
+      if (amostrasSemEmp.length < 6) amostrasSemEmp.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS="' + st + '" mas STATUS EMPENHO="' + (emp || 'vazio') + '" — a régua C49 só reproduz esse status com o empenho marcado CANCELADO (trava R9 mantém o status; marcar col. 18 para consistir).');
+      if (cancSemEmp <= CAPT) tabBody.push([String(i + 1), of || '-', st, emp || '-', String(rec), String(sal), 'Status cancelado sem EMPENHO CANCELADO (marcar col. 18)']);
+    }
+    if (st === 'SALDO CANCELADO') {
+      if (rec <= 0) {
         salCancSemRec++;
         if (amostrasSalCanc.length < 6) amostrasSalCanc.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=SALDO CANCELADO sem recebimento — deveria ser CANCELADO (cancelamento total).');
-        if (salCancSemRec <= CAPT) tabBody.push([String(i + 1), of || '-', st, String(rec), String(sal), 'SALDO CANCELADO sem recebimento (deveria ser CANCELADO)']);
-      } else if (pendC < 0) {
-        salCancPendNeg++;
-        if (amostrasSalCanc.length < 6) amostrasSalCanc.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=SALDO CANCELADO com PENDÊNCIA negativa (' + pendC + ') — recebimento após o cancelamento; revisar manualmente (trava R9 mantém o status).');
-        if (salCancPendNeg <= CAPT) tabBody.push([String(i + 1), of || '-', st, String(rec), String(sal), 'SALDO CANCELADO com pendência negativa (' + pendC + ')']);
+        if (salCancSemRec <= CAPT) tabBody.push([String(i + 1), of || '-', st, emp || '-', String(rec), String(sal), 'SALDO CANCELADO sem recebimento (deveria ser CANCELADO)']);
+      } else {
+        var pendC = _numBR(d[i][COL_PA_QTDPENDENCIA]);
+        if (pendC < 0) {
+          salCancPendNeg++;
+          if (amostrasSalCanc.length < 6) amostrasSalCanc.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=SALDO CANCELADO com PENDÊNCIA negativa (' + pendC + ') — recebimento após o cancelamento; revisar manualmente (trava R9 mantém o status).');
+          if (salCancPendNeg <= CAPT) tabBody.push([String(i + 1), of || '-', st, emp || '-', String(rec), String(sal), 'SALDO CANCELADO com pendência negativa (' + pendC + ')']);
+        }
       }
     }
+    if (empCanc && st !== 'CANCELADO' && st !== 'SALDO CANCELADO') {
+      empCancStComum++;
+      if (amostrasEmpCanc.length < 6) amostrasEmpCanc.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS EMPENHO=CANCELADO mas STATUS ENTREGA="' + (st || 'vazio') + '" — padronizar com reparoGeralBdProcessosV2 (simulação) → CANCELADO (sem recebimento) ou SALDO CANCELADO (com recebimento).');
+      if (empCancStComum <= CAPT) tabBody.push([String(i + 1), of || '-', st || '-', emp, String(rec), String(sal), 'Empenho CANCELADO com status comum (padronizar)']);
+    }
   }
-  var omit = (ofBad > CAPT ? ofBad - CAPT : 0) + (cancComRec > CAPT ? cancComRec - CAPT : 0) + (cancSemSaldo > CAPT ? cancSemSaldo - CAPT : 0) +
-    ((salCancSemSaldo > CAPT ? salCancSemSaldo - CAPT : 0) + (salCancSemRec > CAPT ? salCancSemRec - CAPT : 0) + (salCancPendNeg > CAPT ? salCancPendNeg - CAPT : 0));
-  if (omit > 0) tabBody.push(['…', '', '', '', '', '(+ ' + omit + ' ocorrência(s) não listadas — ver Logger)']);
+  var omit = (ofBad > CAPT ? ofBad - CAPT : 0) + (cancComRec > CAPT ? cancComRec - CAPT : 0) + (cancSemEmp > CAPT ? cancSemEmp - CAPT : 0) +
+    ((salCancSemRec > CAPT ? salCancSemRec - CAPT : 0) + (salCancPendNeg > CAPT ? salCancPendNeg - CAPT : 0) + (empCancStComum > CAPT ? empCancStComum - CAPT : 0));
+  if (omit > 0) tabBody.push(['…', '', '', '', '', '', '(+ ' + omit + ' ocorrência(s) não listadas — ver Logger)']);
   if (ofBad) { warns++; det = det.concat(['WARN OF fora do padrão: ' + ofBad].concat(amostrasOf)); }
   if (cancComRec) { warns++; det = det.concat(['WARN CANCELADO com recebimento > 0: ' + cancComRec].concat(amostrasCancRec)); }
-  if (cancSemSaldo) { warns++; det = det.concat(['WARN CANCELADO sem saldo > 0: ' + cancSemSaldo].concat(amostrasCancSem)); }
-  if (salCancSemSaldo || salCancSemRec || salCancPendNeg) {
+  if (cancSemEmp) { warns++; det = det.concat(['WARN status cancelado SEM empenho cancelado (col. 18): ' + cancSemEmp].concat(amostrasSemEmp)); }
+  if (salCancSemRec || salCancPendNeg) {
     warns++;
-    det = det.concat(['WARN SALDO CANCELADO anômalo (sem saldo: ' + salCancSemSaldo + ' | sem recebimento: ' + salCancSemRec + ' | pendência negativa: ' + salCancPendNeg + ')'].concat(amostrasSalCanc));
+    det = det.concat(['WARN SALDO CANCELADO anômalo (sem recebimento: ' + salCancSemRec + ' | pendência negativa: ' + salCancPendNeg + ')'].concat(amostrasSalCanc));
   }
+  if (empCancStComum) { warns++; det = det.concat(['WARN empenho CANCELADO com status comum (candidato a padronização): ' + empCancStComum].concat(amostrasEmpCanc)); }
   if (warns) {
     return _dgWarn('Regras de OF/CANCELADO com ' + warns + ' ponto(s) de atenção (amostras listadas; totais no início de cada grupo).', det, {
       tabela: {
-        titulo: 'proc_regras — Formato de OF + semântica CANCELADO/SALDO CANCELADO: ' + warns + ' ponto(s) de atenção (OF fora padrão: ' + ofBad + ' | CANCELADO c/ recebimento: ' + cancComRec + ' | CANCELADO s/ saldo: ' + cancSemSaldo + ' | SALDO CANCELADO anômalo: ' + (salCancSemSaldo + salCancSemRec + salCancPendNeg) + ').',
-        notas: ['AÇÃO: linhas CANCELADO com recebimento e linhas SALDO CANCELADO anômalas são padronizadas por cancelarSaldoPendenteBdProcessos (simular antes de aplicar); NÃO editar status/saldo manualmente na planilha.'],
-        head: ['Linha', 'Nº OF', 'Status Entrega', 'QTD Recebida', 'Saldo Cancelado', 'Apontamento'],
-        widths: [15, 30, 30, 30, 30, 152],
+        titulo: 'proc_regras — Formato de OF + semântica C49 (STATUS EMPENHO decide CANCELADO/SALDO CANCELADO): ' + warns + ' ponto(s) de atenção (OF fora padrão: ' + ofBad + ' | CANCELADO c/ recebimento: ' + cancComRec + ' | cancelado s/ empenho marcado: ' + cancSemEmp + ' | SALDO CANCELADO anômalo: ' + (salCancSemRec + salCancPendNeg) + ' | empenho cancelado c/ status comum: ' + empCancStComum + ').',
+        notas: ['AÇÃO: linhas CANCELADO com recebimento são padronizadas por cancelarSaldoPendenteBdProcessos (simular antes de aplicar — grava também STATUS EMPENHO=CANCELADO); empenho CANCELADO com status comum por reparoGeralBdProcessosV2 (simulação); status cancelado sem a coluna 18 marcada: marcar STATUS EMPENHO=CANCELADO manualmente (o cancelamento é decidido pelo usuário após contato com o fornecedor). NÃO editar status/saldo manualmente na planilha.'],
+        head: ['Linha', 'Nº OF', 'Status Entrega', 'Status Empenho', 'QTD Recebida', 'Saldo Cancelado', 'Apontamento'],
+        widths: [15, 26, 28, 26, 26, 26, 104],
         body: tabBody
       }
     });
   }
-  return _dgOk('Formatos de OF e semântica de CANCELADO coerentes.');
+  return _dgOk('Formatos de OF e semântica C49 (empenho decide CANCELADO/SALDO CANCELADO) coerentes.');
 }
 function _dtCards() {
   try {
@@ -850,7 +865,7 @@ function diagnosticarSistema(categoria, token) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.10 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.11 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');

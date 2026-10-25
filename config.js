@@ -301,7 +301,7 @@ const MSG_SEM_PERMISSAO_MANUTENCAO = 'Operação restrita ao administrador. No e
 const MSG_LEITURA_NEGADA = 'Leitura não autorizada. Faça login novamente.';
 
 // === VERSÃO DO SISTEMA ===
-const VERSAO_SISTEMA = '<i class="fa-solid fa-cubes"></i> SIGAS V.1.11.0';
+const VERSAO_SISTEMA = '<i class="fa-solid fa-cubes"></i> SIGAS V.1.12.0';
 function obterConstanteGlobal() {
 return VERSAO_SISTEMA;
 }

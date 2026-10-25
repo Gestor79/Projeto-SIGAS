@@ -88,21 +88,34 @@ function _parseQtdSeguro(v) {
   return isNaN(n) ? 0 : n;
 }
 /**
- * ✅ v2.9/C47 — REGRA UNIFICADA PENDÊNCIA/STATUS com SALDO CANCELADO + CANCELADO
- * + SALDO CANCELADO (novo status, decisão do proprietário em 23/10/2026):
- *   saldoEfetivo  = clamp(saldo, 0, qtd)
+ * ✅ C49 (25/10/2026) — REGRA UNIFICADA PENDÊNCIA/STATUS com o STATUS DO
+ * EMPENHO (coluna 18, COL_PA_STATUSEMP) como fator decisivo de
+ * CANCELADO/SALDO CANCELADO. Decisão do proprietário (4 exemplos canônicos):
+ *   1) empenho VALIDO, saldo cancelado 20, recebida 80, pend 0  → ENTREGUE
+ *   2) empenho CANCELADO, recebida 80, pend zera               → SALDO CANCELADO
+ *   3) empenho VALIDO, recebida 100, pend 0                    → ENTREGUE
+ *   4) empenho VALIDO, recebida 80, pend 20                    → PENDENTE
+ * A v2.9 derivava o cancelamento da coluna SALDO CANCELADO e classificava
+ * errado ~499 linhas históricas ENTREGUE (proc_agreg ❌) — corrigido aqui.
+ *   saldoEfetivo  = clamp(saldo, 0, qtd)   (documental; não decide status)
  *   pedidoEfetivo = qtd − saldoEfetivo
- *   pend          = pedidoEfetivo − recebida
+ *   pend          = pedidoEfetivo − recebida  (zerada se empenho CANCELADO)
  *   STATUS:
- *     pend == 0 E saldo > 0 E recebida == 0 → CANCELADO (cancelamento total, nada recebido)
- *     pend == 0 E saldo > 0 E recebida > 0  → SALDO CANCELADO (entrega parcial + resto cancelado)
- *     pend == 0 (demais)                    → ENTREGUE
- *     pend >  0                             → PENDENTE
- *     pend <  0                             → EXCEDENTE
+ *     empenho CANCELADO E recebida > 0 → SALDO CANCELADO (pendência zera)
+ *     empenho CANCELADO E recebida == 0 → CANCELADO (cancelamento total)
+ *     demais (VALIDO ou coluna vazia = empenho ainda não existe):
+ *       pend == 0 → ENTREGUE   (mesmo com saldo cancelado > 0 — ex. 1)
+ *       pend >  0 → PENDENTE
+ *       pend <  0 → EXCEDENTE
  * ⚠️ A trava "CANCELADO/SALDO CANCELADO é pegajoso" é aplicada no BLOCO 3 e no
  * diagnóstico via _statusTravado (recalcs/reparo nunca sobrescrevem).
  */
-function _pendStatusSaldo(qtdOrig, recebida, saldoCancelado) {
+function _statusEmpenhoCancelado(statusEmp) {
+  var v = String(statusEmp == null ? '' : statusEmp).trim().toUpperCase();
+  if (v.normalize) v = v.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // aceita CANCELADO/CANCELÁDO sem depender de acento
+  return v === 'CANCELADO';
+}
+function _pendStatusSaldo(qtdOrig, recebida, saldoCancelado, statusEmpenho) {
   var qtd = _numBR(qtdOrig);
   var rec = _numBR(recebida);
   var saldo = _numBR(saldoCancelado);
@@ -111,9 +124,12 @@ function _pendStatusSaldo(qtdOrig, recebida, saldoCancelado) {
   var pedidoEfetivo = qtd - saldo;
   var pend = pedidoEfetivo - rec;
   var status;
-  if (pend === 0 && saldo > 0 && rec === 0) status = 'CANCELADO';
-  else if (pend === 0 && saldo > 0 && rec > 0) status = 'SALDO CANCELADO';
-  else status = (pend === 0) ? 'ENTREGUE' : (pend > 0 ? 'PENDENTE' : 'EXCEDENTE');
+  if (_statusEmpenhoCancelado(statusEmpenho)) {
+    pend = 0; // empenho cancelado: nada mais a cobrar (o saldo restante morre com o empenho)
+    status = (rec > 0) ? 'SALDO CANCELADO' : 'CANCELADO';
+  } else {
+    status = (pend === 0) ? 'ENTREGUE' : (pend > 0 ? 'PENDENTE' : 'EXCEDENTE');
+  }
   return { pend: pend, status: status, pedidoEfetivo: pedidoEfetivo, saldoEfetivo: saldo };
 }
 /**
@@ -477,7 +493,7 @@ function recalcularAgregadosCodigoUnico(codigo, token) {
     var dProc = shProc.getDataRange().getValues();
     for (var k = 1; k < dProc.length; k++) {
       if (_codKey(dProc[k][COL_PA_CODUNICO]) === cod) {
-        var r = _pendStatusSaldo(dProc[k][COL_PA_QTD], soma, dProc[k][COL_PA_SALDOCANCELADO]);
+        var r = _pendStatusSaldo(dProc[k][COL_PA_QTD], soma, dProc[k][COL_PA_SALDOCANCELADO], dProc[k][COL_PA_STATUSEMP]);
         var curSt = String(dProc[k][COL_PA_STATUSENTREGA] || '').trim().toUpperCase();
         var stFin = _statusTravado(curSt, r.status);   // ✅ C47 trava (CANCELADO/SALDO CANCELADO)
         shProc.getRange(k + 1, COL_PA_QTDRECEBIDA + 1).setValue(soma);
@@ -526,7 +542,7 @@ function recalcularAgregadosTodos(token) {
         continue;
       }
       var recebida = temRec ? somas[codProc] : _numBR(row[COL_PA_QTDRECEBIDA]);
-      var r = _pendStatusSaldo(row[COL_PA_QTD], recebida, saldo);
+      var r = _pendStatusSaldo(row[COL_PA_QTD], recebida, saldo, row[COL_PA_STATUSEMP]);
       var curSt = String(row[COL_PA_STATUSENTREGA] || '').trim().toUpperCase();
       var stFin = _statusTravado(curSt, r.status);   // ✅ C47 trava (CANCELADO/SALDO CANCELADO)
       if (_numBR(row[COL_PA_QTDRECEBIDA]) !== recebida ||
@@ -651,7 +667,7 @@ function reparoGeralBdProcessosV2(somenteSimular, token, codigos) {
         continue;
       }
       var recebida = temRec ? somas[codProc] : _parseQtdSeguro(row[COL_PA_QTDRECEBIDA]);
-      var r = _pendStatusSaldo(row[COL_PA_QTD], recebida, saldo);
+      var r = _pendStatusSaldo(row[COL_PA_QTD], recebida, saldo, row[COL_PA_STATUSEMP]);
       var curRec = _parseQtdSeguro(row[COL_PA_QTDRECEBIDA]);
       var curPend = _parseQtdSeguro(row[COL_PA_QTDPENDENCIA]);
       var curStatus = String(row[COL_PA_STATUSENTREGA] || '').trim();
@@ -694,6 +710,9 @@ function reparoGeralBdProcessosV2(somenteSimular, token, codigos) {
  *                      cancelamento total, sem nenhum recebimento)
  * Também padroniza linhas já CANCELADO que já têm saldo > 0 e recebimento > 0
  * (nesses, só o STATUS muda para SALDO CANCELADO).
+ * ✅ C49 (25/10/2026): ao padronizar, também grava STATUS EMPENHO = CANCELADO
+ * (coluna 18) — com a regra corrigida, CANCELADO/SALDO CANCELADO só se derivam
+ * do status do empenho; sem essa marcação a régua calcula ENTREGUE/PENDENTE.
  * Só atua em linhas com STATUS=CANCELADO e apenas nos Códigos Únicos informados
  * (lista obrigatória — evita cancelamento em massa). Simula por padrão;
  * aplique com somenteSimular=false.
@@ -754,16 +773,20 @@ function cancelarSaldoPendenteBdProcessos(somenteSimular, token, codigos) {
       var novoSaldo = qtd - recebida;
       var pendAtual = _parseQtdSeguro(row[COL_PA_QTDPENDENCIA]);
       if (saldo === novoSaldo && pendAtual === 0) {
-        if (!simular) shP.getRange(j + 1, COL_PA_STATUSENTREGA + 1).setValue('SALDO CANCELADO');
-        amostra.push((simular ? '[SIM] ' : '[OK] ') + 'linha ' + (j + 1) + ' | cod "' + cod + '" | saldo já correto (' + saldo + ') e pendência 0 | STATUS: CANCELADO → SALDO CANCELADO (padronização)');
+        if (!simular) {
+          shP.getRange(j + 1, COL_PA_STATUSENTREGA + 1).setValue('SALDO CANCELADO');
+          shP.getRange(j + 1, COL_PA_STATUSEMP + 1).setValue('CANCELADO'); // ✅ C49
+        }
+        amostra.push((simular ? '[SIM] ' : '[OK] ') + 'linha ' + (j + 1) + ' | cod "' + cod + '" | saldo já correto (' + saldo + ') e pendência 0 | STATUS: CANCELADO → SALDO CANCELADO (padronização) | STATUS EMPENHO → CANCELADO');
         mud++;
         continue;
       }
-      amostra.push((simular ? '[SIM] ' : '[OK] ') + 'linha ' + (j + 1) + ' | cod "' + cod + '" | QTD=' + qtd + ' | recebida=' + recebida + ' | SALDO: ' + saldo + ' → ' + novoSaldo + ' | PEND: ' + pendAtual + ' → 0 | STATUS: CANCELADO → SALDO CANCELADO');
+      amostra.push((simular ? '[SIM] ' : '[OK] ') + 'linha ' + (j + 1) + ' | cod "' + cod + '" | QTD=' + qtd + ' | recebida=' + recebida + ' | SALDO: ' + saldo + ' → ' + novoSaldo + ' | PEND: ' + pendAtual + ' → 0 | STATUS: CANCELADO → SALDO CANCELADO | STATUS EMPENHO → CANCELADO');
       if (!simular) {
         shP.getRange(j + 1, COL_PA_SALDOCANCELADO + 1).setValue(novoSaldo);
         shP.getRange(j + 1, COL_PA_QTDPENDENCIA + 1).setValue(0);
         shP.getRange(j + 1, COL_PA_STATUSENTREGA + 1).setValue('SALDO CANCELADO');
+        shP.getRange(j + 1, COL_PA_STATUSEMP + 1).setValue('CANCELADO'); // ✅ C49
       }
       mud++;
     }
@@ -1118,10 +1141,12 @@ function _confirmarRecebimentoSemLock(dados, token) {
           var recebidaAteAgora = _numBR(dProc[p][COL_PA_QTDRECEBIDA]);
           var saldoCanc = _numBR(dProc[p][COL_PA_SALDOCANCELADO]);
           var novaRecebida = recebidaAteAgora + qtdRecebidaAgora;
-          var rPS = _pendStatusSaldo(qtdPedido, novaRecebida, saldoCanc);
+          var rPS = _pendStatusSaldo(qtdPedido, novaRecebida, saldoCanc, dProc[p][COL_PA_STATUSEMP]);
           shProc.getRange(p + 1, COL_PA_QTDRECEBIDA + 1).setValue(novaRecebida);
           shProc.getRange(p + 1, COL_PA_QTDPENDENCIA + 1).setValue(rPS.pend);
-          shProc.getRange(p + 1, COL_PA_STATUSENTREGA + 1).setValue(rPS.status);
+          // ✅ C49/R9 — trava pegajosa: um recebimento novo nunca sobrescreve
+          // status CANCELADO/SALDO CANCELADO já gravado.
+          shProc.getRange(p + 1, COL_PA_STATUSENTREGA + 1).setValue(_statusTravado(String(dProc[p][COL_PA_STATUSENTREGA] || '').trim(), rPS.status));
           break;
         }
       }

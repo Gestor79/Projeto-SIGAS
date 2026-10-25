@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.19 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.20 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,29 +21,32 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.19 - Suíte completa validada no editor: 236/236
-//   (23/10/2026), com dois bugs de teste corrigidos (C37 e C02); runner
-//   temporário `?page=runner` removido. Lote A
+// - Versão do documento: 5.20 - C49 (25/10/2026): STATUS EMPENHO (col. 18)
+//   vira o fator decisivo de CANCELADO/SALDO CANCELADO em `_pendStatusSaldo`
+//   (4º argumento); corrige as ~499 divergências ENTREGUE × SALDO CANCELADO
+//   do proc_agreg (regra v2.9 errada, dados intactos). Diagnóstico v4.11,
+//   testes v1.11, config V.1.12.0. Anterior: 5.19 — suíte completa validada
+//   no editor: 236/236 (23/10/2026), com dois bugs de teste corrigidos
+//   (C37 e C02); runner temporário `?page=runner` removido. Lote A
 //   (C07/C08/C10/C12/C13/C14/C15/C16-XSS/C36/C37/C40); C05 confirmado (chave OpenRouter revogada em
 //   23/10/2026); C11 (SPREADSHEET_ID por Script Property + fallback validado);
 //   canal remoto **descartado** (GCP fora de escopo — validação manual no
 //   editor); C48 implementado (suíte isolada em cópia temporária da planilha);
 //   C09 implementado (sal por usuário + migração no login);
 //   C47/C21/C18 aguardam validação
-// - Última revisão: 23/10/2026
-// - Último ciclo técnico registrado: v1.10 - testes v1.10 (236 asserções,
-//   236/236 no editor), diagnóstico v4.10, config V.1.11.0; reparo C42 com
-//   descoberta automática (padroniza SALDO CANCELADO); C05: chave antiga
-//   revogada em 23/10/2026; produção na versão 454 em @445/@446.
-// - ▶️ SESSÃO RETOMADA (23/10/2026): C47/C21/C18 publicados via `clasp push`
-//   (15/15) e no GitHub; C11 implementado. Validação **no editor** (o canal
-//   remoto por Apps Script API foi descartado: exigiria projeto GCP).
-//   Lote A/C09/C48 publicados no HEAD e aprovados por
-//   `testarSistemaCompleto()` (236/236) e pelos validadores
-//   (`validarTudoRapido` 197/197, `validarConsultas` 27/27,
-//   `validarDiagnosticosC46` 3/3, `validarLoginC20` 16/16). Faltam: a
-//   conferência da cópia `SIGAS_TESTE_*` na lixeira, o login legado (C09), o
-//   C42 e o novo deploy (C21). A cada ciclo: commit + push no GitHub.
+// - Última revisão: 25/10/2026
+// - Último ciclo técnico registrado: v1.11 - testes v1.11 (C49: regra com
+//   STATUS EMPENHO), diagnóstico v4.11 (proc_regras refeito), config V.1.12.0;
+//   workspace sincronizado com o GitHub (`git pull` → f05c40c) e com o editor
+//   (15/15 byte a byte, dif. só CRLF/LF); `sess_guard` diagnosticado como
+//   FALSO POSITIVO (scanner não segue a delegação C12 → `_...SemLock`);
+//   produção na versão 454 em @445/@446.
+// - ▶️ SESSÃO RETOMADA (25/10/2026): comparativo dos diagnósticos provou que o
+//   reparo C47 funciona (proc_agreg 505→499; CANCELADO c/ recebimento 7→0);
+//   a planilha foi revertida pelo proprietário para 24/10 (reparo desfeito nos
+//   dados; wrappers temporários seguem no código). C49 implementado no
+//   workspace (aguarda `clasp push` + validação no editor). A cada ciclo:
+//   commit + push no GitHub.
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -177,20 +180,30 @@
 //
 // ### 2.2 Fila atual
 //
-// - P0 (dados, em validação): C42 + C47 — **6 de 12 linhas do C42 corrigidas**
-//   em 21/10/2026 12:46 (205, 1109, 1256, 2092, 3039, 3073); `proc_agreg` caiu
-//   de 12 para **6 ❌**. Em 23/10/2026 o proprietário decidiu (D1-D3): status
-//   novo **SALDO CANCELADO** (pend=0, saldo>0, recebida>0 — entrega parcial +
-//   resto cancelado) com **card próprio**; padronização ampliada (D2) cobre as 6
-//   restantes **e as 7 linhas** já CANCELADO com recebimento>0 e saldo>0; e a
+// - P0 (dados, em validação): C42 + C47 + **C49** — **6 de 12 linhas do C42
+//   corrigidas** em 21/10/2026 12:46 (205, 1109, 1256, 2092, 3039, 3073); `proc_agreg`
+//   caiu de 12 para **6 ❌**. Em 23/10/2026 o proprietário decidiu (D1-D3): status
+//   novo **SALDO CANCELADO** com **card próprio**; padronização ampliada (D2); e a
 //   trava é **pegajosa** (D3): CANCELADO e SALDO CANCELADO nunca são
 //   sobrescritos, e pendência negativa mantém o status com WARN no
 //   `proc_regras`. `cancelarSaldoPendenteBdProcessos` foi reescrito (grava
-//   STATUS=SALDO CANCELADO, padroniza só-status quando o saldo já está correto,
-//   pula recebida==0 mantendo CANCELADO, avisa divergência col.QTDREC sem
-//   lançamentos); wrappers agora com descoberta automática
-//   `_c42CodigosCandidatos()` (~13 candidatas esperadas). EXCEDENTE passou a
-//   contar no card Entregues (decisão do proprietário).
+//   STATUS=SALDO CANCELADO **e STATUS EMPENHO=CANCELADO desde o C49**, padroniza
+//   só-status quando o saldo já está correto, pula recebida==0 mantendo CANCELADO,
+//   avisa divergência col.QTDREC sem lançamentos); wrappers com descoberta
+//   automática `_c42CodigosCandidatos()`. EXCEDENTE passou a contar no card
+//   Entregues (decisão do proprietário).
+//   ⚠️ **C49 (25/10/2026, correção da regra C47):** o proprietário apontou que a
+//   v2.9 estava ERRADA: derivava CANCELADO/SALDO CANCELADO da coluna SALDO
+//   CANCELADO e classificava ~499 linhas históricas ENTREGUE como SALDO
+//   CANCELADO (proc_agreg ❌). A regra corrigida usa o **STATUS EMPENHO**
+//   (COL_PA_STATUSEMP, col. 18) como fator decisivo, com os 4 exemplos
+//   canônicos: (1) empenho VALIDO + saldo 20 + recebida 80 + pend 0 →
+//   ENTREGUE; (2) empenho CANCELADO + recebida 80 → SALDO CANCELADO (pend
+//   zera); (3) empenho VALIDO + tudo recebido → ENTREGUE; (4) empenho VALIDO +
+//   falta 20 → PENDENTE. Coluna vazia = empenho ainda não existe → fluxo
+//   normal. **Nenhum dado muda** — só a régua. Planilha revertida pelo
+//   proprietário para 24/10/2026 (reparo C47 desfeito nos dados; reaplicar
+//   após publicar o C49).
 // - P0 (validado em 21/10/2026): C02/C03/C04 — guards server-side + C44.
 //   Evidências: validarTudoRapido 117/117; validarConsultas 18/18; CRUDs 5/5,
 //   4/4, 3/3; login/menu confirmados.
@@ -251,9 +264,11 @@
 //   a troca exige hardening do `_emailDoUsuarioAtivo`, das funções de teste, do
 //   gate de rotas e rate limit do login. Ver C46 na memória.
 // - P1: investigar linhas 2092/3073 com listarLancamentosPorCodigo.
-// - P2: semântica de CANCELADO DECIDIDA (21-23/10): CANCELADO = cancelamento
-//   total (recebida=0); SALDO CANCELADO = parcial + resto cancelado (novo
-//   status, card próprio, trava pegajosa).
+// - P2: semântica de CANCELADO DECIDIDA (21-23/10, CORRIGIDA EM C49 25/10):
+//   CANCELADO = empenho CANCELADO + recebida 0; SALDO CANCELADO = empenho
+//   CANCELADO + recebimento parcial (status novo, card próprio, trava pegajosa).
+//   O fator decisivo é o STATUS EMPENHO (col. 18) — saldo cancelado > 0 com
+//   empenho VALIDO NÃO muda o status (fica ENTREGUE).
 // - Criar módulo de cancelamento: SALDO CANCELADO + recalcularAgregadosCodigoUnico;
 //   caso 0115/2026.
 // - Processos a Cobrar e Agendamento de Entrega: tabs 1/3 de fornecedores.
@@ -365,12 +380,12 @@
 //
 // | Arquivo                | Versão viva              | Responsabilidade                                              |
 // |------------------------|--------------------------|---------------------------------------------------------------|
-// | CONFIG.GS              | v1.11                    | Constantes, índices, rotas (gate C21 via PAGINAS_PROTEGIDAS, sem rota de foto), ID_PASTA_FOTOS_DRIVE, BDFORNECEDORES 11 cols, contratos de guard (FUNCOES_ESCRITA/LEITURA/MANUTENCAO_COM_GUARD); C11: SPREADSHEET_ID por Script Property + fallback validado. |
+// | CONFIG.GS              | v1.12                    | Constantes, índices, rotas (gate C21 via PAGINAS_PROTEGIDAS, sem rota de foto), ID_PASTA_FOTOS_DRIVE, BDFORNECEDORES 11 cols, contratos de guard (FUNCOES_ESCRITA/LEITURA/MANUTENCAO_COM_GUARD); C11: SPREADSHEET_ID por Script Property + fallback validado. VERSAO_SISTEMA V.1.12.0 (C49). |
 // | UTEIS.GS               | v1.11                    | Globais únicas, hash (C09: sal por usuário `sha256$salt$hash` + migração do legado), sessões (C10: UUID; C13: faxina marca ATIVA vencida), `_executarComLock` (C12), logs, login, helpers Drive/foto (C18: exibição via Data URL), reparo de fotos, AUTORIZAÇÃO (exigirSessao/exigirLeitura/exigirAdminManutencao/exigirNivel) e gate de rota `_tokenRotaValido` (C21). |
 // | MDUSUARIOS.GS          | v2.7                     | CRUD de usuários (C09: senha com sal; C12: lock), foto, exclusão com lixeira, logs e opções de log. Leituras com exigirLeitura(token). |
-// | MDLICITADOS.GS         | v3.0                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo (status SALDO CANCELADO), _statusTravado, CRUD, recálculo, reparos (C42 com descoberta), cache e Recebimento; C07 data local no filtro; C08 status SUCESSO nos logs; C12 lock nas escritas com ID. Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). |
+// | MDLICITADOS.GS         | v3.1                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo (C49: STATUS EMPENHO col. 18 decide CANCELADO/SALDO CANCELADO; 4º argumento) + _statusEmpenhoCancelado + _statusTravado, CRUD, recálculo, reparos (C42 com descoberta), cache e Recebimento (trava R9 no status); C07 data local no filtro; C08 status SUCESSO nos logs; C12 lock nas escritas com ID. Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). |
 // | MDFORNECEDORES.GS      | v1.0                     | CRUD exclusivo da tela; grava somente BDFORNECEDORES e LOGS. Leituras com exigirLeitura(token). |
-// | DIAGNOSTICOS.GS        | v4.10                    | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46); infra_rotas exige C21 e proíbe rota de foto (C18); self-check do SPREADSHEET_ID (C11); C40 confere cabeçalhos críticos (warning de deslocamento). |
+// | DIAGNOSTICOS.GS        | v4.11                    | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46); infra_rotas exige C21 e proíbe rota de foto (C18); self-check do SPREADSHEET_ID (C11); C40 confere cabeçalhos críticos (warning de deslocamento); C49: proc_agreg repassa STATUS EMPENHO à régua e proc_regras avisa status cancelado sem empenho marcado / empenho cancelado com status comum. |
 // | index.html             | v1.6                     | Login, modal de sessão, senhas, anti-loop, successState e navegação com ?t=token (C21). |
 // | menuPrincipal.html     | v2.6                     | Menu por papel, watchdog v2.6, avatar Data URL, card Fornecedores e navegação com ?t=token + strip (C21). |
 // | moduloUsuarios.html    | v3.5 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B) e navegação com ?t=token + strip (C21). |
@@ -379,7 +394,7 @@
 // | AGENTS.GS              | documento (v5.19)        | Somente comentários de linha; não usar /* ... */. |
 // | SIGASMEMORY.MD         | memória viva (v5)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
 // | SIGASMEMORY.JS         | espelho da memória (v5)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1. |
-// | TESTESISTEMA.GS        | v1.10                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária) e regressão por bug (R14). Rodar no editor (canal @HEAD + devMode descartado). |
+// | TESTESISTEMA.GS        | v1.11                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária) e regressão por bug (R14). Rodar no editor (canal @HEAD + devMode descartado). |
 // | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, README.md, .clasprc.json. |
 //
 // ### 4.1 Regra de definição única
@@ -716,6 +731,22 @@
 //   DIAGNOSTICOS_C46 8, LOGIN_C20 16, CONFIG_C11 4), `validarConsultas` 27/27,
 //   `validarDiagnosticosC46` 3/3, `validarLoginC20` 16/16. Nota: o deploy
 //   `AKfycb…Ow` foi republicado pelo proprietário como @455 (sem descrição).
+// - 25/10: workspace atrás do GitHub; `git pull` → f05c40c (15/15 arquivos
+//   idênticos ao editor, dif. só CRLF/LF no sigasMemory.js). Comparativo dos
+//   diagnósticos (com reparo × revertido 24/10) provou que o reparo C47
+//   funciona (proc_agreg 505→499; CANCELADO c/ recebimento 7→0; sem saldo
+//   82→75; card Saldo Cancelado 0→1). `sess_guard` ❌ diagnosticado como
+//   FALSO POSITIVO do scanner (não segue a delegação C12 → `_...SemLock`);
+//   correção do scanner ainda pendente.
+// - 25/10 (C49): proprietário apontou que a regra v2.9 do C47 estava ERRADA
+//   (4 exemplos canônicos); `_pendStatusSaldo` passou a receber o STATUS
+//   EMPENHO (col. 18) como fator decisivo. mdlicitados v3.1 (regra +
+//   `_statusEmpenhoCancelado` + cancel module grava EMPENHO CANCELADO +
+//   trava R9 no `confirmarRecebimento`), diagnosticos v4.11 (proc_agreg com
+//   STATUSEMP; proc_regras refeito), testeSistema v1.11 (bloco C49 com os 4
+//   exemplos), config V.1.12.0, Agents v5.20. **Nenhum dado alterado.**
+//   `node --check` OK. Aguarda `verificar-escopo-clasp.ps1` + `clasp push` +
+//   validação no editor (`testarSistemaCompleto()` e `diagnosticarSistema()`).
 //
 // ### 10.1 Lição principal do incidente 07/10
 //

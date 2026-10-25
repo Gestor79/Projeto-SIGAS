@@ -1,6 +1,6 @@
 //===TESTESISTEMA.GS - INICIO ===================================================================//
 /**
- * SIGAS TEST SUITE - v1.10 (23/10/2026)
+ * SIGAS TEST SUITE - v1.11 (25/10/2026)
  * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
  * v1.1 — C02: autorização server-side (guard), contrato das 14 escritas e
  *        sessão temporária com teardown para os testes de CRUD.
@@ -31,6 +31,12 @@
  *        C02 segue a delegação _executarComLock -> _...SemLock ao exigir
  *        exigirSessao() e acusa helper delegado inexistente.
  *        Suíte completa: 236 asserções (236 OK em 23/10/2026).
+ * v1.11 - 25/10/2026: C49 — _pendStatusSaldo passa a receber STATUS EMPENHO
+ *        (col. 18) como 4º argumento; cenários c1-c7 atualizados e bloco C49
+ *        com os 4 exemplos canônicos do proprietário (ENTREGUE com saldo
+ *        cancelado, SALDO CANCELADO só com empenho CANCELADO, coluna vazia e
+ *        acento tratados). A checagem da suíte de diagnóstico deixou de fixar
+ *        a versão exata (busca o prefixo "v4.").
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -175,43 +181,42 @@ function testarRegraSaldoCancelado(rel) {
   var mod = 'REGRA_SALDO_CANCELADO';
 
   // Cenário 1: Entrega Total Normal (Pedido 100, Recebido 100, Saldo Cancelado 0)
-  var c1 = _pendStatusSaldo(100, 100, 0);
+  var c1 = _pendStatusSaldo(100, 100, 0, 'VALIDO');
   _assertEqual(c1.pend, 0, 'Cenário 1: Pendência deve ser 0', mod, rel);
   _assertEqual(c1.status, 'ENTREGUE', 'Cenário 1: Status deve ser ENTREGUE', mod, rel);
 
   // Cenário 2: Entrega Parcial com Pendência (Pedido 100, Recebido 60, Saldo Cancelado 0)
-  var c2 = _pendStatusSaldo(100, 60, 0);
+  var c2 = _pendStatusSaldo(100, 60, 0, 'VALIDO');
   _assertEqual(c2.pend, 40, 'Cenário 2: Pendência deve ser 40', mod, rel);
   _assertEqual(c2.status, 'PENDENTE', 'Cenário 2: Status deve ser PENDENTE', mod, rel);
 
-  // Cenário 3: Cancelamento Total sem nenhum recebimento (Pedido 100, Recebido 0, Saldo Cancelado 100)
-  var c3 = _pendStatusSaldo(100, 0, 100);
+  // Cenário 3: Cancelamento Total sem nenhum recebimento (empenho CANCELADO, Recebido 0)
+  var c3 = _pendStatusSaldo(100, 0, 100, 'CANCELADO');
   _assertEqual(c3.pend, 0, 'Cenário 3: Pendência deve ser 0 após cancelamento total', mod, rel);
-  _assertEqual(c3.status, 'CANCELADO', 'Cenário 3: Status deve ser CANCELADO (trava de cancelamento total)', mod, rel);
+  _assertEqual(c3.status, 'CANCELADO', 'Cenário 3: Status deve ser CANCELADO (empenho cancelado, nada recebido)', mod, rel);
 
-  // Cenário 4: Entrega Parcial + Cancelamento do Saldo Restante (Pedido 100, Recebido 40, Saldo Cancelado 60)
-  // ✅ C47 (decisão D1/D2, 22-23/10/2026): pedidoEfetivo = 100 - 60 = 40; pend = 40 - 40 = 0
-  // e há recebimento parcial => SALDO CANCELADO (status novo, card próprio).
-  var c4 = _pendStatusSaldo(100, 40, 60);
-  _assertEqual(c4.pend, 0, 'Cenário 4: Pendência deve ser 0 quando o restante foi cancelado', mod, rel);
-  _assertEqual(c4.status, 'SALDO CANCELADO', 'Cenário 4: Status deve ser SALDO CANCELADO (entrega parcial + saldo cancelado)', mod, rel);
+  // Cenário 4: Entrega Parcial + Empenho Cancelado (Pedido 100, Recebido 40, empenho CANCELADO)
+  // ✅ C49 (decisão do proprietário, 25/10/2026): empenho CANCELADO zera a
+  // pendência e, com recebimento parcial, o status é SALDO CANCELADO.
+  var c4 = _pendStatusSaldo(100, 40, 0, 'CANCELADO');
+  _assertEqual(c4.pend, 0, 'Cenário 4: Pendência zera com empenho cancelado', mod, rel);
+  _assertEqual(c4.status, 'SALDO CANCELADO', 'Cenário 4: Status deve ser SALDO CANCELADO (empenho cancelado + recebimento parcial)', mod, rel);
 
   // Cenário 5: Excedente (Recebido mais que o pedido efetivo)
-  var c5 = _pendStatusSaldo(100, 110, 0);
+  var c5 = _pendStatusSaldo(100, 110, 0, 'VALIDO');
   _assertEqual(c5.pend, -10, 'Cenário 5: Pendência deve ser negativa (-10)', mod, rel);
   _assertEqual(c5.status, 'EXCEDENTE', 'Cenário 5: Status deve ser EXCEDENTE', mod, rel);
 
   // Cenário 6: Clamp de proteção (Saldo Cancelado maior que o próprio Pedido)
-  var c6 = _pendStatusSaldo(50, 0, 80);
+  var c6 = _pendStatusSaldo(50, 0, 80, 'CANCELADO');
   _assertEqual(c6.saldoEfetivo, 50, 'Cenário 6: Saldo efetivo não pode superar a QTD do pedido (clamp)', mod, rel);
   _assertEqual(c6.pend, 0, 'Cenário 6: Pendência deve ser 0', mod, rel);
   _assertEqual(c6.status, 'CANCELADO', 'Cenário 6: Status deve ser CANCELADO', mod, rel);
 
-  // Cenário 7 (C47): Excedente tem precedência sobre SALDO CANCELADO
-  // pedidoEfetivo = 100 - 40 = 60; recebido 70 => pend = -10 => EXCEDENTE.
-  var c7 = _pendStatusSaldo(100, 70, 40);
+  // Cenário 7 (C47): Excedente com empenho válido continua EXCEDENTE.
+  var c7 = _pendStatusSaldo(100, 70, 40, 'VALIDO');
   _assertEqual(c7.pend, -10, 'Cenário 7: Pendência negativa mesmo com saldo cancelado', mod, rel);
-  _assertEqual(c7.status, 'EXCEDENTE', 'Cenário 7: EXCEDENTE prevalece sobre SALDO CANCELADO', mod, rel);
+  _assertEqual(c7.status, 'EXCEDENTE', 'Cenário 7: EXCEDENTE prevalece com empenho válido', mod, rel);
 
   // Cenário 8 (C47/R9): TRAVA pegajosa — CANCELADO e SALDO CANCELADO nunca viram
   // outro status no recálculo; status comum continua fluindo normalmente.
@@ -221,6 +226,34 @@ function testarRegraSaldoCancelado(rel) {
   _assertEqual(_statusTravado('SALDO CANCELADO', 'EXCEDENTE'), 'SALDO CANCELADO', 'Cenário 8: SALDO CANCELADO deve resistir a pendência negativa (WARN no proc_regras)', mod, rel);
   _assertEqual(_statusTravado('PENDENTE', 'ENTREGUE'), 'ENTREGUE', 'Cenário 8: status comum (PENDENTE) não deve ser travado', mod, rel);
   _assertEqual(_statusTravado('', 'PENDENTE'), 'PENDENTE', 'Cenário 8: status vazio deve fluir para o status novo', mod, rel);
+
+  // ✅ C49 (25/10/2026) — STATUS EMPENHO (col. 18) decide CANCELADO/SALDO CANCELADO.
+  // Os 4 exemplos canônicos dados pelo proprietário:
+  var e1 = _pendStatusSaldo(100, 80, 20, 'VALIDO'); // ex.1: saldo cancelado 20, empenho válido
+  _assertEqual(e1.pend, 0, 'C49 ex.1: Pendência deve ser 0', mod, rel);
+  _assertEqual(e1.status, 'ENTREGUE', 'C49 ex.1: empenho VALIDO + pend 0 => ENTREGUE (não SALDO CANCELADO)', mod, rel);
+  var e2 = _pendStatusSaldo(100, 80, 0, 'CANCELADO'); // ex.2: empenho cancelado, pendência zera
+  _assertEqual(e2.pend, 0, 'C49 ex.2: Pendência zera ao cancelar o empenho', mod, rel);
+  _assertEqual(e2.status, 'SALDO CANCELADO', 'C49 ex.2: empenho CANCELADO + recebimento parcial => SALDO CANCELADO', mod, rel);
+  var e3 = _pendStatusSaldo(100, 100, 0, 'VALIDO'); // ex.3: tudo entregue
+  _assertEqual(e3.pend, 0, 'C49 ex.3: Pendência deve ser 0', mod, rel);
+  _assertEqual(e3.status, 'ENTREGUE', 'C49 ex.3: empenho VALIDO + tudo recebido => ENTREGUE', mod, rel);
+  var e4 = _pendStatusSaldo(100, 80, 0, 'VALIDO'); // ex.4: falta entregar 20
+  _assertEqual(e4.pend, 20, 'C49 ex.4: Pendência deve ser 20', mod, rel);
+  _assertEqual(e4.status, 'PENDENTE', 'C49 ex.4: empenho VALIDO + falta entregar => PENDENTE', mod, rel);
+  // Coluna vazia = empenho ainda não existe => fluxo normal (sem derivar cancelamento).
+  var v1 = _pendStatusSaldo(100, 100, 0, '');
+  _assertEqual(v1.status, 'ENTREGUE', 'C49: status vazio do empenho => fluxo normal (ENTREGUE)', mod, rel);
+  var v2 = _pendStatusSaldo(100, 80, 0, '');
+  _assertEqual(v2.status, 'PENDENTE', 'C49: status vazio do empenho => fluxo normal (PENDENTE)', mod, rel);
+  // Acento/maiúsculas não podem quebrar a leitura (VALIDO/VÁLIDO/cancelado).
+  var a1 = _pendStatusSaldo(100, 80, 0, 'VÁLIDO');
+  _assertEqual(a1.status, 'PENDENTE', 'C49: "VÁLIDO" com acento deve ser tratado como válido', mod, rel);
+  var a2 = _pendStatusSaldo(100, 80, 0, ' cancelado ');
+  _assertEqual(a2.status, 'SALDO CANCELADO', 'C49: "cancelado" minúsculo/espaçado deve ser tratado como cancelado', mod, rel);
+  // Empenho cancelado + saldo coluna > 0 (mistura legada): empenho manda; pendência zera.
+  var m1 = _pendStatusSaldo(100, 0, 100, 'CANCELADO');
+  _assertEqual(m1.status, 'CANCELADO', 'C49: empenho cancelado sem recebimento => CANCELADO (mesmo com saldo coluna)', mod, rel);
 }
 
 // ####################################################################################
@@ -1378,7 +1411,7 @@ function validarDiagnosticosC46() {
   var mod = 'DIAGNOSTICOS_C46';
   Logger.log('🧪 validarDiagnosticosC46 v1.6 (P0) — módulo isolado');
   var out = diagnosticarSistema('diag_guard');
-  _assert(typeof out === 'string' && out.indexOf('SIGAS DIAGNOSTIC SUITE v4.10') !== -1,
+  _assert(typeof out === 'string' && out.indexOf('SIGAS DIAGNOSTIC SUITE v4.') !== -1,
     'diagnosticarSistema deve responder no editor (C46)', mod, rel);
   _assert(typeof out === 'string' && out.indexOf('⛔') === -1,
     'diagnosticarSistema NÃO pode ser negado para o proprietário (C46)', mod, rel);
