@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.23 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.24 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,8 +21,23 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.23 - A SUÍTE ACHOU 2 BUGS REAIS (25/10/2026, R14):
-//   testeSistema v1.14 fecha a Fase 1. (1) uteis v1.12: _fotoSniffMime
+// - Versão do documento: 5.24 - SUÍTE VERDE 330/330 + 2 FALSOS POSITIVOS DO
+//   DIAG CORRIGIDOS (25/10/2026, R14): `testarSistemaCompleto()` v1.14 fechou
+//   **330 asserções / 330 ✅ / 0 falhas** (Fase 1 validada no editor; FOTO-01
+//   16/16 e MAN-01 6/6 confirmam os fixes de sniff assinado e cabeçalho
+//   acentuado; `sess_guard` ✅ em runtime). O `diagnosticarSistema()` das
+//   14:06 achou 2 falsos positivos novos, corrigidos em diagnosticos v4.13:
+//   (1) `usr_integ` só aceitava o hash LEGADO (64 hex) e marcava como erro o
+//   formato NOVO do C09 ('sha256$sal$hash') — que o próprio login grava ao
+//   migrar (_migrarSenhaSeLegada), por isso o dono "virou erro" após logar no
+//   app; helper `_dgHashLoginValido` aceita os dois formatos (contrato do
+//   validarSenha). (2) `fn_orfas` não seguia a delegação C12: o chamador de
+//   `_uploadFotoParaDrive` está em `_salvarUsuarioSemLock` (fora do contrato)
+//   — agora anexa corpos `_...SemLock` e remove comentários (padrão do
+//   sess_guard). testeSistema v1.15: regressões no DIAG-01 (hash C09 ×
+//   legado × inválido + órfãs sem _uploadFotoParaDrive). Anterior: 5.23 -
+//   A SUÍTE ACHOU 2 BUGS REAIS (25/10/2026, R14): testeSistema v1.14 fecha a
+//   Fase 1. (1) uteis v1.12: _fotoSniffMime
 //   normaliza o byte[] COM SINAL do Apps Script (& 0xFF) — 0x89 chegava como
 //   -119 e o sniff de PNG caía no fallback jpeg (avatar PNG era servido como
 //   data:image/jpeg; achado pelo FOTO-01). (2) diagnosticos v4.12:
@@ -412,16 +427,16 @@
 // | MDUSUARIOS.GS          | v2.7                     | CRUD de usuários (C09: senha com sal; C12: lock), foto, exclusão com lixeira, logs e opções de log. Leituras com exigirLeitura(token). |
 // | MDLICITADOS.GS         | v3.1                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo (C49: STATUS EMPENHO col. 18 decide CANCELADO/SALDO CANCELADO; 4º argumento) + _statusEmpenhoCancelado + _statusTravado, CRUD, recálculo, reparos (C42 com descoberta), cache e Recebimento (trava R9 no status); C07 data local no filtro; C08 status SUCESSO nos logs; C12 lock nas escritas com ID. Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). |
 // | MDFORNECEDORES.GS      | v1.0                     | CRUD exclusivo da tela; grava somente BDFORNECEDORES e LOGS. Leituras com exigirLeitura(token). |
-// | DIAGNOSTICOS.GS        | v4.12                    | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46); infra_rotas exige C21 e proíbe rota de foto (C18); self-check do SPREADSHEET_ID (C11); C40 confere cabeçalhos críticos (warning de deslocamento); C49: proc_agreg repassa STATUS EMPENHO à régua e proc_regras avisa status cancelado sem empenho marcado / empenho cancelado com status comum. v4.12: diagnosticarReferenciasDuplicadas normaliza acento do cabeçalho + fallback COL_FORN_*; scanner sess_guard segue a delegação C12 (fim do falso positivo). |
+// | DIAGNOSTICOS.GS        | v4.13                    | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46); infra_rotas exige C21 e proíbe rota de foto (C18); self-check do SPREADSHEET_ID (C11); C40 confere cabeçalhos críticos (warning de deslocamento); C49: proc_agreg repassa STATUS EMPENHO à régua e proc_regras avisa status cancelado sem empenho marcado / empenho cancelado com status comum. v4.12: diagnosticarReferenciasDuplicadas normaliza acento do cabeçalho + fallback COL_FORN_*. v4.13: usr_integ aceita hash C09 (_dgHashLoginValido) e fn_orfas segue delegação _...SemLock; scanner sess_guard segue a delegação C12 (fim do falso positivo). |
 // | index.html             | v1.6                     | Login, modal de sessão, senhas, anti-loop, successState e navegação com ?t=token (C21). |
 // | menuPrincipal.html     | v2.6                     | Menu por papel, watchdog v2.6, avatar Data URL, card Fornecedores e navegação com ?t=token + strip (C21). |
 // | moduloUsuarios.html    | v3.5 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B) e navegação com ?t=token + strip (C21). |
 // | moduloLicitados.html   | v2.7 / w2.6              | Cinco abas, Recebimento restaurado, PDFs (6 cards: + Saldo Cancelado, EXCEDENTE em Entregues), loader guard, restore idempotente, watchdog e navegação com ?t=token + strip (C21). |
 // | moduloFornecedores.html| v1.3 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). |
-// | AGENTS.GS              | documento (v5.23)        | Somente comentários de linha; não usar /* ... */. |
+// | AGENTS.GS              | documento (v5.24)        | Somente comentários de linha; não usar /* ... */. |
 // | SIGASMEMORY.MD         | memória viva (v5)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
 // | SIGASMEMORY.JS         | espelho da memória (v5)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1. |
-// | TESTESISTEMA.GS        | v1.14                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de 30 casos (Fase 1, cobertura 75/75 com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS) e regressão por bug (R14 — v1.14: 2 bugs reais achados pela suíte). Rodar no editor (canal @HEAD + devMode descartado). |
+// | TESTESISTEMA.GS        | v1.15                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de 30 casos (Fase 1, cobertura 75/75 com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS) e regressão por bug (R14 — v1.14: 2 bugs reais; v1.15: regressões dos falsos positivos do diag: hash C09 e órfãs via _...SemLock). Rodar no editor (canal @HEAD + devMode descartado). |
 // | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, README.md, .clasprc.json. |
 //
 // ### 4.1 Regra de definição única
@@ -904,4 +919,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.23 =============================================
+// === FIM DO AGENTS_SIGAS v5.24 =============================================

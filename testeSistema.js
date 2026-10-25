@@ -93,6 +93,15 @@
  *          ≥10 chars) — trocado por 'lixo sem id!'.
  *        - MAN-01: contrato real de código inexistente é '❌ Nenhum Código
  *          Único… Nada foi gravado.' (fail-closed), não '✅'.
+ * v1.15 - 25/10/2026: regressões (R14) dos 2 FALSOS POSITIVOS achados pelo
+ *        diagnosticarSistema das 14:06 (suíte v1.14 fechou VERDE: 330/330):
+ *        - DIAG-01 ganhou: _dgHashLoginValido aceita os DOIS formatos do C09
+ *          (legado 64 hex e 'sha256$sal$hash' — o login migra sozinho o
+ *          legado, então o check antigo marcava o formato novo correto como
+ *          erro) e _dtFnOrfas precisa seguir a delegação _...SemLock (chamador
+ *          de _uploadFotoParaDrive está em _salvarUsuarioSemLock, fora do
+ *          contrato — mesma classe do falso positivo do sess_guard).
+ *        cobre[] do DIAG-01: + _dtFnOrfas, _dgHashLoginValido.
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -237,7 +246,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta final continua 100%.
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.14';
+var TESTES_VERSAO = 'v1.15';
 
 // Trava de regressão de cobertura (medido em 25/10/2026): 0 — as 75 funções
 // públicas do contrato estão cobertas (v1.13). Se entrar função nova no
@@ -304,7 +313,7 @@ function testesCatalogo_() {
     { id: 'AUT-01', modulo: 'AUTENTICACAO_SESSAO', nome: 'Ciclo de autenticação: login → sessão → token → dados do usuário (C44)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_AUT', arquivo: 'mdusuarios.js / uteis.js', cobre: ['processarLogin', 'validarToken', 'obterParametrosSessao', 'obterEmailSessao'], correcao: 'Conferir o ciclo completo de autenticação e a expiração.', executar: testarAutenticacaoESessoes },
     { id: 'SEGU-01', modulo: 'AUTORIZACAO_C02', nome: 'Guard server-side das escritas: exigirSessao em toda escrita (C02)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_SESSAO_GUARD', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js', cobre: ['obterDadosUsuarioFromToken', 'exigirSessao', '_configurarEmailProprietario', 'alterarSenhaUsuario', 'listarFornecedores', 'salvarFornecedor', 'excluirFornecedor'], correcao: 'Adicionar exigirSessao(token) na escrita apontada (via lock delegado).', executar: testarAutorizacaoServidor },
     { id: 'GUARD-01', modulo: 'GUARDS_C03_C04', nome: 'Guards das leituras (fail-closed) e das manutenções destrutivas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js', cobre: ['exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'listarUsuarios', 'buscarUsuario', 'listarLogs', 'listarRegistrosLicitados', 'listarRecebimentos', 'listarFornecedores', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2'], correcao: 'Adicionar exigirLeitura/exigirAdminManutencao antes de ler/escrever.', executar: testarGuardLeituraEManutencao },
-    { id: 'DIAG-01', modulo: 'DIAGNOSTICOS_C46', nome: 'Diagnósticos públicos com guard antes de ler dados (C46)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_DIAG', arquivo: 'diagnosticos.js', cobre: ['diagnosticarSistema', 'obterRelatorioDiagnostico', 'diagnosticarCardsRecebimento', 'diagPing', '_diagnosticarCardsRecebimentoImpl'], correcao: 'exigirLeitura(token) antes de ler; delegar para a impl interna após o guard.', executar: testarDiagnosticosPublicos },
+    { id: 'DIAG-01', modulo: 'DIAGNOSTICOS_C46', nome: 'Diagnósticos públicos com guard antes de ler dados (C46)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_DIAG', arquivo: 'diagnosticos.js', cobre: ['diagnosticarSistema', 'obterRelatorioDiagnostico', 'diagnosticarCardsRecebimento', 'diagPing', '_diagnosticarCardsRecebimentoImpl', '_dtFnOrfas', '_dgHashLoginValido'], correcao: 'exigirLeitura(token) antes de ler; delegar para a impl interna após o guard.', executar: testarDiagnosticosPublicos },
     { id: 'LOGIN-01', modulo: 'LOGIN_FORCA_BRUTA_C20', nome: 'Força bruta: contador por e-mail e bloqueio temporário', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_FORCA_BRUTA', arquivo: 'mdusuarios.js (_registrarFalhaLogin)', cobre: ['processarLogin', 'processarLoginForcado', 'alterarSenhaUsuario'], correcao: 'Manter o contador no CacheService e o bloqueio nos 3 pontos de senha.', executar: testarProtecaoForcaBrutaLogin },
     { id: 'CONS-01', modulo: 'CONSULTAS_LEITURAS', nome: 'Listagens/leituras com token: anos, OFs, itens, logs e fornecedores', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js', cobre: ['getScriptUrl', 'obterConstanteGlobal', '_tokenRotaValido', 'listarLogs', 'getLogOptions', 'listarRegistrosLicitados', 'listarRecebimentos', 'listarItensBR', 'listarBDBRList', 'listarFornecedores'], correcao: 'Conferir a leitura apontada e o repasse do token.', executar: testarConsultasELeituras },
     { id: 'CFG-01', modulo: 'CONFIG_C11', nome: 'SPREADSHEET_ID por Script Property + fallback (sem planilha ativa)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONFIG', arquivo: 'config.js / uteis.js (_resolverSpreadsheetId)', cobre: ['_resolverSpreadsheetId'], correcao: 'Usar o resolvedor único; sem getActiveSpreadsheet no load.', executar: testarConfiguracaoPlanilhaC11 },
@@ -1141,6 +1150,31 @@ function testarDiagnosticosPublicos(rel) {
   var srcDtCards = '';
   try { srcDtCards = Function.prototype.toString.call(_dtCards); } catch (e) {}
   _assert(srcDtCards.indexOf('_diagnosticarCardsRecebimentoImpl(') !== -1, '_dtCards deve usar a impl interna (suite já autorizado)', mod, rel);
+
+  // Regressões v1.15 (R14) — 2 falsos positivos do diagnosticarSistema das 14:06:
+  // 1) usr_integ recusava o hash NOVO do C09 ('sha256$sal$hash'), formato que o
+  //    próprio login grava ao migrar o legado (_migrarSenhaSeLegada).
+  _assert(typeof _dgHashLoginValido === 'function', '_dgHashLoginValido deve existir (usr_integ / C09)', mod, rel);
+  if (typeof _dgHashLoginValido === 'function') {
+    _assert(_dgHashLoginValido('sha256$' + 'a'.repeat(32) + '$' + 'b'.repeat(64)) === true,
+      'usr_integ deve aceitar hash C09 "sha256$sal$hash"', mod, rel);
+    _assert(_dgHashLoginValido('c'.repeat(64)) === true, 'usr_integ deve aceitar hash legado de 64 hex', mod, rel);
+    _assert(_dgHashLoginValido('lixo') === false && _dgHashLoginValido('') === false,
+      'usr_integ deve rejeitar hash em formato inválido', mod, rel);
+  }
+  // 2) fn_orfas não seguia a delegação C12 (chamador no helper _...SemLock, fora
+  //    do contrato) e listava _uploadFotoParaDrive como órfã (falso positivo).
+  var srcOrfas = '';
+  try { srcOrfas = Function.prototype.toString.call(_dtFnOrfas); } catch (e) {}
+  _assert(srcOrfas.indexOf('SemLock') !== -1, '_dtFnOrfas deve seguir a delegação _...SemLock ao procurar chamadores', mod, rel);
+  try {
+    var rOrfas = _dtFnOrfas();
+    var listaOrfas = (rOrfas && Array.isArray(rOrfas.detalhes)) ? rOrfas.detalhes.join('\n') : '';
+    _assert(listaOrfas.indexOf('_uploadFotoParaDrive') === -1,
+      '_uploadFotoParaDrive não pode constar como órfã (é chamado por _salvarUsuarioSemLock)', mod, rel);
+  } catch (eOrf) {
+    _assert(false, '_dtFnOrfas() deve executar sem erro: ' + eOrf.message, mod, rel);
+  }
 }
 
 // ####################################################################################
