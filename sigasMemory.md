@@ -84,11 +84,10 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 > relatório com tabela de casos + JSON copiável; novo ponto de entrada
 > `validarCatalogoTestes()`. A suíte completa agora executa pelo catálogo
 > (mesmas asserções/ordem da v1.11). Tudo dentro do testeSistema.js — escopo
-> clasp permanece 15 arquivos. **Validado localmente** (harness Node executa o
-> auto-teste AMB-01: **18/18**; o harness pegou e corrigiu 1 erro real —
-> `registrarLog`, não `_registrarLog`). **Aguarda validação no editor:**
-> `testarSistemaCompleto()` (esperado **267/267** = 249 + 18) e
-> `validarCatalogoTestes()` (esperado 18/18 + painel de cobertura).
+> clasp permanece 15 arquivos. **✅ Validado no editor (25/10 12:50):**
+> `testarSistemaCompleto()` **267/267** em 48,3s — tabela de 23 casos ✅, JSON
+> copiável OK, painel de cobertura 44/75 (59%). `validarCatalogoTestes()` é o
+> modo isolado do mesmo AMB-01 (seletor do editor atualiza com F5 após push).
 > Fase 2 (futuro, precisa aprovação): abas TESTES/TESTES_DETALHES, tela
 > `?tela=testes`, testes de navegador e execução fatiada.
 >
@@ -929,7 +928,7 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
 | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Suíte validada no editor: `testarSistemaCompleto()` 236/236 em 90s** (cópia `SIGAS_TESTE_*` isolando CRUD; teardowns OK). Dois bugs **de teste** corrigidos: (1) `FUNCOES_ORFAS_C37` tratava o retorno estruturado de `_dtFnOrfas()` como string e abortava a suíte com `out.indexOf is not a function`; (2) `AUTORIZACAO_SERVIDOR` não seguia a delegação `_executarComLock` → `_...SemLock` e dava falso negativo em `salvarUsuario`, `confirmarRecebimento`, `salvarItemBR` e `salvarItemBDBRList`. `testeSistema` v1.10; runner temporário `?page=runner` removido do `config.js` (nunca commitado); **validadores no editor: `validarTudoRapido` 197/197 (PARSERS 29, SALDO_CANCELADO 21, AUTORIZACAO_C02 44, GUARDS 28, DIAGNOSTICOS_C46 8, LOGIN_C20 16, CONFIG_C11 4), `validarConsultas` 27/27, `validarDiagnosticosC46` 3/3 e `validarLoginC20` 16/16**. | Conferir lixeira (`SIGAS_TESTE_*`); login legado (C09); C42 simular → aplicar → **novo deploy** |
 | 25/10/2026 | OpenCode / MiMo V2.6 Flash | Retomada: `git pull` → `f05c40c` (workspace estava 5 commits atrás do GitHub); 15/15 arquivos conferidos byte a byte contra o editor (dif. só CRLF/LF). Comparativo dos diagnósticos (reparo aplicado × planilha revertida 24/10) provou que o reparo C47 funciona: proc_agreg 505→499, CANCELADO c/ recebimento 7→0, sem saldo 82→75, card Saldo Cancelado 0→1. `sess_guard` ❌ = **falso positivo** do scanner (C12 delegou as 4 escritas para `_...SemLock` que têm `exigirSessao`; o scanner só olha o `toString()` público) | Corrigir scanner `_dtSessGuard` (seguir delegação) |
 | 25/10/2026 | OpenCode / MiMo V2.6 Flash | **C49 — proprietário apontou que a regra C47 v2.9 estava ERRADA** (4 exemplos canônicos): o fator decisivo de CANCELADO/SALDO CANCELADO é o **STATUS EMPENHO** (COL_PA_STATUSEMP, col. 18), não a coluna SALDO CANCELADO. `_pendStatusSaldo` ganhou o 4º argumento; coluna vazia = empenho ainda não existe → fluxo normal; acento/maiúsculas normalizados (`_statusEmpenhoCancelado`). **Nenhum dado alterado** — as ~499 linhas ENTREGUE estavam certas, a régua é que estava errada | ✅ `clasp push` 15 arquivos (25/10 11:59:10) + validado no editor: **249/249**, v4.11, V.1.12.0, **proc_agreg 505→3**, simulação 7 candidatos com "STATUS EMPENHO → CANCELADO" | ✅ Reparo aplicado pelo proprietário (25/10 12:19, 7 linhas): **proc_agreg 505→0**, cards 2026 140/9/1, resumo diag 20✅/4⚠️/1❌ (só sess_guard) |
-| 25/10/2026 | OpenCode / MiMo V2.6 Flash | **Fase 1 do Ambiente de Testes** (`PROMPT_AMBIENTE_TESTES.md`, aprovada): catálogo de 23 casos com metadados; estados XFAIL/XPASSO/IGNORADO; `TESTES_MAPA_ERROS`; cobertura das 75 funções públicas com trava de regressão (44/75 = 59%, falta 31); relatório com tabela de casos + JSON copiável; suíte completa itera o catálogo; novo `validarCatalogoTestes()`. Validado localmente (harness Node: AMB-01 18/18; 1 erro real pego e corrigido: `registrarLog`) | Validar no editor: `testarSistemaCompleto()` **267 esperado** + `validarCatalogoTestes()` 18/18 |
+| 25/10/2026 | OpenCode / MiMo V2.6 Flash | **Fase 1 do Ambiente de Testes** (`PROMPT_AMBIENTE_TESTES.md`, aprovada): catálogo de 23 casos com metadados; estados XFAIL/XPASSO/IGNORADO; `TESTES_MAPA_ERROS`; cobertura das 75 funções públicas com trava de regressão (44/75 = 59%, falta 31); relatório com tabela de casos + JSON copiável; suíte completa itera o catálogo; novo `validarCatalogoTestes()`. Validado localmente (harness Node: AMB-01 18/18; 1 erro real pego e corrigido: `registrarLog`) | ✅ Validado no editor (25/10 12:50): **267/267** em 48,3s, 23 casos ✅, JSON copiável OK |
 
 ## Definição de pronto (por item)
 
