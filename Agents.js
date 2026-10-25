@@ -21,11 +21,18 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.20 - C49 (25/10/2026): STATUS EMPENHO (col. 18)
+// - Versão do documento: 5.21 - Fase 1 do Ambiente de Testes (25/10/2026,
+//   plano `PROMPT_AMBIENTE_TESTES.md` aprovado): testeSistema v1.12 com CATÁLOGO
+//   de casos (metadados), estados XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS
+//   (código→causa→correção→arquivo), cobertura das 75 funções públicas com
+//   trava de regressão (TESTES_COBERTURA_FALTA_MAX=31; hoje 44/75 = 59%; meta
+//   100%), relatório com tabela de casos + JSON copiável e o validador
+//   `validarCatalogoTestes()`; tudo dentro do testeSistema.js (escopo clasp
+//   continua 15). Anterior: 5.20 - C49 (25/10/2026): STATUS EMPENHO (col. 18)
 //   vira o fator decisivo de CANCELADO/SALDO CANCELADO em `_pendStatusSaldo`
-//   (4º argumento); corrige as ~499 divergências ENTREGUE × SALDO CANCELADO
-//   do proc_agreg (regra v2.9 errada, dados intactos). Diagnóstico v4.11,
-//   testes v1.11, config V.1.12.0. Anterior: 5.19 — suíte completa validada
+//   (4º argumento); com o reparo aplicado (7 linhas, STATUS EMPENHO →
+//   CANCELADO) o proc_agreg foi de 505 → 0. Diagnóstico v4.11,
+//   testes v1.11→v1.12, config V.1.12.0. Anterior: 5.19 — suíte completa validada
 //   no editor: 236/236 (23/10/2026), com dois bugs de teste corrigidos
 //   (C37 e C02); runner temporário `?page=runner` removido. Lote A
 //   (C07/C08/C10/C12/C13/C14/C15/C16-XSS/C36/C37/C40); C05 confirmado (chave OpenRouter revogada em
@@ -35,12 +42,13 @@
 //   C09 implementado (sal por usuário + migração no login);
 //   C47/C21/C18 aguardam validação
 // - Última revisão: 25/10/2026
-// - Último ciclo técnico registrado: v1.11 - testes v1.11 (C49: regra com
-//   STATUS EMPENHO), diagnóstico v4.11 (proc_regras refeito), config V.1.12.0;
-//   workspace sincronizado com o GitHub (`git pull` → f05c40c) e com o editor
-//   (15/15 byte a byte, dif. só CRLF/LF); `sess_guard` diagnosticado como
-//   FALSO POSITIVO (scanner não segue a delegação C12 → `_...SemLock`);
-//   produção na versão 454 em @445/@446.
+// - Último ciclo técnico registrado: v1.12 - testes v1.12 (Fase 1 do Ambiente
+//   de Testes: catálogo/XFAIL/mapa de erros/cobertura; a suíte completa agora
+//   roda pelo catálogo), C49 fechado de ponta a ponta (reparo aplicado 25/10:
+//   proc_agreg 505→0, cards 2026 140/9/1; commits 29f3c1c/3e7e9e4/bd2077e no
+//   GitHub); `sess_guard` = FALSO POSITIVO conhecido (scanner não segue a
+//   delegação C12 → `_...SemLock`); produção na versão 454 em @445/@446
+//   (deploy pós-C49 pendente).
 // - ▶️ SESSÃO RETOMADA (25/10/2026): comparativo dos diagnósticos provou que o
 //   reparo C47 funciona (proc_agreg 505→499; CANCELADO c/ recebimento 7→0);
 //   a planilha foi revertida pelo proprietário para 24/10 (reparo desfeito nos
