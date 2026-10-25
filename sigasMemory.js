@@ -112,17 +112,22 @@
 // > `testarSistemaCompleto()` **249/249** (236 + 13 do C49); `diagnosticarSistema()`
 // > v4.11 + V.1.12.0 com **proc_agreg 505 → 3 ❌** (as ~502 divergências ENTREGUE ×
 // > SALDO CANCELADO sumiram — regra C49 comprovada); `reparoC42CanceladosSimular()`
-// > com os 7 candidatos exibindo "STATUS EMPENHO → CANCELADO". Os 3 restantes do
-// > proc_agreg (linhas 1093, 1595, 2779) são pendências com col. 18 ainda não
-// > marcada — somem ao aplicar o reparo (**autorizado pelo proprietário**): rodar
-// > `reparoC42CanceladosAplicar()` no editor → esperado proc_agreg **0**; cards
-// > 2026: Cancelados 10→9, Saldo Cancelado 0→1 (OF 0115/2026).
-// > **Avisos novos `proc_regras`:** 7 "CANCELADO com recebimento > 0" (fila do
-// > reparo); 11 "status cancelado sem empenho marcado" (col. 18 decisão manual do
-// > dono — ex.: 205, 530, 630, 631, 1225); 1 "empenho CANCELADO com status comum"
-// > (linha 2327, padronizar com `reparoGeralBdProcessosV2` simulação).
-// > **Próximos passos:** aplicar reparo → `diagnosticarSistema()` (proc_agreg 0) →
-// > `validarTudoRapido()` → novo deploy (C21) → retomar `PROMPT_AMBIENTE_TESTES`.
+// > com os 7 candidatos exibindo "STATUS EMPENHO → CANCELADO".
+// > **✅ Reparo APLICADO e validado (25/10 12:19, pelo proprietário):**
+// > `reparoC42CanceladosAplicar()` gravou as 7 linhas (89, 158, 243, 1093, 1595,
+// > 2002, 2779) — saldo, pendência 0, STATUS=SALDO CANCELADO, STATUS
+// > EMPENHO=CANCELADO. Diagnóstico pós-reparo: **proc_agreg ✅ 100% coerente**
+// > (505 → 0); cards 2026: Pendentes/Cancelados/Saldo Cancelado = **140/9/1**
+// > (OF 0115/2026 saiu de CANCELADO e virou SALDO CANCELADO); aviso "CANCELADO
+// > com recebimento > 0" = **0** (sumiu). Resumo do diagnóstico: **20 ✅ / 4 ⚠️ /
+// > 1 ❌ (só o `sess_guard`, falso positivo conhecido)**.
+// > **Avisos `proc_regras` restantes:** 8 "status cancelado sem empenho marcado"
+// > (col. 18 decisão manual do dono — ex.: 205, 530, 630, 631, 1225, 1256); 1
+// > "empenho CANCELADO com status comum" (linha 2327, padronizar com
+// > `reparoGeralBdProcessosV2` simulação).
+// > **Próximos passos:** novo deploy (C21) → corrigir scanner `_dtSessGuard` →
+// > wrappers `reparoC42Cancelados*` podem ser removidos (reparo já aplicado) →
+// > retomar `PROMPT_AMBIENTE_TESTES` (Fase 1 aguarda aprovação).
 //
 // - Abas conferidas em 20/10/2026: **BDLICITAÇÕES = 20 colunas** (ok);
 //   **BDPROCESSOS = 59 colunas** com as novas `DOC JUSTIFICATIVA` (41) e
@@ -918,7 +923,7 @@
 // | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Lote A implementado:** C07 (`_parseDataFiltroLocal`), C08 (status SUCESSO), C10 (UUID), C12 (`_executarComLock` em 4 escritas), C13 (faxina marca ATIVA vencida), C15 (fallback desligado no DOM real), C16-XSS (`textContent` + `escJs` com `\x22`), C37 (`renovarSessao`/`removerFotoUsuario` removidas; `fn_orfas` ajustado), C40 (`heads` + normalização de cabeçalho), C36/C14 (versões §4); **C09** (sal por usuário + migração no login) e **C48** (suíte destrutiva em cópia `SIGAS_TESTE_*` com `makeCopy`/`setTrashed`). Regressões somam 44 asserções novas; `testarSistemaCompleto` esperado **236/236** (`validarTudoRapido` 197). `node --check` OK e `verificar-escopo-clasp.ps1` OK (15 arquivos). | `clasp push`; validar no editor (189/189, C48, login C09, deploy C21) |
 // | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Suíte validada no editor: `testarSistemaCompleto()` 236/236 em 90s** (cópia `SIGAS_TESTE_*` isolando CRUD; teardowns OK). Dois bugs **de teste** corrigidos: (1) `FUNCOES_ORFAS_C37` tratava o retorno estruturado de `_dtFnOrfas()` como string e abortava a suíte com `out.indexOf is not a function`; (2) `AUTORIZACAO_SERVIDOR` não seguia a delegação `_executarComLock` → `_...SemLock` e dava falso negativo em `salvarUsuario`, `confirmarRecebimento`, `salvarItemBR` e `salvarItemBDBRList`. `testeSistema` v1.10; runner temporário `?page=runner` removido do `config.js` (nunca commitado); **validadores no editor: `validarTudoRapido` 197/197 (PARSERS 29, SALDO_CANCELADO 21, AUTORIZACAO_C02 44, GUARDS 28, DIAGNOSTICOS_C46 8, LOGIN_C20 16, CONFIG_C11 4), `validarConsultas` 27/27, `validarDiagnosticosC46` 3/3 e `validarLoginC20` 16/16**. | Conferir lixeira (`SIGAS_TESTE_*`); login legado (C09); C42 simular → aplicar → **novo deploy** |
 // | 25/10/2026 | OpenCode / MiMo V2.6 Flash | Retomada: `git pull` → `f05c40c` (workspace estava 5 commits atrás do GitHub); 15/15 arquivos conferidos byte a byte contra o editor (dif. só CRLF/LF). Comparativo dos diagnósticos (reparo aplicado × planilha revertida 24/10) provou que o reparo C47 funciona: proc_agreg 505→499, CANCELADO c/ recebimento 7→0, sem saldo 82→75, card Saldo Cancelado 0→1. `sess_guard` ❌ = **falso positivo** do scanner (C12 delegou as 4 escritas para `_...SemLock` que têm `exigirSessao`; o scanner só olha o `toString()` público) | Corrigir scanner `_dtSessGuard` (seguir delegação) |
-// | 25/10/2026 | OpenCode / MiMo V2.6 Flash | **C49 — proprietário apontou que a regra C47 v2.9 estava ERRADA** (4 exemplos canônicos): o fator decisivo de CANCELADO/SALDO CANCELADO é o **STATUS EMPENHO** (COL_PA_STATUSEMP, col. 18), não a coluna SALDO CANCELADO. `_pendStatusSaldo` ganhou o 4º argumento; coluna vazia = empenho ainda não existe → fluxo normal; acento/maiúsculas normalizados (`_statusEmpenhoCancelado`). **Nenhum dado alterado** — as ~499 linhas ENTREGUE estavam certas, a régua é que estava errada | ✅ `clasp push` 15 arquivos (25/10 11:59:10) + validado no editor: **249/249**, v4.11, V.1.12.0, **proc_agreg 505→3**, simulação 7 candidatos com "STATUS EMPENHO → CANCELADO" | Aplicar `reparoC42CanceladosAplicar()` (autorizado) → proc_agreg 0 |
+// | 25/10/2026 | OpenCode / MiMo V2.6 Flash | **C49 — proprietário apontou que a regra C47 v2.9 estava ERRADA** (4 exemplos canônicos): o fator decisivo de CANCELADO/SALDO CANCELADO é o **STATUS EMPENHO** (COL_PA_STATUSEMP, col. 18), não a coluna SALDO CANCELADO. `_pendStatusSaldo` ganhou o 4º argumento; coluna vazia = empenho ainda não existe → fluxo normal; acento/maiúsculas normalizados (`_statusEmpenhoCancelado`). **Nenhum dado alterado** — as ~499 linhas ENTREGUE estavam certas, a régua é que estava errada | ✅ `clasp push` 15 arquivos (25/10 11:59:10) + validado no editor: **249/249**, v4.11, V.1.12.0, **proc_agreg 505→3**, simulação 7 candidatos com "STATUS EMPENHO → CANCELADO" | ✅ Reparo aplicado pelo proprietário (25/10 12:19, 7 linhas): **proc_agreg 505→0**, cards 2026 140/9/1, resumo diag 20✅/4⚠️/1❌ (só sess_guard) |
 //
 // ## Definição de pronto (por item)
 //
