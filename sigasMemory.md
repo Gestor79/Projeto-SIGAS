@@ -74,25 +74,34 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 ## Estado atual (25/10/2026)
 
 > **▶️ FASE 1 DO AMBIENTE DE TESTES — ENCERRADA (25/10/2026): COBERTURA 100%.**
-> `testeSistema.js` **v1.13** (plano `PROMPT_AMBIENTE_TESTES.md`): CATÁLOGO de
+> `testeSistema.js` **v1.14** (plano `PROMPT_AMBIENTE_TESTES.md`): CATÁLOGO de
 > **30 casos** com metadados; estados PASSOU / FALHOU / FALHA_CONHECIDA (XFAIL)
 > / XPASSO / IGNORADO; `TESTES_MAPA_ERROS`; mapa de cobertura das 75 funções
 > públicas com trava de regressão em **100%** (`TESTES_COBERTURA_FALTA_MAX =
 > 0` — hoje **75/75**); relatório com tabela de casos + JSON copiável;
-> `validarCatalogoTestes()` (modo isolado do AMB-01). Os 7 casos novos da
-> v1.13: SESS-02 (validarTokenSessao/_verificarSessaoAtiva/encerrarSessao/
-> limparSessoesMortas em cópia temporária), TRIG-01 (triggers **por inspeção
-> de fonte** — nunca executa instalar/desinstalarTrigger, pois o gatilho é do
-> projeto e afetaria a produção), USER-01 (criar/buscar/resetar senha/excluir),
-> FOTO-01 (upload no Drive → data URL → avatares → reparo → lixeira, PNG de
-> 1px, teardown), LIC-01 (linha [TESTE_AUTO] em BDCAD-REC: CRUD, filtros,
-> recalcularAgregadosCodigoUnico, listarLancamentosPorCodigo), REC-01
-> (obterAnosRecebimento/getOfRecebimentoCompleta) e MAN-01 (cancelarSaldo
-> PendenteBdProcessos só em SIMULAÇÃO + diagnosticarReferenciasDuplicadas).
-> Harness local: AMB-01 18/18, cobertura 75/75. **⏳ Aguarda
-> `testarSistemaCompleto()` no editor (esperado 267 + novas asserções).**
-> Fase 2 (próximo ciclo próprio): abas TESTES/TESTES_DETALHES, tela
-> `?tela=testes`, testes de navegador e execução fatiada.
+> `validarCatalogoTestes()` em `testeSistema.js` **linha ~2240** (modo isolado
+> do AMB-01; no editor pode exigir F5 no seletor de funções — e não é
+> necessário: AMB-01 já roda dentro da suíte completa).
+> **1ª execução no editor (v1.13, 13:32): 329 asserções, 322 ✅, 7 ❌** — a
+> suíte achou **2 BUGS REAIS** (corrigidos em v1.14, R14):
+> 1. **`_fotoSniffMime` (uteis.js)** — byte[] do Apps Script é **COM SINAL**
+>    (-128..127): `0x89` chega como `-119`, o sniff de PNG caía no fallback
+>    jpeg e avatar PNG era servido como `data:image/jpeg`. Fix: `& 0xFF`
+>    antes de comparar magic bytes (mesma regra de `gerarHashSHA256`).
+> 2. **`diagnosticarReferenciasDuplicadas` (diagnosticos.js)** — cabeçalho
+>    `REFERÊNCIA` (com acento) não casava `indexOf('REFERENCIA')` e a função
+>    devolvia `{erro}` em vez do array. Fix: normaliza acento (NFD) + fallback
+>    das constantes `COL_FORN_*` (contrato do resto do código).
+> Mais 3 correções de teste: input `'lixo_sem_id'` era ID puro válido por
+> design (regex ≥10 chars → trocado por `'lixo sem id!'`); contrato real de
+> código inexistente é `'❌ Nenhum Código Único… Nada foi gravado.'`; e
+> `_testesRodarCaso_` passou a marcar FALHOU quando há asserções falhosas
+> (antes só exceção marcava e o caso aparecia PASSOU). Validação local: node
+> --check OK, harness AMB-01 18/18, 8 casos de sniff (assinado/unsigned) OK.
+> **⏳ Aguarda re-execução de `testarSistemaCompleto()` no editor (esperado
+> 330+ asserções / 100% verde).** Fase 2 (próximo ciclo próprio): abas
+> TESTES/TESTES_DETALHES, tela `?tela=testes`, testes de navegador e execução
+> fatiada.
 >
 > **▶️ PRODUÇÃO @456 (25/10/2026) — MESMA URL.** Redeploy via `clasp deploy -i`
 > no mesmo deployment ID (`AKfycb…Ow`): produção roda C49 + Fase 1.
@@ -942,7 +951,8 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
 | 25/10/2026 | OpenCode / MiMo V2.6 Flash | Retomada: `git pull` → `f05c40c` (workspace estava 5 commits atrás do GitHub); 15/15 arquivos conferidos byte a byte contra o editor (dif. só CRLF/LF). Comparativo dos diagnósticos (reparo aplicado × planilha revertida 24/10) provou que o reparo C47 funciona: proc_agreg 505→499, CANCELADO c/ recebimento 7→0, sem saldo 82→75, card Saldo Cancelado 0→1. `sess_guard` ❌ = **falso positivo** do scanner (C12 delegou as 4 escritas para `_...SemLock` que têm `exigirSessao`; o scanner só olha o `toString()` público) | Corrigir scanner `_dtSessGuard` (seguir delegação) |
 | 25/10/2026 | OpenCode / MiMo V2.6 Flash | **C49 — proprietário apontou que a regra C47 v2.9 estava ERRADA** (4 exemplos canônicos): o fator decisivo de CANCELADO/SALDO CANCELADO é o **STATUS EMPENHO** (COL_PA_STATUSEMP, col. 18), não a coluna SALDO CANCELADO. `_pendStatusSaldo` ganhou o 4º argumento; coluna vazia = empenho ainda não existe → fluxo normal; acento/maiúsculas normalizados (`_statusEmpenhoCancelado`). **Nenhum dado alterado** — as ~499 linhas ENTREGUE estavam certas, a régua é que estava errada | ✅ `clasp push` 15 arquivos (25/10 11:59:10) + validado no editor: **249/249**, v4.11, V.1.12.0, **proc_agreg 505→3**, simulação 7 candidatos com "STATUS EMPENHO → CANCELADO" | ✅ Reparo aplicado pelo proprietário (25/10 12:19, 7 linhas): **proc_agreg 505→0**, cards 2026 140/9/1, resumo diag 20✅/4⚠️/1❌ (só sess_guard) |
 | 25/10/2026 | OpenCode / MiMo V2.6 Flash | **Fase 1 do Ambiente de Testes** (`PROMPT_AMBIENTE_TESTES.md`, aprovada): catálogo de 23 casos com metadados; estados XFAIL/XPASSO/IGNORADO; `TESTES_MAPA_ERROS`; cobertura das 75 funções públicas com trava de regressão (44/75 = 59%, falta 31); relatório com tabela de casos + JSON copiável; suíte completa itera o catálogo; novo `validarCatalogoTestes()`. Validado localmente (harness Node: AMB-01 18/18; 1 erro real pego e corrigido: `registrarLog`) | ✅ Validado no editor (25/10 12:50): **267/267** em 48,3s, 23 casos ✅, JSON copiável OK |
-| 25/10/2026 | OpenCode / MiMo V2.6 Flash | **Lote "executar todos os passos"**: (1) **deploy @456** via `clasp deploy -i` no mesmo deployment ID — URL de produção inalterada (webfetch confirmou @455 servindo login Google antes); (2) scanner `_dtSessGuard` corrigido (segue delegação C12 → `_...SemLock`, remove comentários — fim do falso positivo); (3) wrappers C42 `reparoC42Cancelados*`/`_c42CodigosCandidatos` **removidos** do `mdlicitados.js`; (4) **cobertura 100%**: `testeSistema` v1.13 com 7 casos novos (SESS-02, TRIG-01 por inspeção de fonte, USER-01, FOTO-01, LIC-01, REC-01, MAN-01) + `obterEmailSessao` em AUT-01; `TESTES_COBERTURA_FALTA_MAX = 0`. Harness local: AMB-01 18/18, catálogo 30 casos, cobertura **75/75**. Agents v5.22 | ⏳ `clasp push` + `testarSistemaCompleto()` no editor (esperado 267+); `diagnosticarSistema()` (sess_guard ✅ esperado); conferir abertura do web app @456; Fase 2 como ciclo próprio |
+| 25/10/2026 | OpenCode / MiMo V2.6 Flash | **Lote "executar todos os passos"**: (1) **deploy @456** via `clasp deploy -i` no mesmo deployment ID — URL de produção inalterada (webfetch confirmou @455 servindo login Google antes); (2) scanner `_dtSessGuard` corrigido (segue delegação C12 → `_...SemLock`, remove comentários — fim do falso positivo); (3) wrappers C42 `reparoC42Cancelados*`/`_c42CodigosCandidatos` **removidos** do `mdlicitados.js`; (4) **cobertura 100%**: `testeSistema` v1.13 com 7 casos novos (SESS-02, TRIG-01 por inspeção de fonte, USER-01, FOTO-01, LIC-01, REC-01, MAN-01) + `obterEmailSessao` em AUT-01; `TESTES_COBERTURA_FALTA_MAX = 0`. Harness local: AMB-01 18/18, catálogo 30 casos, cobertura **75/75**. Agents v5.22 | ✅ `clasp push` 15/15 (25/10 13:28:45) + commit `2de1f77`; suíte no editor **329 asserções / 322 ✅ / 7 ❌** — cobertura 75/75, teardowns OK, 175s; as 7 falhas diagnosticadas no ciclo seguinte |
+| 25/10/2026 | OpenCode / MiMo V2.6 Flash | **testeSistema v1.14 — a suíte achou 2 BUGS REAIS** (R14): (1) `_fotoSniffMime` (uteis.js) — byte[] do Apps Script é **COM SINAL** (`0x89`→`-119`), sniff de PNG caía no fallback jpeg → avatar PNG servido como `data:image/jpeg`; fix `& 0xFF` (regra de `gerarHashSHA256`); (2) `diagnosticarReferenciasDuplicadas` (diagnosticos.js) — cabeçalho `REFERÊNCIA` acentuado não casava `indexOf('REFERENCIA')` e devolvia `{erro}`; fix: normaliza acento (NFD) + fallback `COL_FORN_*`. +3 correções de teste: input `'lixo_sem_id'` era ID válido por design (regex ≥10 chars); contrato real de código inexistente = `'❌ Nenhum Código Único… Nada foi gravado.'`; `_testesRodarCaso_` marca FALHOU com asserções falhosas (antes só exceção marcava). Validado local: node --check, harness AMB-01 18/18, 8 casos de sniff (assinado/unsigned) | ⏳ `clasp push` + commit; re-execução de `testarSistemaCompleto()` (esperado 330+ / 100% verde); resposta sobre `validarCatalogoTestes` (linha ~2240, F5 no seletor) |
 
 ## Definição de pronto (por item)
 

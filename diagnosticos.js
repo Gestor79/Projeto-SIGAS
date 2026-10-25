@@ -1,7 +1,16 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE — v4.11 (25/10/2026) — SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE — v4.12 (25/10/2026) — SOMENTE LEITURA (não grava nas abas)
  * ARQUIVO ÚNICO: este conteúdo NÃO pode existir em outro .gs (busca global antes de colar).
+ *
+ * v4.12 - 25/10/2026: diagnosticarReferenciasDuplicadas deixa de depender do
+ *        TEXTO do cabeçalho — normaliza acento ('REFERÊNCIA' → 'REFERENCIA',
+ *        NFD) e cai no fallback das constantes COL_FORN_ID/NOME/REFERENCIA
+ *        (mesmo contrato do resto do código). Antes, cabeçalho acentuado fazia
+ *        a função devolver {erro} em vez do array (achado pelo MAN-01 da suíte,
+ *        testeSistema v1.14 / R14). Também (v4.11.1, no mesmo lote da faxina):
+ *        scanner sess_guard segue a delegação _executarComLock → _...SemLock
+ *        e ignora comentários (fim do falso positivo das 4 escritas).
  *
  * v4.11 — C49: STATUS EMPENHO (COL_PA_STATUSEMP, col. 18) vira o fator decisivo
  *        de CANCELADO/SALDO CANCELADO em proc_agreg (passa o 4º argumento para
@@ -886,7 +895,7 @@ function diagnosticarSistema(categoria, token) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.11 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.12 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');
@@ -1376,11 +1385,16 @@ function diagnosticarReferenciasDuplicadas(token) {
   var head = d[0], iRef = -1, iNome = -1, iId = -1;
   for (var c = 0; c < head.length; c++) {
     var h = String(head[c] || '').toUpperCase();
-    if (iRef < 0 && h.indexOf('REFERENCIA') !== -1) iRef = c;
-    if (iNome < 0 && (h.indexOf('FORNECEDOR') !== -1 || h.indexOf('NOME') !== -1)) iNome = c;
-    if (iId < 0 && h === 'ID') iId = c;
+    // ✅ v1.14: normaliza acento ('REFERÊNCIA' também casa) e cai no fallback
+    // das constantes do config — o diagnóstico não depende do texto do cabeçalho.
+    var hn = h.normalize ? h.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : h;
+    if (iRef < 0 && hn.indexOf('REFERENCIA') !== -1) iRef = c;
+    if (iNome < 0 && (hn.indexOf('FORNECEDOR') !== -1 || hn.indexOf('NOME') !== -1)) iNome = c;
+    if (iId < 0 && hn === 'ID') iId = c;
   }
-  if (iRef < 0 || iNome < 0) return { erro: 'Cabeçalho de BDFORNECEDORES sem REFERENCIA/NOME — verifique manualmente.' };
+  if (iRef < 0) iRef = COL_FORN_REFERENCIA;
+  if (iNome < 0) iNome = COL_FORN_NOME;
+  if (iId < 0) iId = COL_FORN_ID;
   var grupos = {};
   for (var i = 1; i < d.length; i++) {
     var ref = String(d[i][iRef] || '').trim().toLowerCase();

@@ -76,6 +76,23 @@
  *          códigos obrigatória) e diagnosticarReferenciasDuplicadas.
  *        obterEmailSessao passou a ser coberto em AUT-01 (regressão da
  *        depreciação C37 — função órfã até ser removida).
+ * v1.14 - 25/10/2026: 2 BUGS REAIS corrigidos pela suíte (R14) + 3 correções
+ *        de teste, após 322/329 na primeira execução v1.13:
+ *        - uteis.js _fotoSniffMime: byte[] do Apps Script é COM SINAL
+ *          (-128..127) —0x89 chegava como -119 e o sniff de PNG caía no
+ *          fallback jpeg (avatar PNG virava data:image/jpeg). Normaliza com
+ *          & 0xFF antes de comparar os magic bytes.
+ *        - diagnosticos.js diagnosticarReferenciasDuplicadas: cabeçalho com
+ *          acento ('REFERÊNCIA') não casava 'REFERENCIA' e a função devolvia
+ *          {erro} em vez do array — normaliza acento e cai no fallback das
+ *          constantes COL_FORN_* (mesmo contrato do resto do código).
+ *        - _testesRodarCaso_: asserções falhosas (sem exceção) passam a
+ *          marcar o caso como FALHOU (antes só a exceção marcava e o caso
+ *          aparecia PASSOU com OK/total menor no relatório).
+ *        - FOTO-01: input 'lixo_sem_id' era ID puro válido por design (regex
+ *          ≥10 chars) — trocado por 'lixo sem id!'.
+ *        - MAN-01: contrato real de código inexistente é '❌ Nenhum Código
+ *          Único… Nada foi gravado.' (fail-closed), não '✅'.
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -220,7 +237,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta final continua 100%.
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.13';
+var TESTES_VERSAO = 'v1.14';
 
 // Trava de regressão de cobertura (medido em 25/10/2026): 0 — as 75 funções
 // públicas do contrato estão cobertas (v1.13). Se entrar função nova no
@@ -361,6 +378,9 @@ function _testesRodarCaso_(def, relatorio) {
     }
   } else {
     relatorio.falhas += rel.falhas;
+    // ✅ v1.14: asserções falhosas (sem exceção) também marcam o caso como FALHOU
+    // — antes só a exceção marcava e o caso aparecia ✅ PASSOU no relatório.
+    if (falhasCaso > 0) status = 'FALHOU';
     if (excecao) {
       status = 'FALHOU';
       relatorio.falhas++;
@@ -1762,7 +1782,7 @@ function testarCicloFotoUsuario(rel) {
   try {
     // 1. Puros (C18: coluna FOTO guarda SOMENTE o ID do Drive)
     _assertEqual(_fotoUrlServivel(''), '', '_fotoUrlServivel deve devolver string vazia para valor vazio', mod, rel);
-    _assertEqual(_fotoUrlServivel('lixo_sem_id'), '', '_fotoUrlServivel deve descartar valor sem ID válido', mod, rel);
+    _assertEqual(_fotoUrlServivel('lixo sem id!'), '', '_fotoUrlServivel deve descartar valor sem ID válido (espaço e "!" quebram o formato de ID)', mod, rel);
     var idFake = 'abc123DEF456xyz';
     _assertEqual(_fotoUrlServivel('https://drive.google.com/file/d/' + idFake + '/view'), idFake,
       '_fotoUrlServivel deve extrair o ID de URL /file/d/ (C18)', mod, rel);
@@ -2009,8 +2029,10 @@ function testarManutencaoEDiagsRep(rel) {
     _assert(typeof semCod === 'string' && semCod.indexOf('❌') === 0,
       'cancelarSaldoPendente deve recusar lista só com espaços', mod, rel);
     var simul = cancelarSaldoPendenteBdProcessos(true, token, ['COD_INEXISTENTE_TESTE_' + new Date().getTime()]);
-    _assert(typeof simul === 'string' && simul.indexOf('✅') === 0,
-      'simulação com código inexistente deve completar sem alterar nada', mod, rel);
+    // Contrato (mdlicitados.js): lista com nenhum código encontrado em BDPROCESSOS
+    // => '❌ Nenhum Código Único da lista foi encontrado. Nada foi gravado.' (fail-closed).
+    _assert(typeof simul === 'string' && simul.indexOf('Nenhum Código Único') !== -1 && simul.indexOf('Nada foi gravado') !== -1,
+      'simulação com código inexistente deve devolver "Nenhum Código Único… Nada foi gravado."', mod, rel);
 
     // 2. diagnosticarReferenciasDuplicadas — leitura pura
     var refs = diagnosticarReferenciasDuplicadas(token);
