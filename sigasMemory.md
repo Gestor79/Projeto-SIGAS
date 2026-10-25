@@ -88,7 +88,8 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 > corrigidos na v1.14. **R14 na prática:** suíte achou `_fotoSniffMime` (byte[]
 > COM SINAL — PNG saía como data:image/jpeg) e `diagnosticarReferenciasDuplicadas`
 > (cabeçalho `REFERÊNCIA` acentuado → {erro}).
-> **Diagnóstico v4.13** (rodado 14:06 em v4.12 → refazer após o push): na
+> **Diagnóstico v4.13** (14:06 em v4.12 achou 2 falsos positivos → corrigidos e
+> confirmados às 14:24): na
 > primeira execução apareceram **2 FALSOS POSITIVOS**, já corrigidos:
 > `usr_integ` só aceitava hash LEGADO (64 hex) e marcava como erro o formato
 > NOVO do C09 `sha256$sal$hash` — que o login grava sozinho ao migrar
@@ -96,11 +97,13 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 > `fn_orfas` não seguia a delegação C12 (`_uploadFotoParaDrive` é chamado por
 > `_salvarUsuarioSemLock`, fora do contrato — mesmo falso positivo do antigo
 > sess_guard). Helper `_dgHashLoginValido` + regressões no DIAG-01 (v1.15).
-> **Resultado do diag 14:06 (v4.12): 19✅/5⚠️/1❌** — com o fix, esperado
-> **20✅/5⚠️/0❌** (5 avisos legítimos: infra_abas (cabeçalhos C40), sess_saude
-> (auto-cura linha 14), forn_integ (3 refs), proc_regras (col.18 + linha 2327)
-> e `fn_orfas` — agora **só** com `obterEmailSessao`, órfã conhecida do C37,
-> mantida para a regressão do AUT-01 até ser removida). `sess_guard` **✅ confirmado em runtime**
+> **✅ DIAG CONFIRMADO NO EDITOR (v4.13, 14:24): 20✅/5⚠️/0❌** — exatamente o
+> esperado; `usr_integ` ✅ ("LOGIN íntegro: 9 usuários") e `fn_orfas` listando
+> **só** `obterEmailSessao`. Os 5 avisos são todos legítimos/ conhecidos:
+> infra_abas (cabeçalhos C40), sess_saude (auto-cura linha 14), forn_integ
+> (3 refs), proc_regras (col.18 + linha 2327 — dados do dono) e `fn_orfas`
+> (`obterEmailSessao`, órfã conhecida do C37, mantida para a regressão do
+> AUT-01 até ser removida). `sess_guard` **✅ confirmado em runtime**
 > (13 escritas, delegação considerada); `proc_agreg` 100% coerente com C49;
 > aviso sess_saude linha 14 = auto-cura normal.
 > **⏳ Dados pendentes (só o dono)**: 8 linhas STATUS=CANCELADO com col. 18
@@ -960,7 +963,7 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
 | 25/10/2026 | OpenCode / MiMo V2.6 Flash | **Fase 1 do Ambiente de Testes** (`PROMPT_AMBIENTE_TESTES.md`, aprovada): catálogo de 23 casos com metadados; estados XFAIL/XPASSO/IGNORADO; `TESTES_MAPA_ERROS`; cobertura das 75 funções públicas com trava de regressão (44/75 = 59%, falta 31); relatório com tabela de casos + JSON copiável; suíte completa itera o catálogo; novo `validarCatalogoTestes()`. Validado localmente (harness Node: AMB-01 18/18; 1 erro real pego e corrigido: `registrarLog`) | ✅ Validado no editor (25/10 12:50): **267/267** em 48,3s, 23 casos ✅, JSON copiável OK |
 | 25/10/2026 | OpenCode / MiMo V2.6 Flash | **Lote "executar todos os passos"**: (1) **deploy @456** via `clasp deploy -i` no mesmo deployment ID — URL de produção inalterada (webfetch confirmou @455 servindo login Google antes); (2) scanner `_dtSessGuard` corrigido (segue delegação C12 → `_...SemLock`, remove comentários — fim do falso positivo); (3) wrappers C42 `reparoC42Cancelados*`/`_c42CodigosCandidatos` **removidos** do `mdlicitados.js`; (4) **cobertura 100%**: `testeSistema` v1.13 com 7 casos novos (SESS-02, TRIG-01 por inspeção de fonte, USER-01, FOTO-01, LIC-01, REC-01, MAN-01) + `obterEmailSessao` em AUT-01; `TESTES_COBERTURA_FALTA_MAX = 0`. Harness local: AMB-01 18/18, catálogo 30 casos, cobertura **75/75**. Agents v5.22 | ✅ `clasp push` 15/15 (25/10 13:28:45) + commit `2de1f77`; suíte no editor **329 asserções / 322 ✅ / 7 ❌** — cobertura 75/75, teardowns OK, 175s; as 7 falhas diagnosticadas no ciclo seguinte |
 | 25/10/2026 | OpenCode / MiMo V2.6 Flash | **testeSistema v1.14 — a suíte achou 2 BUGS REAIS** (R14): (1) `_fotoSniffMime` (uteis.js) — byte[] do Apps Script é **COM SINAL** (`0x89`→`-119`), sniff de PNG caía no fallback jpeg → avatar PNG servido como `data:image/jpeg`; fix `& 0xFF` (regra de `gerarHashSHA256`); (2) `diagnosticarReferenciasDuplicadas` (diagnosticos.js) — cabeçalho `REFERÊNCIA` acentuado não casava `indexOf('REFERENCIA')` e devolvia `{erro}`; fix: normaliza acento (NFD) + fallback `COL_FORN_*`. +3 correções de teste: input `'lixo_sem_id'` era ID válido por design (regex ≥10 chars); contrato real de código inexistente = `'❌ Nenhum Código Único… Nada foi gravado.'`; `_testesRodarCaso_` marca FALHOU com asserções falhosas (antes só exceção marcava). Validado local: node --check, harness AMB-01 18/18, 8 casos de sniff (assinado/unsigned) | ✅ `clasp push` 15/15 (13:58:06) + commit `6eaf573`; **suíte v1.14 VERDE no editor: 330/330, 0 falhas** (14:01, 224s — FOTO-01 16/16, MAN-01 6/6) |
-| 25/10/2026 | OpenCode / MiMo V2.6 Flash | **Diag 14:06 achou 2 falsos positivos → diagnosticos v4.13 + testeSistema v1.15 (R14)**: (1) `usr_integ` só aceitava hash LEGADO 64-hex e marcava como erro o formato NOVO do C09 `sha256$sal$hash` — que o login grava ao migrar (`_migrarSenhaSeLegada`; o dono logou no @456 e o hash "virou erro"); novo helper `_dgHashLoginValido` aceita os dois formatos (contrato do `validarSenha`). (2) `fn_orfas` não seguia a delegação C12 — `_uploadFotoParaDrive` é chamado por `_salvarUsuarioSemLock` (fora do contrato) e saía como órfã; agora anexa corpos `_...SemLock` + remove comentários (padrão do sess_guard). Confirmado em runtime: `sess_guard` ✅ (13 escritas), `proc_agreg` ✅ 100% C49, suíte exibe v4.x por prefixo. `obterEmailSessao` permanece como ÚNICA órfã legítima (C37, mantida p/ regressão AUT-01). Validação local: node --check, harness 18/18, 10 casos do hash/delegação | ⏳ `clasp push` + commit; dono reexecuta `diagnosticarSistema()` (esperado **20✅/5⚠️/0❌**, diag v4.13 — fn_orfas fica só com obterEmailSessao) e decide início da Fase 2 |
+| 25/10/2026 | OpenCode / MiMo V2.6 Flash | **Diag 14:06 achou 2 falsos positivos → diagnosticos v4.13 + testeSistema v1.15 (R14)**: (1) `usr_integ` só aceitava hash LEGADO 64-hex e marcava como erro o formato NOVO do C09 `sha256$sal$hash` — que o login grava ao migrar (`_migrarSenhaSeLegada`; o dono logou no @456 e o hash "virou erro"); novo helper `_dgHashLoginValido` aceita os dois formatos (contrato do `validarSenha`). (2) `fn_orfas` não seguia a delegação C12 — `_uploadFotoParaDrive` é chamado por `_salvarUsuarioSemLock` (fora do contrato) e saía como órfã; agora anexa corpos `_...SemLock` + remove comentários (padrão do sess_guard). Confirmado em runtime: `sess_guard` ✅ (13 escritas), `proc_agreg` ✅ 100% C49, suíte exibe v4.x por prefixo. `obterEmailSessao` permanece como ÚNICA órfã legítima (C37, mantida p/ regressão AUT-01). Validação local: node --check, harness 18/18, 10 casos do hash/delegação | ✅ `clasp push` 15/15 (14:21:49, commits `e65d18f`→`634899c`) + **diag reexecutado no editor (v4.13, 14:24): 20✅/5⚠️/0❌** — exatamente o esperado. **FASE 1 ENCERRADA** (suíte 330/330 + diag 20/5/0). Aguardando decisão do dono sobre iniciar a Fase 2 |
 
 ## Definição de pronto (por item)
 
