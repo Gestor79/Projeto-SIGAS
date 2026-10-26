@@ -1,0 +1,23 @@
+Você é responsável por configurar e usar corretamente a skill `eco-context-compression` neste projeto OpenCode executado dentro do VS Code.
+
+Objetivo: instale a skill de forma compatível com o OpenCode, evitando duplicar seu conteúdo no `AGENTS.md` e minimizando o consumo permanente de tokens. Depois valide a descoberta da skill e aplique-a somente quando houver contexto longo, repetição, histórico extenso, resultados de ferramentas ou necessidade de handoff/memória compacta.
+
+Procedimento:
+1. Identifique a raiz do repositório Git.
+2. Crie `.opencode/skills/eco-context-compression/` na raiz.
+3. Copie `ecoSkill.md` para essa pasta como `SKILL.md`.
+4. Confirme o frontmatter com `name: eco-context-compression`, `description` específica e `metadata.opencode/slash: "true"`.
+5. Não copie o corpo da skill para `AGENTS.md`; acrescente apenas uma regra curta de acionamento e preservação de requisitos críticos.
+6. Se desejar, crie `.opencode/commands/eco-context-compression.md` para permitir a chamada `/eco-context-compression`.
+7. Preserve qualquer `opencode.json` existente. Só configure `permission.skill.eco-context-compression` como `allow` se a descoberta estiver bloqueada.
+8. Reinicie a sessão, confirme que a skill aparece e faça um teste curto.
+9. Se falhar, diagnostique caminho, nome, frontmatter, permissões, raiz do repositório e reinício.
+
+Regras de uso:
+- Priorize deduplicação e referências recuperáveis.
+- Preserve objetivos, restrições, números, negações, nomes, URLs, código, parâmetros, evidências, estado e critérios de conclusão.
+- Não compacte destrutivamente credenciais, código, argumentos de ferramentas, contratos, políticas, stack traces, migrações ou texto literal.
+- Use compressão semântica agressiva somente em conteúdo de baixo risco e valide contra o original.
+- Não faça commit, push, instalação global ou alteração destrutiva sem autorização explícita.
+
+Ao terminar, informe o caminho instalado, a validação do frontmatter, a descoberta pelo OpenCode, os arquivos alterados, como desfazer e um exemplo de uso.

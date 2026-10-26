@@ -1,6 +1,11 @@
 //===CONFIG.GS - INICIO =======================================================================================//
 /**
 * CONFIGURAÇÕES GLOBAIS DO SISTEMA SIGAS
+* v1.13.0 - Fase 2 do Ambiente de Testes: abas de histórico TESTES e
+*           TESTES_DETALHES (criadas sob demanda pelo runner), rota ?page=testes
+*           no gate C21, guards das 7 funções públicas do runner (6 escritas
+*           com exigirSessao ADMIN + testarAmbiente com exigirLeitura) e o
+*           menu da planilha (onOpen → abrirTestes).
 * v1.11.0 - C11: SPREADSHEET_ID resolvido por Script Property com fallback
 *           validado (não depende mais de planilha ativa no load).
 * v1.10.0 - C21: páginas internas do doGet exigem sessão (gate _tokenRotaValido).
@@ -43,6 +48,46 @@ const ABA_BDLICITACOES = 'BDLICITAÇÕES';
 const ABA_BDFORNECEDORES = 'BDFornecedores';
 const ABA_BDBR = 'BDBR';
 const ABA_BDBR_LIST = 'BDBRList';
+
+// === ABAS DE HISTÓRIO DO AMBIENTE DE TESTES (Fase 2) ===
+// Criadas SOB DEMANDA pelo runner (testesIniciar / registros do navegador),
+// por isso FORA do _dgContratoAbas: o diagnóstico não pode reprovar antes
+// do primeiro run. Uma linha na TESTES por execução; uma linha na
+// TESTES_DETALHES por caso executado (origem CATALOGO ou NAVEGADOR).
+const ABA_TESTES = 'TESTES';
+const ABA_TESTES_DETALHES = 'TESTES_DETALHES';
+
+// === COLUNAS - TESTES (histórico de execuções do runner, 14 colunas) ===
+const COL_TESTES_DATA = 0;
+const COL_TESTES_HORA = 1;
+const COL_TESTES_USUARIO = 2;
+const COL_TESTES_MODO = 3;
+const COL_TESTES_FILTRO = 4;
+const COL_TESTES_TOTAL = 5;
+const COL_TESTES_PASSOU = 6;
+const COL_TESTES_FALHOU = 7;
+const COL_TESTES_XFAIL = 8;
+const COL_TESTES_XPASSO = 9;
+const COL_TESTES_IGNORADO = 10;
+const COL_TESTES_DURACAO = 11;
+const COL_TESTES_RUNID = 12;
+const COL_TESTES_OBS = 13;
+
+// === COLUNAS - TESTES_DETALHES (um caso por linha, 14 colunas) ===
+const COL_TSTDET_RUNID = 0;
+const COL_TSTDET_DATA = 1;
+const COL_TSTDET_HORA = 2;
+const COL_TSTDET_ORIGEM = 3;
+const COL_TSTDET_CASEID = 4;
+const COL_TSTDET_MODULO = 5;
+const COL_TSTDET_NOME = 6;
+const COL_TSTDET_STATUS = 7;
+const COL_TSTDET_SEVERIDADE = 8;
+const COL_TSTDET_DURACAO = 9;
+const COL_TSTDET_TOTAL = 10;
+const COL_TSTDET_APROVADOS = 11;
+const COL_TSTDET_CODIGO = 12;
+const COL_TSTDET_EVIDENCIA = 13;
 
 // === COLUNAS - LOGIN ===
 const ID_PASTA_FOTOS_DRIVE = '1crhqxLhHs3bnqVwlJRZjFhD9xpvYtksO';
@@ -217,25 +262,33 @@ const PERMISSAO_CONVIDADO = 'CONVIDADO';
 // Toda função desta lista deve chamar exigirSessao(token, PERMISSAO_COLAB)
 // antes de qualquer setValue/appendRow/deleteRow. O testeSistema e o diagnóstico
 // inspecionam o source dessas funções para impedir regressão.
+// v1.13 (Fase 2): as 6 funções operacionais do runner de testes entram na
+// lista — o testesStatus também, porque o estado que ele lê em Properties
+// contém e-mails e IDs de planilha (mesma proteção ADMIN; sem bypass de
+// editor: quem testa pela tela tem sessão ADMIN).
 const FUNCOES_ESCRITA_COM_GUARD = [
   'salvarUsuario', 'excluirUsuario', 'resetarSenhaUsuario',
   'salvarFornecedor', 'excluirFornecedor',
   'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado',
   'confirmarRecebimento', 'salvarItemBR', 'excluirItemBR',
-  'salvarItemBDBRList', 'excluirItemBDBRList'
+  'salvarItemBDBRList', 'excluirItemBDBRList',
+  'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar',
+  'testesForcarLimpeza', 'testesRegistrarResultadosNavegador'
 ];
 
 // === C04 — CONTRATO DAS LEITURAS COM GUARD SERVER-SIDE ===
 // Toda função desta lista recebe um token como ÚLTIMO parâmetro e chama
 // exigirLeitura(token) antes de devolver qualquer dado da planilha.
 // Sem sessão válida => devolve o valor vazio (fail-closed), nunca dados.
+// v1.13 (Fase 2): testarAmbiente é o boot da tela de testes — devolve
+// histórico (com e-mails), IDs de planilha e o estado do runner.
 const FUNCOES_LEITURA_COM_GUARD = [
   'buscarUsuario', 'listarUsuarios', 'buscarUsuarioPorId', 'listarLogs', 'getLogOptions',
   'listarFornecedores', 'buscarFornecedorPorId',
   'listarRegistrosLicitados', 'buscarRegistroLicitadoPorId', 'filtrarRegistrosLicitados',
   'obterAnosLicitados', 'listarRecebimentos', 'getOfRecebimentoCompleta',
   'obterAnosRecebimento', 'listarItensBR', 'buscarItemBRPorId', 'listarBDBRList',
-  'obterRelatorioDiagnostico'
+  'obterRelatorioDiagnostico', 'testarAmbiente'
 ];
 
 // === C46 - CONTRATO DOS DIAGNÓSTICOS QUE LEEM DADOS ===
@@ -262,7 +315,9 @@ const FUNCOES_MANUTENCAO_COM_GUARD = [
 // Toda página desta lista exige ?t=<token> válido contra a aba SESSOES
 // (validação somente leitura, fail-closed via _tokenRotaValido). O token é
 // removido da URL no iframe ao carregar (history.replaceState nos HTMLs).
-const PAGINAS_PROTEGIDAS = ['menu', 'usuarios', 'licitados', 'fornecedores'];
+// 'testes' (Fase 2): a tela do Ambiente de Testes; as funções do runner
+// exigem ainda sessão ADMIN server-side (a rota só garante sessão válida).
+const PAGINAS_PROTEGIDAS = ['menu', 'usuarios', 'licitados', 'fornecedores', 'testes'];
 
 // === C20 — PROTEÇÃO CONTRA FORÇA BRUTA NO LOGIN ===
 // Contador por e-mail no CacheService. Após LOGIN_MAX_TENTATIVAS falhas na
@@ -301,7 +356,7 @@ const MSG_SEM_PERMISSAO_MANUTENCAO = 'Operação restrita ao administrador. No e
 const MSG_LEITURA_NEGADA = 'Leitura não autorizada. Faça login novamente.';
 
 // === VERSÃO DO SISTEMA ===
-const VERSAO_SISTEMA = '<i class="fa-solid fa-cubes"></i> SIGAS V.1.11.0';
+const VERSAO_SISTEMA = '<i class="fa-solid fa-cubes"></i> SIGAS V.1.12.0';
 function obterConstanteGlobal() {
 return VERSAO_SISTEMA;
 }
@@ -363,6 +418,11 @@ return HtmlService.createTemplateFromFile('moduloFornecedores').evaluate()
 .setTitle('Gestão de Fornecedores | SIGAS')
 .setSandboxMode(HtmlService.SandboxMode.IFRAME)
 .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+case 'testes':
+return HtmlService.createTemplateFromFile('telaTestes').evaluate()
+.setTitle('Ambiente de Testes | SIGAS')
+.setSandboxMode(HtmlService.SandboxMode.IFRAME)
+.addMetaTag('viewport', 'width=device-width, initial-scale=1');
 default:
 return HtmlService.createTemplateFromFile('index').evaluate()
 .setTitle('Login | SIGAS')
@@ -371,5 +431,84 @@ return HtmlService.createTemplateFromFile('index').evaluate()
 }
 }
 
+/**
+* ✅ Fase 2 (spec §7) — menu da planilha com o atalho "Ambiente de Testes".
+* onOpen é entry point de PLATAFORMA (gatilho do editor, como doGet): não
+* recebe token e por isso fica fora do contrato de funções (não é chamado
+* pelo google.script.run). Sem UI (execução por trigger/API) => silencioso.
+*/
+function onOpen() {
+try {
+SpreadsheetApp.getUi()
+.createMenu('🧪 Ambiente de Testes')
+.addItem('Abrir tela de testes', 'abrirTestes')
+.addToUi();
+} catch (e) {
+Logger.log('onOpen (sem UI neste contexto): ' + e.message);
+}
+}
+/**
+* ✅ Fase 2 — abre a tela ?page=testes em nova aba. Se o navegador já tem
+* sessão ativa (o caso comum: o Web App está logado), o token é reaproveitado
+* pelo gate C21; sem sessão, o link cai no login (fail-closed). A abertura é
+* por link/click (não window.open direto) porque o Apps Script bloqueia
+* pop-up automático na UI da planilha.
+*/
+function abrirTestes() {
+  try {
+    // Força /dev para testes diretos (evita erro "arquivo" no /exec)
+    var urlBase = getScriptUrl().replace('/exec', '/dev');
+    var destino = urlBase + '?page=testes';
+    try { var t = _primeiroTokenAtivo(); if (t) destino += '&t=' + encodeURIComponent(t); } catch (e) { }
+    SpreadsheetApp.getUi().showModalDialog(
+      HtmlService.createHtmlOutput(
+        '<div style="font-family:Poppins,sans-serif;padding:16px;text-align:center">' +
+        '<h2>Ambiente de Testes</h2>' +
+        '<p>Copie a URL abaixo e abra em <b>nova aba</b> (Ctrl+clique):</p>' +
+        '<p style="word-break:break-all;background:#f1f5f9;padding:8px;border-radius:6px;font-size:12px">' + destino + '</p>' +
+        '</div>'),
+      'Ambiente de Testes — clique no link ao lado'
+    );
+  } catch (e) {
+    Logger.log('abrirTestes: URL=' + (destino || 'n/a') + ' erro=' + e.message);
+  }
+}
+
 //===CONFIG.GS - FINAL =======================================================================================//
+
+/**
+ * Fase 2 — abre a tela ?page=testes DIRETAMENTE no contexto do editor/planilha.
+ * Use esta função no editor (Executar) quando a aba externa der erro de arquivo.
+ */
+function testarTela() {
+  try {
+    var src = HtmlService.createHtmlOutputFromFile('telaTestes').getContent();
+    return 'OK — arquivo encontrado, tamanho: ' + src.length + ' chars';
+  } catch (e) {
+    return 'ERRO ao ler telaTestes: ' + e.message;
+  }
+}
+
+function testarPaginaTestes() {
+  try {
+    var t = HtmlService.createTemplateFromFile('telaTestes').evaluate();
+    return 'OK — renderizou com sucesso';
+  } catch (e) {
+    return 'ERRO renderização telaTestes: ' + e.message;
+  }
+}
+
+function abrirTelaTesteDireto() {
+  try {
+    SpreadsheetApp.getUi().showModalDialog(
+      HtmlService.createTemplateFromFile('telaTestes').evaluate()
+        .setTitle('Ambiente de Testes | SIGAS')
+        .setSandboxMode(HtmlService.SandboxMode.IFRAME)
+        .addMetaTag('viewport', 'width=device-width,initial-scale=1'),
+      'Ambiente de Testes — Fase 2 (teste direto)'
+    );
+  } catch (e) {
+    Logger.log('abrirTelaTesteDireto falhou: ' + e.message);
+  }
+}
 

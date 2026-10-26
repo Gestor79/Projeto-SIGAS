@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.19 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.24 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,29 +21,73 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.19 - Suíte completa validada no editor: 236/236
-//   (23/10/2026), com dois bugs de teste corrigidos (C37 e C02); runner
-//   temporário `?page=runner` removido. Lote A
+// - Versão do documento: 5.24 - SUÍTE VERDE 330/330 + 2 FALSOS POSITIVOS DO
+//   DIAG CORRIGIDOS (25/10/2026, R14): `testarSistemaCompleto()` v1.14 fechou
+//   **330 asserções / 330 ✅ / 0 falhas** (Fase 1 validada no editor; FOTO-01
+//   16/16 e MAN-01 6/6 confirmam os fixes de sniff assinado e cabeçalho
+//   acentuado; `sess_guard` ✅ em runtime). O `diagnosticarSistema()` das
+//   14:06 achou 2 falsos positivos novos, corrigidos em diagnosticos v4.13:
+//   (1) `usr_integ` só aceitava o hash LEGADO (64 hex) e marcava como erro o
+//   formato NOVO do C09 ('sha256$sal$hash') — que o próprio login grava ao
+//   migrar (_migrarSenhaSeLegada), por isso o dono "virou erro" após logar no
+//   app; helper `_dgHashLoginValido` aceita os dois formatos (contrato do
+//   validarSenha). (2) `fn_orfas` não seguia a delegação C12: o chamador de
+//   `_uploadFotoParaDrive` está em `_salvarUsuarioSemLock` (fora do contrato)
+//   — agora anexa corpos `_...SemLock` e remove comentários (padrão do
+//   sess_guard). testeSistema v1.15: regressões no DIAG-01 (hash C09 ×
+//   legado × inválido + órfãs sem _uploadFotoParaDrive). Anterior: 5.23 -
+//   A SUÍTE ACHOU 2 BUGS REAIS (25/10/2026, R14): testeSistema v1.14 fecha a
+//   Fase 1. (1) uteis v1.12: _fotoSniffMime
+//   normaliza o byte[] COM SINAL do Apps Script (& 0xFF) — 0x89 chegava como
+//   -119 e o sniff de PNG caía no fallback jpeg (avatar PNG era servido como
+//   data:image/jpeg; achado pelo FOTO-01). (2) diagnosticos v4.12:
+//   diagnosticarReferenciasDuplicadas normaliza o acento do cabeçalho
+//   ('REFERÊNCIA') e cai no fallback das constantes COL_FORN_* — antes
+//   devolvia {erro} em vez do array (achado pelo MAN-01). +3 correções de
+//   teste: input 'lixo_sem_id' era ID puro válido por design (regex ≥10
+//   chars); contrato real de código inexistente é '❌ Nenhum Código Único…
+//   Nada foi gravado.'; _testesRodarCaso_ passa a marcar FALHOU quando há
+//   asserções falhosas (antes só exceção marcava). 1ª execução da suíte
+//   v1.13 no editor: 329 asserções / 322 ✅ / 7 ❌ (13:32, 175s) — cobertura
+//   75/75 e teardowns OK. Anterior: 5.22 - Cobertura 100% das 75 funções
+//   (25/10/2026, Fase 1 encerrada): testeSistema v1.13 com 7 casos novos
+//   (SESS-02 ciclo de sessão real; TRIG-01 triggers por INSPEÇÃO DE FONTE —
+//   nunca executa instalar/desinstalarTriggerLimpezaSessoes, pois o gatilho é
+//   do projeto e afetaria a produção; USER-01 CRUD de usuário; FOTO-01 ciclo
+//   de foto no Drive com teardown; LIC-01 CRUD de recebidos [TESTE_AUTO];
+//   REC-01 consultas de recebimento; MAN-01 manutenção só em SIMULAÇÃO).
+//   TESTES_COBERTURA_FALTA_MAX = 0 (trava em 100%). Também: scanner
+//   `sess_guard` corrigido (diagnosticos v4.11.1 — segue a delegação C12 →
+//   `_...SemLock`, fim do falso positivo); wrappers C42
+//   (`reparoC42Cancelados*`/`_c42CodigosCandidatos`) REMOVIDOS do
+//   mdlicitados (reparo já aplicado e validado); produção republicada como
+//   **@456** (mesmo deployment ID/URL; `clasp deploy -i`). Anterior: 5.21 -
+//   Fase 1 do Ambiente de Testes (25/10/2026, plano
+//   `PROMPT_AMBIENTE_TESTES.md` aprovado): testeSistema v1.12 com CATÁLOGO
+//   de casos (metadados), estados XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS
+//   (código→causa→correção→arquivo), trava de regressão de cobertura,
+//   relatório com tabela de casos + JSON copiável e o validador
+//   `validarCatalogoTestes()`; tudo dentro do testeSistema.js (escopo clasp
+//   continua 15). Anterior: 5.20 - C49 (25/10/2026): STATUS EMPENHO (col. 18)
+//   vira o fator decisivo de CANCELADO/SALDO CANCELADO em `_pendStatusSaldo`
+//   (4º argumento); com o reparo aplicado (7 linhas, STATUS EMPENHO →
+//   CANCELADO) o proc_agreg foi de 505 → 0. Diagnóstico v4.11,
+//   testes v1.11→v1.12, config V.1.12.0. Anterior: 5.19 — suíte completa validada
+//   no editor: 236/236 (23/10/2026), com dois bugs de teste corrigidos
+//   (C37 e C02); runner temporário `?page=runner` removido. Lote A
 //   (C07/C08/C10/C12/C13/C14/C15/C16-XSS/C36/C37/C40); C05 confirmado (chave OpenRouter revogada em
 //   23/10/2026); C11 (SPREADSHEET_ID por Script Property + fallback validado);
 //   canal remoto **descartado** (GCP fora de escopo — validação manual no
 //   editor); C48 implementado (suíte isolada em cópia temporária da planilha);
 //   C09 implementado (sal por usuário + migração no login);
 //   C47/C21/C18 aguardam validação
-// - Última revisão: 23/10/2026
-// - Último ciclo técnico registrado: v1.10 - testes v1.10 (236 asserções,
-//   236/236 no editor), diagnóstico v4.10, config V.1.11.0; reparo C42 com
-//   descoberta automática (padroniza SALDO CANCELADO); C05: chave antiga
-//   revogada em 23/10/2026; produção na versão 454 em @445/@446.
-// - ▶️ SESSÃO RETOMADA (23/10/2026): C47/C21/C18 publicados via `clasp push`
-//   (15/15) e no GitHub; C11 implementado. Validação **no editor** (o canal
-//   remoto por Apps Script API foi descartado: exigiria projeto GCP).
-//   Lote A/C09/C48 publicados no HEAD e aprovados por
-//   `testarSistemaCompleto()` (236/236) e pelos validadores
-//   (`validarTudoRapido` 197/197, `validarConsultas` 27/27,
-//   `validarDiagnosticosC46` 3/3, `validarLoginC20` 16/16). Faltam: a
-//   conferência da cópia `SIGAS_TESTE_*` na lixeira, o login legado (C09), o
-//   C42 e o novo deploy (C21). A cada ciclo: commit + push no GitHub.
+// - Última revisão: 25/10/2026
+// - Último ciclo técnico registrado: v1.13 - testes v1.13 (cobertura 75/75 =
+//   100%; AMB-01 18/18 no harness local; aguarda `testarSistemaCompleto()` no
+//   editor), Fase 1 validada no editor (267/267 em 48,3s, v1.12), C49 fechado
+//   de ponta a ponta (reparo aplicado 25/10: proc_agreg 505→0, cards 2026
+//   140/9/1), `sess_guard` com o scanner corrigido (falso positivo zerado),
+//   produção **@456** (deploy via `clasp deploy -i`, mesma URL).
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -177,20 +221,30 @@
 //
 // ### 2.2 Fila atual
 //
-// - P0 (dados, em validação): C42 + C47 — **6 de 12 linhas do C42 corrigidas**
-//   em 21/10/2026 12:46 (205, 1109, 1256, 2092, 3039, 3073); `proc_agreg` caiu
-//   de 12 para **6 ❌**. Em 23/10/2026 o proprietário decidiu (D1-D3): status
-//   novo **SALDO CANCELADO** (pend=0, saldo>0, recebida>0 — entrega parcial +
-//   resto cancelado) com **card próprio**; padronização ampliada (D2) cobre as 6
-//   restantes **e as 7 linhas** já CANCELADO com recebimento>0 e saldo>0; e a
+// - P0 (dados, em validação): C42 + C47 + **C49** — **6 de 12 linhas do C42
+//   corrigidas** em 21/10/2026 12:46 (205, 1109, 1256, 2092, 3039, 3073); `proc_agreg`
+//   caiu de 12 para **6 ❌**. Em 23/10/2026 o proprietário decidiu (D1-D3): status
+//   novo **SALDO CANCELADO** com **card próprio**; padronização ampliada (D2); e a
 //   trava é **pegajosa** (D3): CANCELADO e SALDO CANCELADO nunca são
 //   sobrescritos, e pendência negativa mantém o status com WARN no
 //   `proc_regras`. `cancelarSaldoPendenteBdProcessos` foi reescrito (grava
-//   STATUS=SALDO CANCELADO, padroniza só-status quando o saldo já está correto,
-//   pula recebida==0 mantendo CANCELADO, avisa divergência col.QTDREC sem
-//   lançamentos); wrappers agora com descoberta automática
-//   `_c42CodigosCandidatos()` (~13 candidatas esperadas). EXCEDENTE passou a
-//   contar no card Entregues (decisão do proprietário).
+//   STATUS=SALDO CANCELADO **e STATUS EMPENHO=CANCELADO desde o C49**, padroniza
+//   só-status quando o saldo já está correto, pula recebida==0 mantendo CANCELADO,
+//   avisa divergência col.QTDREC sem lançamentos); wrappers com descoberta
+//   automática `_c42CodigosCandidatos()`. EXCEDENTE passou a contar no card
+//   Entregues (decisão do proprietário).
+//   ⚠️ **C49 (25/10/2026, correção da regra C47):** o proprietário apontou que a
+//   v2.9 estava ERRADA: derivava CANCELADO/SALDO CANCELADO da coluna SALDO
+//   CANCELADO e classificava ~499 linhas históricas ENTREGUE como SALDO
+//   CANCELADO (proc_agreg ❌). A regra corrigida usa o **STATUS EMPENHO**
+//   (COL_PA_STATUSEMP, col. 18) como fator decisivo, com os 4 exemplos
+//   canônicos: (1) empenho VALIDO + saldo 20 + recebida 80 + pend 0 →
+//   ENTREGUE; (2) empenho CANCELADO + recebida 80 → SALDO CANCELADO (pend
+//   zera); (3) empenho VALIDO + tudo recebido → ENTREGUE; (4) empenho VALIDO +
+//   falta 20 → PENDENTE. Coluna vazia = empenho ainda não existe → fluxo
+//   normal. **Nenhum dado muda** — só a régua. Planilha revertida pelo
+//   proprietário para 24/10/2026 (reparo C47 desfeito nos dados; reaplicar
+//   após publicar o C49).
 // - P0 (validado em 21/10/2026): C02/C03/C04 — guards server-side + C44.
 //   Evidências: validarTudoRapido 117/117; validarConsultas 18/18; CRUDs 5/5,
 //   4/4, 3/3; login/menu confirmados.
@@ -251,9 +305,11 @@
 //   a troca exige hardening do `_emailDoUsuarioAtivo`, das funções de teste, do
 //   gate de rotas e rate limit do login. Ver C46 na memória.
 // - P1: investigar linhas 2092/3073 com listarLancamentosPorCodigo.
-// - P2: semântica de CANCELADO DECIDIDA (21-23/10): CANCELADO = cancelamento
-//   total (recebida=0); SALDO CANCELADO = parcial + resto cancelado (novo
-//   status, card próprio, trava pegajosa).
+// - P2: semântica de CANCELADO DECIDIDA (21-23/10, CORRIGIDA EM C49 25/10):
+//   CANCELADO = empenho CANCELADO + recebida 0; SALDO CANCELADO = empenho
+//   CANCELADO + recebimento parcial (status novo, card próprio, trava pegajosa).
+//   O fator decisivo é o STATUS EMPENHO (col. 18) — saldo cancelado > 0 com
+//   empenho VALIDO NÃO muda o status (fica ENTREGUE).
 // - Criar módulo de cancelamento: SALDO CANCELADO + recalcularAgregadosCodigoUnico;
 //   caso 0115/2026.
 // - Processos a Cobrar e Agendamento de Entrega: tabs 1/3 de fornecedores.
@@ -297,8 +353,10 @@
 // - C16 (23/10/2026): manter o token em `localStorage` (decisão do
 //   proprietário); a correção foi só de XSS (`textContent`/`escJs`).
 // - C42 (23/10/2026): **nunca aplicar sem simulação prévia** e autorização do
-//   proprietário — `reparoC42CanceladosSimular()` → logs `[SIM]` → OK →
-//   `reparoC42CanceladosAplicar()`.
+//   proprietário. Reparo APLICADO e validado em 25/10 (proc_agreg 505→0 via
+//   C49); os wrappers `reparoC42Cancelados*` foram REMOVIDOS. O fluxo vigente
+//   para cancelamento de saldo é `cancelarSaldoPendenteBdProcessos(true, tok,
+//   codigos)` (simulação) → `false` (gravação), com lista de códigos obrigatória.
 // - C48 (23/10/2026): a suíte destrutiva roda em **cópia temporária** da
 //   planilha (`SIGAS_TESTE_*`), com restauração do ID e `setTrashed` no
 //   `finally`. Funções `testarCiclo*` chamadas diretamente ainda são residuais
@@ -327,8 +385,7 @@
 //    _configurarEmailProprietario() uma vez no editor.
 //
 //   reparoGeralBdProcessosV2(true|false)  // simula por padrão
-//   cancelarSaldoPendenteBdProcessos(sim, tok, codigos)  // C47: lista de códigos obrigatória
-//   reparoC42CanceladosSimular() / reparoC42CanceladosAplicar()  // TEMPORÁRIOS (23/10): descoberta automática; remover após validar
+//   cancelarSaldoPendenteBdProcessos(sim, tok, codigos)  // C47/C49: lista de códigos obrigatória
 //   recalcularAgregadosTodos()
 //   repararValoresNfZerados()
 //   limparSessoesMortas()                  // também é o handler do trigger
@@ -365,21 +422,21 @@
 //
 // | Arquivo                | Versão viva              | Responsabilidade                                              |
 // |------------------------|--------------------------|---------------------------------------------------------------|
-// | CONFIG.GS              | v1.11                    | Constantes, índices, rotas (gate C21 via PAGINAS_PROTEGIDAS, sem rota de foto), ID_PASTA_FOTOS_DRIVE, BDFORNECEDORES 11 cols, contratos de guard (FUNCOES_ESCRITA/LEITURA/MANUTENCAO_COM_GUARD); C11: SPREADSHEET_ID por Script Property + fallback validado. |
-// | UTEIS.GS               | v1.11                    | Globais únicas, hash (C09: sal por usuário `sha256$salt$hash` + migração do legado), sessões (C10: UUID; C13: faxina marca ATIVA vencida), `_executarComLock` (C12), logs, login, helpers Drive/foto (C18: exibição via Data URL), reparo de fotos, AUTORIZAÇÃO (exigirSessao/exigirLeitura/exigirAdminManutencao/exigirNivel) e gate de rota `_tokenRotaValido` (C21). |
+// | CONFIG.GS              | v1.12                    | Constantes, índices, rotas (gate C21 via PAGINAS_PROTEGIDAS, sem rota de foto), ID_PASTA_FOTOS_DRIVE, BDFORNECEDORES 11 cols, contratos de guard (FUNCOES_ESCRITA/LEITURA/MANUTENCAO_COM_GUARD); C11: SPREADSHEET_ID por Script Property + fallback validado. VERSAO_SISTEMA V.1.12.0 (C49). |
+// | UTEIS.GS               | v1.12                    | Globais únicas, hash (C09: sal por usuário `sha256$salt$hash` + migração do legado), sessões (C10: UUID; C13: faxina marca ATIVA vencida), `_executarComLock` (C12), logs, login, helpers Drive/foto (C18: exibição via Data URL; v1.12: _fotoSniffMime normaliza byte[] COM SINAL com & 0xFF — sniff de PNG funcionava errado no runtime), reparo de fotos, AUTORIZAÇÃO (exigirSessao/exigirLeitura/exigirAdminManutencao/exigirNivel) e gate de rota `_tokenRotaValido` (C21). |
 // | MDUSUARIOS.GS          | v2.7                     | CRUD de usuários (C09: senha com sal; C12: lock), foto, exclusão com lixeira, logs e opções de log. Leituras com exigirLeitura(token). |
-// | MDLICITADOS.GS         | v3.0                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo (status SALDO CANCELADO), _statusTravado, CRUD, recálculo, reparos (C42 com descoberta), cache e Recebimento; C07 data local no filtro; C08 status SUCESSO nos logs; C12 lock nas escritas com ID. Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). |
+// | MDLICITADOS.GS         | v3.1                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo (C49: STATUS EMPENHO col. 18 decide CANCELADO/SALDO CANCELADO; 4º argumento) + _statusEmpenhoCancelado + _statusTravado, CRUD, recálculo, reparos (C42 com descoberta), cache e Recebimento (trava R9 no status); C07 data local no filtro; C08 status SUCESSO nos logs; C12 lock nas escritas com ID. Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). |
 // | MDFORNECEDORES.GS      | v1.0                     | CRUD exclusivo da tela; grava somente BDFORNECEDORES e LOGS. Leituras com exigirLeitura(token). |
-// | DIAGNOSTICOS.GS        | v4.10                    | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46); infra_rotas exige C21 e proíbe rota de foto (C18); self-check do SPREADSHEET_ID (C11); C40 confere cabeçalhos críticos (warning de deslocamento). |
+// | DIAGNOSTICOS.GS        | v4.13                    | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46); infra_rotas exige C21 e proíbe rota de foto (C18); self-check do SPREADSHEET_ID (C11); C40 confere cabeçalhos críticos (warning de deslocamento); C49: proc_agreg repassa STATUS EMPENHO à régua e proc_regras avisa status cancelado sem empenho marcado / empenho cancelado com status comum. v4.12: diagnosticarReferenciasDuplicadas normaliza acento do cabeçalho + fallback COL_FORN_*. v4.13: usr_integ aceita hash C09 (_dgHashLoginValido) e fn_orfas segue delegação _...SemLock; scanner sess_guard segue a delegação C12 (fim do falso positivo). |
 // | index.html             | v1.6                     | Login, modal de sessão, senhas, anti-loop, successState e navegação com ?t=token (C21). |
 // | menuPrincipal.html     | v2.6                     | Menu por papel, watchdog v2.6, avatar Data URL, card Fornecedores e navegação com ?t=token + strip (C21). |
 // | moduloUsuarios.html    | v3.5 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B) e navegação com ?t=token + strip (C21). |
 // | moduloLicitados.html   | v2.7 / w2.6              | Cinco abas, Recebimento restaurado, PDFs (6 cards: + Saldo Cancelado, EXCEDENTE em Entregues), loader guard, restore idempotente, watchdog e navegação com ?t=token + strip (C21). |
 // | moduloFornecedores.html| v1.3 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). |
-// | AGENTS.GS              | documento (v5.19)        | Somente comentários de linha; não usar /* ... */. |
+// | AGENTS.GS              | documento (v5.24)        | Somente comentários de linha; não usar /* ... */. |
 // | SIGASMEMORY.MD         | memória viva (v5)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
 // | SIGASMEMORY.JS         | espelho da memória (v5)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1. |
-// | TESTESISTEMA.GS        | v1.10                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária) e regressão por bug (R14). Rodar no editor (canal @HEAD + devMode descartado). |
+// | TESTESISTEMA.GS        | v1.15                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de 30 casos (Fase 1, cobertura 75/75 com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS) e regressão por bug (R14 — v1.14: 2 bugs reais; v1.15: regressões dos falsos positivos do diag: hash C09 e órfãs via _...SemLock). Rodar no editor (canal @HEAD + devMode descartado). |
 // | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, README.md, .clasprc.json. |
 //
 // ### 4.1 Regra de definição única
@@ -716,6 +773,36 @@
 //   DIAGNOSTICOS_C46 8, LOGIN_C20 16, CONFIG_C11 4), `validarConsultas` 27/27,
 //   `validarDiagnosticosC46` 3/3, `validarLoginC20` 16/16. Nota: o deploy
 //   `AKfycb…Ow` foi republicado pelo proprietário como @455 (sem descrição).
+// - 25/10: workspace atrás do GitHub; `git pull` → f05c40c (15/15 arquivos
+//   idênticos ao editor, dif. só CRLF/LF no sigasMemory.js). Comparativo dos
+//   diagnósticos (com reparo × revertido 24/10) provou que o reparo C47
+//   funciona (proc_agreg 505→499; CANCELADO c/ recebimento 7→0; sem saldo
+//   82→75; card Saldo Cancelado 0→1). `sess_guard` ❌ diagnosticado como
+//   FALSO POSITIVO do scanner (não segue a delegação C12 → `_...SemLock`);
+//   correção do scanner ainda pendente.
+// - 25/10 (C49): proprietário apontou que a regra v2.9 do C47 estava ERRADA
+//   (4 exemplos canônicos); `_pendStatusSaldo` passou a receber o STATUS
+//   EMPENHO (col. 18) como fator decisivo. mdlicitados v3.1 (regra +
+//   `_statusEmpenhoCancelado` + cancel module grava EMPENHO CANCELADO +
+//   trava R9 no `confirmarRecebimento`), diagnosticos v4.11 (proc_agreg com
+//   STATUSEMP; proc_regras refeito), testeSistema v1.11 (bloco C49 com os 4
+//   exemplos), config V.1.12.0, Agents v5.20. **Nenhum dado alterado.**
+//   `node --check` OK. Aguarda `verificar-escopo-clasp.ps1` + `clasp push` +
+//   validação no editor (`testarSistemaCompleto()` e `diagnosticarSistema()`).
+// - 25/10 (Fase 1 validada): `testarSistemaCompleto()` → **267/267 em 48,3s**
+//   no editor (v1.12); commits 5570875 + 299d078 no GitHub.
+// - 25/10 (deploy @456): produção republicada via `clasp deploy -i` no MESMO
+//   deployment ID (`AKfycb…Ow`) — URL inalterada; agora roda C49 + Fase 1.
+// - 25/10 (faxina): scanner `sess_guard` corrigido em diagnosticos.js — segue
+//   a delegação `_executarComLock` → `_...SemLock` e remove comentários antes
+//   de comparar (fim do falso positivo das 4 escritas); wrappers C42
+//   `reparoC42CanceladosSimular/Aplicar` e `_c42CodigosCandidatos` removidos
+//   do mdlicitados (reparo já aplicado e validado; Agents tabela limpa).
+// - 25/10 (cobertura 100%): testeSistema v1.13 — 7 casos novos (SESS-02,
+//   TRIG-01 por inspeção de fonte, USER-01, FOTO-01, LIC-01, REC-01, MAN-01)
+//   + obterEmailSessao coberto em AUT-01; TESTES_COBERTURA_FALTA_MAX=0.
+//   Harness local: AMB-01 18/18, catálogo com 30 casos, cobertura 75/75.
+//   `node --check` e `verificar-escopo-clasp.ps1` OK.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -832,4 +919,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.19 =============================================
+// === FIM DO AGENTS_SIGAS v5.24 =============================================

@@ -1,7 +1,37 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE — v4.10 (23/10/2026) — SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE — v4.14 (25/10/2026) — SOMENTE LEITURA (não grava nas abas)
  * ARQUIVO ÚNICO: este conteúdo NÃO pode existir em outro .gs (busca global antes de colar).
+ *
+ * v4.13 - 25/10/2026: 2 FALSOS POSITIVOS corrigidos (R14, achados pelo
+ *        diagnosticarSistema das 14:06):
+ *        1) usr_integ marcava como ERRO o hash NOVO do C09 — o check só
+ *           aceitava o legado 64 hex, mas o login valida e MIGRA o hash
+ *           legado para 'sha256$sal$hash' (_migrarSenhaSeLegada); helper
+ *           novo _dgHashLoginValido aceita os dois formatos (contrato do
+ *           validarSenha). A antiga mensagem "use resetarSenhaUsuario"
+ *           gerava outro hash salgado que continuaria "errado".
+ *        2) fn_orfas não seguia a delegação C12: o chamador de
+ *           _uploadFotoParaDrive está em _salvarUsuarioSemLock (helper fora
+ *           do contrato) — agora anexa os corpos _...SemLock (padrão do
+ *           sess_guard) e remove comentários antes de contar chamadas.
+ *        (v4.11.1, lote anterior: scanner sess_guard segue a delegação
+ *        _executarComLock → _...SemLock — fim do falso positivo das 4 escritas.)
+ *
+ * v4.12 - 25/10/2026: diagnosticarReferenciasDuplicadas deixa de depender do
+ *        TEXTO do cabeçalho — normaliza acento ('REFERÊNCIA' → 'REFERENCIA',
+ *        NFD) e cai no fallback das constantes COL_FORN_ID/NOME/REFERENCIA
+ *        (mesmo contrato do resto do código). Antes, cabeçalho acentuado fazia
+ *        a função devolver {erro} em vez do array (achado pelo MAN-01 da suíte,
+ *        testeSistema v1.14 / R14).
+ *
+ * v4.11 — C49: STATUS EMPENHO (COL_PA_STATUSEMP, col. 18) vira o fator decisivo
+ *        de CANCELADO/SALDO CANCELADO em proc_agreg (passa o 4º argumento para
+ *        _pendStatusSaldo) e proc_regras é refeito: saem os avisos "CANCELADO
+ *        sem saldo" e "SALDO CANCELADO sem saldo" (normais pela semântica nova)
+ *        e entram "status cancelado sem empenho marcado" e "empenho cancelado
+ *        com status comum". Corrige as ~499 divergências ENTREGUE × SALDO
+ *        CANCELADO (regra v2.9 errada; dados intactos).
  *
  * v4.7 — leit_guard: o runtime fail-closed é skipado no editor, onde o
  *        proprietário é autorizado por design (_editorDoProprietario). Antes, o
@@ -194,7 +224,11 @@ function _dgContratoFuncoes() {
     'licitados': ['listarRegistrosLicitados', 'buscarRegistroLicitadoPorId', 'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado', 'obterAnosLicitados', 'filtrarRegistrosLicitados', 'listarRecebimentos', 'getOfRecebimentoCompleta', 'confirmarRecebimento', 'obterAnosRecebimento', 'listarItensBR', 'buscarItemBRPorId', 'salvarItemBR', 'excluirItemBR', 'listarBDBRList', 'salvarItemBDBRList', 'excluirItemBDBRList'],
     'fornecedores': ['listarFornecedores', 'buscarFornecedorPorId', 'salvarFornecedor', 'excluirFornecedor'],
     'manutencao': ['recalcularAgregadosCodigoUnico', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2', 'cancelarSaldoPendenteBdProcessos', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas'],
-    'diagnostico': ['diagnosticarSistema', 'obterRelatorioDiagnostico', 'diagnosticarCardsRecebimento', 'diagPing']
+    'diagnostico': ['diagnosticarSistema', 'obterRelatorioDiagnostico', 'diagnosticarCardsRecebimento', 'diagPing'],
+    // ✅ v4.14 (Fase 2) — runner fatiado do Ambiente de Testes (testesRunner.js).
+    // Coberto pelo caso RUN-01 da suíte (testeSistema v1.16); as 6 primeiras
+    // estão em FUNCOES_ESCRITA_COM_GUARD e testarAmbiente em FUNCOES_LEITURA_COM_GUARD.
+    'testes': ['testarAmbiente', 'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar', 'testesForcarLimpeza', 'testesRegistrarResultadosNavegador']
   };
 }
 // ############################# TESTES #############################
@@ -251,8 +285,8 @@ function _dtInfraFuncoes() {
  * Somente leitura: createTemplateFromFile não grava nada.
  */
 function _dtInfraRotas() {
-  var pages = ['login', 'menu', 'usuarios', 'licitados', 'fornecedores'];
-  var files = ['index', 'menuPrincipal', 'moduloUsuarios', 'moduloLicitados', 'moduloFornecedores'];
+  var pages = ['login', 'menu', 'usuarios', 'licitados', 'fornecedores', 'testes'];
+  var files = ['index', 'menuPrincipal', 'moduloUsuarios', 'moduloLicitados', 'moduloFornecedores', 'telaTestes'];
   var probs = [];
   try {
     var src = String(doGet.toString());
@@ -309,17 +343,38 @@ function _dtSessGuard() {
   var semGuard = [];
   var listaGuard = (typeof FUNCOES_ESCRITA_COM_GUARD === 'undefined') ? [] : FUNCOES_ESCRITA_COM_GUARD;
   if (!listaGuard.length) probs.push('FUNCOES_ESCRITA_COM_GUARD ausente ou vazia no CONFIG.');
+  var gGuard = (typeof globalThis !== 'undefined') ? globalThis : this;
   listaGuard.forEach(function (nome) {
     var fn = null;
-    try { fn = (typeof globalThis !== 'undefined' ? globalThis : this)[nome]; } catch (e) {}
+    try { fn = gGuard[nome]; } catch (e) {}
     if (typeof fn !== 'function') { semGuard.push(nome + ' (ausente)'); return; }
     var src = '';
-    try { src = Function.prototype.toString.call(fn); } catch (e) {}
-    if (src.indexOf('exigirSessao(') === -1) semGuard.push(nome);
+    try { src = Function.prototype.toString.call(fn); } catch (e2) {}
+    // ✅ 25/10/2026 — correção do FALSO POSITIVO: a guarda pode estar no helper
+    // "_...SemLock" chamado via _executarComLock (delegação C12), como já faz o
+    // teste AUTORIZACAO_SERVIDOR (_fonteFuncaoComDelegacao). O scanner anterior
+    // olhava só o corpo público e acusava salvarUsuario, confirmarRecebimento,
+    // salvarItemBR e salvarItemBDBRList sem motivo.
+    var extra = '', helperAusente = [];
+    var reSemLock = /(_[A-Za-z0-9_]+SemLock)\s*\(/g;
+    var mSem;
+    while ((mSem = reSemLock.exec(src)) !== null) {
+      var alvo = null;
+      try { alvo = gGuard[mSem[1]]; } catch (e3) {}
+      if (typeof alvo !== 'function') { helperAusente.push(mSem[1]); continue; }
+      try { extra += '\n' + Function.prototype.toString.call(alvo); } catch (e4) {}
+    }
+    if (helperAusente.length) {
+      semGuard.push(nome + ' (delega via _executarComLock mas o helper ' + helperAusente.join(',') + ' não existe)');
+      return;
+    }
+    // Remove comentários para não confundir menção em documentação com chamada.
+    var codigo = (src + extra).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    if (codigo.indexOf('exigirSessao(') === -1) semGuard.push(nome);
   });
   if (semGuard.length) probs.push('📄 Escritas sem exigirSessao(): ' + semGuard.join(', '));
   if (probs.length) return _dgFail('Guard server-side com ' + probs.length + ' problema(s).', probs);
-  return _dgOk('Guard OK: token vazio/falso rejeitado; ' + listaGuard.length + ' escrita(s) chamam exigirSessao().');
+  return _dgOk('Guard OK: token vazio/falso rejeitado; ' + listaGuard.length + ' escrita(s) chamam exigirSessao() (delegação C12 → _...SemLock considerada).');
 }
 /**
  * ✅ C44 (21/10/2026) — CICLO DE AUTENTICAÇÃO.
@@ -492,6 +547,17 @@ function _dtFotosSaude() {
   if (probs.length) return _dgFail(probs.length + ' problema(s) em fotos de perfil.', probs);
   return _dgOk('FOTOS saudáveis: ' + comFoto + ' usuário(s) com foto; IDs válidos e arquivos íntegros' + (checks ? ' (Drive verificado: ' + checks + ')' : '') + '.');
 }
+/**
+ * ✅ v4.13/C09 — hash de LOGIN válido nos DOIS formatos aceitos pelo login:
+ * legado (64 hex) e o atual 'sha256$<sal 32 hex>$<hash 64 hex>' de
+ * _gerarHashComSal. O check antigo só aceitava o legado e marcava como ERRO
+ * o formato NOVO correto — como o próprio login migra o hash legado
+ * (_migrarSenhaSeLegada), o dono "virava erro" no diag após logar no app.
+ */
+function _dgHashLoginValido(se) {
+  var s = String(se == null ? '' : se);
+  return /^[0-9a-f]{64}$/i.test(s) || /^sha256\$[0-9a-f]{32}\$[0-9a-f]{64}$/i.test(s);
+}
 function _dtUsuariosIntegridade() {
   var sh = _dgSheet(ABA_LOGIN);
   if (!sh) return _dgFail('📄 Planilha: aba LOGIN ausente.');
@@ -507,7 +573,7 @@ function _dtUsuariosIntegridade() {
     else emails[em.toLowerCase()] = 1;
     if (em && em !== em.toLowerCase()) { warns++; det.push(onde + ': e-mail com maiúsculas — funciona, mas o login normaliza para minúsculas; padronize para evitar confusão.'); }
     if ([PERMISSAO_ADMIN, PERMISSAO_COLAB, PERMISSAO_CONVIDADO].indexOf(pe) === -1) { fails++; det.push(onde + ': permissão "' + pe + '" inválida (esperado ADMIN, COLAB ou CONVIDADO).'); }
-    if (!/^[0-9a-f]{64}$/.test(se)) { fails++; det.push(onde + ': hash de senha fora do formato SHA-256 (64 hexadecimais) — use resetarSenhaUsuario para regenerar.'); }
+    if (!_dgHashLoginValido(se)) { fails++; det.push(onde + ': hash de senha fora dos formatos aceitos (legado 64 hex ou C09 "sha256$sal$hash") — use resetarSenhaUsuario para regenerar.'); }
   }
   if (fails) return _dgFail(fails + ' erro(s) de integridade na aba LOGIN.', det);
   if (warns) return _dgWarn('LOGIN íntegro, com ' + warns + ' aviso(s) de padronização.', det);
@@ -620,7 +686,7 @@ function _dtProcAgregados() {
   var dR = shR.getDataRange().getValues(), dP = shP.getDataRange().getValues();
   var somas = {};
   for (var i = 1; i < dR.length; i++) { var c = _codKey(dR[i][COL_REC_CODIGO]); if (c) somas[c] = (somas[c] || 0) + _numBR(dR[i][COL_REC_QTD]); }
-  var legenda = 'LEGENDA: "hoje" = o que está GRAVADO nas colunas QTD RECEBIDA / QTD PENDÊNCIA / STATUS ENTREGA da aba BDPROCESSOS; "regra" = cálculo único do sistema (recebido = soma dos lançamentos de BDCAD-REC pelo Código Único; pendência = pedido − recebido − saldo cancelado; status derivado de _pendStatusSaldo com trava de CANCELADO/SALDO CANCELADO).';
+  var legenda = 'LEGENDA: "hoje" = o que está GRAVADO nas colunas QTD RECEBIDA / QTD PENDÊNCIA / STATUS ENTREGA da aba BDPROCESSOS; "regra" = cálculo único do sistema (recebido = soma dos lançamentos de BDCAD-REC pelo Código Único; pendência = pedido − recebido − saldo cancelado, zerada quando o EMPENHO está CANCELADO; status derivado de _pendStatusSaldo — C49: STATUS EMPENHO (col. 18) decide CANCELADO/SALDO CANCELADO — com trava de CANCELADO/SALDO CANCELADO).';
   var div = [], semOF = 0;
   var tabBody = []; // ✅ v3.9: linhas da tabela do PDF
   for (var j = 1; j < dP.length; j++) {
@@ -631,7 +697,7 @@ function _dtProcAgregados() {
     var temRec = (cod && (cod in somas));
     if (!temRec && saldo <= 0) continue;
     var recebida = temRec ? somas[cod] : _numBR(row[COL_PA_QTDRECEBIDA]);
-    var r = _pendStatusSaldo(row[COL_PA_QTD], recebida, saldo);
+    var r = _pendStatusSaldo(row[COL_PA_QTD], recebida, saldo, row[COL_PA_STATUSEMP]);
     var curSt = String(row[COL_PA_STATUSENTREGA] || '').trim().toUpperCase();
     var stFin = _statusTravado(curSt, r.status);   // ✅ C47 trava (CANCELADO/SALDO CANCELADO)
     var stRec = _numBR(row[COL_PA_QTDRECEBIDA]);
@@ -685,70 +751,77 @@ function _dtProcRegras() {
   if (!shP) return _dgFail('📄 Planilha: aba BDPROCESSOS ausente.');
   var d = shP.getDataRange().getValues(), det = [], warns = 0;
   var CAPT = 40;
-  var ofBad = 0, cancComRec = 0, cancSemSaldo = 0;
-  var salCancSemSaldo = 0, salCancSemRec = 0, salCancPendNeg = 0;
-  var amostrasOf = [], amostrasCancRec = [], amostrasCancSem = [], amostrasSalCanc = [];
+  var ofBad = 0, cancComRec = 0, cancSemEmp = 0;
+  var salCancSemRec = 0, salCancPendNeg = 0, empCancStComum = 0;
+  var amostrasOf = [], amostrasCancRec = [], amostrasSemEmp = [], amostrasSalCanc = [], amostrasEmpCanc = [];
   var tabBody = [];
   for (var i = 1; i < d.length; i++) {
     var of = _str(d[i][COL_PA_NUMOF]).trim();
     var st = String(d[i][COL_PA_STATUSENTREGA] || '').trim().toUpperCase();
+    var emp = _str(d[i][COL_PA_STATUSEMP]).trim().toUpperCase();
+    var empCanc = _statusEmpenhoCancelado(d[i][COL_PA_STATUSEMP]);
     var rec = _numBR(d[i][COL_PA_QTDRECEBIDA]);
     var sal = _numBR(d[i][COL_PA_SALDOCANCELADO]);
     if (of && !/^\d{4}\/\d{4}$/.test(of)) {
       ofBad++;
       if (amostrasOf.length < 6) amostrasOf.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': Nº OF "' + of + '" fora do padrão 0000/0000.');
-      if (ofBad <= CAPT) tabBody.push([String(i + 1), of, st || '-', String(rec), String(sal), 'Nº OF fora do padrão 0000/0000']);
+      if (ofBad <= CAPT) tabBody.push([String(i + 1), of, st || '-', emp || '-', String(rec), String(sal), 'Nº OF fora do padrão 0000/0000']);
     }
-    if (st === 'CANCELADO') {
-      if (rec > 0) {
-        cancComRec++;
-        if (amostrasCancRec.length < 6) amostrasCancRec.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=CANCELADO mas QTD RECEBIDA=' + rec + ' > 0 (padronizar com cancelarSaldoPendenteBdProcessos → SALDO CANCELADO).');
-        if (cancComRec <= CAPT) tabBody.push([String(i + 1), of || '-', st, String(rec), String(sal), 'CANCELADO com QTD RECEBIDA > 0 (padronizar p/ SALDO CANCELADO)']);
-      }
-      if (sal <= 0) {
-        cancSemSaldo++;
-        if (amostrasCancSem.length < 6) amostrasCancSem.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=CANCELADO sem SALDO CANCELADO > 0 (marcação manual antiga; o módulo de cancelamento padronizará).');
-        if (cancSemSaldo <= CAPT) tabBody.push([String(i + 1), of || '-', st, String(rec), String(sal), 'CANCELADO sem SALDO CANCELADO > 0 (marcação manual antiga)']);
-      }
-    } else if (st === 'SALDO CANCELADO') {
-      var pendC = _numBR(d[i][COL_PA_QTDPENDENCIA]);
-      if (sal <= 0) {
-        salCancSemSaldo++;
-        if (amostrasSalCanc.length < 6) amostrasSalCanc.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=SALDO CANCELADO mas SALDO CANCELADO=' + sal + ' — dado sobrescrito; rodar cancelarSaldoPendenteBdProcessos (simulação) para repadronizar.');
-        if (salCancSemSaldo <= CAPT) tabBody.push([String(i + 1), of || '-', st, String(rec), String(sal), 'SALDO CANCELADO sem saldo > 0 (dado sobrescrito)']);
-      } else if (rec <= 0) {
+    if (st === 'CANCELADO' && rec > 0) {
+      cancComRec++;
+      if (amostrasCancRec.length < 6) amostrasCancRec.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=CANCELADO mas QTD RECEBIDA=' + rec + ' > 0 (padronizar com cancelarSaldoPendenteBdProcessos → SALDO CANCELADO + EMPENHO CANCELADO).');
+      if (cancComRec <= CAPT) tabBody.push([String(i + 1), of || '-', st, emp || '-', String(rec), String(sal), 'CANCELADO com QTD RECEBIDA > 0 (padronizar p/ SALDO CANCELADO)']);
+    }
+    // ✅ C49 — CANCELADO/SALDO CANCELADO só se derivam do STATUS EMPENHO (col. 18);
+    // saldo cancelado > 0 NÃO decide mais status (ex. 1 do proprietário: ENTREGUE).
+    if ((st === 'CANCELADO' || st === 'SALDO CANCELADO') && !empCanc) {
+      cancSemEmp++;
+      if (amostrasSemEmp.length < 6) amostrasSemEmp.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS="' + st + '" mas STATUS EMPENHO="' + (emp || 'vazio') + '" — a régua C49 só reproduz esse status com o empenho marcado CANCELADO (trava R9 mantém o status; marcar col. 18 para consistir).');
+      if (cancSemEmp <= CAPT) tabBody.push([String(i + 1), of || '-', st, emp || '-', String(rec), String(sal), 'Status cancelado sem EMPENHO CANCELADO (marcar col. 18)']);
+    }
+    if (st === 'SALDO CANCELADO') {
+      if (rec <= 0) {
         salCancSemRec++;
         if (amostrasSalCanc.length < 6) amostrasSalCanc.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=SALDO CANCELADO sem recebimento — deveria ser CANCELADO (cancelamento total).');
-        if (salCancSemRec <= CAPT) tabBody.push([String(i + 1), of || '-', st, String(rec), String(sal), 'SALDO CANCELADO sem recebimento (deveria ser CANCELADO)']);
-      } else if (pendC < 0) {
-        salCancPendNeg++;
-        if (amostrasSalCanc.length < 6) amostrasSalCanc.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=SALDO CANCELADO com PENDÊNCIA negativa (' + pendC + ') — recebimento após o cancelamento; revisar manualmente (trava R9 mantém o status).');
-        if (salCancPendNeg <= CAPT) tabBody.push([String(i + 1), of || '-', st, String(rec), String(sal), 'SALDO CANCELADO com pendência negativa (' + pendC + ')']);
+        if (salCancSemRec <= CAPT) tabBody.push([String(i + 1), of || '-', st, emp || '-', String(rec), String(sal), 'SALDO CANCELADO sem recebimento (deveria ser CANCELADO)']);
+      } else {
+        var pendC = _numBR(d[i][COL_PA_QTDPENDENCIA]);
+        if (pendC < 0) {
+          salCancPendNeg++;
+          if (amostrasSalCanc.length < 6) amostrasSalCanc.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=SALDO CANCELADO com PENDÊNCIA negativa (' + pendC + ') — recebimento após o cancelamento; revisar manualmente (trava R9 mantém o status).');
+          if (salCancPendNeg <= CAPT) tabBody.push([String(i + 1), of || '-', st, emp || '-', String(rec), String(sal), 'SALDO CANCELADO com pendência negativa (' + pendC + ')']);
+        }
       }
     }
+    if (empCanc && st !== 'CANCELADO' && st !== 'SALDO CANCELADO') {
+      empCancStComum++;
+      if (amostrasEmpCanc.length < 6) amostrasEmpCanc.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS EMPENHO=CANCELADO mas STATUS ENTREGA="' + (st || 'vazio') + '" — padronizar com reparoGeralBdProcessosV2 (simulação) → CANCELADO (sem recebimento) ou SALDO CANCELADO (com recebimento).');
+      if (empCancStComum <= CAPT) tabBody.push([String(i + 1), of || '-', st || '-', emp, String(rec), String(sal), 'Empenho CANCELADO com status comum (padronizar)']);
+    }
   }
-  var omit = (ofBad > CAPT ? ofBad - CAPT : 0) + (cancComRec > CAPT ? cancComRec - CAPT : 0) + (cancSemSaldo > CAPT ? cancSemSaldo - CAPT : 0) +
-    ((salCancSemSaldo > CAPT ? salCancSemSaldo - CAPT : 0) + (salCancSemRec > CAPT ? salCancSemRec - CAPT : 0) + (salCancPendNeg > CAPT ? salCancPendNeg - CAPT : 0));
-  if (omit > 0) tabBody.push(['…', '', '', '', '', '(+ ' + omit + ' ocorrência(s) não listadas — ver Logger)']);
+  var omit = (ofBad > CAPT ? ofBad - CAPT : 0) + (cancComRec > CAPT ? cancComRec - CAPT : 0) + (cancSemEmp > CAPT ? cancSemEmp - CAPT : 0) +
+    ((salCancSemRec > CAPT ? salCancSemRec - CAPT : 0) + (salCancPendNeg > CAPT ? salCancPendNeg - CAPT : 0) + (empCancStComum > CAPT ? empCancStComum - CAPT : 0));
+  if (omit > 0) tabBody.push(['…', '', '', '', '', '', '(+ ' + omit + ' ocorrência(s) não listadas — ver Logger)']);
   if (ofBad) { warns++; det = det.concat(['WARN OF fora do padrão: ' + ofBad].concat(amostrasOf)); }
   if (cancComRec) { warns++; det = det.concat(['WARN CANCELADO com recebimento > 0: ' + cancComRec].concat(amostrasCancRec)); }
-  if (cancSemSaldo) { warns++; det = det.concat(['WARN CANCELADO sem saldo > 0: ' + cancSemSaldo].concat(amostrasCancSem)); }
-  if (salCancSemSaldo || salCancSemRec || salCancPendNeg) {
+  if (cancSemEmp) { warns++; det = det.concat(['WARN status cancelado SEM empenho cancelado (col. 18): ' + cancSemEmp].concat(amostrasSemEmp)); }
+  if (salCancSemRec || salCancPendNeg) {
     warns++;
-    det = det.concat(['WARN SALDO CANCELADO anômalo (sem saldo: ' + salCancSemSaldo + ' | sem recebimento: ' + salCancSemRec + ' | pendência negativa: ' + salCancPendNeg + ')'].concat(amostrasSalCanc));
+    det = det.concat(['WARN SALDO CANCELADO anômalo (sem recebimento: ' + salCancSemRec + ' | pendência negativa: ' + salCancPendNeg + ')'].concat(amostrasSalCanc));
   }
+  if (empCancStComum) { warns++; det = det.concat(['WARN empenho CANCELADO com status comum (candidato a padronização): ' + empCancStComum].concat(amostrasEmpCanc)); }
   if (warns) {
     return _dgWarn('Regras de OF/CANCELADO com ' + warns + ' ponto(s) de atenção (amostras listadas; totais no início de cada grupo).', det, {
       tabela: {
-        titulo: 'proc_regras — Formato de OF + semântica CANCELADO/SALDO CANCELADO: ' + warns + ' ponto(s) de atenção (OF fora padrão: ' + ofBad + ' | CANCELADO c/ recebimento: ' + cancComRec + ' | CANCELADO s/ saldo: ' + cancSemSaldo + ' | SALDO CANCELADO anômalo: ' + (salCancSemSaldo + salCancSemRec + salCancPendNeg) + ').',
-        notas: ['AÇÃO: linhas CANCELADO com recebimento e linhas SALDO CANCELADO anômalas são padronizadas por cancelarSaldoPendenteBdProcessos (simular antes de aplicar); NÃO editar status/saldo manualmente na planilha.'],
-        head: ['Linha', 'Nº OF', 'Status Entrega', 'QTD Recebida', 'Saldo Cancelado', 'Apontamento'],
-        widths: [15, 30, 30, 30, 30, 152],
+        titulo: 'proc_regras — Formato de OF + semântica C49 (STATUS EMPENHO decide CANCELADO/SALDO CANCELADO): ' + warns + ' ponto(s) de atenção (OF fora padrão: ' + ofBad + ' | CANCELADO c/ recebimento: ' + cancComRec + ' | cancelado s/ empenho marcado: ' + cancSemEmp + ' | SALDO CANCELADO anômalo: ' + (salCancSemRec + salCancPendNeg) + ' | empenho cancelado c/ status comum: ' + empCancStComum + ').',
+        notas: ['AÇÃO: linhas CANCELADO com recebimento são padronizadas por cancelarSaldoPendenteBdProcessos (simular antes de aplicar — grava também STATUS EMPENHO=CANCELADO); empenho CANCELADO com status comum por reparoGeralBdProcessosV2 (simulação); status cancelado sem a coluna 18 marcada: marcar STATUS EMPENHO=CANCELADO manualmente (o cancelamento é decidido pelo usuário após contato com o fornecedor). NÃO editar status/saldo manualmente na planilha.'],
+        head: ['Linha', 'Nº OF', 'Status Entrega', 'Status Empenho', 'QTD Recebida', 'Saldo Cancelado', 'Apontamento'],
+        widths: [15, 26, 28, 26, 26, 26, 104],
         body: tabBody
       }
     });
   }
-  return _dgOk('Formatos de OF e semântica de CANCELADO coerentes.');
+  return _dgOk('Formatos de OF e semântica C49 (empenho decide CANCELADO/SALDO CANCELADO) coerentes.');
 }
 function _dtCards() {
   try {
@@ -850,7 +923,7 @@ function diagnosticarSistema(categoria, token) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.10 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.14 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');
@@ -1183,7 +1256,8 @@ function _dgContratoUi() {
     moduloUsuarios: ['tblBody', 'tblLogsBody', 'countBadge', 'countLogsBadge', 'filterNome', 'filterPermissao', 'btnFiltrar', 'btnLimparFiltros', 'logDataIni', 'logDataFim', 'logUsuario', 'logAcao', 'btnFiltrarLogs', 'btnLimparLogs', 'btnAtualizarLogs', 'btnGerarPdfLogs', 'btnGerarPdfDiagnostico', 'modalFormUsuario', 'uId', 'uNome', 'uEmail', 'uSenha', 'uPerm', 'fgSenha', 'fotoPreview', 'inputFotoUsuario', 'btnRemoverFoto', 'btnSalvar', 'modalResetSenha', 'btnConfirmarReset', 'modalExcluir', 'btnConfirmarExcluir', 'btnAbrirConfig', 'confgDiag', 'btnFecharConfig', 'diagConsoleWrap', 'diagConsole', 'diagConsoleClock'],
     moduloFornecedores: ['tblFornBody', 'countFornBadge', 'fFornNome', 'btnFiltrarForn', 'btnLimparForn', 'btnAddFornecedor', 'btnPdfFornecedores', 'modalFormFornecedor', 'fornFormTitle', 'foId', 'foNome', 'foReferencia', 'foEmail', 'foEmailAlt', 'foContato', 'foFone1', 'foContato2', 'foFone2', 'foSite', 'foObs', 'btnSalvarFornecedor', 'modalExcluirFornecedor', 'btnConfirmarExcluirFornecedor', 'modalDetalhesFornecedor', 'fornDetGrid'],
     menuPrincipal: ['loaderWrap', 'cardsGrid', 'cardAdmin', 'btnLogout'],
-    index: ['btnLogin', 'successState']
+    index: ['btnLogin', 'successState'],
+    telaTestes: []
   };
 }
 function _dtUiContratos() {
@@ -1260,9 +1334,24 @@ function _dtFnOrfas() {
   var serverSrc = '';
   Object.keys(contrato).forEach(function (g2) {
     (contrato[g2] || []).forEach(function (f2) {
-      try { if (typeof G[f2] === 'function') serverSrc += '\n' + G[f2].toString(); } catch (e2) { }
+      var src2 = '';
+      try { if (typeof G[f2] === 'function') src2 = G[f2].toString(); } catch (e2) { }
+      if (!src2) return;
+      serverSrc += '\n' + src2;
+      // ✅ v4.13 — delegação C12 (mesma correção do sess_guard): o chamador pode
+      // estar no helper _...SemLock, FORA do contrato — ex.: _uploadFotoParaDrive
+      // é chamado por _salvarUsuarioSemLock e saía listada como "órfã" (falso
+      // positivo da mesma classe do scanner de escritas).
+      var reSemLock = /(_[A-Za-z0-9_]+SemLock)\s*\(/g;
+      var mSem;
+      while ((mSem = reSemLock.exec(src2)) !== null) {
+        try { if (typeof G[mSem[1]] === 'function') serverSrc += '\n' + G[mSem[1]].toString(); } catch (e3) { }
+      }
     });
   });
+  // Remove comentários: menção em documentação não conta como chamada
+  // (mesma régua do sess_guard).
+  serverSrc = serverSrc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   var manutencao = ['reparoGeralBdProcessosV2', 'recalcularAgregadosTodos', 'recalcularAgregadosCodigoUnico', 'repararValoresNfZerados', 'cancelarSaldoPendenteBdProcessos', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'repararFotosUrl', 'diagnosticarSistema', 'diagnosticarCardsRecebimento', 'testeFotoDataUrl', 'testeAvatarCompleto', 'diagPing', 'diagConst', 'obterRelatorioDiagnostico', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas', '_configurarEmailProprietario', '_tokenRotaValido', '_paginaLoginPadrao', '_resolverSpreadsheetId', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'buscarUsuario'];
   var orfas = [];
   Object.keys(contrato).forEach(function (grupo) {
@@ -1340,11 +1429,16 @@ function diagnosticarReferenciasDuplicadas(token) {
   var head = d[0], iRef = -1, iNome = -1, iId = -1;
   for (var c = 0; c < head.length; c++) {
     var h = String(head[c] || '').toUpperCase();
-    if (iRef < 0 && h.indexOf('REFERENCIA') !== -1) iRef = c;
-    if (iNome < 0 && (h.indexOf('FORNECEDOR') !== -1 || h.indexOf('NOME') !== -1)) iNome = c;
-    if (iId < 0 && h === 'ID') iId = c;
+    // ✅ v1.14: normaliza acento ('REFERÊNCIA' também casa) e cai no fallback
+    // das constantes do config — o diagnóstico não depende do texto do cabeçalho.
+    var hn = h.normalize ? h.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : h;
+    if (iRef < 0 && hn.indexOf('REFERENCIA') !== -1) iRef = c;
+    if (iNome < 0 && (hn.indexOf('FORNECEDOR') !== -1 || hn.indexOf('NOME') !== -1)) iNome = c;
+    if (iId < 0 && hn === 'ID') iId = c;
   }
-  if (iRef < 0 || iNome < 0) return { erro: 'Cabeçalho de BDFORNECEDORES sem REFERENCIA/NOME — verifique manualmente.' };
+  if (iRef < 0) iRef = COL_FORN_REFERENCIA;
+  if (iNome < 0) iNome = COL_FORN_NOME;
+  if (iId < 0) iId = COL_FORN_ID;
   var grupos = {};
   for (var i = 1; i < d.length; i++) {
     var ref = String(d[i][iRef] || '').trim().toLowerCase();

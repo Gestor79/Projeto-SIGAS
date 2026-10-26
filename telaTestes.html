@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<!-- ===TELA-TESTES.HTML | v1.0 - Fase 2 do Ambiente de Testes (runner fatiado) === -->
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ambiente de Testes | SIGAS</title>
+<style>
+/* Estilos mínimos essenciais para funcionamento, sem dependência de outras páginas */
+:root {
+  --brand: #2563eb;
+  --brand-dark: #1e40af;
+  --bg: #f8fafc;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #cbd5e1;
+  --white: #fff;
+  --success: #16a34a;
+  --danger: #dc2626;
+  --warning: #d97706;
+  --radius: 8px;
+}
+* { box-sizing: border-box; margin:0; padding:0; outline:none; }
+body { font-family: 'Poppins', sans-serif; background: var(--bg); color: var(--text); }
+#ttTitulo { font-size: 1.75rem; font-weight:600; margin-bottom:1rem; text-align:center; padding-top:1rem; }
+#ttInfoBar { font-size: .9rem; color:var(--muted); margin-bottom:1rem; text-align:center; }
+.ttLoading { text-align:center; padding:2rem; }
+.ttError { color:var(--danger); font-weight:600; }
+.ttSuccess { color:var(--success); }
+.ttWarning { color:var(--warning); }
+button { cursor:pointer; }
+button:disabled { opacity:.6; cursor:not-allowed; }
+.ttProgressWrap { margin:1rem 0; }
+.ttProgressBar { background:#e2e8f0; height:8px; border-radius:4px; overflow:hidden; margin:.5rem 0; }
+.ttProgressBarInner { background:var(--brand); height:100%; width:0%; transition:width .3s; }
+.ttProgressText { font-size:.85rem; }
+.ttMsgBox { padding:.75rem; border-radius:var(--radius); margin:.75rem 0; font-size:.85rem; display:none; }
+.ttMsgBox.error { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+.ttMsgBox.success { background:#f0fdf4; color:#16a34a; border:1px solid #bbf7d0; }
+.ttTbl { width:100%; border-collapse:collapse; margin:.75rem 0; font-size:.85rem; }
+.ttTbl th, .ttTbl td { border:1px solid var(--border); padding:.5rem; text-align:left; }
+.ttTbl th { background:#f1f5f9; }
+.ttTbl .ttStatusIcon { font-weight:600; }
+.ttBtn { padding:.45rem .9rem; border:none; border-radius:var(--radius); font-size:.85rem; margin:.2rem; }
+.ttBtn-primary { background:var(--brand); color:#fff; }
+.ttBtn-primary:hover { background:var(--brand-dark); }
+.ttBtn-danger { background:var(--danger); color:#fff; }
+.ttBtn-warning { background:var(--warning); color:#fff; }
+.ttBtn:disabled { opacity:.5; }
+.ttHistoryItem { padding:.5rem; border-bottom:1px solid var(--border); cursor:pointer; }
+.ttHistoryItem:hover { background:#f8fafc; }
+.ttHistoryItem.selected { background:#e0f2fe; }
+.ttDetailsWrap { display:none; padding:1rem; border:1px solid var(--border); background:#fff; margin:.5rem 0; }
+.ttDetailsClose { float:right; cursor:pointer; }
+.ttNavegadorBody .ttRow { padding:.4rem; border-bottom:1px solid var(--border); }
+.ttOverlay { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:center; justify-content:center; z-index:1000; }
+.ttModal { background:#fff; padding:1.5rem; border-radius:12px; max-width:400px; width:90%; }
+.ttModalTitle { font-size:1.2rem; margin-bottom:1rem; }
+.ttModalActions { display:flex; gap:.75rem; margin-top:1rem; justify-content:center; }
+.ttExportPanel { margin:.75rem 0; }
+.ttCoberturaWrap { border:1px solid var(--border); padding:.75rem; border-radius:var(--radius); background:#fff; }
+.ttCoberturaPct { font-size:1.1rem; font-weight:600; }
+.ttCoberturaLista { margin:.5rem 0; }
+.ttMapFilter { margin:.5rem 0; }
+.ttStatusIcone { font-weight:600; }
+.ttFmtDuracao { font-family:monospace; }
+.ttPctBarra { font-weight:600; }
+.ttMontarCsv { font-family:monospace; white-space:pre; }
+</style>
+</head>
+<body>
+<div id="ttTitulo">Ambiente de Testes</div>
+<div id="ttInfoBar">Carregando...</div>
+<div class="ttMsgBox" id="ttMsgBox"></div>
+<div class="ttProgressWrap hidden" id="ttProgressWrap">
+  <div class="ttProgressText">Execução: <span id="ttProgressText">0 / 0</span></div>
+  <div class="ttProgressBar"><div class="ttProgressBarInner" id="ttProgressBarInner"></div></div>
+</div>
+<div class="ttButtons" style="margin:1rem 0;">
+  <button id="btnTestesRapido" class="ttBtn ttBtn-primary">Executar Rápido</button>
+  <button id="btnTestesCompleto" class="ttBtn ttBtn-primary">Executar Completo</button>
+  <button id="btnTestesRetomar" class="ttBtn ttBtn-warning" disabled>Retomar</button>
+  <button id="btnTestesLimpeza" class="ttBtn ttBtn-danger">Forçar Limpeza</button>
+  <button id="btnTestesNavegador" class="ttBtn ttBtn-primary">Testes do Navegador</button>
+  <button id="btnTesteManual" class="ttBtn ttBtn-warning">Testar Ambiente Manual</button>
+</div>
+<div id="testesStatusMsg" class="ttMsgBox hidden"></div>
+<div id="testesProgressWrap" class="ttProgressWrap hidden">
+  <div class="ttProgressText">Progresso: <span id="testesProgressText">0 / 0</span></div>
+  <div class="ttProgressBar"><div class="ttProgressBarInner" id="testesProgressBarInner"></div></div>
+</div>
+<div id="tblTestesBody" class="ttTbl hidden"></div>
+<div id="testesMsgBox" class="ttMsgBox hidden"></div>
+<div id="testesCoberturaWrap" class="ttCoberturaWrap hidden">
+  <div class="ttCoberturaPct">Cobertura: <span id="testesCoberturaPct">0%</span> (<span id="testesCoberturaFaltam">0</span> faltam)</div>
+  <div id="testesCoberturaLista" class="ttCoberturaLista"></div>
+</div>
+<div id="tblMapaBody" class="ttTbl hidden"></div>
+<div id="testesMapaFiltro" class="ttMapFilter hidden">
+  <input type="text" placeholder="Filtrar mapa..." style="width:100%; padding:.4rem; border-radius:var(--radius); border:1px solid var(--border);">
+</div>
+<div class="ttExportPanel hidden" id="ttExportPanel">
+  <button id="btnMapaCopiarJson" class="ttBtn ttBtn-primary">Copiar JSON do Mapa</button>
+  <button id="btnMapaExportarCsv" class="ttBtn ttBtn-primary">Exportar CSV do Mapa</button>
+</div>
+<div id="tblHistoricoBody" class="ttTbl hidden">
+  <div style="max-height:200px; overflow-y:auto; border:1px solid var(--border);">
+    <!-- Histórico de execuções -->
+  </div>
+</div>
+<div id="historicoDetWrap" class="ttDetailsWrap hidden">
+  <button class="ttDetailsClose" onclick="toggleHistoricoDetalhes()">✖</button>
+  <h4>Detalhes da Execução</h4>
+  <div id="tblHistoricoDetBody" class="ttTbl"></div>
+</div>
+<div id="tblNavegadorBody" class="ttTbl hidden">
+  <!-- Resultados dos testes de navegador -->
+</div>
+<div id="ttLoadingOverlay" class="ttOverlay">
+  <div class="ttModal">
+    <div class="ttModalTitle">Carregando ambiente de testes...</div>
+    <div class="ttLoading">Aguarde...</div>
+  </div>
+</div>
+
+<!-- inclui a página de testes do navegador (contém funções puras e casos) -->
+<!-- <?!= HtmlService.createHtmlOutputFromFile('testesNavegador').getContent() ?> -->
+
+<script>
+// Helper para exibir mensagens
+function exibirMsg(id, txt, tipo) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = txt;
+  el.className = 'ttMsgBox ' + (tipo || '');
+  el.style.display = 'flex';
+}
+
+// Ocultar loading overlay
+function ocultarLoading() { document.getElementById('ttLoadingOverlay').style.display = 'none'; }
+
+// Estado global da tela
+let estadoTela = { token: null, runInfo: null, historico: [], mapaErros: [], casoCatalogo: [], cobertura: null, fontesFrontend: {}, carregado: false };
+
+// Extrai token da URL, limpa-a e retorna-a (espera ?t=...)
+function extrairTokenUrl() {
+  const url = new URL(window.location.href);
+  const t = url.searchParams.get('t');
+  if (t) {
+    url.searchParams.delete('t');
+    history.replaceState({}, document.title, url.toString());
+  }
+  return t || null;
+}
+
+// Boot principal
+function carregarAmbiente(token) { console.log('carregarAmbiente chamado', token);
+  if (!token) {
+    exibirMsg('ttInfoBar', 'Token de sessão ausente. Faça login novamente.', 'error');
+    ocultarLoading();
+    return;
+  }
+  estadoTela.token = token;
+  // chamar google.script.run para testarAmbiente
+  google.script.run
+    .withSuccessHandler(function(resp) {
+      if (!resp || !resp.sucesso) {
+        exibirMsg('ttInfoBar', (resp && resp.mensagem) || 'Falha ao carregar ambiente de testes.', 'error');
+        ocultarLoading();
+        return;
+      }
+      estadoTela.carregado = true;
+      estadoTela.versao = resp.versao;
+      estadoTela.versaoSuite = resp.versaoSuite;
+      estadoTela.usuario = resp.usuario;
+      estadoTela.permissao = resp.permissao;
+      estadoTela.planilha = resp.planilha;
+      estadoTela.abas = resp.abas || [];
+      estadoTela.estadoAtivo = resp.estadoAtivo || null;
+      estadoTela.catalogo = resp.catalogo || { total:0, cobertura:{total:0, pct:0, faltam:[]}, casos:[] };
+      estadoTela.mapaErros = resp.mapaErros || [];
+      estadoTela.historico = resp.historico || [];
+      estadoTela.fontesFrontend = resp.fontesFrontend || {};
+      // Renderizar UI
+      renderizarInfoBar();
+      renderizarCobertura();
+      renderizarMapa();
+      renderizarHistorico();
+      renderizarNavegador();
+      // Atualizar UI de execução se houver estadoAtivo
+      if (estadoTela.estadoAtivo) {
+        estadoTela.runInfo = estadoTela.estadoAtivo;
+        btnRetomar.disabled = false;
+        exibirMsg('testesStatusMsg', 'Há uma execução ativa. Clique em Retomar para continuar.', 'warning');
+      }
+      ocultarLoading();
+    })
+    .withFailureHandler(function(err) {
+      exibirMsg('ttInfoBar', 'Erro ao carregar ambiente: ' + err.message, 'error');
+      ocultarLoading();
+    })
+    .testarAmbiente(null, estadoTela.token);
+}
+
+function renderizarInfoBar() {
+  const bar = document.getElementById('ttInfoBar');
+  const versao = estadoTela.versaoSuite ? 'v' + estadoTela.versaoSuite : (estadoTela.versao || '?');
+  bar.innerHTML = 'Suite: ' + versao + ' | Usuário: ' + estadoTela.usuario + ' (' + estadoTela.permissao + ') | Planilha: ' + estadoTela.planilha.nome + ' | ' + new Date().toLocaleString();
+}
+
+function renderizarCobertura() {
+  if (!estadoTela.cobertura) return;
+  const wrap = document.getElementById('testesCoberturaWrap');
+  const pct = estadoTela.cobertura.pct;
+  const faltam = estadoTela.cobertura.faltam || [];
+  document.getElementById('testesCoberturaPct').textContent = pct + '%';
+  const lista = document.getElementById('testesCoberturaLista');
+  lista.innerHTML = '';
+  if (faltam.length === 0) {
+    lista.innerHTML = '<span style="color:var(--success)">Todas as funções cobertas.</span>';
+  } else {
+    lista.innerHTML = faltam.map(f => '<div style="padding:2px 0; border-bottom:1px solid var(--border);">' + f + '</div>').join('');
+  }
+  wrap.classList.remove('hidden');
+}
+
+function renderizarMapa() {
+  const tbl = document.getElementById('tblMapaBody');
+  if (!estadoTela.mapaErros || estadoTela.mapaErros.length === 0) {
+    tbl.classList.add('hidden');
+    return;
+  }
+  let html = '<thead><tr><th>Código</th><th>Causa</th><th>Correção</th><th>Arquivo</th></tr></thead><tbody>';
+  estadoTela.mapaErros.forEach(function(e) {
+    html += '<tr>' +
+      '<td>' + e.codigo + '</td>' +
+      '<td>' + e.causa + '</td>' +
+      '<td>' + e.correcao + '</td>' +
+      '<td>' + e.arquivo + '</td>' +
+      '</tr>';
+  });
+  html += '</tbody>';
+  tbl.innerHTML = html;
+  document.getElementById('testesMapaFiltro').classList.remove('hidden');
+  document.getElementById('btnMapaCopiarJson').classList.remove('hidden');
+  document.getElementById('btnMapaExportarCsv').classList.remove('hidden');
+  tbl.classList.remove('hidden');
+  // Filtro
+  document.querySelector('#testesMapaFiltro input').addEventListener('input', function(e) {
+    const termo = e.target.value.toLowerCase();
+    const rows = tbl.querySelectorAll('tbody tr');
+    rows.forEach(function(r) {
+      const txt = r.textContent.toLowerCase();
+      r.style.display = txt.includes(termo) ? '' : 'none';
+    });
+  });
+  // Botões de exportação
+  document.getElementById('btnMapaCopiarJson').onclick = function() {
+    navigator.clipboard.writeText(JSON.stringify(estadoTela.mapaErros, null, 2));
+    exibirMsg('testesMsgBox', 'Mapa de erros copiado para a área de transferência.', 'success');
+  };
+  document.getElementById('btnMapaExportarCsv').onclick = function() {
+    const linhas = ['Código,Causa,Correção,Arquivo'];
+    estadoTela.mapaErros.forEach(function(e) {
+      linhas.push('"' + e.codigo + '","' + e.causa.replace(/"/g, '""') + '","' + e.correcao.replace(/"/g, '""') + '","' + e.arquivo.replace(/"/g, '""') + '"');
+    });
+    const csv = linhas.join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'mapa_erros.csv'; a.click();
+    URL.revokeObjectURL(url);
+  };
+}
+
+function renderizarHistorico() {
+  const container = document.querySelector('#tblHistoricoBody > div');
+  if (!container) return;
+  container.innerHTML = '';
+  if (estadoTela.historico.length === 0) {
+    container.innerHTML = '<div style="padding:1rem; text-align:center; color:var(--muted);">Nenhum histórico registrado.</div>';
+    return;
+  }
+  estadoTela.historico.forEach(function(h) {
+    const div = document.createElement('div');
+    div.className = 'ttHistoryItem';
+    div.innerHTML = '<strong>' + h.runId + '</strong> ' + h.data + ' ' + h.hora + ' ' + h.modo + ' ' + h.total + ' casos: ' + h.passou + ' OK / ' + h.falhou + ' falha. ' + (h.observacao ? 'Obs: ' + h.observacao : '');
+    div.onclick = function() { abrirDetalhesHistorico(h.runId); };
+    container.appendChild(div);
+  });
+}
+
+function abrirDetalhesHistorico(runId) {
+  const det = estadoTela.historicoDetalhes = (estadoTela.historicoDetalhes || []);
+  // filtrar detalhes de estadoTela.historicoDetalhes em carregarAmbiente
+  // se não tiver detalhes, chamar google.script.run para testarAmbiente com filtros.runId
+  google.script.run
+    .withSuccessHandler(function(resp) {
+      if (resp && resp.sucesso && resp.historicoDetalhes) {
+        estadoTela.historicoDetalhes = resp.historicoDetalhes;
+        renderizarDetalhesHistorico(runId);
+      }
+    })
+    .withFailureHandler(function(err) { console.error(err); })
+    .testarAmbiente({runId: runId}, estadoTela.token);
+}
+
+function renderizarDetalhesHistorico(runId) {
+  const det = estadoTela.historicoDetalhes || [];
+  const tbl = document.getElementById('tblHistoricoDetBody');
+  let html = '<thead><tr><th>Caso ID</th><th>Modulo</th><th>Status</th><th>Severidade</th><th>Duração</th><th>Código Erro</th></tr></thead><tbody>';
+  det.forEach(function(d) {
+    html += '<tr>' +
+      '<td>' + d.caseId + '</td>' +
+      '<td>' + d.modulo + '</td>' +
+      '<td>' + d.status + '</td>' +
+      '<td>' + d.severidade + '</td>' +
+      '<td>' + d.duracao + '</td>' +
+      '<td>' + d.codigoErro + '</td>' +
+      '</tr>';
+  });
+  html += '</tbody>';
+  tbl.innerHTML = html;
+  document.getElementById('historicoDetWrap').classList.remove('hidden');
+}
+
+function toggleHistoricoDetalhes() {
+  document.getElementById('historicoDetWrap').classList.add('hidden');
+}
+
+function renderizarNavegador() {
+  const container = document.getElementById('tblNavegadorBody');
+  if (!container) return;
+  // caso não haja resultados, mostrar placeholder
+  container.innerHTML = '<div style="padding:1rem; color:var(--muted);">Execute "Testes do Navegador" para ver os resultados.</div>';
+}
+
+// Funções de botão
+function iniciarExecucao(modo) {
+  console.log('iniciarExecucao chamado', modo);
+  if (!estadoTela.token) return;
+  const filtros = { modulo: '', chave: '' };
+  google.script.run
+    .withSuccessHandler(function(resp) {
+      if (!resp.sucesso) {
+        exibirMsg('testesStatusMsg', resp.mensagem, 'error');
+        return;
+      }
+      estadoTela.runInfo = { runId: resp.runId, total: resp.total, casos: resp.casos, modo: resp.modo };
+      exibirMsg('testesStatusMsg', 'Execução iniciada: ' + resp.runId + ' (' + resp.total + ' casos).', 'success');
+      btnTestesRetomar.disabled = false;
+      atualizarLoopExecucao();
+    })
+    .withFailureHandler(function(err) {
+      exibirMsg('testesStatusMsg', err.message, 'error');
+    })
+    .testesIniciar(modo, filtros, estadoTela.token);
+}
+
+function atualizarLoopExecucao() {
+  if (!estadoTela.runInfo) return;
+  const { runId, indice, total } = estadoTela.runInfo;
+  document.getElementById('testesProgressText').textContent = indice + ' / ' + total;
+  document.getElementById('testesProgressBarInner').style.width = (indice / total * 100) + '%';
+  if (indice >= total) {
+    exibirMsg('testesStatusMsg', 'Execução concluída.', 'success');
+    estadoTela.runInfo = null;
+    btnTestesRetomar.disabled = false;
+    return;
+  }
+  // agendar próximo passo
+  setTimeout(executarProximo, 200);
+}
+
+function executarProximo() {
+  if (!estadoTela.runInfo || estadoTela.runInfo.indice >= estadoTela.runInfo.total) return;
+  const { runId, token } = estadoTela;
+  google.script.run
+    .withSuccessHandler(function(resp) {
+      if (!resp.sucesso) {
+        exibirMsg('testesStatusMsg', 'Falha ao executar caso: ' + resp.mensagem, 'error');
+        return;
+      }
+      estadoTela.runInfo.indice = resp.indice;
+      exibirMsg('testesStatusMsg', 'Caso executado: ' + resp.resultado.id + ' (' + resp.resultado.status + ')', 'success');
+      atualizarLoopExecucao();
+    })
+    .withFailureHandler(function(err) {
+      exibirMsg('testesStatusMsg', 'Erro: ' + err.message, 'error');
+    })
+    .testesExecutarProximo(estadoTela.runInfo.runId, estadoTela.token, '');
+}
+
+function retomarExecucao() {
+  if (!estadoTela.runInfo) {
+    // checar estado ativo via testesStatus
+    google.script.run
+      .withSuccessHandler(function(resp) {
+        if (resp.execucaoAtiva) {
+          estadoTela.runInfo = { runId: resp.runId, total: resp.total, indice: resp.indice, modo: resp.modo, token: estadoTela.token };
+          exibirMsg('testesStatusMsg', 'Retomada: execução ativa ' + resp.runId + '.', 'success');
+          atualizarLoopExecucao();
+        } else {
+          exibirMsg('testesStatusMsg', 'Não há execução ativa.', 'warning');
+        }
+      })
+      .withFailureHandler(function(err) {
+        exibirMsg('testesStatusMsg', 'Falha ao verificar execução: ' + err.message, 'error');
+      })
+      .testesStatus(estadoTela.token, '');
+  }
+}
+
+function forcarLimpeza() {
+  google.script.run
+    .withSuccessHandler(function(resp) {
+      exibirMsg('testesStatusMsg', resp.acao === 'NADA_ATIVO' ? 'Nada a limpar.' : ('Limpeza concluída: ' + resp.acao), 'success');
+      estadoTela.runInfo = null;
+    })
+    .withFailureHandler(function(err) {
+      exibirMsg('testesStatusMsg', 'Falha ao forçar limpeza: ' + err.message, 'error');
+    })
+    .testesForcarLimpeza(estadoTela.token, '');
+}
+
+function rodarNavegador() {
+  // chamar testesExecutarNavegador() do testesNavegador.html (global)
+  // esta função está exposta pelo testesNavegador.html via global this (já no mesmo escopo)
+  if (typeof testesExecutarNavegador === 'function') {
+    const res = testesExecutarNavegador();
+    // registrar os resultados
+    google.script.run
+      .withSuccessHandler(function(resp) {
+        if (resp.sucesso) {
+          exibirMsg('testesStatusMsg', 'Testes de navegador registrados: ' + resp.gravados + ' casos.', 'success');
+          // recarregar histórico? opcional
+        } else {
+          exibirMsg('testesStatusMsg', 'Falha ao registrar resultados de navegador: ' + resp.mensagem, 'error');
+        }
+      })
+      .withFailureHandler(function(err) {
+        exibirMsg('testesStatusMsg', 'Erro: ' + err.message, 'error');
+      })
+      .testesRegistrarResultadosNavegador('', estadoTela.token, res.casos, '');
+  } else {
+    exibirMsg('testesStatusMsg', 'Módulo de navegador não carregado.', 'error');
+  }
+}
+
+// Ligar eventos dos botões
+const btnTestesNavegador = document.getElementById('btnTestesNavegador');
+const btnTesteManual = document.getElementById('btnTesteManual');
+
+btnTestesRapido.onclick = function() { iniciarExecucao('rapido'); };
+btnTestesCompleto.onclick = function() { iniciarExecucao('completo'); };
+btnTestesRetomar.onclick = retomarExecucao;
+btnTestesLimpeza.onclick = forcarLimpeza;
+btnTestesNavegador.onclick = rodarNavegador;
+btnTesteManual.onclick = function() { alert('botao clicado'); console.log('btnTesteManual clicado'); carregarAmbiente(); };
+
+// inicializar carregamento
+function inicializarTela() { console.log('inicializarTela chamado');
+  const token = extrairTokenUrl();
+  console.log('token extraido:', token);
+  if (!token) {
+    const stored = localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao');
+    console.log('token do storage:', stored);
+    if (stored) {
+      estadoTela.token = stored;
+      carregarAmbiente(stored);
+      return;
+    }
+    exibirMsg('ttInfoBar', 'Token de sessão ausente. Faça login novamente.', 'error');
+    ocultarLoading();
+    return;
+  }
+  ocultarLoading();
+  carregarAmbiente(token);
+}
+
+document.addEventListener('DOMContentLoaded', inicializarTela);
+</script>
+</body>
+</html>

@@ -748,6 +748,12 @@
         <h3>Gestão de Fornecedores</h3>
         <p>Cadastro, Cobranças e contatos.</p>
       </div>
+      <!-- ✅ v2.7: card Testes (ADMIN oculto, revelado com cardAdmin) -->
+      <div class="card testes" id="cardTestes" onclick="navegarNovaAba('testes')">
+        <div class="card-icon-wrap"><i class="fa-solid fa-vial-circle-check"></i></div>
+        <h3>Ambiente de Testes</h3>
+        <p>Suíte fatiada, cobertura e histórico (ADMIN).</p>
+      </div>
       <div class="card sancoes soon" onclick="abrirModalEmBreve('Notificações e Sanções')">
         <span class="card-badge-soon">Em Breve</span>
         <div class="card-icon-wrap"><i class="fa-solid fa-gavel"></i></div>
@@ -1034,6 +1040,9 @@ if (d.permissao === 'ADMIN') {
 var cardAdmin = document.getElementById('cardAdmin');
 cardAdmin.classList.remove('hidden');
 cardAdmin.style.animation = 'fadeIn 0.5s ease-out forwards';
+// ✅ Fase 2 — revela o card Ambiente de Testes para ADMIN
+var cardTestes = document.getElementById('cardTestes');
+if (cardTestes) { cardTestes.classList.remove('hidden'); cardTestes.style.animation = 'fadeIn 0.5s ease-out forwards'; }
 }
 ocultarLoader();
 document.getElementById('cardsGrid').classList.remove('hidden');
@@ -1070,6 +1079,11 @@ return u + '?page=' + page + (params ? '&' + params : '') + (t ? '&t=' + encodeU
 function navegar(page) {
 google.script.run.withSuccessHandler(function (url) {
 window.top.location.href = _urlPagina(url, page);
+}).getScriptUrl();
+}
+function navegarNovaAba(page) {
+google.script.run.withSuccessHandler(function (url) {
+window.open(_urlPagina(url, page), '_blank');
 }).getScriptUrl();
 }
 function sair() {

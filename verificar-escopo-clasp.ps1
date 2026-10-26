@@ -34,6 +34,9 @@ $Esperado = @(
   'moduloUsuarios.html',
   'sigasMemory.js',
   'testeSistema.js',
+  'telaTestes.html',
+  'testesNavegador.html',
+  'testesRunner.js',
   'uteis.js'
 )
 
@@ -103,7 +106,7 @@ if ($tracked | Where-Object { $_ -like 'backup*' }) {
 
 Write-Host ''
 if ($erros.Count -eq 0) {
-  Write-Host 'OK: escopo do clasp correto (15 arquivos). Pode fazer clasp push.' -ForegroundColor Green
+  Write-Host 'OK: escopo do clasp correto (18 arquivos, incl. Fase 2). Pode fazer clasp push.' -ForegroundColor Green
   exit 0
 }
 

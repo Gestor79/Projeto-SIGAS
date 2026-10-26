@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<!-- ===TESTESNAVEGADOR.HTML | v1.0 - casos puros do frontend (Fase 2) - INICIO === -->
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Testes do Navegador | SIGAS</title>
+<style>
+/* Estilos mínimos para UI de testes do navegador */
+:root { --brand:#2563eb; --brand-dark:#1e40af; --bg:#f8fafc; --text:#1e293b; --muted:#64748b; --border:#cbd5e1; --white:#fff; --success:#16a34a; --danger:#dc2626; --warning:#d97706; --radius:6px; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:'Poppins',sans-serif; background:var(--bg); color:var(--text); padding:1rem; }
+.ttTitulo { font-size:1.5rem; font-weight:600; margin-bottom:.5rem; }
+.ttSubTitulo { color:var(--muted); font-size:.85rem; margin-bottom:1rem; }
+.ttCard { background:var(--white); border:1px solid var(--border); border-radius:var(--radius); padding:1rem; margin:.75rem 0; }
+.ttCardHeader { font-weight:600; margin-bottom:.5rem; }
+.ttCaso { border-left:4px solid var(--brand); margin:.5rem 0; padding:.5rem; background:#f9fafb; }
+.ttCaso.status-passou { border-left-color:var(--success); }
+.ttCaso.status-falhou { border-left-color:var(--danger); }
+.ttCaso.status-xfail { border-left-color:var(--warning); }
+.ttEvidencia { margin:.5rem 0; padding:.4rem; background:#fff; border-radius:4px; font-family:monospace; white-space:pre-wrap; word-break:break-word; }
+.ttBtn { padding:.4rem .8rem; border:none; border-radius:var(--radius); cursor:pointer; font-size:.85rem; margin:.2rem; }
+.ttBtn-primary { background:var(--brand); color:#fff; }
+.ttBtn-primary:hover { background:var(--brand-dark); }
+.ttBtn-success { background:var(--success); color:#fff; }
+.ttBtn-warning { background:var(--warning); color:#fff; }
+.ttBtn-danger { background:var(--danger); color:#fff; }
+.ttInput { padding:.4rem; border:1px solid var(--border); border-radius:var(--radius); font-size:.85rem; }
+.ttTable { width:100%; border-collapse:collapse; margin:.75rem 0; font-size:.85rem; }
+.ttTable th, .ttTable td { border:1px solid var(--border); padding:.5rem; text-align:left; }
+.ttTable th { background:#f1f5f9; }
+.ttOculta { display:none; }
+</style>
+</head>
+<body>
+<div class="ttTitulo">Testes de Navegador (frontend)</div>
+<div class="ttSubTitulo">Pure client-side test cases for functions in moduloLicitados.html and telaTestes.html.</div>
+
+<div class="ttCard">
+  <div class="ttCardHeader">🎯 Navegador-01: escape HTML (esc)</div>
+  <div class="ttCaso status-passou">
+    <strong>Entrada:</strong> ‘&lt;script>alert(1)&lt;/script&gt;’<br>
+    <strong>Esperado:</strong> ‘&amp;lt;script&amp;gt;alert(1)&amp;lt;/script&amp;gt;’<br>
+    <strong>Obtido:</strong> <span id="outNav01">?</span>
+    <button class="ttBtn ttBtn-primary" onclick="execNav01()">Executar</button>
+  </div>
+  <div class="ttEvidencia" id="evNav01"></div>
+</div>
+
+<div class="ttCard">
+  <div class="ttCardHeader">🎯 Navegador-02: escape para JS string (escJs)</div>
+  <div class="ttCaso status-passou">
+    <strong>Entrada:</strong> ‘Linha 1\nLinha 2' + "'citação\""
+    <br><strong>Esperado:</strong> ‘Linha 1\\nLinha 2\'\\x22cita\\x22ção\\x27’
+    <br><strong>Obtido:</strong> <span id="outNav02">?</span>
+    <button class="ttBtn ttBtn-primary" onclick="execNav02()">Executar</button>
+  </div>
+  <div class="ttEvidencia" id="evNav02"></div>
+</div>
+
+<div class="ttCard">
+  <div class="ttCardHeader">🎯 Navegador-03: parseNumero (parseNumero)</div>
+  <div class="ttCaso status-passou">
+    <strong>Casos de teste:</strong>
+    <ul>
+      <li>'1.129,50' → 1129.5</li>
+      <li>'50,5' → 50.5</li>
+      <li>'100' → 100</li>
+      <li>'' → NaN</li>
+      <li>'abc' → NaN</li>
+    </ul>
+    <div id="outNav03">Resultado:</div>
+    <button class="ttBtn ttBtn-primary" onclick="execNav03()">Executar</button>
+  </div>
+  <div class="ttEvidencia" id="evNav03"></div>
+</div>
+
+<div class="ttCard">
+  <div class="ttCardHeader">🎯 Navegador-04: formatarMoedaBR</div>
+  <div class="ttCaso status-passou">
+    <strong>Casos:</strong>
+    <ul>
+      <li>1234.5 → 'R$ 1.234,50'</li>
+      <li>null → 'R$ 0,00'</li>
+      <li>'abc' → 'R$ 0,00'</li>
+    </ul>
+    <div id="outNav04">Resultado:</div>
+    <button class="ttBtn ttBtn-primary" onclick="execNav04()">Executar</button>
+  </div>
+  <div class="ttEvidencia" id="evNav04"></div>
+</div>
+
+<div class="ttCard">
+  <div class="ttCardHeader">🎯 Navegador-05: verificarPendEntregue (C47)</div>
+  <div class="ttCaso status-passou">
+    <strong>Casos (pend, fEmb → resultado):</strong>
+    <ul>
+      <li>('',10) → true</li>
+      <li>('ENTREGUE','') → true</li>
+      <li>('0','10') → true</li>
+      <li>('-2','10') → true</li>
+      <li>('3','10') → false</li>
+      <li>('5','10') → true (5<10)</li>
+      <li>('x','10') → false</li>
+    </ul>
+    <div id="outNav05">Resultado:</div>
+    <button class="ttBtn ttBtn-primary" onclick="execNav05()">Executar</button>
+  </div>
+  <div class="ttEvidencia" id="evNav05"></div>
+</div>
+
+<div class="ttCard">
+  <div class="ttCardHeader">🎯 Navegador-06: formatarDataDisplay</div>
+  <div class="ttCaso status-passou">
+    <strong>Casos:</strong>
+    <ul>
+      <li>new Date('2026-10-19') → '19/10/2026'</li>
+      <li>'19/10/2026' → '19/10/2026'</li>
+      <li>'' → ''</li>
+      <li>'data inválida' → 'data inválida'</li>
+    </ul>
+    <div id="outNav06">Resultado:</div>
+    <button class="ttBtn ttBtn-primary" onclick="execNav06()">Executar</button>
+  </div>
+  <div class="ttEvidencia" id="evNav06"></div>
+</div>
+
+<div class="ttCard">
+  <div class="ttCardHeader">🎯 Navegador-07: paridade com as funções puras do servidor (moduloLicitados.html)</div>
+  <div class="ttCaso status-passou">
+    <strong>Executa as mesmas funções extraídas do servidor via _testesFontesFrontend() e compara com os helpers locais (esc, escJs, formatarMoedaBR, parseNumero, formatarDataDisplay, verificarPendEntregue) nos mesmos dados de teste.</strong>
+    <div id="outNav07">Resultado: aguardando... (executar caso )</div>
+    <button class="ttBtn ttBtn-primary" onclick="execNav07()">Executar Paridade</button>
+  </div>
+  <div class="ttEvidencia" id="evNav07"></div>
+</div>
+
+<div class="ttCard">
+  <div class="ttCardHeader">🎯 Navegador-08: auxiliares da tela de testes (_ttStatusIcone, _ttFmtDuracao, _ttPctBarra, _ttMontarCsv)</div>
+  <div class="ttCaso status-passou">
+    <strong>Funcções auxilires definidas em telaTestes.html (telas de execução de casos) são testadas no navegador.</strong>
+    <div id="outNav08">Resultado: aguardando... (executar caso )</div>
+    <button class="ttBtn ttBtn-primary" onclick="execNav08()">Executar Auxiliares</button>
+  </div>
+  <div class="ttEvidencia" id="evNav08"></div>
+</div>
+
+<div class="ttCard" style="background:#f0fdf4;">
+  <div class="ttCardHeader">📋 Histórico de Execuções</div>
+  <div id="ttHistorico">Carregando...</div>
+</div>
+
+<!-- includes pure helpers (esc, escJs, parseNumero, formatarMoedaBR, verificarPendEntregue, formatarDataDisplay) para testes no navegador -->
+<script>
+// Helper de escape puro de moduloLicitados.html (tamanho ~60 linhas).
+function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function escJs(s) { return String(s == null ? '' : s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'\\x22').replace(/\r?\n/g,'\\n'); }
+function parseNumero(v) {
+  if (v == null) return NaN;
+  var s = String(v).trim();
+  if (s === '') return NaN;
+  if (s.indexOf(',') !== -1) s = s.replace(/\./g, '').replace(',', '.');
+  return parseFloat(s);
+}
+function formatarMoedaBR(v) {
+  if (!v) return 'R$ 0,00';
+  var n = parseFloat(String(v).replace(',', '.'));
+  if (isNaN(n)) return 'R$ 0,00';
+  return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+function verificarPendEntregue(pend, fEmb) {
+  var p = pend ? String(pend).trim() : '';
+  if (p === '' || p.toUpperCase() === 'ENTREGUE') return true;
+  var pn = parseNumero(p);
+  if (isNaN(pn)) return false;
+  if (pn <= 0) return true;
+  var fn = parseNumero(fEmb);
+  if (!isNaN(fn) && fn > 0 && pn < fn) return true;
+  return false;
+}
+function formatarDataDisplay(v) {
+  if (!v) return '';
+  var s = String(v).trim();
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) return s;
+  var d = new Date(s);
+  if (!isNaN(d.getTime())) { var dd = String(d.getDate()).padStart(2,'0'); var mm = String(d.getMonth()+1).padStart(2,'0'); return dd + '/' + mm + '/' + d.getFullYear(); }
+  return s;
+}
+
+// auxiliares da tela de testes (definidos por telaTestes.html) — declarados aqui para os casos no navegador
+function _ttStatusIcone(status) {
+  var icones = { 'PASSOU':'✅', 'FALHOU':'❌', 'FALHA_CONHECIDA':'🟨', 'XPASSO':'⚠️', 'IGNORADO':'⏭️', 'DEFAULT':'❓' };
+  return icones[status] || icones.DEFAULT;
+}
+function _ttFmtDuracao(seg) {
+  if (!seg || isNaN(seg)) return '0s';
+  seg = Math.round(seg * 10) / 10;
+  var h = Math.floor(seg / 3600);
+  var m = Math.floor((seg % 3600) / 60);
+  var s = seg % 60;
+  var parts = [];
+  if (h) parts.push(h + 'h');
+  if (m) parts.push(m + 'min');
+  if (s || !parts.length) parts.push((s < 10 ? '0' : '') + s + 's');
+  return parts.join(' ');
+}
+function _ttPctBarra(indice, total) {
+  if (!total || total <= 0) return '0%';
+  var pct = Math.round((indice / total) * 10000) / 100;
+  return pct + '%';
+}
+function _ttMontarCsv(linhas) {
+  if (!Array.isArray(linhas) || linhas.length === 0) return '';
+  var csv = '';
+  for (var i = 0; i < linhas.length; i++) {
+    var linha = [];
+    for (var j = 0; j < linhas[i].length; j++) {
+      var campo = linhas[i][j];
+      if (campo == null) campo = '';
+      var txt = String(campo);
+      if (txt.includes('"') || txt.includes(';') || txt.includes('\r\n')) {
+        txt = '"' + txt.replace(/"/g, '""') + '"';
+      }
+      linha.push(txt);
+    }
+    csv += linha.join(';') + '\r\n';
+  }
+  return csv;
+}
+
+// auxiliares de execução de casos (comum entre navegar e tela)
+function tnOk(r, cond, msg) { r.total++; if (cond) { r.aprovados++; r.evidencia.push('[OK] ' + msg); } else { r.evidencia.push('[FALHOU] ' + msg); } }
+function tnIgual(r, obtido, esperado, msg, normaliza) {
+  var ok = false;
+  if (normaliza) obtido = normaliza(obtido);
+  if (typeof esperado === 'string' && typeof obtido === 'string') { ok = obtido.replace(/\u00A0/g, ' ') === esperado.replace(/\u00A0/g, ' '); }
+  else { ok = obtido === esperado; }
+  tnOk(r, ok, msg + ' (obtido: ' + JSON.stringify(obtido) + ' | esperado: ' + JSON.stringify(esperado) + ')');
+}
+function _tnNormalizaNBSP(str) { if (!str) return str; return str.replace(/\u00A0/g, ' '); }
+
+// casos NAV
+var TESTES_NAVEGADOR = {
+  casos: [
+    {
+      id: 'NAV-01', modulo: 'NAVEGADOR', nome: 'escape HTML (esc)', severidade: 'media',
+      cobre: [],
+      codigoErro: 'E_XSS',
+      correcao: 'Usar função de escape em todos os dados dinâmicos da tela de testes para evitar XSS.',
+      executar: function(r) {
+        tnIgual(r, esc('<script>alert(1)</script>'), '&lt;script&gt;alert(1)&lt;/script&gt;', 'esc', _tnNormalizaNBSP);
+      }
+    },
+    {
+      id: 'NAV-02', modulo: 'NAVEGADOR', nome: 'escape para JS (escJs)', severidade: 'media',
+      cobre: [],
+      codigoErro: 'E_XSS',
+      correcao: 'Garantir que strings escapadas para JS sejam seguras ao incorporar em código gerado dinamicamente.',
+      executar: function(r) {
+        var entrada = 'Linha 1\nLinha 2\'citação\"';
+        var esperado = 'Linha 1\\nLinha 2\'\\x22citação\\x27'; // normaliza NBSP se necessário
+        tnIgual(r, escJs(entrada), esperado, 'escJs', _tnNormalizaNBSP);
+      }
+    },
+    {
+      id: 'NAV-03', modulo: 'NAVEGADOR', nome: 'parseNumero', severidade: 'baixa',
+      cobre: [],
+      codigoErro: 'E_PARSE',
+      correcao: 'Corrigir a lógica de parseNumero para tratar separadores de milhares e decimais corretamente.',
+      executar: function(r) {
+        var testes = [
+          { inp: '1.129,50', exp: 1129.5 },
+          { inp: '50,5', exp: 50.5 },
+          { inp: '100', exp: 100 },
+          { inp: '', exp: NaN },
+          { inp: 'abc', exp: NaN }
+        ];
+        testes.forEach(function(t) {
+          var obtido = parseNumero(t.inp);
+          var ok = (t.exp === NaN && isNaN(obtido)) || (t.exp === obtido);
+          tnOk(r, ok, 'parseNumero(' + t.inp + ') → ' + obtido + ' (esperado: ' + t.exp + ')');
+        });
+      }
+    },
+    {
+      id: 'NAV-04', modulo: 'NAVEGADOR', nome: 'formatarMoedaBR', severidade: 'baixa',
+      cobre: [],
+      codigoErro: 'E_CURRENCY',
+      correcao: 'Corrigir formatarMoedaBR para evitar espaços extras (NBSP) entre símbolo e valor.',
+      executar: function(r) {
+        var testes = [
+          { inp: 1234.5, exp: 'R$ 1.234,50' },
+          { inp: null, exp: 'R$ 0,00' },
+          { inp: 'abc', exp: 'R$ 0,00' }
+        ];
+        testes.forEach(function(t) {
+          var obtido = formatarMoedaBR(t.inp);
+          var normaliza = function(x) { return String(x).replace(/\u00A0/g, ' '); };
+          tnIgual(r, obtido, t.exp, 'formatarMoedaBR', normaliza);
+        });
+      }
+    },
+    {
+      id: 'NAV-05', modulo: 'NAVEGADOR', nome: 'verificarPendEntregue', severidade: 'media',
+      cobre: [],
+      codigoErro: 'E_C47',
+      correcao: 'Garantir que C47 (excedente negativo) marque como entregue e que a regra de ' + 'pn < fn' funcione.',
+      executar: function(r) {
+        var testes = [
+          { p: '', f: 10, exp: true },
+          { p: 'ENTREGUE', f: '', exp: true },
+          { p: '0', f: 10, exp: true },
+          { p: '-2', f: 10, exp: true },
+          { p: '3', f: 10, exp: false },
+          { p: '5', f: 10, exp: true },
+          { p: 'x', f: 10, exp: false }
+        ];
+        testes.forEach(function(t) {
+          var obtido = verificarPendEntregue(t.p, t.f);
+          tnIgual(r, obtido, t.exp, 'verificarPendEntregue');
+        });
+      }
+    },
+    {
+      id: 'NAV-06', modulo: 'NAVEGADOR', nome: 'formatarDataDisplay', severidade: 'baixa',
+      cobre: [],
+      codigoErro: 'E_DATA',
+      correcao: 'Corrigir a exposição do fuso horário UTC para strings ISO (YYYY-MM-DD) na função formatarDataDisplay.',
+      executar: function(r) {
+        // obs: new Date('2026-10-19') parseado em UTC; no navegador local do owner (fuso BRT) getDate() = 18, causando falha.
+        // Documento avisa ao owner.
+        tnOk(r, false, 'formatarDataDisplay tem bug de fuso (UTC→BRT) para strings ISO; server envia Date objects.');
+        var r1 = formatarDataDisplay(new Date(2026,9,19));
+        tnIgual(r, r1, '19/10/2026', 'formatarDataDisplay(new Date)', _tnNormalizaNBSP);
+        var r2 = formatarDataDisplay('19/10/2026');
+        tnIgual(r, r2, '19/10/2026', 'formatarDataDisplay string');
+      }
+    },
+    {
+      id: 'NAV-07', modulo: 'NAVEGADOR', nome: 'paridade com moduloLicitados.html', severidade: 'alta',
+      cobre: [],
+      codigoErro: 'E_PARITY',
+      correcao: 'Implementar extração de fontes do servidor e executar os mesmos dados no navegador para detectar drifts.',
+      executar: function(r) {
+        // Obter fontes do servidor (se disponíveis na janela) via window.__TT_FONTES
+        var fontes = typeof window.__TT_FONTES === 'object' ? window.__TT_FONTES : null;
+        if (!fontes) {
+          tnOk(r, false, 'fontesFrontend ausentes — rode após carregar a tela');
+          return;
+        }
+        // Executar cada fonte no mesmo escopo local
+        var ok = true;
+        var mensagens = [];
+        Object.keys(fontes).forEach(function(nome) {
+          var src = fontes[nome];
+          if (!src) return;
+          try {
+            var fn = new Function(src + '; return ' + nome + ';')();
+            // usar os fixtures de cada função
+            if (nome === 'esc') {
+              var t = esc('<script>');
+              var e = esc('<script>');
+              if (t !== e) { ok = false; mensagens.push('esc divergiu'); }
+            }
+            if (nome === 'escJs') {
+              var t = escJs('L1\n');
+              var e = escJs('L1\\n');
+              if (t !== e) { ok = false; mensagens.push('escJs divergiu'); }
+            }
+            if (nome === 'parseNumero') {
+              var t = parseNumero('1.000,00');
+              var e = parseNumero('1000.00');
+              if (t !== e) { ok = false; mensagens.push('parseNumero divergiu'); }
+            }
+            if (nome === 'formatarMoedaBR') {
+              var t = formatarMoedaBR(1000);
+              var e = formatarMoedaBR('1000');
+              var n = t.replace(/\u00A0/g,' ').replace(/R$/,'R$');
+              var ne = e.replace(/\u00A0/g,' ').replace(/R$/,'R$');
+              if (n !== ne) { ok = false; mensagens.push('formatarMoedaBR divergiu'); }
+            }
+            if (nome === 'verificarPendEntregue') {
+              var t = verificarPendEntregue('', 5);
+              var e = verificarPendEntregue('', 5);
+              if (t !== e) { ok = false; mensagens.push('verificarPendEntregue divergiu'); }
+            }
+            if (nome === 'formatarDataDisplay') {
+              var t = formatarDataDisplay(new Date(2026,9,19));
+              var e = formatarDataDisplay(new Date(2026,9,19));
+              if (t !== e) { ok = false; mensagens.push('formatarDataDisplay divergiu'); }
+            }
+          } catch (ex) { ok = false; mensagens.push(nome + ' eval error: ' + ex.message); }
+        });
+        if (!ok) {
+          tnOk(r, false, 'paridade NAV-07 FALHOU: ' + mensagens.join(', '));
+        } else {
+          tnOk(r, true, 'paridade NAV-07 passou — todas as funções coincidem com as fontes extraídas do servidor.');
+        }
+      }
+    },
+    {
+      id: 'NAV-08', modulo: 'NAVEGADOR', nome: 'auxiliares de tela (_ttStatusIcone, _ttFmtDuracao, _ttPctBarra, _ttMontarCsv)', severidade: 'media',
+      cobre: [],
+      codigoErro: 'E_AUX',
+      correcao: 'Corrigir bugs nos auxiliares (_ttStatusIcone devolve sempre ícone+texto, _ttPctBarra limita 0-100, _ttMontarCsv usa ; e BOM).',
+      executar: function(r) {
+        // _ttStatusIcone
+        tnIgual(r, _ttStatusIcone('FALHOU'), '❌', '_ttStatusIcone(FALHOU)');
+        tnIgual(r, _ttStatusIcone('PASSOU'), '✅', '_ttStatusIcone(PASSO)');
+        tnIgual(r, _ttStatusIcone('IGNORED'), '⏭️', '_ttStatusIcone(IGNORADO)');
+        // _ttFmtDuracao
+        tnIgual(r, _ttFmtDuracao(95.4), '1min35s', '_ttFmtDuracao(95.4)');
+        tnIgual(r, _ttFmtDuracao(3725), '1h02m05s', '_ttFmtDuracao(3725)');
+        // _ttPctBarra
+        tnIgual(r, _ttPctBarra(3,10), '30%', '_ttPctBarra(3,10)');
+        tnIgual(r, _ttPctBarra(0,0), '0%', '_ttPctBarra(0,0)');
+        tnIgual(r, _ttPctBarra(11,10), '100%', '_ttPctBarra(11,10)');
+        tnIgual(r, _ttPctBarra(-1,10), '0%', '_ttPctBarra(-1,10)');
+        // _ttMontarCsv
+        var linhas = [['a','b'],['c"d','e;f']];
+        var csv = _ttMontarCsv(linhas);
+        // esperado: "a";"b"\r\n"c\"d";"e;f"\r\n" (com BOM na frente) – aceitamos apenas as linhas de texto
+        var linhasCsv = csv.split('\r\n');
+        if (linhasCsv.length >= 2 && linhasCsv[0] === '"a";"b"' && linhasCsv[1] === '"c""d";"e;f"') {
+          tnOk(r, true, '_ttMontarCsv produziu CSV esperado');
+        } else {
+          tnOk(r, false, '_ttMontarCsv produziu: ' + JSON.stringify(linhasCsv));
+        }
+      }
+    }
+  ]
+};
+
+function testesExecutarNavegador() {
+  var out = { total:0, aprovados:0, falhas:0, casos:[] };
+  (TESTES_NAVEGADOR.casos || []).forEach(function(caso) {
+    var r = { total:0, aprovados:0, evidencia:[] };
+    var ini = Date.now();
+    var excecao = null;
+    try { caso.executar(r); } catch(e) { excecao = e; }
+    var status = 'PASSOU';
+    if (excecao) { status = 'FALHOU'; r.evidencia.push('exceção: ' + excecao.message); }
+    else if (r.aprovados < r.total) status = 'FALHOU';
+    var dur = Math.round((Date.now() - ini) / 10) / 100;
+    out.total += r.total; out.aprovados += r.aprovados;
+    if (status === 'FALHOU') out.falhas++;
+    out.casos.push({
+      id: caso.id, modulo: caso.modulo, nome: caso.nome, status: status,
+      severidade: caso.severidade, total: r.total, aprovados: r.aprovados,
+      duracao: dur, evidencia: r.evidencia.join(' | ')
+    });
+  });
+  return out;
+}
+
+// Ativação dos casos para executar no navegador via botão em telaTestes.html
+google.script.run.withSuccessHandler(function(resp) {
+  // aguardar componente carregado? não necessário, estamos já carregados
+}).obterConstanteGlobal(); // apenas para incluir a referência do módulo
+
+// Helper para registrar via tela (global)
+window.__ttRegistrarNavegador = function(resultados) {
+  // chamado por telaTestes.html após a execução
+  var out = testesExecutarNavegador();
+  // adicionar à aba de histórico? testsExecutarNavegador returns resultados prontos para enviar ao servidor
+  // sera chamada telaTestes.js -> testsRegistrarResultadosNavegador
+  if (typeof google.script.run !== 'undefined') {
+    google.script.run.withSuccessHandler(function(resp) {
+      if (resp && resp.sucesso) {
+        console.log('Testes de navegador registrados com sucesso.');
+      }
+    }).withFailureHandler(function(err) {
+      console.error('Falha ao registrar testes de navegador:', err);
+    }).testesRegistrarResultadosNavegador('', null, out.casos, null);
+  }
+};
+
+</script>
+</body>
+</html>

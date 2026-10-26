@@ -5,6 +5,10 @@
 *        removida e a exibição é via Data URL (_fotoUrlServivel devolve o ID;
 *        obterMinhaFotoDataUrl/obterFotosDataUrls servem os dados).
 *        Inclui BLOCO: HELPERS DRIVE + FOTO (GLOBAL) ao final.
+* v1.12 - 25/10/2026: _fotoSniffMime normaliza o byte[] COM SINAL do Apps Script
+*        (& 0xFF) — 0x89 chega como -119 e o sniff de PNG caía no fallback jpeg
+*        (avatar PNG era servido como data:image/jpeg; achado pelo FOTO-01 da
+*        suíte, testeSistema v1.14 / R14).
 */
 /**
  * ✅ C04 — BUSCA INTERNA DO REGISTRO DE USUÁRIO, SEM GUARD.
@@ -989,10 +993,15 @@ function testeAvatarCompleto() {
 */
 function _fotoSniffMime(bytes) {
 if (!bytes || bytes.length < 12) return 'image/jpeg';
-if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) return 'image/png';
-if (bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) return 'image/jpeg';
-if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return 'image/gif';
-if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return 'image/webp';
+// ⚠️ v1.14: byte[] do Apps Script é COM SINAL (-128..127) —0x89 chega como -119 e o
+// sniff de PNG caía no fallback jpeg (avatar PNG virava data:image/jpeg). Normaliza
+// p/ 0..255 (& 0xFF) antes de comparar os magic bytes (mesma regra de gerarHashSHA256).
+var b = [bytes[0] & 0xFF, bytes[1] & 0xFF, bytes[2] & 0xFF, bytes[3] & 0xFF,
+bytes[8] & 0xFF, bytes[9] & 0xFF, bytes[10] & 0xFF, bytes[11] & 0xFF];
+if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return 'image/png';
+if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'image/jpeg';
+if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return 'image/gif';
+if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[4] === 0x57 && b[5] === 0x45 && b[6] === 0x42 && b[7] === 0x50) return 'image/webp';
 return 'image/jpeg';
 }
 function _fotoBlobParaDataUrl(blob) {
