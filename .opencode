@@ -1,8 +1,0 @@
-{
-  "skills": {
-    "eco-context-compression": {
-      "SKILL.md": "---\nname: eco-context-compression\ndescription: Compactar pedidos, conversas, históricos e resultados de ferramentas para reduzir tokens sem perder intenção, requisitos, fatos ou capacidade do modelo.\nmetadata:\n  opencode/slash: \"true\"\n---\n\n# Contexto Longo → Use eco-context-compression\n\nQuando a conversa, o histórico ou a saída de uma ferramenta ficar grande, use a skill `eco-context-compression`.\n\n## Regras de compressão:\n\n1. **Deduplicação**: Remova metalinguagem repetida e referências já presentes.\n2. **Objetivos**: Preserve o objetivo principal, restrições, números, negações.\n3. **Entradas**: Mantenha parâmetros, URLs, códigos, evidências.\n4. **Estado**: Registre estado atual e pendências.\n5. **Critérios de conclusão**: Preserve o que define o fim da tarefa.\n\n## NÃO compactar nunca:\n- Código-fonte\n- Credenciais ou senhas\n- Argumentos de ferramentas\n- Contratos e políticas\n- Stack traces e migrações\n- JSON, YAML, regex literais\n- Logs críticos\n\n## Formato de saída:\nObjetivo, Restrições, Entradas, Estado, Evidências, Pendências, Próxima ação.\n\nUse compressão semântica agressiva apenas em contexto de baixo risco e valide sempre contra o original.",
-      "description.txt": "Compactar pedidos, conversas, históricos e resultados de ferramentas para reduzir tokens sem perder intenção, requisitos, fatos ou capacidade do modelo."
-    }
-  }
-}
