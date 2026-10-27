@@ -3,7 +3,7 @@
 **Versão:** v7 · **Criada em:** 20/10/2026 · **Atualizada em:** 27/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 **Fonte canônica:** `sigasMemory.md`
 **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-**HEAD do repositório:** `8ec6c76` (este ciclo entra no commit seguinte) · **Deploy mais recente observado:** `@487` (sem descrição; o `@481` citado em ciclos anteriores não aparece mais na lista)
+**HEAD do repositório:** `4f01128` (ciclo do RUN-01; este ajuste de memória entra no commit seguinte) · **Deploy mais recente observado:** `@487` (sem descrição; o `@481` citado em ciclos anteriores não aparece mais na lista)
 
 > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -378,9 +378,16 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   (card Saldo Cancelado), `b67a5af` (C42 preparado) e o commit do C11. Nada de
   segredos versionado: `.clasprc.json`/`.env`/`backup/`/`node_modules/` estão no
   `.gitignore`.
-- **Estado do workspace (27/10/2026):** ciclo do RUN-01 no workspace (v1.17 do
-  `testeSistema` + v1.2 do `testesRunner`) aguardando commit; o `clasp push`
-  18/18 anterior levou a v1.16 — **o `@HEAD` ainda não tem a v1.17**. Artefatos
+- **Estado do workspace (27/10/2026, pós-queda de energia):** o ciclo do RUN-01
+  (v1.17 do `testeSistema` + v1.2 do `testesRunner`) está **commitado e enviado**
+  (`4f01128`, `origin/main` alinhado) e **já está no `@HEAD` do Apps Script**:
+  `clasp push` conferido 18/18 e os 18 arquivos remotos **idênticos por SHA-256**
+  ao workspace (clone em pasta temporária). O `@HEAD` tem a v1.17; a produção
+  continua no deployment mais recente (`@487`). Revalidado localmente após a
+  queda: `node --check` OK em 10 JS, harness 31 casos / 82/82 funções públicas /
+  19 códigos / 0 falhas e `verificar-escopo-clasp.ps1` 18/18. **Falta só o que
+  depende do editor:** rodar `testarSistemaCompleto()` (esperado 421/421, RUN-01
+  78/78), conferir `?page=testes` e criar o deployment novo. Artefatos
   Node (`package.json`, `package-lock.json`, `node_modules/`) continuam na
   pasta, agora ignorados pelo Git — ver C34.
 
@@ -1082,6 +1089,7 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
 | 26–27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Restauração da suíte + Fase 2 controlada (R14).** Suíte recuperada de `4198ea1` (v1.15: 30 casos, catálogo, mapa de erros, cobertura 100%) e evoluída para **v1.16**: cabeçalho/changelog, `TESTES_VERSAO='v1.16'`, trava de cobertura **82**, `E_TESTES_RUNNER` no mapa (19 códigos) e caso **RUN-01** (`testarRunnerFatiadoF2`) cobrindo contrato das 7 funções, guards ADMIN no source, fail-closed real dos 6 pontos de escrita, boot e ciclo iniciar→status→fatia→finalizar→limpeza. `testesRunner.js` **v1.1** com `testarAmbiente` real (guard, versão, usuário, planilha, abas, estado ativo, catálogo/cobertura, mapa, histórico e detalhes por `runId`, `fontesFrontend`) e logs de debug removidos. `diagnosticos.js` **v4.15** (grupo `testes`, `ui_contratos` da telaTestes com 21 IDs, `infra_rotas` com `testesNavegador`). `telaTestes.html` **v1.1** (boot, CSS `.hidden`, cobertura, painéis, token no botão manual), `menuPrincipal` **v2.7**, `mdlicitados` **v3.1** (cabeçalho C49 no lugar da v2.9 revogada), `config` **V.1.13.0**, `Agents.js` **v5.25** e esta memória **v6**. Contratos conferidos 19 escritas/19 leituras/9 manutenções e 82 funções públicas; harness local 31 casos, 82/82, 19 códigos. `node --check` OK nos 6 JS e no JS extraído da tela. | **Rodar a suíte v1.16 no editor** (última verde: v1.14 330/330) → conferir `?page=testes` no navegador → `verificar-escopo-clasp.ps1` (18) → `clasp push` → novo deploy |
 | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Ciclo fechado no Git e no clasp:** commit `77c57e9` (13 arquivos) enviado ao `origin/main`; `verificar-escopo-clasp.ps1` 18/18 e **`clasp push` 18/18 às 07:19**. **Nenhum deployment novo** (produção segue no mais recente; o `@481` não consta mais na lista de 21). Também corrigidos o gerador do espelho (UTF-8 sem BOM + LF) e o `.gitignore` (artefatos Node). | Rodar `testarSistemaCompleto()` no editor → `?page=testes` no navegador → criar o deployment novo |
 | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **1ª execução real da v1.16 (editor, 170,57s): 419 asserções · 408 OK · 11 falhas — todas em `RUN-01` (65/76).** O caso ficou isolado: `testesStatus`/`testesForcarLimpeza` passaram (chave + guard ADMIN OK) e `testesIniciar` devolveu `sucesso:false` **antes** de gravar estado, apontando para a **cópia aninhada** (`makeCopy` de uma cópia `SIGAS_TESTE_*` no fim da suíte, depois de muitos acessos ao Drive). Correção: **`testesRunner` v1.2** — em `_MODO_PLANILHA_TEMPORARIA` o run **reutiliza** a cópia vigente (`copiaReutilizada:true`), e `testesFinalizar`/`testesForcarLimpeza` não trasham cópia reutilizada (é do wrapper da suíte); em produção a cópia isolada por `makeCopy` continua (C48). **`testeSistema` v1.17**: RUN-01 cobre os dois caminhos, imprime `ini.mensagem`/`fatia`/`fim.aviso` nas falhas e prova que a cópia da suíte sobrevive ao run. Esperado na próxima execução: **421 asserções, 0 falhas** (RUN-01 78/78). | Rodar `testarSistemaCompleto()` (ou `{modulo:'AMBIENTE_TESTES_F2_RUNNER'}`) → commit/push → `clasp push` (18) → `?page=testes` → deployment novo |
+| 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Retomada após queda de energia (nenhum trabalho perdido).** Estado verificado: working tree limpo, `HEAD` = `4f01128` já no `origin/main`, `clasp push` **já estava feito** — clone do `@HEAD` em pasta temporária e comparação SHA-256 dos **18 arquivos: todos idênticos** ao workspace (a v1.17/v1.2 está no editor). Revalidação local: `node --check` OK em 10 JS, `verificar-escopo-clasp.ps1` 18/18, harness 31 casos / 82/82 / 19 códigos / 0 falhas (IDs únicos, todo caso com código no mapa). Nada foi alterado em código. | **Só falta o editor:** rodar `testarSistemaCompleto()` (esperado 421/421, RUN-01 78/78) → `?page=testes` → deployment novo |
 
 ## Definição de pronto (por item)
 
