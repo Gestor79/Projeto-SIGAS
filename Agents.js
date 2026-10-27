@@ -55,7 +55,8 @@
 // - Último ciclo técnico registrado: v1.16 - restauração da suíte real (o
 //   arquivo em produção era um stub), RUN-01, testarAmbiente real, contratos
 //   19/19/9, cobertura 82/82 (31 casos), diag v4.15, telaTestes v1.1, config
-//   V.1.13.0. HEAD do repositório: 40bbe48 (merge "Fase 2 + C49 preserved").
+//   V.1.13.0. HEAD do repositório: 77c57e9 (ciclo de restauração da suíte;
+//   antes dele, 40bbe48 = merge "Fase 2 + C49 preserved").
 //   Deploy: `clasp deployments` (27/10/2026) lista 21 e o mais recente é
 //   **@487** (sem descrição); o **@481** citado antes não consta mais na lista.
 //   Confirmar qual deployment atende a URL de produção. Pendente: rodar a suíte

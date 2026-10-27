@@ -17,7 +17,7 @@
 // **Versão:** v6 · **Criada em:** 20/10/2026 · **Atualizada em:** 27/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-// **HEAD do repositório:** `40bbe48` · **Deploy mais recente observado:** `@487` (sem descrição; o `@481` citado em ciclos anteriores não aparece mais na lista)
+// **HEAD do repositório:** `77c57e9` (código do ciclo; este documento entra no commit de docs seguinte) · **Deploy mais recente observado:** `@487` (sem descrição; o `@481` citado em ciclos anteriores não aparece mais na lista)
 //
 // > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 // > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -98,11 +98,10 @@
 // ## Estado atual (27/10/2026)
 //
 // > **▶️ CICLO 26–27/10/2026 — RESTAURAÇÃO DA SUÍTE REAL + FASE 2 CONTROLADA (R14).**
-// > Tudo abaixo está **no workspace e ainda não foi commitado nem pushado**.
-// > `clasp deployments` em 27/10/2026 lista 21 deployments; o **mais recente é o
-// > `@487`** (sem descrição) e o **`@481`** citado nos ciclos anteriores **não
-// > consta mais** na lista (foi removido/substituído). **Confirmar qual deployment
-// > atende a URL de produção antes do próximo deploy.**
+// > Commitado em **`77c57e9`** e enviado ao GitHub; **`clasp push` feito em
+// > 27/10/2026 às 07:19 (18/18 arquivos)**. **Nenhum deployment novo foi criado** —
+// > a produção segue no deployment mais recente (`@487`), então a validação no
+// > editor não afeta o Web App em uso.
 // >
 // > **O que aconteceu:** o commit `ffca2c0` (Fase 2) substituiu o `testeSistema.js`
 // > real por um **stub** — `_testesRodarCaso_` marcava tudo `PASSOU`, a cobertura
@@ -159,9 +158,11 @@
 //    de 1 caso. **O `TypeError` "reading length" do botão Executar (Fase 2),
 //    registrado em 25/10, não teve confirmação de correção em navegador** — o
 //    catálogo/contrato está íntegro, mas a correção não foi provada na UI.
-// 3. `verificar-escopo-clasp.ps1` → `clasp push` (**18 arquivos**) → **novo
-//    deploy** do Web App (o `doGet` e as rotas `testes`/`testesNavegador` mudaram
-//    depois do último deploy usado; confirmar antes qual é o de produção).
+// 3. **Deploy:** o `clasp push` já foi feito (18/18 em 27/10); falta **criar o
+//    deployment novo** do Web App depois de a suíte passar no editor (o `doGet` e
+//    as rotas `testes`/`testesNavegador` mudaram). Confirmar antes qual deployment
+//    atende a URL de produção (`clasp deployments` lista 21; o mais recente é
+//    `@487` e o `@481` não consta mais).
 // 4. Pendência conhecida: o include de **`testesNavegador.html`** em
 //    `telaTestes.html` está **comentado** (descomentar injeta uma página HTML
 //    inteira dentro de outra — exige validação própria). Até lá, a aba "Testes do
@@ -368,11 +369,11 @@
 //   Saldo Cancelado), `b67a5af` (C42 preparado) e o commit do C11. Nada de
 //   segredos versionado: `.clasprc.json`/`.env`/`backup/`/`node_modules/` estão no
 //   `.gitignore`.
-// - **Estado do workspace (27/10/2026):** árvore **suja** — **13 arquivos**
-//   modificados pela restauração (v6), ainda **sem commit**. Commit pendente
-//   sugere: `Fase 2 controlada: suíte real restaurada (v1.16) + RUN-01 +
-//   testarAmbiente`. Inclui `.gitignore` (artefatos Node) e
-//   `gerar-espelho-memoria.ps1` (UTF-8 sem BOM + LF).
+// - **Estado do workspace (27/10/2026):** limpo. Ciclo commitado em **`77c57e9`**
+//   ("Fase 2 controlada: restaura a suíte real (v1.16) e o testarAmbiente") e
+//   enviado ao `origin/main`; `clasp push` 18/18. Artefatos Node (`package.json`,
+//   `package-lock.json`, `node_modules/`) continuam na pasta, agora ignorados pelo
+//   Git — ver C34.
 //
 // ---
 //
@@ -1064,6 +1065,7 @@
 // | 25/10/2026 | OpenCode / Beam Free | **Fase 1 do Ambiente de Testes:** catálogo de casos, cobertura real (XFAIL/XPASSO/IGNORADO), mapa de erros e histórico; diagnóstico v4.12/v4.13 (2 falsos positivos: `usr_integ` com hash C09 e `fn_orfas` seguindo `_...SemLock`) → **20 ok / 5 avisos / 0 falha**. **C49:** o proprietário apontou que a régua do C47 estava errada — CANCELADO/SALDO CANCELADO passam a ser decididos pelo **STATUS EMPENHO** (col. 18), com 4 exemplos canônicos; `proc_agreg` **505 → 0 ❌** com os reparos aplicados; wrappers do C42 removidos. Suíte **v1.14 verde: 330/330**. | Fase 2 (tela `?page=testes`) |
 // | 25/10/2026 | OpenCode / Beam Free | **Fase 2 publicada** (`ffca2c0`): `telaTestes.html`, `testesRunner.js` (runner fatiado), `testesNavegador.html`; push de **18 arquivos** e **deploy `@481`**. **Problemas:** o botão Executar (Rápido/Completo) retornava `TypeError: reading length` (não resolvido no ciclo) e o commit **substituiu o `testeSistema.js` real por um stub de 2 casos** (tudo PASSOU, cobertura fake 100%, `testarAmbiente` sem `exigirLeitura`) — o `diag leit_guard` passou a acusar guard ausente e a tela abria vazia. | Restaurar a suíte real e reaplicar a Fase 2 de forma controlada |
 // | 26–27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Restauração da suíte + Fase 2 controlada (R14).** Suíte recuperada de `4198ea1` (v1.15: 30 casos, catálogo, mapa de erros, cobertura 100%) e evoluída para **v1.16**: cabeçalho/changelog, `TESTES_VERSAO='v1.16'`, trava de cobertura **82**, `E_TESTES_RUNNER` no mapa (19 códigos) e caso **RUN-01** (`testarRunnerFatiadoF2`) cobrindo contrato das 7 funções, guards ADMIN no source, fail-closed real dos 6 pontos de escrita, boot e ciclo iniciar→status→fatia→finalizar→limpeza. `testesRunner.js` **v1.1** com `testarAmbiente` real (guard, versão, usuário, planilha, abas, estado ativo, catálogo/cobertura, mapa, histórico e detalhes por `runId`, `fontesFrontend`) e logs de debug removidos. `diagnosticos.js` **v4.15** (grupo `testes`, `ui_contratos` da telaTestes com 21 IDs, `infra_rotas` com `testesNavegador`). `telaTestes.html` **v1.1** (boot, CSS `.hidden`, cobertura, painéis, token no botão manual), `menuPrincipal` **v2.7**, `mdlicitados` **v3.1** (cabeçalho C49 no lugar da v2.9 revogada), `config` **V.1.13.0**, `Agents.js` **v5.25** e esta memória **v6**. Contratos conferidos 19 escritas/19 leituras/9 manutenções e 82 funções públicas; harness local 31 casos, 82/82, 19 códigos. `node --check` OK nos 6 JS e no JS extraído da tela. | **Rodar a suíte v1.16 no editor** (última verde: v1.14 330/330) → conferir `?page=testes` no navegador → `verificar-escopo-clasp.ps1` (18) → `clasp push` → novo deploy |
+// | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Ciclo fechado no Git e no clasp:** commit `77c57e9` (13 arquivos) enviado ao `origin/main`; `verificar-escopo-clasp.ps1` 18/18 e **`clasp push` 18/18 às 07:19**. **Nenhum deployment novo** (produção segue no mais recente; o `@481` não consta mais na lista de 21). Também corrigidos o gerador do espelho (UTF-8 sem BOM + LF) e o `.gitignore` (artefatos Node). | Rodar `testarSistemaCompleto()` no editor → `?page=testes` no navegador → criar o deployment novo |
 //
 // ## Definição de pronto (por item)
 //
