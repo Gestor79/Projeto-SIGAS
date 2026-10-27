@@ -17,7 +17,7 @@
 // **Versão:** v7 · **Criada em:** 20/10/2026 · **Atualizada em:** 27/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-// **HEAD do repositório:** `f93825d` (retomada pós-queda; este ciclo entra no commit seguinte) · **Deploy mais recente observado:** `@487` (sem descrição; o `@481` citado em ciclos anteriores não aparece mais na lista)
+// **HEAD do repositório:** `fd610e5` (v1.18; este ciclo entra no commit seguinte) · **Deploy mais recente observado:** `@487` (sem descrição; o `@481` citado em ciclos anteriores não aparece mais na lista)
 //
 // > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 // > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -35,15 +35,15 @@
 // > Se a sua numeração for outra, ajuste aqui antes de continuar.
 // >
 // > **Estado do ciclo (27/10/2026):** a suíte real foi **restaurada** (o commit
-// > `ffca2c0` a havia substituído por um stub de 2 casos) e está em **v1.18**.
-// > Duas execuções reais no editor: **v1.16** = 419/408/11 e **v1.17** =
-// > **421/410/11** — nas duas, todas as falhas no `RUN-01` (67/78). A v1.17 provou
-// > que o runner já estava certo: o **teste** filtrava pelo módulo
-// > `PARSERS_E_FORMATURADORES` (com U) e o catálogo declara
-// > `PARSERS_E_FORMATADORES` — `testesIniciar` devolvia "Nenhum caso do catálogo".
-// > A **v1.18** tira o módulo do próprio catálogo (caso `PARSER-01`) e asserta o
-// > alvo; **ainda precisa ser executada**. Expectativa: **422 asserções, 0 falhas**
-// > (RUN-01 79/79). Não declarar verde antes de rodar.
+// > `ffca2c0` a havia substituído por um stub de 2 casos) e a **v1.18 está VERDE**:
+// > **422 asserções · 422 OK · 0 falhas** em **166,27s** (editor, 27/10/2026
+// > 08:40–08:43), com **RUN-01 79/79** e 30/31 casos já verdes nas rodadas
+// > anteriores. Histórico: **v1.16** = 419/408/11 e **v1.17** = 421/410/11 (todas
+// > as falhas no `RUN-01`) — a v1.17 provou que o runner estava certo e o **teste**
+// > filtrava por `PARSERS_E_FORMATURADORES` (com U) contra o módulo real
+// > `PARSERS_E_FORMATADORES`. A v1.18 tira o módulo do próprio catálogo (caso
+// > `PARSER-01`). Falta apenas o que depende do navegador/deploy: conferir
+// > `?page=testes` e criar o deployment novo (produção segue em `@487`).
 //
 // ---
 //
@@ -177,22 +177,20 @@
 //
 // ### O que falta (P0 do ciclo)
 //
-// 1. **Rodar `testarSistemaCompleto()` no editor** e registrar o total real.
-//    A **v1.16 rodou** em 27/10/2026 (419/408/11 — só RUN-01) e a **v1.17 rodou
-//    em 27/10/2026 08:24 (177,02s): 421 asserções · 410 OK · 11 falhas, de novo
-//    todas no RUN-01 (67/78)**. Causa da 2ª rodada: **typo do teste** — o filtro
-//    pedia o módulo `PARSERS_E_FORMATURADORES` (com U) e o catálogo declara
-//    `PARSERS_E_FORMATADORES`; o runner respondeu corretamente "Nenhum caso do
-//    catálogo...". A **v1.18** (módulo vindo do catálogo) **ainda não foi
-//    executada**. Expectativa: **422 asserções, 0 falhas** (RUN-01 79/79). Atalho:
-//    `testarSistemaCompleto({modulo:'AMBIENTE_TESTES_F2_RUNNER'})` (~15s).
+// 1. ~~Rodar `testarSistemaCompleto()` no editor~~ — **FEITO: v1.18 verde em
+//    27/10/2026 (166,27s): 422 asserções · 422 OK · 0 falhas, RUN-01 79/79.**
+//    Antes: v1.16 (419/408/11) e v1.17 (421/410/11), ambas só com RUN-01
+//    vermelho; a 2ª rodada expôs **typo do teste** (módulo com U) e a v1.18 passou
+//    a derivar o módulo do catálogo. Atalho para revalidar só o runner (~15s):
+//    `testarSistemaCompleto({modulo:'AMBIENTE_TESTES_F2_RUNNER'})`.
 // 2. Conferir no Web App a tela `?page=testes` (ADMIN): boot, painéis e execução
 //    de 1 caso. **O `TypeError` "reading length" do botão Executar (Fase 2),
 //    registrado em 25/10, não teve confirmação de correção em navegador** — o
 //    catálogo/contrato está íntegro, mas a correção não foi provada na UI.
-// 3. **Deploy:** o `clasp push` já foi feito (18/18 em 27/10); falta **criar o
-//    deployment novo** do Web App depois de a suíte passar no editor (o `doGet` e
-//    as rotas `testes`/`testesNavegador` mudaram). Confirmar antes qual deployment
+// 3. **Deploy:** o `clasp push` já foi feito (18/18, v1.18 no `@HEAD` em 27/10);
+//    a suíte passou (**422/422**); falta **criar o deployment novo** do Web App
+//    depois de conferir a tela (o `doGet` e as rotas `testes`/`testesNavegador`
+//    mudaram). Confirmar antes qual deployment
 //    atende a URL de produção (`clasp deployments` lista 21; o mais recente é
 //    `@487` e o `@481` não consta mais).
 // 4. Pendência conhecida: o include de **`testesNavegador.html`** em
@@ -408,13 +406,13 @@
 //   **estava no `@HEAD` do Apps Script**: `clasp push` conferido 18/18 e os 18
 //   arquivos remotos **idênticos por SHA-256** ao workspace (clone em pasta
 //   temporária) naquele momento. Depois da 2ª execução real (421/410/11, só
-//   RUN-01) entrou a **v1.18**, que **ainda não foi publicada** — o `@HEAD` tem a
-//   v1.17 até o próximo `clasp push`. A produção continua no deployment mais
-//   recente (`@487`). Revalidado localmente após a queda: `node --check` OK em
-//   10 JS, harness 31 casos / 82/82 funções públicas / 19 códigos / 0 falhas e
-//   `verificar-escopo-clasp.ps1` 18/18. **Falta o que depende do editor:** rodar
-//   `testarSistemaCompleto()` (esperado 422/422, RUN-01 79/79), conferir
-//   `?page=testes` e criar o deployment novo. Artefatos
+//   RUN-01) entrou a **v1.18**, publicada no `@HEAD` (`clasp push` 18/18 em
+//   27/10/2026) e **executada no editor: 422/422, RUN-01 79/79**. A produção
+//   continua no deployment mais recente (`@487`). Revalidado localmente após a
+//   queda: `node --check` OK em 10 JS, harness 31 casos / 82/82 funções públicas /
+//   19 códigos / 0 falhas e `verificar-escopo-clasp.ps1` 18/18. **Falta o que
+//   depende do navegador/deploy:** conferir `?page=testes` e criar o deployment
+//   novo. Artefatos
 //   Node (`package.json`, `package-lock.json`, `node_modules/`) continuam na
 //   pasta, agora ignorados pelo Git — ver C34.
 //
@@ -923,11 +921,13 @@
 //   do catálogo...". O runner estava certo; 30 de 31 casos verdes.
 //   **v1.18 (27/10/2026):** o módulo do filtro vem do próprio catálogo
 //   (`PARSER-01`) + asserção de que o alvo existe; mensagem de falha mostra o
-//   módulo usado. **Pendente:** (1) rodar a suíte **v1.18** no editor (esperado
-//   422/422, RUN-01 79/79); (2) conferir a tela no
+//   módulo usado. **Execução real (27/10/2026 08:40–08:43, 166,27s): 422
+//   asserções · 422 OK · 0 falhas — RUN-01 79/79. SUÍTE VERDE.**
+//   **Pendente:** (1) conferir a tela no
 //   navegador — o `TypeError` "reading length" do botão Executar (registrado em
-//   25/10) **não teve correção confirmada na UI**; (3) ligar
-//   `testesNavegador.html` (include hoje **comentado** em `telaTestes.html`).
+//   25/10) **não teve correção confirmada na UI**; (2) ligar
+//   `testesNavegador.html` (include hoje **comentado** em `telaTestes.html`);
+//   (3) criar o deployment novo.
 //   **Limite honesto:** Apps Script não simula cliques nem renderiza HTML — a
 //   suíte cobre server-side (dados, guardas, cálculos, payloads, contratos).
 //
@@ -1126,6 +1126,7 @@
 // | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **1ª execução real da v1.16 (editor, 170,57s): 419 asserções · 408 OK · 11 falhas — todas em `RUN-01` (65/76).** O caso ficou isolado: `testesStatus`/`testesForcarLimpeza` passaram (chave + guard ADMIN OK) e `testesIniciar` devolveu `sucesso:false` **antes** de gravar estado, apontando para a **cópia aninhada** (`makeCopy` de uma cópia `SIGAS_TESTE_*` no fim da suíte, depois de muitos acessos ao Drive). Correção: **`testesRunner` v1.2** — em `_MODO_PLANILHA_TEMPORARIA` o run **reutiliza** a cópia vigente (`copiaReutilizada:true`), e `testesFinalizar`/`testesForcarLimpeza` não trasham cópia reutilizada (é do wrapper da suíte); em produção a cópia isolada por `makeCopy` continua (C48). **`testeSistema` v1.17**: RUN-01 cobre os dois caminhos, imprime `ini.mensagem`/`fatia`/`fim.aviso` nas falhas e prova que a cópia da suíte sobrevive ao run. Esperado na próxima execução: **421 asserções, 0 falhas** (RUN-01 78/78). | Rodar `testarSistemaCompleto()` (ou `{modulo:'AMBIENTE_TESTES_F2_RUNNER'}`) → commit/push → `clasp push` (18) → `?page=testes` → deployment novo |
 // | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Retomada após queda de energia (nenhum trabalho perdido).** Estado verificado: working tree limpo, `HEAD` = `4f01128` já no `origin/main`, `clasp push` **já estava feito** — clone do `@HEAD` em pasta temporária e comparação SHA-256 dos **18 arquivos: todos idênticos** ao workspace (a v1.17/v1.2 está no editor). Revalidação local: `node --check` OK em 10 JS, `verificar-escopo-clasp.ps1` 18/18, harness 31 casos / 82/82 / 19 códigos / 0 falhas (IDs únicos, todo caso com código no mapa). Nada foi alterado em código. | **Só falta o editor:** rodar `testarSistemaCompleto()` (esperado 421/421, RUN-01 78/78) → `?page=testes` → deployment novo |
 // | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **2ª execução real (v1.17, editor, 177,02s): 421 asserções · 410 OK · 11 falhas — todas em `RUN-01` (67/78).** 30 de 31 casos verdes (`AMB-01` 18/18, `ISO-01` 5/5). O log isolou a causa: `testesIniciar` respondeu "Nenhum caso do catálogo para o modo rapido e módulo `PARSERS_E_FORMATURADORES`" — o **teste** digitou o módulo com **U**, mas o catálogo declara `PARSERS_E_FORMATADORES` (o runner estava certo; nenhuma cópia foi tentada, então a correção da cópia aninhada da v1.17 funcionou). **Correção v1.18:** o módulo do filtro vem do próprio catálogo (caso `PARSER-01`), com asserção de que o alvo existe, e a mensagem de falha mostra o módulo usado; harness segue 31 casos / 82/82 / 19 códigos. | Rodar `testarSistemaCompleto()` na v1.18 (esperado **422/422, RUN-01 79/79**) → `clasp push` (18) → `?page=testes` → deployment novo |
+// | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **SUÍTE VERDE — v1.18 no editor (27/10/2026 08:40–08:43, 166,27s): 422 asserções · 422 OK · 0 falhas · 0 XFAIL/XPASSO/IGNORADO.** 31/31 casos `PASSOU`; **RUN-01 79/79** (contrato do runner, guards ADMIN, fail-closed, boot e ciclo fatiado com cópia reutilizada), `AMB-01` 18/18, `ISO-01` 5/5, `LIC-01` 15/15, `FOTO-01` 16/16, `SEGU-01` 50/50. Teardowns de sessão/CRUD/Drive OK. `clasp push` 18/18 (v1.18 no `@HEAD`, conferido por SHA-256); nenhum deployment criado — produção segue em `@487`. | Conferir `?page=testes` no navegador (botão Executar / `TypeError: reading length`) → criar o deployment novo → ligar `testesNavegador.html` |
 //
 // ## Definição de pronto (por item)
 //
