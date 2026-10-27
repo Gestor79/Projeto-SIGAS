@@ -1,4 +1,4 @@
-<!-- ===MENUPRINCIPAL.HTML | v2.7 - C21: navegação com ?t=token + strip da URL no iframe; card Ambiente de Testes (ADMIN) - INICIO === -->
+<!-- ===MENUPRINCIPAL.HTML | v2.8 - C21: navegação com ?t=token + strip da URL no iframe; Ambiente de Testes saiu do menu e vive no dialog de Configuração (moduloUsuarios, ADMIN) - INICIO === -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 
@@ -748,12 +748,10 @@
         <h3>Gestão de Fornecedores</h3>
         <p>Cadastro, Cobranças e contatos.</p>
       </div>
-      <!-- ✅ v2.7: card Testes (ADMIN oculto, revelado com cardAdmin) -->
-      <div class="card testes" id="cardTestes" onclick="navegarNovaAba('testes')">
-        <div class="card-icon-wrap"><i class="fa-solid fa-vial-circle-check"></i></div>
-        <h3>Ambiente de Testes</h3>
-        <p>Suíte fatiada, cobertura e histórico (ADMIN).</p>
-      </div>
+      <!-- v2.8: o card "Ambiente de Testes" saiu do menu — a entrada agora é o
+           botão no dialog de Configuração (engrenagem) de moduloUsuarios.html,
+           que é a área restrita de ADMIN. Motivo: menu limpo e uma única porta
+           para as ferramentas de ADMIN (diagnóstico + testes). -->
       <div class="card sancoes soon" onclick="abrirModalEmBreve('Notificações e Sanções')">
         <span class="card-badge-soon">Em Breve</span>
         <div class="card-icon-wrap"><i class="fa-solid fa-gavel"></i></div>
@@ -1040,9 +1038,6 @@ if (d.permissao === 'ADMIN') {
 var cardAdmin = document.getElementById('cardAdmin');
 cardAdmin.classList.remove('hidden');
 cardAdmin.style.animation = 'fadeIn 0.5s ease-out forwards';
-// ✅ Fase 2 — revela o card Ambiente de Testes para ADMIN
-var cardTestes = document.getElementById('cardTestes');
-if (cardTestes) { cardTestes.classList.remove('hidden'); cardTestes.style.animation = 'fadeIn 0.5s ease-out forwards'; }
 }
 ocultarLoader();
 document.getElementById('cardsGrid').classList.remove('hidden');
@@ -1081,11 +1076,6 @@ google.script.run.withSuccessHandler(function (url) {
 window.top.location.href = _urlPagina(url, page);
 }).getScriptUrl();
 }
-function navegarNovaAba(page) {
-google.script.run.withSuccessHandler(function (url) {
-window.open(_urlPagina(url, page), '_blank');
-}).getScriptUrl();
-}
 function sair() {
 document.body.classList.add('logging-out');
 var t = localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao');
@@ -1110,4 +1100,4 @@ window.top.location.href = _urlPagina(url, page, params);
 </body>
 
 </html>
-<!-- ===MENUPRINCIPAL.HTML | v2.7 - C21: navegação com ?t=token + strip da URL no iframe; card Ambiente de Testes (ADMIN) - FINAL === -->
+<!-- ===MENUPRINCIPAL.HTML | v2.8 - C21: navegação com ?t=token + strip da URL no iframe; Ambiente de Testes saiu do menu e vive no dialog de Configuração (moduloUsuarios, ADMIN) - FINAL === -->

@@ -1,7 +1,14 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE — v4.15 (27/10/2026) — SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE - v4.16 (27/10/2026) - SOMENTE LEITURA (não grava nas abas)
  * ARQUIVO ÚNICO: este conteúdo NÃO pode existir em outro .gs (busca global antes de colar).
+ *
+ * v4.16 - 27/10/2026: o Ambiente de Testes saiu do menu (cardTestes removido) e
+ *        passou a ser aberto pelo botão `btnAbrirTestes` no dialog de
+ *        Configuração (engrenagem) de moduloUsuarios.html, ao lado do PDF de
+ *        diagnóstico — a engrenagem é a porta restrita de ADMIN. O ID entrou em
+ *        ui_contratos (moduloUsuarios), então remover o botão passa a ser FALHA
+ *        do diagnóstico. Nada mais mudou: 25 testes, mesmos contratos.
  *
  * v4.15 - 27/10/2026: cobertura da Fase 2 do Ambiente de Testes, depois da
  *        restauração da suíte real (testeSistema v1.16-v1.18):
@@ -937,7 +944,7 @@ function diagnosticarSistema(categoria, token) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.15 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.16 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');
@@ -1267,7 +1274,7 @@ function _dgFonteHtml(nomeArquivo) {
 function _dgContratoUi() {
   return {
     moduloLicitados: ['viewRecebimento', 'recListWrap', 'recWorkspace', 'recWsTitle', 'recItensWrap', 'tblRecBody', 'countRecBadge', 'btnReceberNovo', 'btnAddItem', 'btnConfirmarRecebimento', 'btnFiltrarRec', 'btnLimparRec', 'btnPdfRecebimento', 'fROf', 'fRCodUnico', 'fREmpenho', 'fRFornecedor', 'fRDescricao', 'fRConsumidor', 'fRStatusEntrega', 'fRAno', 'rOf', 'rEmpresa', 'rProcesso', 'rEmpenho', 'rPe', 'rArp', 'rNf', 'rVTotal', 'statRecOfs', 'statRecEntregues', 'statRecPendentes', 'statRecCancelados', 'statRecSaldoCancel', 'statRecFornecedores', 'modalAddItem', 'msgModalAddItem', 'addItemNo', 'addRecebido', 'addFEmb', 'addTotal', 'addPendencia', 'addRegValido', 'addVendProib', 'addManipulado', 'addFabricacao', 'addValidade', 'addIndeterminada', 'addStatusValidade', 'btnConfirmarAddItem', 'modalArmazenar', 'btnConfirmarArmazenar', 'modalEditar', 'btnSalvar', 'eId', 'eNf', 'eRecebEm'],
-    moduloUsuarios: ['tblBody', 'tblLogsBody', 'countBadge', 'countLogsBadge', 'filterNome', 'filterPermissao', 'btnFiltrar', 'btnLimparFiltros', 'logDataIni', 'logDataFim', 'logUsuario', 'logAcao', 'btnFiltrarLogs', 'btnLimparLogs', 'btnAtualizarLogs', 'btnGerarPdfLogs', 'btnGerarPdfDiagnostico', 'modalFormUsuario', 'uId', 'uNome', 'uEmail', 'uSenha', 'uPerm', 'fgSenha', 'fotoPreview', 'inputFotoUsuario', 'btnRemoverFoto', 'btnSalvar', 'modalResetSenha', 'btnConfirmarReset', 'modalExcluir', 'btnConfirmarExcluir', 'btnAbrirConfig', 'confgDiag', 'btnFecharConfig', 'diagConsoleWrap', 'diagConsole', 'diagConsoleClock'],
+    moduloUsuarios: ['tblBody', 'tblLogsBody', 'countBadge', 'countLogsBadge', 'filterNome', 'filterPermissao', 'btnFiltrar', 'btnLimparFiltros', 'logDataIni', 'logDataFim', 'logUsuario', 'logAcao', 'btnFiltrarLogs', 'btnLimparLogs', 'btnAtualizarLogs', 'btnGerarPdfLogs', 'btnGerarPdfDiagnostico', 'btnAbrirTestes', 'modalFormUsuario', 'uId', 'uNome', 'uEmail', 'uSenha', 'uPerm', 'fgSenha', 'fotoPreview', 'inputFotoUsuario', 'btnRemoverFoto', 'btnSalvar', 'modalResetSenha', 'btnConfirmarReset', 'modalExcluir', 'btnConfirmarExcluir', 'btnAbrirConfig', 'confgDiag', 'btnFecharConfig', 'diagConsoleWrap', 'diagConsole', 'diagConsoleClock'],
     moduloFornecedores: ['tblFornBody', 'countFornBadge', 'fFornNome', 'btnFiltrarForn', 'btnLimparForn', 'btnAddFornecedor', 'btnPdfFornecedores', 'modalFormFornecedor', 'fornFormTitle', 'foId', 'foNome', 'foReferencia', 'foEmail', 'foEmailAlt', 'foContato', 'foFone1', 'foContato2', 'foFone2', 'foSite', 'foObs', 'btnSalvarFornecedor', 'modalExcluirFornecedor', 'btnConfirmarExcluirFornecedor', 'modalDetalhesFornecedor', 'fornDetGrid'],
     menuPrincipal: ['loaderWrap', 'cardsGrid', 'cardAdmin', 'btnLogout'],
     index: ['btnLogin', 'successState'],

@@ -1,4 +1,4 @@
-<!-- ===MODULOUSUARIOS.HTML | v3.5 - C16/C21: navegação com ?t=token + strip da URL no iframe  - INICIO === -->
+<!-- ===MODULOUSUARIOS.HTML | v3.6 - C16/C21: navegação com ?t=token + strip da URL no iframe; botão Ambiente de Testes (ADMIN) no dialog de Configuração  - INICIO === -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 
@@ -1569,6 +1569,11 @@
                   <h1 style="font-size:18px">GERAR DIAGNÓSTICO DO SISTEMA</h1>
                   <div class="diag-btns">
                     <button class="btn-pdf" id="btnGerarPdfDiagnostico" style="background:#7c3aed" data-tooltip="Relatório da Suite de Diagnóstico"><i class="fa-solid fa-stethoscope"></i>PDF - Diagnóstico do Sistema</button>
+                    <!-- v3.6: o Ambiente de Testes saiu do menu e passou a viver
+                         aqui, ao lado do PDF de diagnóstico — a engrenagem é a
+                         área restrita de ADMIN. Nasce oculto e só é revelado
+                         quando obterDadosUsuarioFromToken devolve ADMIN. -->
+                    <button class="btn-pdf" id="btnAbrirTestes" style="background:#0d9488; display:none;" data-tooltip="Ambiente de Testes (ADMIN)"><i class="fa-solid fa-vial-circle-check"></i>Ambiente de Testes</button>
                     <button class="btn-clear" id="btnFecharConfig"><i class="fa-solid fa-share-from-square"></i> Sair</button>
                   </div>
                   <div id="diagConsoleWrap">
@@ -2056,6 +2061,10 @@ else aplicarAvatarTopo();
                 exibirMsg('Acesso restrito a administradores.', 'warning');
                 return;
               }
+              // v3.6 — a engrenagem é a porta de ADMIN: o botão do Ambiente de
+              // Testes só aparece para ADMIN (nasce oculto no HTML).
+              var btnTestesAdmin = document.getElementById('btnAbrirTestes');
+              if (btnTestesAdmin) btnTestesAdmin.style.display = (u.permissao === 'ADMIN') ? '' : 'none';
             }
             carregarUsuarios();
           }).withFailureHandler(function(e){ showFatalError("Erro usuário: " + e.message); }).obterDadosUsuarioFromToken(token);
@@ -2305,6 +2314,18 @@ function togglePasswordVisibility(id) { var i = document.getElementById(id), ic 
   btnFechar.addEventListener('click', () => {
     dialog.close();
   });
+
+  // v3.6 — Ambiente de Testes: abre ?page=testes em nova aba com o token da
+  // sessão (C21: a rota exige ?t= no doGet). Mesmo padrão que o menu usava
+  // antes do card ser removido.
+  const btnAbrirTestes = document.getElementById('btnAbrirTestes');
+  if (btnAbrirTestes) {
+    btnAbrirTestes.addEventListener('click', () => {
+      google.script.run.withSuccessHandler(function (url) {
+        window.open(_urlPagina(url, 'testes'), '_blank');
+      }).getScriptUrl();
+    });
+  }
 /* ############################################################ */
 /* ############ DIALOG CONFIG - JS - FINAL ################## */
 /* ############################################################ */
@@ -2754,4 +2775,4 @@ if (__btnPdfDiag) __btnPdfDiag.onclick = gerarPdfDiagnosticoCliente;
 </body>
 
 </html>
-<!-- ===MODULOUSUARIOS.HTML | v3.5 - C16/C21: navegação com ?t=token + strip da URL no iframe  - FINAL === -->
+<!-- ===MODULOUSUARIOS.HTML | v3.6 - C16/C21: navegação com ?t=token + strip da URL no iframe; botão Ambiente de Testes (ADMIN) no dialog de Configuração  - FINAL === -->
