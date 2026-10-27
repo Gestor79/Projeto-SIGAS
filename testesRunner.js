@@ -1,6 +1,17 @@
 //===TESTESRUNNER.GS - INICIO ===================================================================//
 /**
- * SIGAS — RUNNER FATIADO DO AMBIENTE DE TESTES (Fase 2) — v1.1 (27/10/2026)
+ * SIGAS — RUNNER FATIADO DO AMBIENTE DE TESTES (Fase 2) — v1.2 (27/10/2026)
+ *
+ * v1.2 — ISOLAMENTO SEM CÓPIA ANINHADA (correção do RUN-01). Quando o runner
+ *        roda DENTRO da suíte, o SPREADSHEET_ID já é uma cópia descartável
+ *        (SIGAS_TESTE_*, C48): copiar a cópia era isolamento duplo — lento,
+ *        sujeito a cota/rate limit do Drive e causa provável da falha do run
+ *        no fim da suíte (foi o ÚLTIMO caso do catálogo v1.16). Agora, se
+ *        _MODO_PLANILHA_TEMPORARIA já é true, o run REUTILIZA a cópia
+ *        vigente (copiaReutilizada:true) e nem testesFinalizar nem
+ *        testesForcarLimpeza a mandam para a lixeira (quem descarta é o
+ *        finally da suíte). Em produção (Web App) a cópia isolada continua
+ *        sendo criada por makeCopy — C48 preservado.
  *
  * v1.1 — testarAmbiente() deixou de ser stub: devolve o contrato REAL do boot
  *        da tela (versão, usuário/permissão, planilha, abas do contrato +
@@ -9,7 +20,7 @@
  *        fontes canônicas do frontend). O stub anterior devolvia
  *        versao:'TESTE-RAPIDO' e nunca chamava exigirLeitura — por isso o
  *        C04 acusava leit_guard e a tela abria vazia.
- *        Coberto pelo caso RUN-01 de testeSistema.js v1.16.
+ *        Coberto pelo caso RUN-01 de testeSistema.js v1.17.
  *
  * Origem: PROMPT_AMBIENTE_TESTES.md (§2 runner, §4 abas de histórico,
  * §5 testes de navegador, §6 tela, §7 integração) — Fase 2 aprovada.
@@ -32,6 +43,9 @@
  *      SPREADSHEET_ID apontando para a CÓPIA e é restaurado no finally;
  *      o histórico TESTES/TESTES_DETALHES e o LOG são gravados em
  *      estado.planilhaOriginal (aberto por ID — nunca pelo global).
+ *      Se a execução já está numa cópia descartável da suíte
+ *      (_MODO_PLANILHA_TEMPORARIA), essa cópia É a isolada: o run a
+ *      reutiliza e quem a descarta é o finally do wrapper (v1.2).
  *   2. Toda função pública exige sessão ANTES de qualquer efeito:
  *      escritas com exigirSessao(token, PERMISSAO_ADMIN) (C02 — sem bypass
  *      do editor: quem testa via tela tem sessão ADMIN) e testarAmbiente
@@ -46,7 +60,7 @@
  *      durante a execução de um caso (o lock é do SCRIPT inteiro; segurá-lo
  *      por minutos bloquearia gravações de produção de outros usuários).
  */
-var TESTES_RUNNER_VERSAO = 'v1.0';
+var TESTES_RUNNER_VERSAO = 'v1.2';
 // Chave padrão do estado ativo (ver _testesChaveEstado_ para o parâmetro interno).
 var PROP_TESTES_ATIVO = 'SIGAS_TESTES_ATIVO';
 var TESTES_MODO_PADRAO = 'rapido';
@@ -395,11 +409,22 @@ function testesIniciar(modo, filtros, token) {
     var runId = 'RUN-' + Utilities.formatDate(agora, tz, 'yyyyMMdd-HHmmss') +
       '-' + String(Math.floor(Math.random() * 9000) + 1000);
     var nomeCopia = 'SIGAS_TESTE_RUN_' + runId;
-    var copia = null;
-    try {
-      copia = DriveApp.getFileById(SPREADSHEET_ID).makeCopy(nomeCopia);
-    } catch (eCopia) {
-      return { sucesso: false, mensagem: 'Falha ao criar a cópia isolada: ' + eCopia.message };
+    // v1.2: dentro da suíte a planilha vigente JÁ é uma cópia descartável
+    // (SIGAS_TESTE_*, C48). Copiar de novo é isolamento duplo — custa tempo,
+    // consome cota do Drive e foi o que derrubou o RUN-01 ao fim da suíte.
+    var jaIsolado = (typeof _MODO_PLANILHA_TEMPORARIA !== 'undefined') && _MODO_PLANILHA_TEMPORARIA === true;
+    var copiaId = '';
+    var copiaReutilizada = false;
+    if (jaIsolado) {
+      copiaId = String(SPREADSHEET_ID);
+      copiaReutilizada = true;
+      nomeCopia = 'SIGAS_TESTE_SUITE_' + runId;
+    } else {
+      try {
+        copiaId = DriveApp.getFileById(SPREADSHEET_ID).makeCopy(nomeCopia).getId();
+      } catch (eCopia) {
+        return { sucesso: false, mensagem: 'Falha ao criar a cópia isolada: ' + eCopia.message };
+      }
     }
     var criadas = [];
     try {
@@ -407,22 +432,24 @@ function testesIniciar(modo, filtros, token) {
       // da suíte — a planilha de produção jamais recebe histórico de teste).
       criadas = _testesGarantirAbas_(SpreadsheetApp.openById(SPREADSHEET_ID));
     } catch (eAbas) {
-      try { copia.setTrashed(true); } catch (e2) { }
+      if (!copiaReutilizada) { try { DriveApp.getFileById(copiaId).setTrashed(true); } catch (e2) { } }
       return { sucesso: false, mensagem: 'Falha ao preparar as abas de histórico: ' + eAbas.message };
     }
     var estado = {
       runId: runId, usuario: g.email, permissao: g.permissao,
       inicio: agora.toISOString(), modo: m, filtroModulo: filtroModulo,
-      planilhaOriginal: SPREADSHEET_ID, planilhaTeste: copia.getId(), nomeCopia: nomeCopia,
+      planilhaOriginal: SPREADSHEET_ID, planilhaTeste: copiaId, nomeCopia: nomeCopia,
+      copiaReutilizada: copiaReutilizada,
       ids: cat.map(function (c) { return c.id; }),
       indice: 0, total: cat.length, status: 'ATIVO', resultados: [], navegadorGravados: 0
     };
     _testesGravarEstado_(estado, k);
     _testesLogRunner_('TESTES_INICIAR', g.email, 'SUCESSO',
       'runId=' + runId + ' modo=' + m + ' filtro=' + (filtroModulo || '-') +
-      ' total=' + cat.length + ' copia=' + nomeCopia);
+      ' total=' + cat.length + ' copia=' + nomeCopia + (copiaReutilizada ? ' (reutilizada da suite)' : ''));
     return {
-      sucesso: true, runId: runId, total: cat.length, modo: m, copiaId: copia.getId(),
+      sucesso: true, runId: runId, total: cat.length, modo: m, copiaId: copiaId,
+      copiaReutilizada: copiaReutilizada,
       casos: cat.map(function (c) { return { id: c.id, modulo: c.modulo, nome: c.nome }; }),
       abasCriadas: criadas
     };
@@ -524,7 +551,8 @@ function testesExecutarProximo(runId, token, chave) {
 
 /**
  * ✅ Fase 2 (§2/§4) — consolida o run: grava a linha resumo na TESTES da
- * ORIGINAL do run, descarta a cópia (C48) e remove o estado ativo.
+ * ORIGINAL do run, descarta a cópia (C48; exceto quando ela é a cópia
+ * reutilizada da suíte, que pertence ao wrapper) e remove o estado ativo.
  * Aceita run parcial (execução interrompida) — a observação marca PARCIAL.
  */
 function testesFinalizar(runId, token, chave) {
@@ -569,14 +597,19 @@ function testesFinalizar(runId, token, chave) {
     sh.appendRow(linha);
   } catch (eHist) { erroGravacao = eHist.message; }
   var copiaDescartada = false;
-  try { DriveApp.getFileById(e.planilhaTeste).setTrashed(true); copiaDescartada = true; } catch (eLix) { }
+  // v1.2: cópia reutilizada da suíte (C48) pertence ao wrapper — descartá-la
+  // aqui mataria a planilha temporária no meio da execução.
+  if (!e.copiaReutilizada) {
+    try { DriveApp.getFileById(e.planilhaTeste).setTrashed(true); copiaDescartada = true; } catch (eLix) { }
+  }
   _testesLimparEstado_(k);
   _testesLogRunner_('TESTES_FINALIZAR', g.email, (resumo.falhou ? 'FALHA' : 'SUCESSO'),
     'runId=' + e.runId + ' passou=' + resumo.passou + ' falhou=' + resumo.falhou +
-    ' copia=' + (copiaDescartada ? 'lixeira' : 'descarte falhou'));
+    ' copia=' + (e.copiaReutilizada ? 'reutilizada (suite)' : (copiaDescartada ? 'lixeira' : 'descarte falhou')));
   return {
     sucesso: !erroGravacao, runId: e.runId, resumo: resumo,
-    copiaDescartada: copiaDescartada, copiaId: e.planilhaTeste,
+    copiaDescartada: copiaDescartada, copiaReutilizada: !!e.copiaReutilizada,
+    copiaId: e.planilhaTeste,
     aviso: erroGravacao ? 'Cópia descartada, mas a linha de histórico TESTES falhou: ' + erroGravacao : ''
   };
 }
@@ -594,11 +627,17 @@ function testesForcarLimpeza(token, chave) {
   var e = _testesLerEstado_(k);
   if (!e) return { sucesso: true, acao: 'NADA_ATIVO' };
   var copiaDescartada = false;
-  try { DriveApp.getFileById(e.planilhaTeste).setTrashed(true); copiaDescartada = true; } catch (eLix) { }
+  // v1.2: mesma regra do finalizar — a cópia da suíte não é nossa para trashar.
+  if (!e.copiaReutilizada) {
+    try { DriveApp.getFileById(e.planilhaTeste).setTrashed(true); copiaDescartada = true; } catch (eLix) { }
+  }
   _testesLimparEstado_(k);
   _testesLogRunner_('TESTES_LIMPEZA', g.email, 'SUCESSO',
-    'runId=' + e.runId + ' copia=' + (copiaDescartada ? 'lixeira' : 'já inexistente'));
-  return { sucesso: true, acao: 'DESCARTADA', runId: e.runId, copiaDescartada: copiaDescartada };
+    'runId=' + e.runId + ' copia=' + (e.copiaReutilizada ? 'reutilizada (suite)' : (copiaDescartada ? 'lixeira' : 'já inexistente')));
+  return {
+    sucesso: true, acao: 'DESCARTADA', runId: e.runId, copiaDescartada: copiaDescartada,
+    copiaReutilizada: !!e.copiaReutilizada
+  };
 }
 
 /**

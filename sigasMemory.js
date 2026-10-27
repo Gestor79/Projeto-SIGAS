@@ -14,10 +14,10 @@
 //
 // # SIGAS — Memória de Correções
 //
-// **Versão:** v6 · **Criada em:** 20/10/2026 · **Atualizada em:** 27/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+// **Versão:** v7 · **Criada em:** 20/10/2026 · **Atualizada em:** 27/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-// **HEAD do repositório:** `77c57e9` (código do ciclo; este documento entra no commit de docs seguinte) · **Deploy mais recente observado:** `@487` (sem descrição; o `@481` citado em ciclos anteriores não aparece mais na lista)
+// **HEAD do repositório:** `8ec6c76` (este ciclo entra no commit seguinte) · **Deploy mais recente observado:** `@487` (sem descrição; o `@481` citado em ciclos anteriores não aparece mais na lista)
 //
 // > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 // > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -35,9 +35,12 @@
 // > Se a sua numeração for outra, ajuste aqui antes de continuar.
 // >
 // > **Estado do ciclo (27/10/2026):** a suíte real foi **restaurada** (o commit
-// > `ffca2c0` a havia substituído por um stub de 2 casos) e está em **v1.16**.
-// > Ela **ainda não foi executada no editor** — a última execução verde registrada
-// > é a **v1.14 (330/330, 25/10/2026)**. Não declarar verde antes de rodar.
+// > `ffca2c0` a havia substituído por um stub de 2 casos) e está em **v1.17**.
+// > A v1.16 **foi executada no editor em 27/10/2026 (07:32–07:35)**: **419
+// > asserções, 408 aprovadas, 11 falhas — todas no caso `RUN-01`** (65/76), que
+// > ficou isolado (30 de 31 casos verdes, `AMB-01` 18/18, `ISO-01` 5/5). A v1.17
+// > corrige o RUN-01 (isolamento sem cópia aninhada) e **ainda precisa ser
+// > executada**. Não declarar verde antes de rodar.
 //
 // ---
 //
@@ -109,24 +112,41 @@
 // > `exigirLeitura`** (daí o `leit_guard` acusar guard ausente e a tela
 // > `?page=testes` abrir vazia). Neste ciclo a suíte foi **restaurada** do commit
 // > `4198ea1` (v1.15) e evoluída para **v1.16**, com a Fase 2 reaplicada de forma
-// > controlada.
+// > controlada; a execução real da v1.16 isolou uma falha do runner (RUN-01),
+// > corrigida na **v1.17**.
+// >
+// > **Resultado real da v1.16 (27/10/2026, 170,57s):** 419 asserções · 408 OK ·
+// > 11 falhas, todas em `RUN-01 | AMBIENTE_TESTES_F2_RUNNER` (65/76). Sequência
+// > observada: `testesStatus`/`testesForcarLimpeza` passaram (chave e guard OK),
+// > `testesIniciar` devolveu `sucesso:false` **antes** de gravar estado — ou seja,
+// > falhou na criação da **cópia aninhada** (`makeCopy` de uma cópia
+// > `SIGAS_TESTE_*`, no fim de uma suíte que já tinha feito muitos acessos ao
+// > Drive). Correção na v1.17: em modo temporário o run **reutiliza** a cópia.
 //
-// ### O que está no workspace (v6)
+// ### O que está no workspace (v7)
 //
-// - **`testeSistema.js` v1.16** — suíte real restaurada (v1.15) + bump:
+// - **`testeSistema.js` v1.17** — suíte real restaurada (v1.15) + bumps:
 //   **31 casos**, cobertura **82/82** (trava em 100%), `TESTES_MAPA_ERROS` com
-//   **19 códigos** e caso novo **`RUN-01`** (`testarRunnerFatiadoF2`): contrato das
+//   **19 códigos** e caso **`RUN-01`** (`testarRunnerFatiadoF2`): contrato das
 //   7 funções públicas do runner, guards ADMIN no *source* (via
 //   `Function.prototype.toString`), fail-closed real dos 6 pontos de escrita com
 //   token falso, contrato do boot e ciclo
 //   iniciar → status → fatia → finalizar → limpeza com chave interna
-//   `SIGAS_TESTES_ATIVO_TESTE`.
-// - **`testesRunner.js` v1.1** — `testarAmbiente(filtros, token)` **real**: guard
+//   `SIGAS_TESTES_ATIVO_TESTE`. Na v1.17 o ciclo ganhou os dois caminhos de
+//   isolamento (suíte × produção), passou a imprimir a `mensagem` devolvida por
+//   `testesIniciar`/`testesExecutarProximo`/`testesFinalizar` quando falha e
+//   prova que a cópia da suíte **sobrevive** ao run (C48).
+// - **`testesRunner.js` v1.2** — `testarAmbiente(filtros, token)` **real**: guard
 //   `exigirLeitura`, versão do runner, usuário/permissão, planilha `{id,nome}`,
 //   abas do contrato + TESTES/TESTES_DETALHES, estado ativo, catálogo + cobertura,
 //   mapa de erros, histórico e `historicoDetalhes` por `runId`, `fontesFrontend`.
 //   Helpers `_testesDataBR_`, `_testesLerHistorico_`, `_testesLerDetalhes_`;
-//   `console.log` de debug removidos.
+//   `console.log` de debug removidos. **v1.2:** com `_MODO_PLANILHA_TEMPORARIA`
+//   já ativo (runner rodando dentro da suíte) `testesIniciar` **reutiliza** a
+//   cópia `SIGAS_TESTE_*` vigente e devolve `copiaReutilizada:true`; nem
+//   `testesFinalizar` nem `testesForcarLimpeza` mandam essa cópia para a lixeira
+//   (ela é do wrapper da suíte). Em produção a cópia isolada por `makeCopy`
+//   continua sendo criada — C48 intacto.
 // - **`diagnosticos.js` v4.15** — grupo `testes` no contrato (7 funções),
 //   `ui_contratos` da `telaTestes` com **21 IDs** (antes `[]`) e `infra_rotas`
 //   exigindo `testesNavegador`; banner da suíte atualizado.
@@ -152,8 +172,10 @@
 // ### O que falta (P0 do ciclo)
 //
 // 1. **Rodar `testarSistemaCompleto()` no editor** e registrar o total real.
-//    A suíte **v1.16 não foi executada**; a última execução verde é a **v1.14
-//    (330/330, 25/10/2026)**.
+//    A **v1.16 foi executada** em 27/10/2026 (419/408/11 — só RUN-01); a **v1.17
+//    (correção do RUN-01) ainda não foi executada**. Expectativa: **421
+//    asserções, 0 falhas** (RUN-01 78/78). Atalho:
+//    `testarSistemaCompleto({modulo:'AMBIENTE_TESTES_F2_RUNNER'})` (~15s).
 // 2. Conferir no Web App a tela `?page=testes` (ADMIN): boot, painéis e execução
 //    de 1 caso. **O `TypeError` "reading length" do botão Executar (Fase 2),
 //    registrado em 25/10, não teve confirmação de correção em navegador** — o
@@ -362,18 +384,19 @@
 // - **Fluxo (a partir do ciclo 23/10/2026):** a cada ciclo fechado no workspace,
 //   commitar e dar push no GitHub (o `clasp push` continua sendo feito à parte,
 //   após validação no editor — regras R6/R15 não mudam).
-// - **Último commit:** `40bbe48` (merge "Fase 2 + C49 preserved"); antes dele,
-//   `ffca2c0` (Fase 2 — continha o stub da suíte), `4198ea1` (suíte v1.15 real,
-//   diagnóstico 20 ok/5 avisos/0 falha) e `e65d18f` (diagnosticos v4.13 +
-//   suíte v1.15). Ciclos anteriores: `94f8bdc` (C47/C21/C18), `7bd215e` (card
-//   Saldo Cancelado), `b67a5af` (C42 preparado) e o commit do C11. Nada de
+// - **Último commit:** `8ec6c76` (memória v6 + `Agents.js`), precedido de `77c57e9`
+//   (Fase 2 controlada — suíte real v1.16). Antes: `40bbe48` (merge "Fase 2 + C49
+//   preserved"), `ffca2c0` (Fase 2 — continha o stub da suíte), `4198ea1` (suíte
+//   v1.15 real, diagnóstico 20 ok/5 avisos/0 falha) e `e65d18f` (diagnosticos
+//   v4.13 + suíte v1.15). Ciclos anteriores: `94f8bdc` (C47/C21/C18), `7bd215e`
+//   (card Saldo Cancelado), `b67a5af` (C42 preparado) e o commit do C11. Nada de
 //   segredos versionado: `.clasprc.json`/`.env`/`backup/`/`node_modules/` estão no
 //   `.gitignore`.
-// - **Estado do workspace (27/10/2026):** limpo. Ciclo commitado em **`77c57e9`**
-//   ("Fase 2 controlada: restaura a suíte real (v1.16) e o testarAmbiente") e
-//   enviado ao `origin/main`; `clasp push` 18/18. Artefatos Node (`package.json`,
-//   `package-lock.json`, `node_modules/`) continuam na pasta, agora ignorados pelo
-//   Git — ver C34.
+// - **Estado do workspace (27/10/2026):** ciclo do RUN-01 no workspace (v1.17 do
+//   `testeSistema` + v1.2 do `testesRunner`) aguardando commit; o `clasp push`
+//   18/18 anterior levou a v1.16 — **o `@HEAD` ainda não tem a v1.17**. Artefatos
+//   Node (`package.json`, `package-lock.json`, `node_modules/`) continuam na
+//   pasta, agora ignorados pelo Git — ver C34.
 //
 // ---
 //
@@ -757,8 +780,8 @@
 //   fornecedores v1.3) iguais à tabela §4 do `Agents.js` (v5.19).
 //   **Estado em 27/10/2026:** a tabela §4 do `Agents.js` v5.25 está alinhada ao
 //   workspace — `config` V.1.13.0, `diagnosticos` v4.15, `mdlicitados` v3.1,
-//   `testeSistema` v1.16, `testesRunner` v1.1, `telaTestes` v1.1,
-//   `menuPrincipal` v2.7 e `sigasMemory` v6. Regra: a tabela é **regenerada no
+//   `testeSistema` v1.17, `testesRunner` v1.2, `telaTestes` v1.1,
+//   `menuPrincipal` v2.7 e `sigasMemory` v7. Regra: a tabela é **regenerada no
 //   mesmo ciclo** de qualquer bump.
 //
 // - [x] **C15 — Fallback de DOM divergente.**
@@ -867,7 +890,13 @@
 //   para **v1.16**, `testarAmbiente` real (v1.1) e caso **RUN-01** (contrato das 7
 //   funções, guards ADMIN no source, fail-closed real, ciclo completo com chave
 //   `SIGAS_TESTES_ATIVO_TESTE`). Contratos 19/19/9 e diag v4.15.
-//   **Pendente:** (1) rodar a suíte v1.16 no editor; (2) conferir a tela no
+//   **Execução real da v1.16 (27/10/2026, 170,57s):** 419 asserções · 408 OK ·
+//   11 falhas, **todas em RUN-01** (65/76) — `testesIniciar` falhou antes de
+//   gravar estado (cópia aninhada da cópia `SIGAS_TESTE_*` no fim da suíte).
+//   **v1.17/v1.2 (27/10/2026):** RUN-01 corrigido — em modo temporário o run
+//   reutiliza a cópia vigente (`copiaReutilizada:true`) e o descarte continua
+//   sendo do wrapper; em produção a cópia isolada permanece obrigatória.
+//   **Pendente:** (1) rodar a suíte **v1.17** no editor; (2) conferir a tela no
 //   navegador — o `TypeError` "reading length" do botão Executar (registrado em
 //   25/10) **não teve correção confirmada na UI**; (3) ligar
 //   `testesNavegador.html` (include hoje **comentado** em `telaTestes.html`).
@@ -1066,6 +1095,7 @@
 // | 25/10/2026 | OpenCode / Beam Free | **Fase 2 publicada** (`ffca2c0`): `telaTestes.html`, `testesRunner.js` (runner fatiado), `testesNavegador.html`; push de **18 arquivos** e **deploy `@481`**. **Problemas:** o botão Executar (Rápido/Completo) retornava `TypeError: reading length` (não resolvido no ciclo) e o commit **substituiu o `testeSistema.js` real por um stub de 2 casos** (tudo PASSOU, cobertura fake 100%, `testarAmbiente` sem `exigirLeitura`) — o `diag leit_guard` passou a acusar guard ausente e a tela abria vazia. | Restaurar a suíte real e reaplicar a Fase 2 de forma controlada |
 // | 26–27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Restauração da suíte + Fase 2 controlada (R14).** Suíte recuperada de `4198ea1` (v1.15: 30 casos, catálogo, mapa de erros, cobertura 100%) e evoluída para **v1.16**: cabeçalho/changelog, `TESTES_VERSAO='v1.16'`, trava de cobertura **82**, `E_TESTES_RUNNER` no mapa (19 códigos) e caso **RUN-01** (`testarRunnerFatiadoF2`) cobrindo contrato das 7 funções, guards ADMIN no source, fail-closed real dos 6 pontos de escrita, boot e ciclo iniciar→status→fatia→finalizar→limpeza. `testesRunner.js` **v1.1** com `testarAmbiente` real (guard, versão, usuário, planilha, abas, estado ativo, catálogo/cobertura, mapa, histórico e detalhes por `runId`, `fontesFrontend`) e logs de debug removidos. `diagnosticos.js` **v4.15** (grupo `testes`, `ui_contratos` da telaTestes com 21 IDs, `infra_rotas` com `testesNavegador`). `telaTestes.html` **v1.1** (boot, CSS `.hidden`, cobertura, painéis, token no botão manual), `menuPrincipal` **v2.7**, `mdlicitados` **v3.1** (cabeçalho C49 no lugar da v2.9 revogada), `config` **V.1.13.0**, `Agents.js` **v5.25** e esta memória **v6**. Contratos conferidos 19 escritas/19 leituras/9 manutenções e 82 funções públicas; harness local 31 casos, 82/82, 19 códigos. `node --check` OK nos 6 JS e no JS extraído da tela. | **Rodar a suíte v1.16 no editor** (última verde: v1.14 330/330) → conferir `?page=testes` no navegador → `verificar-escopo-clasp.ps1` (18) → `clasp push` → novo deploy |
 // | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Ciclo fechado no Git e no clasp:** commit `77c57e9` (13 arquivos) enviado ao `origin/main`; `verificar-escopo-clasp.ps1` 18/18 e **`clasp push` 18/18 às 07:19**. **Nenhum deployment novo** (produção segue no mais recente; o `@481` não consta mais na lista de 21). Também corrigidos o gerador do espelho (UTF-8 sem BOM + LF) e o `.gitignore` (artefatos Node). | Rodar `testarSistemaCompleto()` no editor → `?page=testes` no navegador → criar o deployment novo |
+// | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **1ª execução real da v1.16 (editor, 170,57s): 419 asserções · 408 OK · 11 falhas — todas em `RUN-01` (65/76).** O caso ficou isolado: `testesStatus`/`testesForcarLimpeza` passaram (chave + guard ADMIN OK) e `testesIniciar` devolveu `sucesso:false` **antes** de gravar estado, apontando para a **cópia aninhada** (`makeCopy` de uma cópia `SIGAS_TESTE_*` no fim da suíte, depois de muitos acessos ao Drive). Correção: **`testesRunner` v1.2** — em `_MODO_PLANILHA_TEMPORARIA` o run **reutiliza** a cópia vigente (`copiaReutilizada:true`), e `testesFinalizar`/`testesForcarLimpeza` não trasham cópia reutilizada (é do wrapper da suíte); em produção a cópia isolada por `makeCopy` continua (C48). **`testeSistema` v1.17**: RUN-01 cobre os dois caminhos, imprime `ini.mensagem`/`fatia`/`fim.aviso` nas falhas e prova que a cópia da suíte sobrevive ao run. Esperado na próxima execução: **421 asserções, 0 falhas** (RUN-01 78/78). | Rodar `testarSistemaCompleto()` (ou `{modulo:'AMBIENTE_TESTES_F2_RUNNER'}`) → commit/push → `clasp push` (18) → `?page=testes` → deployment novo |
 //
 // ## Definição de pronto (por item)
 //

@@ -4,7 +4,7 @@
  * ARQUIVO ÚNICO: este conteúdo NÃO pode existir em outro .gs (busca global antes de colar).
  *
  * v4.15 - 27/10/2026: cobertura da Fase 2 do Ambiente de Testes, depois da
- *        restauração da suíte real (testeSistema v1.16):
+ *        restauração da suíte real (testeSistema v1.16/v1.17):
  *        1) infra_rotas passa a exigir também o arquivo HTML testesNavegador
  *           (include do frontend; hoje o include em telaTestes.html segue
  *           comentado — pendência registrada na memória).
@@ -240,7 +240,7 @@ function _dgContratoFuncoes() {
     'manutencao': ['recalcularAgregadosCodigoUnico', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2', 'cancelarSaldoPendenteBdProcessos', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas'],
     'diagnostico': ['diagnosticarSistema', 'obterRelatorioDiagnostico', 'diagnosticarCardsRecebimento', 'diagPing'],
     // ✅ v4.15 (Fase 2) — runner fatiado do Ambiente de Testes (testesRunner.js).
-    // Coberto pelo caso RUN-01 da suíte (testeSistema v1.16); as 6 primeiras
+    // Coberto pelo caso RUN-01 da suíte (testeSistema v1.17); as 6 primeiras
     // estão em FUNCOES_ESCRITA_COM_GUARD e testarAmbiente em FUNCOES_LEITURA_COM_GUARD.
     'testes': ['testarAmbiente', 'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar', 'testesForcarLimpeza', 'testesRegistrarResultadosNavegador']
   };

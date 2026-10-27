@@ -1,6 +1,6 @@
 //===TESTESISTEMA.GS - INICIO ===================================================================//
 /**
- * SIGAS TEST SUITE - v1.16 (27/10/2026)
+ * SIGAS TEST SUITE - v1.17 (27/10/2026)
  * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
  * v1.1 — C02: autorização server-side (guard), contrato das 14 escritas e
  *        sessão temporária com teardown para os testes de CRUD.
@@ -120,6 +120,17 @@
  *          boot (versaoSuite/versaoRunner/planilha/abas/estadoAtivo/…).
  *        ⚠️ v1.16 AINDA NÃO FOI EXECUTADA no editor: rode testarSistemaCompleto
  *        e registre o total real antes de publicar novo deploy.
+ * v1.17 - 27/10/2026: RUN-01 corrigido após a 1ª execução real da v1.16
+ *        (419 asserções, 408 OK, 11 falhas — TODAS no RUN-01). Causa: ao rodar
+ *        no fim da suíte, o run copiava a cópia temporária (isolamento duplo),
+ *        o que falha por cota/rate limit do Drive e ainda arriscava trashar a
+ *        planilha da própria suíte. Agora:
+ *        - testesRunner v1.2: com _MODO_PLANILHA_TEMPORARIA já ativo o run
+ *          REUTILIZA a cópia vigente (copiaReutilizada:true) e nem
+ *          testesFinalizar nem testesForcarLimpeza a mandam para a lixeira;
+ *          em produção (Web App) a cópia isolada por makeCopy continua.
+ *        - RUN-01 asserta os dois caminhos, imprime ini.mensagem/fatia/fim
+ *          quando falha e prova que a cópia da suíte sobrevive ao run (C48).
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -266,10 +277,10 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.16';
+var TESTES_VERSAO = 'v1.17';
 
 // Trava de regressão de cobertura (medido em 27/10/2026): 0 — as 82 funções
-// públicas do contrato estão cobertas (v1.16, inclui o grupo 'testes'). Se
+// públicas do contrato estão cobertas (v1.17, inclui o grupo 'testes'). Se
 // entrar função nova no contrato e ninguém cobrir, vira 1 → suíte vermelha de
 // propósito (força o autor a escrever o teste antes do push).
 var TESTES_COBERTURA_FALTA_MAX = 0;
@@ -294,7 +305,7 @@ var TESTES_MAPA_ERROS = {
   E_DIAG: { causa: 'Diagnóstico público sem guard (C46) ou que não responde no editor.', correcao: 'exigirLeitura(token) antes de ler dados; delegar para a impl interna após o guard.', arquivo: 'diagnosticos.js' },
   E_CRUD: { causa: 'Ciclo CRUD end-to-end falhou (criar → ler → atualizar → excluir) ou sobrou lixo.', correcao: 'Conferir a função apontada e o teardown; dados de teste usam prefixo [TESTE_AUTO] e são removidos no finally.', arquivo: 'mdFornecedores.js / mdlicitados.js' },
   E_CATALOGO: { causa: 'Invariante do catálogo violado (id duplicado, código fora do mapa, cobre fantasma, cobertura caindo).', correcao: 'Corrigir o catálogo em testeSistema.js; toda função pública nova precisa de cobertura antes do push.', arquivo: 'testeSistema.js (testesCatalogo_)' },
-  E_TESTES_RUNNER: { causa: 'Runner fatiado (Fase 2) divergiu: boot sem guard/contrato, fatia sem cópia isolada ou histórico sem teardown.', correcao: 'Conferir testarAmbiente (exigirLeitura + campos do boot) e o ciclo testesIniciar→ExecutarProximo→Finalizar em testesRunner.js; o estado de teste usa sempre a chave SIGAS_TESTES_ATIVO_TESTE.', arquivo: 'testesRunner.js / telaTestes.html' }
+  E_TESTES_RUNNER: { causa: 'Runner fatiado (Fase 2) divergiu: boot sem guard/contrato, fatia sem cópia isolada ou histórico sem teardown.', correcao: 'Conferir testarAmbiente (exigirLeitura + campos do boot) e o ciclo testesIniciar→ExecutarProximo→Finalizar em testesRunner.js; dentro da suíte o run reutiliza a cópia vigente (copiaReutilizada:true) e o estado de teste usa sempre a chave SIGAS_TESTES_ATIVO_TESTE.', arquivo: 'testesRunner.js / telaTestes.html' }
 };
 
 /** Achata o contrato de funções públicas (_dgContratoFuncoes) em {nome: modulo}. */
@@ -348,7 +359,7 @@ function testesCatalogo_() {
     { id: 'LIC-01', modulo: 'CRUD_RECEBIDO_LIC', nome: 'Ciclo de recebidos ([TESTE_AUTO]): CRUD, filtros, agregados e lançamentos', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdlicitados.js / diagnosticos.js', cobre: ['buscarRegistroLicitadoPorId', 'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado', 'obterAnosLicitados', 'filtrarRegistrosLicitados', 'recalcularAgregadosCodigoUnico', 'listarLancamentosPorCodigo'], correcao: 'Conferir o CRUD de recebidos e o teardown da linha de teste.', executar: testarCicloLicitadoAdm },
     { id: 'REC-01', modulo: 'CONSULTAS_RECEBIMENTO', nome: 'Consultas de recebimento: anos do processo e OF completa (existe × inexistente)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js', cobre: ['getOfRecebimentoCompleta', 'obterAnosRecebimento'], correcao: 'Conferir a montagem da OF e a lista de anos (fail-closed sem token).', executar: testarConsultasRecebimentoAdm },
     { id: 'MAN-01', modulo: 'MANUTENCAO_REPAROS', nome: 'Manutenção por SIMULAÇÃO (cancelar saldo) e diagnóstico de referências duplicadas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / diagnosticos.js', cobre: ['cancelarSaldoPendenteBdProcessos', 'diagnosticarReferenciasDuplicadas'], correcao: 'Manter a simulação sem gravação e a obrigatoriedade da lista de códigos (C47/C49).', executar: testarManutencaoEDiagsRep },
-    { id: 'RUN-01', modulo: 'AMBIENTE_TESTES_F2_RUNNER', nome: 'Runner fatiado (Fase 2): boot do ambiente, guards ADMIN e ciclo iniciar→status→fatia→finalizar→limpeza', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TESTES_RUNNER', arquivo: 'testesRunner.js / telaTestes.html', cobre: ['testarAmbiente', 'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar', 'testesForcarLimpeza', 'testesRegistrarResultadosNavegador', '_testesChaveEstado_', '_testesLerEstado_', '_testesResumo_', '_testesNegado_', '_testesGarantirAbas_', '_testesGravarDetalhe_', '_testesLerHistorico_', '_testesLerDetalhes_', '_testesFontesFrontend_', '_testesExtrairFuncaoHtml_'], correcao: 'Restaurar o contrato do boot (testarAmbiente real com exigirLeitura) e o ciclo fatiado com cópia isolada + teardown; nunca rodar um run real sem chave interna de teste.', executar: testarRunnerFatiadoF2 }
+    { id: 'RUN-01', modulo: 'AMBIENTE_TESTES_F2_RUNNER', nome: 'Runner fatiado (Fase 2): boot do ambiente, guards ADMIN e ciclo iniciar→status→fatia→finalizar→limpeza', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TESTES_RUNNER', arquivo: 'testesRunner.js / telaTestes.html', cobre: ['testarAmbiente', 'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar', 'testesForcarLimpeza', 'testesRegistrarResultadosNavegador', '_testesChaveEstado_', '_testesLerEstado_', '_testesResumo_', '_testesNegado_', '_testesGarantirAbas_', '_testesGravarDetalhe_', '_testesLerHistorico_', '_testesLerDetalhes_', '_testesFontesFrontend_', '_testesExtrairFuncaoHtml_'], correcao: 'Restaurar o contrato do boot (testarAmbiente real com exigirLeitura) e o ciclo fatiado; dentro da suíte o run REUTILIZA a cópia temporária (nunca copiar a cópia nem mandá-la para a lixeira) e em produção a cópia isolada é obrigatória. Nunca rodar um run real sem chave interna de teste.', executar: testarRunnerFatiadoF2 }
   ];
 }
 
@@ -611,22 +622,47 @@ function testarRunnerFatiadoF2(rel) {
       // Estado de teste sempre limpo antes de começar (um run anterior
       // interrompido não pode fazer o RUN-01 falhar por "execução ativa").
       try { testesForcarLimpeza(token, CHAVE); } catch (ePre) { }
+      // v1.17: dentro da suíte a planilha vigente JÁ é a cópia descartável
+      // (C48) — o runner não copia a cópia (cota do Drive) e não pode
+      // mandá-la para a lixeira no meio da execução.
+      var modoSuite = (typeof _MODO_PLANILHA_TEMPORARIA !== 'undefined') && _MODO_PLANILHA_TEMPORARIA === true;
       var ini = testesIniciar('rapido', { modulo: 'PARSERS_E_FORMATURADORES', chave: CHAVE }, token);
-      _assert(!!ini && ini.sucesso === true, 'testesIniciar deve criar o run fatiado (cópia isolada)', mod, rel);
+      if (!ini || ini.sucesso !== true) Logger.log('RUN-01: testesIniciar => ' + JSON.stringify(ini));
+      _assert(!!ini && ini.sucesso === true, 'testesIniciar deve criar o run fatiado (cópia isolada)' +
+        ((ini && ini.mensagem) ? ' — retorno: ' + ini.mensagem : ''), mod, rel);
       var runId = (ini && ini.runId) || '';
       _assert(!!runId, 'testesIniciar deve devolver runId', mod, rel);
-      _assert(!!ini && !!ini.copiaId && String(ini.copiaId) !== String(SPREADSHEET_ID), 'C48: a cópia do run deve ser diferente da planilha vigente', mod, rel);
+      if (modoSuite) {
+        _assert(!!ini && ini.copiaReutilizada === true && String(ini.copiaId) === String(SPREADSHEET_ID),
+          'C48: na suíte o run deve REUTILIZAR a cópia temporária vigente', mod, rel);
+        var nomeVigente = '';
+        try { nomeVigente = String(SpreadsheetApp.openById(SPREADSHEET_ID).getName()); } catch (eNome) { }
+        _assert(/^SIGAS_TESTE_/.test(nomeVigente),
+          'C48: a planilha vigente do run deve ser uma cópia SIGAS_TESTE_* (tem "' + nomeVigente + '")', mod, rel);
+      } else {
+        _assert(!!ini && !!ini.copiaId && String(ini.copiaId) !== String(SPREADSHEET_ID), 'C48: a cópia do run deve ser diferente da planilha vigente', mod, rel);
+      }
       _assertEqual(ini && ini.total, 1, 'run filtrado por módulo deve ter exatamente 1 caso', mod, rel);
       var st = testesStatus(token, CHAVE);
       _assert(!!st && st.sucesso === true && st.execucaoAtiva === true, 'testesStatus deve enxergar a execução ativa', mod, rel);
       _assertEqual(st && st.runId, runId, 'testesStatus deve devolver o mesmo runId', mod, rel);
       var fatia = testesExecutarProximo(runId, token, CHAVE);
-      _assert(!!fatia && fatia.sucesso === true, 'testesExecutarProximo deve executar a fatia', mod, rel);
+      _assert(!!fatia && fatia.sucesso === true, 'testesExecutarProximo deve executar a fatia' +
+        ((fatia && fatia.mensagem) ? ' — retorno: ' + fatia.mensagem : ''), mod, rel);
       _assert(!!fatia && !!fatia.resultado && fatia.resultado.id === 'PARSER-01', 'a fatia executada deve ser o caso filtrado (PARSER-01)', mod, rel);
       _assert(!!fatia && fatia.concluido === true, 'com 1 caso o run deve concluir na 1ª fatia', mod, rel);
       var fim = testesFinalizar(runId, token, CHAVE);
-      _assert(!!fim && fim.sucesso === true, 'testesFinalizar deve consolidar o histórico', mod, rel);
-      _assert(!!fim && fim.copiaDescartada === true, 'C48: testesFinalizar deve descartar a cópia', mod, rel);
+      _assert(!!fim && fim.sucesso === true, 'testesFinalizar deve consolidar o histórico' +
+        ((fim && fim.aviso) ? ' — aviso: ' + fim.aviso : ''), mod, rel);
+      if (modoSuite) {
+        _assert(!!fim && fim.copiaReutilizada === true && fim.copiaDescartada === false,
+          'C48: na suíte o finalizar NÃO pode descartar a cópia vigente (ela é do wrapper)', mod, rel);
+        var copiaViva = false;
+        try { SpreadsheetApp.openById(SPREADSHEET_ID); copiaViva = true; } catch (eViva) { }
+        _assert(copiaViva, 'C48: a cópia temporária da suíte deve continuar acessível depois do run', mod, rel);
+      } else {
+        _assert(!!fim && fim.copiaDescartada === true, 'C48: testesFinalizar deve descartar a cópia', mod, rel);
+      }
       var st2 = testesStatus(token, CHAVE);
       _assert(!!st2 && st2.sucesso === true && st2.execucaoAtiva === false, 'depois de finalizar não pode restar execução ativa', mod, rel);
       var lim = testesForcarLimpeza(token, CHAVE);

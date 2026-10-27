@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.25 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.26 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -40,9 +40,12 @@
 //   ligada, versão sem 'vv', progresso e painéis), menuPrincipal **v2.7**,
 //   mdlicitados **v3.1** (cabeçalho com a regra C49 no lugar da v2.9 revogada) e
 //   VERSAO_SISTEMA **V.1.13.0**; (7) memória e espelho reescritos (v6).
-//   ⚠️ A suíte v1.16 AINDA NÃO foi executada no editor: a última execução verde
-//   registrada é a v1.14 (330/330, 25/10/2026). Rodar `testarSistemaCompleto()`
-//   e registrar o total real antes de considerar o ciclo fechado.
+//   ⚠️ A suíte v1.16 FOI executada no editor em 27/10/2026: 419 asserções, 408
+//   OK e 11 falhas, todas no caso novo RUN-01 (65/76) — o run copiava a cópia
+//   temporária no fim da suíte e `testesIniciar` falhava antes de gravar estado
+//   (cota/rate limit do Drive). Correção em curso: suíte **v1.17** + runner
+//   **v1.2** (em modo temporário o run REUTILIZA a cópia vigente). Falta rodar
+//   a v1.17 e registrar o total real (esperado 421, RUN-01 78/78).
 //   Histórico anterior (resumo): 5.24 - suíte v1.14 verde 330/330 + 2 falsos
 //   positivos do diag corrigidos (v4.13); 5.23 - 2 bugs reais achados pela suíte
 //   (sniff de PNG com byte assinado, cabeçalho acentuado no
@@ -52,15 +55,19 @@
 //   5.19 - 236/236 no editor com C07/C08/C10/C12/C13/C15/C16/C37/C40, C09, C11
 //   e C48.
 // - Última revisão: 27/10/2026
-// - Último ciclo técnico registrado: v1.16 - restauração da suíte real (o
-//   arquivo em produção era um stub), RUN-01, testarAmbiente real, contratos
-//   19/19/9, cobertura 82/82 (31 casos), diag v4.15, telaTestes v1.1, config
-//   V.1.13.0. HEAD do repositório: 77c57e9 (ciclo de restauração da suíte;
-//   antes dele, 40bbe48 = merge "Fase 2 + C49 preserved").
+// - Último ciclo técnico registrado: v1.17 - correção do RUN-01 isolado pela 1ª
+//   execução real da v1.16 (419/408/11): runner v1.2 reutiliza a cópia
+//   temporária da suíte em vez de copiar a cópia, e o descarte continua sendo do
+//   wrapper (C48 preservado em produção). Antes: v1.16 - restauração da suíte
+//   real (o arquivo em produção era um stub), RUN-01, testarAmbiente real,
+//   contratos 19/19/9, cobertura 82/82 (31 casos), diag v4.15, telaTestes v1.1,
+//   config V.1.13.0. HEAD do repositório: 8ec6c76 (memória v6); antes dele,
+//   77c57e9 = ciclo de restauração da suíte e 40bbe48 = merge "Fase 2 + C49
+//   preserved".
 //   Deploy: `clasp deployments` (27/10/2026) lista 21 e o mais recente é
 //   **@487** (sem descrição); o **@481** citado antes não consta mais na lista.
 //   Confirmar qual deployment atende a URL de produção. Pendente: rodar a suíte
-//   no editor, `clasp push` (escopo 18) e novo deploy.
+//   v1.17 no editor, `clasp push` (escopo 18) e novo deploy.
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -215,15 +222,17 @@
 //   EMPENHO, padroniza só-status, pula recebida==0 e exige a lista de códigos.
 //   Os wrappers temporários do C42 (`reparoC42Cancelados*` e
 //   `_c42CodigosCandidatos`) foram REMOVIDOS do mdlicitados após a aplicação.
-// - P0 (27/10/2026, aguarda execução no editor): RESTAURAÇÃO DA SUÍTE + FASE 2
+// - P0 (27/10/2026, correção do RUN-01): RESTAURAÇÃO DA SUÍTE + FASE 2
 //   CONTROLADA. O commit ffca2c0 substituiu o testeSistema v1.11 real por um
 //   stub de 2 casos (tudo PASSOU, cobertura fake 100%) e deixou
 //   `testarAmbiente` sem `exigirLeitura` (o `diag leit_guard` acusava e a tela
-//   ?page=testes abria vazia). Neste ciclo: suíte v1.15 restaurada e bump para
-//   v1.16, `testarAmbiente` real, caso RUN-01 (contrato + guards + ciclo
-//   fatiado), contratos 19/19/9, diag v4.15 e telaTestes v1.1. **Falta rodar
-//   `testarSistemaCompleto()` no editor e registrar o total real** (a última
-//   execução verde registrada foi a v1.14: 330/330).
+//   ?page=testes abria vazia). Suíte restaurada (v1.15) e bump para v1.16,
+//   `testarAmbiente` real, caso RUN-01, contratos 19/19/9, diag v4.15 e
+//   telaTestes v1.1. A v1.16 rodou no editor: **419 asserções, 408 OK, 11
+//   falhas — todas no RUN-01**, que copiava a cópia temporária no fim da suíte.
+//   v1.17/v1.2 corrigem: em `_MODO_PLANILHA_TEMPORARIA` o run reutiliza a cópia
+//   vigente (nada de makeCopy aninhado) e não a manda para a lixeira. **Falta
+//   rodar a v1.17 no editor** (esperado 421, RUN-01 78/78).
 // - P0 (validado em 21/10/2026): C02/C03/C04 — guards server-side + C44.
 //   Evidências: validarTudoRapido 117/117; validarConsultas 18/18; CRUDs 5/5,
 //   4/4, 3/3; login/menu confirmados.
@@ -418,10 +427,10 @@
 // | moduloUsuarios.html    | v3.5 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B) e navegação com ?t=token + strip (C21). |
 // | moduloLicitados.html   | v2.7 / w2.6              | Cinco abas, Recebimento restaurado, PDFs (6 cards: + Saldo Cancelado, EXCEDENTE em Entregues), loader guard, restore idempotente, watchdog e navegação com ?t=token + strip (C21). |
 // | moduloFornecedores.html| v1.3 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). |
-// | AGENTS.GS              | documento (v5.25)        | Somente comentários de linha; não usar /* ... */. |
-// | sigasMemory.md         | memória viva (v6)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
-// | TESTESISTEMA.GS        | v1.16                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de **31 casos** (cobertura **82/82** com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS com 19 códigos) e regressão por bug (R14). v1.16: restauração da suíte real (a versão em produção no commit ffca2c0 era um stub de 2 casos) + RUN-01 (contrato, guards e ciclo do runner fatiado). Rodar no editor. |
-// | TESTESRUNNER.GS        | v1.1                     | Fase 2 — runner FATIADO do Ambiente de Testes: `testarAmbiente` (boot real: versão, usuário/permissão, planilha, abas do contrato + TESTES/TESTES_DETALHES, estado ativo, catálogo + cobertura, mapa de erros, histórico, detalhes por runId, fontes do frontend), `testesIniciar` (cópia isolada C48 + estado), `testesStatus`, `testesExecutarProximo` (1 caso por fatia), `testesFinalizar` (histórico + lixeira), `testesForcarLimpeza` e `testesRegistrarResultadosNavegador`. 6 escritas exigem ADMIN (C02); o boot exige leitura (C04). Estado em Script Properties (9KB/valor) e evidência em TESTES_DETALHES. |
+// | AGENTS.GS              | documento (v5.26)        | Somente comentários de linha; não usar /* ... */. |
+// | sigasMemory.md         | memória viva (v7)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
+// | TESTESISTEMA.GS        | v1.17                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de **31 casos** (cobertura **82/82** com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS com 19 códigos) e regressão por bug (R14). v1.16: restauração da suíte real (a versão em produção no commit ffca2c0 era um stub de 2 casos) + RUN-01. v1.17: RUN-01 corrigido após a 1ª execução real (419/408/11) — cobre os dois caminhos de isolamento, imprime a mensagem dos retornos e prova que a cópia da suíte sobrevive ao run. Aguarda execução. |
+// | TESTESRUNNER.GS        | v1.2                     | Fase 2 — runner FATIADO do Ambiente de Testes: `testarAmbiente` (boot real: versão, usuário/permissão, planilha, abas do contrato + TESTES/TESTES_DETALHES, estado ativo, catálogo + cobertura, mapa de erros, histórico, detalhes por runId, fontes do frontend), `testesIniciar` (cópia isolada C48 + estado; v1.2: dentro da suíte REUTILIZA a cópia temporária), `testesStatus`, `testesExecutarProximo` (1 caso por fatia), `testesFinalizar` (histórico + lixeira, exceto cópia reutilizada), `testesForcarLimpeza` e `testesRegistrarResultadosNavegador`. 6 escritas exigem ADMIN (C02); o boot exige leitura (C04). Estado em Script Properties (9KB/valor) e evidência em TESTES_DETALHES. |
 // | telaTestes.html        | v1.1                     | Tela ?page=testes (ADMIN): boot, cobertura, mapa de erros (filtro/JSON/CSV), histórico com detalhes por runId, execução fatiada (rápido/completo), retomar e forçar limpeza. v1.1: CSS `.hidden`, cobertura ligada em `catalogo.cobertura`, versão sem 'vv', progresso com índice inicial, botão manual com token e painéis que voltaram a aparecer. |
 // | testesNavegador.html   | v1.0                     | Casos puros do cliente (escape, parsers, formatação) + `testesExecutarNavegador()`. Hoje o include em telaTestes.html está COMENTADO (pendência registrada): o botão "Testes do Navegador" avisa que o módulo não foi carregado. |
 // | sigasMemory.js         | espelho da memória (v6)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1 — NUNCA editar à mão. |
@@ -815,9 +824,10 @@
 //   casos, cobertura 82/82), subiu diagnosticos para v4.15 (grupo `testes`,
 //   ui_contratos da telaTestes, infra_rotas com testesNavegador), telaTestes
 //   v1.1, menuPrincipal v2.7, mdlicitados v3.1 (cabeçalho C49) e
-//   VERSAO_SISTEMA V.1.13.0. Memória/espelho reescritos (v6). Nada foi
-//   commitado, pushado ou deployado neste ciclo; suíte v1.16 ainda NÃO
-//   executada no editor (última verde: v1.14, 330/330).
+//   VERSAO_SISTEMA V.1.13.0. Memória/espelho reescritos (v6 → v7). Ciclo
+//   commitado (77c57e9, 8ec6c76) e pushado; `clasp push` 18/18. A v1.16 rodou
+//   no editor (419/408/11, falhas só no RUN-01) e a v1.17 (runner v1.2,
+//   isolamento sem cópia aninhada) ainda precisa rodar.
 // - 26-27/10 (lição R14): "suíte verde" registrada no documento não é prova —
 //   o número 330/330 era irreproduzível com o arquivo em produção. Antes de
 //   publicar, o total de asserções precisa ser lido da execução real, e o
@@ -938,4 +948,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.25 =============================================
+// === FIM DO AGENTS_SIGAS v5.26 =============================================
