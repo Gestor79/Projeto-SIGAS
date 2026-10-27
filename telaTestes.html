@@ -1,6 +1,18 @@
 <!DOCTYPE html>
-<!-- ===TELA-TESTES.HTML | v1.1 - Fase 2 do Ambiente de Testes (runner fatiado) === -->
+<!-- ===TELA-TESTES.HTML | v1.2 - Fase 2 do Ambiente de Testes (runner fatiado) === -->
 <!--
+  v1.2 (27/10/2026) — "Testes do Navegador" LIGADO:
+    · o include de testesNavegador.html deixou de estar comentado; o arquivo
+      virou PARTIAL (sem html/head/body) e é injetado aqui dentro;
+    · o botão não responde mais "Módulo de navegador não carregado";
+    · o resultado dos 8 casos NAV aparece em #tblNavegadorBody (tabela com
+      status, asserções, duração e evidência) e é gravado em TESTES_DETALHES
+      via testesRegistrarResultadosNavegador (run avulso "NAV-...");
+    · estadoTela.fontesFrontend é publicado em window.__TT_FONTES para o caso
+      NAV-07 comparar os helpers do cliente com o source do servidor;
+    · os auxiliares _ttStatusIcone/_ttFmtDuracao/_ttPctBarra/_ttMontarCsv
+      passaram a viver aqui (antes só existiam numa cópia morta dentro do
+      testesNavegador) e são usados pelo render e testados no NAV-08.
   v1.1 (27/10/2026) — correções do boot que impediam a tela de funcionar:
     · classe .hidden não existia no CSS (todos os painéis apareciam juntos);
     · estadoTela.cobertura nunca era preenchido (o servidor manda
@@ -9,10 +21,9 @@
     · iniciarExecucao criava runInfo sem indice (progresso NaN);
     · botão "Testar Ambiente Manual" chamava carregarAmbiente() sem token;
     · histórico/mapa/navegador nunca exibiam o painel (faltava remover .hidden).
-  Pendência conhecida: o include de testesNavegador.html (linha abaixo) segue
-  COMENTADO — descomentar injeta uma página HTML inteira dentro desta e precisa
-  ser validado à parte. Enquanto isso o botão "Testes do Navegador" mostra
-  "Módulo de navegador não carregado".
+  Pendência da v1.1 resolvida na v1.2: o include de testesNavegador.html está
+  ATIVO (linha abaixo). Enquanto estava comentado, o botão "Testes do
+  Navegador" mostrava "Módulo de navegador não carregado".
 -->
 <html lang="pt-BR">
 <head>
@@ -139,8 +150,10 @@ button:disabled { opacity:.6; cursor:not-allowed; }
   </div>
 </div>
 
-<!-- inclui a página de testes do navegador (contém funções puras e casos) -->
-<!-- <?!= HtmlService.createHtmlOutputFromFile('testesNavegador').getContent() ?> -->
+<!-- v1.2: include ATIVO — testesNavegador.html é PARTIAL (só o bloco de script
+     com helpers puros, casos NAV-01..08 e testesExecutarNavegador()). Fica ANTES
+     do script da tela para que os auxiliares definidos abaixo prevaleçam. -->
+<?!= HtmlService.createHtmlOutputFromFile('testesNavegador').getContent() ?>
 
 <script>
 // Helper para exibir mensagens
@@ -155,8 +168,46 @@ function exibirMsg(id, txt, tipo) {
 // Ocultar loading overlay
 function ocultarLoading() { document.getElementById('ttLoadingOverlay').style.display = 'none'; }
 
+/* ############################################################################
+   AUXILIARES DE APRESENTAÇÃO — v1.2
+   Vivem aqui porque são usados pelo render do histórico/mapa/navegador e são
+   testados no caso NAV-08 (testesNavegador.html). Antes só existiam numa cópia
+   morta dentro do partial, com valores divergentes dos esperados.
+   ############################################################################ */
+function _ttStatusIcone(status) {
+  var icones = { PASSOU: '✅', FALHOU: '❌', FALHA_CONHECIDA: '🟨', XPASSO: '⚠️', IGNORADO: '⏭️' };
+  return icones[String(status || '').toUpperCase()] || '❓';
+}
+function _ttFmtDuracao(seg) {
+  var n = Number(seg);
+  if (!isFinite(n) || n < 0) n = 0;
+  n = Math.round(n);
+  var h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), s = n % 60;
+  var p2 = function (x) { return (x < 10 ? '0' : '') + x; };
+  if (h) return h + 'h' + p2(m) + 'm' + p2(s) + 's';
+  if (m) return m + 'min' + p2(s) + 's';
+  return s + 's';
+}
+function _ttPctBarra(indice, total) {
+  var t = Number(total), i = Number(indice);
+  if (!isFinite(t) || t <= 0 || !isFinite(i)) return '0%';
+  var pct = Math.round((i / t) * 10000) / 100;
+  if (pct < 0) pct = 0;
+  if (pct > 100) pct = 100;
+  return pct + '%';
+}
+function _ttMontarCsv(linhas) {
+  if (!Array.isArray(linhas) || !linhas.length) return '';
+  var out = linhas.map(function (linha) {
+    return (Array.isArray(linha) ? linha : [linha]).map(function (campo) {
+      return '"' + String(campo == null ? '' : campo).replace(/"/g, '""') + '"';
+    }).join(';');
+  });
+  return out.join('\r\n') + '\r\n';
+}
+
 // Estado global da tela
-let estadoTela = { token: null, runInfo: null, historico: [], mapaErros: [], casoCatalogo: [], cobertura: null, fontesFrontend: {}, carregado: false };
+let estadoTela = { token: null, runInfo: null, historico: [], mapaErros: [], casoCatalogo: [], cobertura: null, fontesFrontend: {}, navegador: [], carregado: false };
 
 // Extrai token da URL, limpa-a e retorna-a (espera ?t=...)
 function extrairTokenUrl() {
@@ -201,6 +252,9 @@ function carregarAmbiente(token) {
       estadoTela.mapaErros = resp.mapaErros || [];
       estadoTela.historico = resp.historico || [];
       estadoTela.fontesFrontend = resp.fontesFrontend || {};
+      // v1.2: publica as fontes extraídas do servidor para o caso NAV-07
+      // (paridade real: helper do cliente x source de moduloLicitados.html).
+      window.__TT_FONTES = estadoTela.fontesFrontend;
       // Renderizar UI
       renderizarInfoBar();
       renderizarCobertura();
@@ -286,11 +340,12 @@ function renderizarMapa() {
     exibirMsg('testesMsgBox', 'Mapa de erros copiado para a área de transferência.', 'success');
   };
   document.getElementById('btnMapaExportarCsv').onclick = function() {
-    const linhas = ['Código,Causa,Correção,Arquivo'];
+    // v1.2: usa _ttMontarCsv (separador ';' e aspas) — mesmo formato testado no NAV-08.
+    const linhas = [['Código', 'Causa', 'Correção', 'Arquivo']];
     estadoTela.mapaErros.forEach(function(e) {
-      linhas.push('"' + e.codigo + '","' + e.causa.replace(/"/g, '""') + '","' + e.correcao.replace(/"/g, '""') + '","' + e.arquivo.replace(/"/g, '""') + '"');
+      linhas.push([e.codigo, e.causa, e.correcao, e.arquivo]);
     });
-    const csv = linhas.join('\r\n');
+    const csv = _ttMontarCsv(linhas);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -355,12 +410,36 @@ function toggleHistoricoDetalhes() {
   document.getElementById('historicoDetWrap').classList.add('hidden');
 }
 
-function renderizarNavegador() {
+function renderizarNavegador(resultados) {
   const container = document.getElementById('tblNavegadorBody');
   if (!container) return;
   container.classList.remove('hidden'); // v1.1: o painel já nascia oculto
-  // caso não haja resultados, mostrar placeholder
-  container.innerHTML = '<div style="padding:1rem; color:var(--muted);">Execute "Testes do Navegador" para ver os resultados.</div>';
+  const casos = Array.isArray(resultados) ? resultados : (estadoTela.navegador || []);
+  if (!casos.length) {
+    container.innerHTML = '<div style="padding:1rem; color:var(--muted);">Execute "Testes do Navegador" para ver os resultados.</div>';
+    return;
+  }
+  // v1.2: evidência vem do cliente — escapar antes de jogar no innerHTML.
+  const safe = function (s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  };
+  let aprovados = 0, total = 0;
+  let html = '<table class="ttTbl"><thead><tr><th>Caso</th><th>Status</th><th>Asserções</th><th>Duração</th><th>Evidência</th></tr></thead><tbody>';
+  casos.forEach(function (c) {
+    const t = Number(c.total) || 0, a = Number(c.aprovados) || 0;
+    total += t; aprovados += a;
+    html += '<tr>' +
+      '<td>' + safe(c.id) + ' — ' + safe(c.nome) + '</td>' +
+      '<td class="ttStatusIcone">' + _ttStatusIcone(c.status) + ' ' + safe(c.status) + '</td>' +
+      '<td>' + a + '/' + t + ' (' + _ttPctBarra(a, t) + ')</td>' +
+      '<td class="ttFmtDuracao">' + _ttFmtDuracao(c.duracao) + '</td>' +
+      '<td>' + safe(c.evidencia) + '</td>' +
+      '</tr>';
+  });
+  html += '</tbody></table>';
+  html += '<div style="padding:.5rem 0; font-weight:600;">Navegador: ' + aprovados + '/' + total +
+    ' asserções (' + _ttPctBarra(aprovados, total) + ') em ' + casos.length + ' caso(s).</div>';
+  container.innerHTML = html;
 }
 
 // Funções de botão
@@ -454,27 +533,44 @@ function forcarLimpeza() {
 }
 
 function rodarNavegador() {
-  // chamar testesExecutarNavegador() do testesNavegador.html (global)
-  // esta função está exposta pelo testesNavegador.html via global this (já no mesmo escopo)
-  if (typeof testesExecutarNavegador === 'function') {
-    const res = testesExecutarNavegador();
-    // registrar os resultados
-    google.script.run
-      .withSuccessHandler(function(resp) {
-        if (resp.sucesso) {
-          exibirMsg('testesStatusMsg', 'Testes de navegador registrados: ' + resp.gravados + ' casos.', 'success');
-          // recarregar histórico? opcional
-        } else {
-          exibirMsg('testesStatusMsg', 'Falha ao registrar resultados de navegador: ' + resp.mensagem, 'error');
-        }
-      })
-      .withFailureHandler(function(err) {
-        exibirMsg('testesStatusMsg', 'Erro: ' + err.message, 'error');
-      })
-      .testesRegistrarResultadosNavegador('', estadoTela.token, res.casos, '');
-  } else {
-    exibirMsg('testesStatusMsg', 'Módulo de navegador não carregado.', 'error');
+  // v1.2: testesExecutarNavegador() vem do partial testesNavegador.html (include).
+  if (typeof testesExecutarNavegador !== 'function') {
+    exibirMsg('testesStatusMsg', 'Módulo de navegador não carregado (include de testesNavegador.html ausente).', 'error');
+    return;
   }
+  if (!estadoTela.token) {
+    exibirMsg('testesStatusMsg', 'Sessão ausente — recarregue a tela pelo login.', 'error');
+    return;
+  }
+  let res;
+  try {
+    res = testesExecutarNavegador();
+  } catch (e) {
+    exibirMsg('testesStatusMsg', 'Falha ao executar os testes de navegador: ' + e.message, 'error');
+    return;
+  }
+  estadoTela.navegador = res.casos;
+  renderizarNavegador(res.casos);
+  const ok = res.falhas === 0;
+  exibirMsg('testesStatusMsg',
+    'Navegador (' + res.versao + '): ' + res.aprovados + '/' + res.total + ' asserções, ' +
+    res.falhas + ' caso(s) com falha em ' + res.casos.length + ' casos.',
+    ok ? 'success' : 'error');
+  // Registrar em TESTES_DETALHES (run avulso "NAV-..."); o servidor exige ADMIN.
+  google.script.run
+    .withSuccessHandler(function (resp) {
+      if (resp && resp.sucesso) {
+        exibirMsg('testesStatusMsg',
+          'Navegador: ' + res.aprovados + '/' + res.total + ' asserções — ' + resp.gravados + ' caso(s) gravado(s) no histórico.',
+          ok ? 'success' : 'error');
+      } else {
+        exibirMsg('testesStatusMsg', 'Falha ao registrar resultados de navegador: ' + ((resp && resp.mensagem) || 'resposta vazia'), 'error');
+      }
+    })
+    .withFailureHandler(function (err) {
+      exibirMsg('testesStatusMsg', 'Erro ao registrar resultados de navegador: ' + err.message, 'error');
+    })
+    .testesRegistrarResultadosNavegador('', estadoTela.token, res.casos, '');
 }
 
 // Ligar eventos dos botões

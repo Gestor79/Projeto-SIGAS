@@ -14,10 +14,10 @@
 //
 // # SIGAS — Memória de Correções
 //
-// **Versão:** v7 · **Criada em:** 20/10/2026 · **Atualizada em:** 27/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+// **Versão:** v8 · **Criada em:** 20/10/2026 · **Atualizada em:** 27/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-// **HEAD do repositório:** `11629e9` (memória da v1.18 verde; este ciclo entra no commit seguinte) · **Deploy mais recente observado:** `@487` (versão 487 — ainda o código velho; a produção só muda quando apontarmos a versão nova)
+// **HEAD do repositório:** `a140a2c` (engrenagem; este ciclo entra no commit seguinte) · **Deploy mais recente observado:** `@487` (versão 487 — ainda o código velho; a produção só muda quando apontarmos a versão 489)
 //
 // > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 // > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -51,6 +51,16 @@
 // > deployments). Neste ciclo o **Ambiente de Testes saiu do menu**: agora é um
 // > botão no dialog da engrenagem (ADMIN), ao lado do PDF de diagnóstico
 // > (`menuPrincipal` v2.8 / `moduloUsuarios` v3.6 / `diagnosticos` v4.16).
+// >
+// > **Fechamento (27/10/2026, v8):** o segundo run fatiado no navegador **não
+// > repetiu** o "Tempo máximo de execução excedido" (era transitório) e a versão
+// > **489** foi criada (`v1.18 suite verde 422/422`); o `@487` ainda aponta para a
+// > 487 — promoção pendente de confirmação do proprietário. O botão **Testes do
+// > Navegador** foi ligado: `testesNavegador.html` virou **PARTIAL** (v1.1) e o
+// > include em `telaTestes.html` (v1.2) está ativo, entregando **8 casos / 80
+// > asserções** (NAV-07 é paridade real contra o source extraído do servidor).
+// > `diagnosticos` v4.17 transformou o include ativo em contrato (comentar de
+// > novo vira FALHA).
 //
 // ---
 //
@@ -160,19 +170,30 @@
 //   `testesFinalizar` nem `testesForcarLimpeza` mandam essa cópia para a lixeira
 //   (ela é do wrapper da suíte). Em produção a cópia isolada por `makeCopy`
 //   continua sendo criada — C48 intacto.
-// - **`diagnosticos.js` v4.16** — grupo `testes` no contrato (7 funções),
+// - **`diagnosticos.js` v4.17** — grupo `testes` no contrato (7 funções),
 //   `ui_contratos` da `telaTestes` com **21 IDs** (antes `[]`), `infra_rotas`
-//   exigindo `testesNavegador` e (v4.16) o ID `btnAbrirTestes` em
-//   `moduloUsuarios`; banner da suíte atualizado.
-// - **`telaTestes.html` v1.1** — CSS `.hidden`, `estadoTela.cobertura` ligada,
+//   exigindo `testesNavegador`, o ID `btnAbrirTestes` em `moduloUsuarios`
+//   (v4.16) e, desde a v4.17, o **include de `testesNavegador` ATIVO** em
+//   `telaTestes`, o arquivo como **PARTIAL** (sem DOCTYPE/`<html>`) e a função
+//   `testesExecutarNavegador()`; banner da suíte atualizado.
+// - **`telaTestes.html` v1.2** — CSS `.hidden`, `estadoTela.cobertura` ligada,
 //   versão sem `vv`, progresso `indice:0`, painéis de histórico/mapa/navegador/
 //   export visíveis, botão manual com token, overlay não fecha antes do boot.
+//   v1.2: include do navegador ativo, `renderizarNavegador(resultados)` com
+//   tabela (status/asserções/duração/evidência), `window.__TT_FONTES`, auxiliares
+//   `_ttStatusIcone/_ttFmtDuracao/_ttPctBarra/_ttMontarCsv` (usados no render e no
+//   CSV do mapa) e `rodarNavegador()` com guarda de módulo/token e registro.
+// - **`testesNavegador.html` v1.1 (PARTIAL)** — helpers puros espelhando
+//   `moduloLicitados.html` (`esc`, `escJs`, `parseNumero`, `formatarMoedaBR`,
+//   `verificarPendEntregue`, `formatarDataDisplay`), casos **NAV-01..08** e
+//   `testesExecutarNavegador()`: **80 asserções**. NAV-06 registra a limitação
+//   ISO→BRT como nota (não derruba o caso); NAV-07 faz paridade real contra o
+//   source extraído do servidor; NAV-08 testa os auxiliares de tela.
 // - **`menuPrincipal.html` v2.8** (card Ambiente de Testes removido),
 //   **`moduloUsuarios.html` v3.6** (botão `btnAbrirTestes` no dialog da
-//   engrenagem, ADMIN), **`testesNavegador.html`** (subtítulo
-//   traduzido), **`config.js` `VERSAO_SISTEMA = V.1.13.0`**, **`mdlicitados.js`
-//   v3.1** (cabeçalho com a regra **C49**, no lugar da v2.9 revogada) e
-//   **`Agents.js` v5.29**.
+//   engrenagem, ADMIN), **`config.js` `VERSAO_SISTEMA = V.1.13.0`**,
+//   **`mdlicitados.js` v3.1** (cabeçalho com a regra **C49**, no lugar da v2.9
+//   revogada) e **`Agents.js` v5.30**.
 // - **Contratos conferidos:** **19 escritas / 19 leituras / 9 manutenções**;
 //   **82 funções públicas** no total (grupo `testes` = 7). Harness local (VM Node
 //   com `_dgContratoFuncoes` real): 31 casos, ids únicos, 82/82 cobertas, 0
@@ -197,28 +218,30 @@
 //    (27/10/2026 09:28) já com a v1.18**: `Suíte: v1.18`, `Cobertura: 100%
 //    (0 faltam)`, mapa de erros com os 19 códigos e os botões JSON/CSV. O antigo
 //    `TypeError: reading length` era o **deployment `@487` velho** (tela v1.0 +
-//    versões 485/486/487), não o código atual. **Novo problema real:** o run
-//    fatiado no navegador parou em **19/31** com *"Tempo máximo de execução
-//    excedido"* — a suíte inteira roda em 166s numa execução só, então falta
-//    descobrir qual fatia estoura os 6 min em produção (hipótese: a fatia
-//    seguinte à CONS-01, ou acúmulo de chamadas em sequência). Investigar antes
-//    de considerar a Fase 2 pronta.
+//    versões 485/486/487), não o código atual. O run fatiado parou em **19/31**
+//    com *"Tempo máximo de execução excedido"* na primeira tentativa, mas a
+//    **segunda execução do proprietário completou sem erro** — era transitório
+//    (não é um caso específico estourando os 6 min).
 // 3. **Deploy:** o `clasp push` já foi feito (18/18, v1.18 no `@HEAD` em 27/10);
-//    a suíte passou (**422/422**); falta **criar a versão nova e apontar o
-//    `@487`** para ela (a URL de produção continua a mesma). O projeto está no
-//    **limite de 20 deployments versionados** — não dá para criar outro sem
-//    arquivar um antigo (candidatos de debug: `@472 Console log debug`,
-//    `@479 Corrige sintaxe testeSistema`, `@478`, `@467`).
+//    a suíte passou (**422/422**) e a **versão 489** foi criada (`v1.18 suite
+//    verde 422/422`). Falta **apontar o `@487` para a 489** (a URL de produção
+//    continua a mesma). O projeto está no **limite de 20 deployments versionados**
+//    — não dá para criar outro sem arquivar um antigo (candidatos de debug:
+//    `@472 Console log debug`, `@479 Corrige sintaxe testeSistema`, `@478`, `@467`).
 // 4. **Ambiente de Testes saiu do menu** (27/10/2026): `menuPrincipal` **v2.8**
 //    removeu o card `cardTestes` e `moduloUsuarios` **v3.6** ganhou o botão
 //    `btnAbrirTestes` no dialog da engrenagem, ao lado do PDF de diagnóstico —
 //    a engrenagem é a porta restrita de ADMIN. O ID entrou em `ui_contratos`
-//    (`diagnosticos` **v4.16**). Falta revalidar a suíte no editor depois desse
-//    ajuste de UI (o harness local já passou).
-// 5. Pendência conhecida: o include de **`testesNavegador.html`** em
-//    `telaTestes.html` está **comentado** (descomentar injeta uma página HTML
-//    inteira dentro de outra — exige validação própria). Até lá, a aba "Testes do
-//    Navegador" informa que o módulo não foi carregado.
+//    (`diagnosticos` **v4.16**). Pendente: revalidar a suíte no editor depois
+//    desse ajuste de UI (o harness local já passou) — não é bloqueante para o
+//    deploy porque o servidor não mudou.
+// 5. ~~Ligar o include de `testesNavegador.html`~~ — **FEITO (27/10/2026)**:
+//    o arquivo virou **PARTIAL v1.1** (sem DOCTYPE/html/head/body) e o include em
+//    `telaTestes.html` **v1.2** está ativo. O botão "Testes do Navegador" roda
+//    **8 casos / 80 asserções** (NAV-07 é paridade real contra o source extraído
+//    do servidor), renderiza em `#tblNavegadorBody` e grava em TESTES_DETALHES
+//    como run avulso `NAV-...`. `diagnosticos` **v4.17** exige o include ativo, o
+//    arquivo como partial e `testesExecutarNavegador()`.
 // 6. Depois do ciclo: decidir **C32/C35/C41** (higiene), **C19 residual**
 //    (`testarCiclo*` chamados direto no editor ainda gravam na produção) e o
 //    **Lote D** (performance). A troca para `USER_DEPLOYING` permanece no backlog
@@ -945,11 +968,12 @@
 //   (`PARSER-01`) + asserção de que o alvo existe; mensagem de falha mostra o
 //   módulo usado. **Execução real (27/10/2026 08:40–08:43, 166,27s): 422
 //   asserções · 422 OK · 0 falhas — RUN-01 79/79. SUÍTE VERDE.**
-//   **Pendente:** (1) conferir a tela no
-//   navegador — o `TypeError` "reading length" do botão Executar (registrado em
-//   25/10) **não teve correção confirmada na UI**; (2) ligar
-//   `testesNavegador.html` (include hoje **comentado** em `telaTestes.html`);
-//   (3) criar o deployment novo.
+//   **Pendente:** (1) ~~conferir a tela no
+//   navegador~~ — **FEITO em 27/10/2026** (`@HEAD` já com a v1.18; o `TypeError`
+//   era o `@487` velho); (2) ~~ligar `testesNavegador.html`~~ — **FEITO em
+//   27/10/2026** (partial v1.1 + include ativo na `telaTestes` v1.2: 8 casos /
+//   80 asserções); (3) criar o deployment novo — **versão 489 criada**, falta
+//   apontar o `@487` para ela.
 //   **Limite honesto:** Apps Script não simula cliques nem renderiza HTML — a
 //   suíte cobre server-side (dados, guardas, cálculos, payloads, contratos).
 //
@@ -1150,6 +1174,7 @@
 // | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **2ª execução real (v1.17, editor, 177,02s): 421 asserções · 410 OK · 11 falhas — todas em `RUN-01` (67/78).** 30 de 31 casos verdes (`AMB-01` 18/18, `ISO-01` 5/5). O log isolou a causa: `testesIniciar` respondeu "Nenhum caso do catálogo para o modo rapido e módulo `PARSERS_E_FORMATURADORES`" — o **teste** digitou o módulo com **U**, mas o catálogo declara `PARSERS_E_FORMATADORES` (o runner estava certo; nenhuma cópia foi tentada, então a correção da cópia aninhada da v1.17 funcionou). **Correção v1.18:** o módulo do filtro vem do próprio catálogo (caso `PARSER-01`), com asserção de que o alvo existe, e a mensagem de falha mostra o módulo usado; harness segue 31 casos / 82/82 / 19 códigos. | Rodar `testarSistemaCompleto()` na v1.18 (esperado **422/422, RUN-01 79/79**) → `clasp push` (18) → `?page=testes` → deployment novo |
 // | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **SUÍTE VERDE — v1.18 no editor (27/10/2026 08:40–08:43, 166,27s): 422 asserções · 422 OK · 0 falhas · 0 XFAIL/XPASSO/IGNORADO.** 31/31 casos `PASSOU`; **RUN-01 79/79** (contrato do runner, guards ADMIN, fail-closed, boot e ciclo fatiado com cópia reutilizada), `AMB-01` 18/18, `ISO-01` 5/5, `LIC-01` 15/15, `FOTO-01` 16/16, `SEGU-01` 50/50. Teardowns de sessão/CRUD/Drive OK. `clasp push` 18/18 (v1.18 no `@HEAD`, conferido por SHA-256); nenhum deployment criado — produção segue em `@487`. | Conferir `?page=testes` no navegador (botão Executar / `TypeError: reading length`) → criar o deployment novo → ligar `testesNavegador.html` |
 // | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Tela conferida no navegador + Ambiente de Testes movido para a engrenagem.** O `TypeError: reading length` era o **deployment `@487` velho** (versões 485 "Protege catalogo length" / 486 "Log iniciarExecucao" / 487), não o código: no `@HEAD` (`AKfycbygVz44T4n_n189_LnmJa_qDeu8rMnf0SVoJ5mzSOYQ`) a tela abriu com **`Suíte: v1.18`**, **cobertura 100% (0 faltam)** e o mapa com 19 códigos. O run fatiado no navegador parou em **19/31** com "Tempo máximo de execução excedido" — pendente de investigação. A pedido do proprietário, o card **Ambiente de Testes saiu do menu** (`menuPrincipal` **v2.8**) e virou o botão **btnAbrirTestes** no dialog da engrenagem (`moduloUsuarios` **v3.6**), ao lado do **PDF - Diagnóstico do Sistema**, visível só para ADMIN e abrindo `?page=testes` em nova aba com `?t=token` (C21). `diagnosticos` **v4.16** contratou o ID em `ui_contratos`; `Agents.js` **v5.29**. Harness local segue 31 casos / 82/82 / 19 códigos / 0 falhas. | Revalidar a suíte no editor (v1.18) → `clasp version "v1.18 suite verde 422/422"` e apontar o `@487` para ela → investigar o timeout em 19/31 |
+// | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Testes do Navegador LIGADOS + versão 489.** O 2º run fatiado do proprietário **não repetiu** o "Tempo máximo de execução excedido" (era transitório) e a versão **489** foi criada (`v1.18 suite verde 422/422`; a 488 é órfã da tentativa de deploy recusada pelo limite de 20 deployments). `testesNavegador.html` virou **PARTIAL v1.1** (sem DOCTYPE/html/head/body; a fixture XSS deixou de fechar o bloco de script) e o include em `telaTestes.html` **v1.2** está ativo — o botão não responde mais "Módulo de navegador não carregado". São **8 casos / 80 asserções** (`NAV-01` 4, `NAV-02` 4, `NAV-03` 6, `NAV-04` 5, `NAV-05` 8, `NAV-06` 4, `NAV-07` 32, `NAV-08` 17), validados por simulação Node com o source real extraído de `moduloLicitados.html`; o resultado renderiza em `#tblNavegadorBody` e é gravado em TESTES_DETALHES (run avulso `NAV-...`). `diagnosticos` **v4.17** passou a exigir include ativo + arquivo partial + `testesExecutarNavegador()`; `Agents.js` **v5.30**; memória **v8**. Harness local segue 31 casos / 82/82 / 19 códigos / 0 falhas. | Testar o botão **Testes do Navegador** em `?page=testes` (via `/dev`) → se OK, `clasp deploy --deploymentId AKfycbw00MZrmH4YlasNlEwKe4JENqTgNOsn1msO2Jh3t2sCjt4kMrqBo_XoanuFsT00eaKiwQ --versionNumber 489` |
 //
 // ## Definição de pronto (por item)
 //

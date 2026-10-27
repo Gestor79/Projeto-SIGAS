@@ -1,7 +1,15 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE - v4.16 (27/10/2026) - SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE - v4.17 (27/10/2026) - SOMENTE LEITURA (não grava nas abas)
  * ARQUIVO ÚNICO: este conteúdo NÃO pode existir em outro .gs (busca global antes de colar).
+ *
+ * v4.17 - 27/10/2026: o include de testesNavegador.html em telaTestes.html passou
+ *        a ser CONTRATO do infra_rotas: o diagnóstico exige o include ATIVO
+ *        (`<?!= HtmlService.createHtmlOutputFromFile('testesNavegador')`), exige
+ *        que o arquivo continue PARTIAL (sem DOCTYPE/<html>) e que exponha
+ *        `testesExecutarNavegador()`. Motivo: o include ficou comentado por dias
+ *        e o botão "Testes do Navegador" morria com "Módulo de navegador não
+ *        carregado" sem nenhum teste acusar. Nada mais mudou: 25 testes.
  *
  * v4.16 - 27/10/2026: o Ambiente de Testes saiu do menu (cardTestes removido) e
  *        passou a ser aberto pelo botão `btnAbrirTestes` no dialog de
@@ -320,6 +328,30 @@ function _dtInfraRotas() {
     if (src.indexOf("page === 'foto'") !== -1) probs.push('📄 CONFIG.GS: doGet AINDA serve a rota proxy de foto (page === \'foto\') — removida pelo C18; usar Data URL (obterMinhaFotoDataUrl/obterFotosDataUrls).');
   } catch (e) {
     probs.push('📄 CONFIG.GS: não foi possível inspecionar o source de doGet (' + e.message + ').');
+  }
+  // ✅ v4.17 (27/10/2026) — o include de testesNavegador.html em telaTestes.html
+  // precisa estar ATIVO: quando ficou comentado, o botão "Testes do Navegador"
+  // respondia "Módulo de navegador não carregado" e nada acusava a regressão.
+  try {
+    var srcTela = _dgFonteHtml('telaTestes');
+    if (srcTela == null) {
+      probs.push('📄 telaTestes.html ilegível: não foi possível conferir o include de testesNavegador.');
+    } else if (srcTela.indexOf("<?!= HtmlService.createHtmlOutputFromFile('testesNavegador')") === -1) {
+      probs.push('📄 telaTestes.html: include de testesNavegador.html INATIVO (comentado ou ausente) — o botão "Testes do Navegador" fica sem módulo.');
+    }
+    var srcNav = _dgFonteHtml('testesNavegador');
+    if (srcNav == null) {
+      probs.push('📄 testesNavegador.html ilegível: o partial do navegador não pôde ser lido.');
+    } else {
+      if (/<!DOCTYPE\s+html/i.test(srcNav) || /<html[\s>]/i.test(srcNav)) {
+        probs.push('📄 testesNavegador.html voltou a ser PÁGINA (DOCTYPE/<html>): como include, isso injeta um documento inteiro dentro de telaTestes.');
+      }
+      if (srcNav.indexOf('function testesExecutarNavegador(') === -1) {
+        probs.push('📄 testesNavegador.html sem testesExecutarNavegador() — o botão do navegador não tem o que executar.');
+      }
+    }
+  } catch (e) {
+    probs.push('📄 Include do navegador: não foi possível conferir (' + e.message + ').');
   }
   files.forEach(function (f) {
     try {
@@ -944,7 +976,7 @@ function diagnosticarSistema(categoria, token) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.16 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.17 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');
