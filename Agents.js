@@ -35,6 +35,11 @@
 //   render e pelo CSV do mapa, testados no NAV-08). `diagnosticos` **v4.17**
 //   exige o include ativo, o arquivo como partial e `testesExecutarNavegador()`.
 //   Nada de servidor mudou: suíte segue **v1.18** (422/422).
+//   FECHAMENTO (27/10/2026): o proprietário confirmou o botão **Ambiente de
+//   Testes** na engrenagem e o botão **Testes do Navegador** na tela (?page=testes).
+//   Publicado: versão **490** "v1.18 suite 422/422 + testes do navegador 80/80"
+//   apontada no deployment de produção `AKfycbw00MZ...` (**@490** — antes servia
+//   a versão 487 velha). O `@HEAD` continua servindo o código salvo (`/dev`).
 //   5.29 (histórico) - AMBIENTE DE TESTES SAIU DO MENU (engrenagem)
 //   (27/10/2026). O card `cardTestes` saiu de menuPrincipal (v2.8) e a entrada
 //   passou a ser o botão `btnAbrirTestes` no dialog de Configuração
@@ -106,10 +111,11 @@
 //   do RUN-01, 8ec6c76 = memória v6, 77c57e9 = restauração da suíte e 40bbe48 =
 //   merge "Fase 2 + C49 preserved".
 //   Deploy: `clasp deployments` (27/10/2026) lista 21 e o mais recente é
-//   **@487** (sem descrição); o **@481** citado antes não consta mais na lista.
-//   Confirmar qual deployment atende a URL de produção. Pendente: conferir
-//   `?page=testes` e criar o deployment novo (o `clasp push` 18/18 já levou a
-//   v1.18 ao `@HEAD`).
+//   **@490** "v1.18 suite 422/422 + testes do navegador 80/80" — a URL de
+//   produção `AKfycbw00MZ...` passa a servir a versão 490 (antes servia a 487
+//   velha). O `@HEAD` continua servindo o código salvo (`/dev`).
+//   Versões 488 (órfã) e 489 ("v1.18 suite verde 422/422", sem o partial do
+//   navegador) ficam no histórico — a produção usa a 490.
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -314,6 +320,9 @@
 //   `testesExecutarNavegador()` — se alguém comentar de novo, vira FALHA.
 // - Próximo P0 (deploy): C21 mudou o `doGet` — exige **novo deploy da versão do
 //   Web App** para o gate valer na produção; validar antes com /dev.
+//   → FECHADO (27/10/2026, v5.30): produção republicada em `@490` (a URL de
+//   produção continua a mesma; o `@487`-velho vira `@490` com a versão 490).
+//   O C21 já valia no `/dev` desde o ciclo de 23/10 e agora vale na produção.
 // - P0 (implementado em 23/10/2026, aguarda validação no editor): C18 — rota
 //   `?page=foto` removida do doGet;
 //   `_fotoBlobVazio` excluído; `_fotoUrlServivel` devolve o ID puro; exibição

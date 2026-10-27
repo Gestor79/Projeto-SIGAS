@@ -3,7 +3,7 @@
 **Versão:** v8 · **Criada em:** 20/10/2026 · **Atualizada em:** 27/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 **Fonte canônica:** `sigasMemory.md`
 **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-**HEAD do repositório:** `a140a2c` (engrenagem; este ciclo entra no commit seguinte) · **Deploy mais recente observado:** `@487` (versão 487 — ainda o código velho; a produção só muda quando apontarmos a versão 489)
+**HEAD do repositório:** `e7525e6` (testes do navegador; este ciclo entra no commit seguinte) · **Deploy em produção:** `AKfycbw00MZ...` = **`@490` "v1.18 suite 422/422 + testes do navegador 80/80"** (promovido em 27/10/2026; antes servia a 487 velha)
 
 > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -38,15 +38,14 @@
 > botão no dialog da engrenagem (ADMIN), ao lado do PDF de diagnóstico
 > (`menuPrincipal` v2.8 / `moduloUsuarios` v3.6 / `diagnosticos` v4.16).
 >
-> **Fechamento (27/10/2026, v8):** o segundo run fatiado no navegador **não
-> repetiu** o "Tempo máximo de execução excedido" (era transitório) e a versão
-> **489** foi criada (`v1.18 suite verde 422/422`); o `@487` ainda aponta para a
-> 487 — promoção pendente de confirmação do proprietário. O botão **Testes do
-> Navegador** foi ligado: `testesNavegador.html` virou **PARTIAL** (v1.1) e o
-> include em `telaTestes.html` (v1.2) está ativo, entregando **8 casos / 80
-> asserções** (NAV-07 é paridade real contra o source extraído do servidor).
-> `diagnosticos` v4.17 transformou o include ativo em contrato (comentar de
-> novo vira FALHA).
+> **Publicação (27/10/2026, v8):** o proprietário confirmou os dois botões
+> (engrenagem e Testes do Navegador) e a produção foi republicada: versão
+> **490** ("v1.18 suite 422/422 + testes do navegador 80/80") apontada no
+> deployment `AKfycbw00MZ...` — que agora é **`@490`** (antes servia a 487
+> velha). As versões 488/489 ficam no histórico (489 não tinha o partial do
+> navegador). Pós-deploy pendente por §3.3 do `Agents.js`: rodar
+> `testarSistemaCompleto()` (v1.18, já verde) e `diagnosticarSistema()` (v4.17)
+> no editor + fumaça do fluxo alterado.
 
 ---
 
@@ -108,9 +107,9 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 
 > **▶️ CICLO 26–27/10/2026 — RESTAURAÇÃO DA SUÍTE REAL + FASE 2 CONTROLADA (R14).**
 > Commitado em **`77c57e9`** e enviado ao GitHub; **`clasp push` feito em
-> 27/10/2026 às 07:19 (18/18 arquivos)**. **Nenhum deployment novo foi criado** —
-> a produção segue no deployment mais recente (`@487`), então a validação no
-> editor não afeta o Web App em uso.
+> 27/10/2026 às 07:19 (18/18 arquivos)**. **Atualização (27/10, v8):** a
+> produção foi republicada em **`@490`** (versão 490 apontada no deployment
+> `AKfycbw00MZ...`) — a validação no editor agora vale para o Web App em uso.
 >
 > **O que aconteceu:** o commit `ffca2c0` (Fase 2) substituiu o `testeSistema.js`
 > real por um **stub** — `_testesRodarCaso_` marcava tudo `PASSOU`, a cobertura
@@ -228,6 +227,10 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
    do servidor), renderiza em `#tblNavegadorBody` e grava em TESTES_DETALHES
    como run avulso `NAV-...`. `diagnosticos` **v4.17** exige o include ativo, o
    arquivo como partial e `testesExecutarNavegador()`.
+6. **Pós-deploy (§3.3 do `Agents.js`)** — rodar no editor:
+   `testarSistemaCompleto()` (v1.18, verde 422/422) e `diagnosticarSistema()`
+   (v4.17, tem checagens novas do include do navegador) + fumaça do fluxo
+   alterado (login; engrenagem; tela de testes; Testes do Navegador).
 6. Depois do ciclo: decidir **C32/C35/C41** (higiene), **C19 residual**
    (`testarCiclo*` chamados direto no editor ainda gravam na produção) e o
    **Lote D** (performance). A troca para `USER_DEPLOYING` permanece no backlog

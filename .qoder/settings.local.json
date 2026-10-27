@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -n \"<script\\\\|</script>\\\\|function \\\\|google.script.run\\\\|innerHTML\\\\|onclick=\" \"C:\\\\Users\\\\S M S\\\\Projeto SIGAS\\\\moduloUsuarios.html\" | sed -n '1,250p')",
+      "Bash(cd \"C:/Users/S M S/Projeto SIGAS\" && grep -rn \"function exigirLeitura\\\\|function exigirSessao\\\\|function registrarLog\\\\|function obterConstanteGlobal\\\\|function obterParametrosSessao\\\\|function obterMinhaFotoDataUrl\\\\|function obterDadosUsuarioFromToken\" uteis.js config.js Agents.js diagnosticos.js | head -30)",
+      "Bash(cd \"C:/Users/S M S/Projeto SIGAS\" && awk '\n/^function [A-Za-z]/ {\n  if \\(name!=\"\"\\) print f\":\"ln\" \"name\" | guard=\" \\(guard?\"SIM\":\"NAO\"\\);\n  name=$2; sub\\(/\\\\\\(.*/,\"\",name\\); ln=FNR; guard=0; f=FILENAME;\n  next\n}\n/exigirSessao|exigirLeitura|exigirAdmin|exigirNivel|_podeRodarTestes|_tokenRotaValido/ { if \\(name!=\"\"\\) guard=1 }\nEND { if \\(name!=\"\"\\) print f\":\"ln\" \"name\" | guard=\" \\(guard?\"SIM\":\"NAO\"\\) }\n' uteis.js mdlicitados.js mdFornecedores.js mdusuarios.js diagnosticos.js)",
+      "Bash(cd \"C:/Users/S M S/Projeto SIGAS\" && grep -rn \"fornecedor\\\\|Fornecedor\\\\|FORNECEDOR\" mdlicitados.js config.js diagnostico*.js testeSistema.js 2>/dev/null | grep -iv \"fornecedores.html\\\\|mdfornecedores\" | head -40)",
+      "Bash(cd \"C:/Users/S M S/Projeto SIGAS\" && grep -n \"LockService\\\\|_executarComLock\" *.js | grep -v \"^testeSistema\\\\|^testesRunner\\\\|^sigasMemory\")",
+      "Bash(cd \"C:/Users/S M S/Projeto SIGAS\" && sed -n '281,330p' uteis.js; echo ---; sed -n '476,520p' uteis.js)",
+      "Bash(cd \"C:/Users/S M S/Projeto SIGAS\" && grep -n \"exigirSessao\\\\|exigirLeitura\\\\|exigirAdmin\" testeSistema.js testesRunner.js | head -30)",
+      "Bash(grep -n \"function _normalizarEmailLogin\\\\|function _buscarUsuarioPorEmail\\\\|_normalizarEmailLogin\\(\" \"C:\\\\Users\\\\S M S\\\\Projeto SIGAS\\\\uteis.js\" | head -20)",
+      "Bash(cd \"C:\\\\Users\\\\S M S\\\\Projeto SIGAS\" && grep -n \"google.script.run\" moduloLicitados.html | grep -v \"withFailureHandler\" )",
+      "Bash(grep -n \"function efetuarLogin\\\\|function login\\\\|function fazerLogin\\\\|EMAIL_INVALIDO\\\\|function _validarEmail\\\\|regex\\\\|test\\(e\" \"C:\\\\Users\\\\S M S\\\\Projeto SIGAS\\\\Agents.js\" \"C:\\\\Users\\\\S M S\\\\Projeto SIGAS\\\\uteis.js\" | head -30)"
+    ]
+  }
+}
