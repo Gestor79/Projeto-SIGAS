@@ -20,7 +20,7 @@
  *        fontes canônicas do frontend). O stub anterior devolvia
  *        versao:'TESTE-RAPIDO' e nunca chamava exigirLeitura — por isso o
  *        C04 acusava leit_guard e a tela abria vazia.
- *        Coberto pelo caso RUN-01 de testeSistema.js v1.17.
+ *        Coberto pelo caso RUN-01 de testeSistema.js v1.18.
  *
  * Origem: PROMPT_AMBIENTE_TESTES.md (§2 runner, §4 abas de histórico,
  * §5 testes de navegador, §6 tela, §7 integração) — Fase 2 aprovada.

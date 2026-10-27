@@ -1,6 +1,6 @@
 //===TESTESISTEMA.GS - INICIO ===================================================================//
 /**
- * SIGAS TEST SUITE - v1.17 (27/10/2026)
+ * SIGAS TEST SUITE - v1.18 (27/10/2026)
  * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
  * v1.1 — C02: autorização server-side (guard), contrato das 14 escritas e
  *        sessão temporária com teardown para os testes de CRUD.
@@ -131,6 +131,17 @@
  *          em produção (Web App) a cópia isolada por makeCopy continua.
  *        - RUN-01 asserta os dois caminhos, imprime ini.mensagem/fatia/fim
  *          quando falha e prova que a cópia da suíte sobrevive ao run (C48).
+ * v1.18 - 27/10/2026: RUN-01 corrigido APÓS a 2ª execução real (421 asserções,
+ *        410 OK, 11 falhas — de novo todas no RUN-01, 67/78). O runner já
+ *        funcionava: o teste pedia o filtro pelo módulo
+ *        'PARSERS_E_FORMATURADORES' (com U), mas o catálogo declara
+ *        'PARSERS_E_FORMATADORES' — typo do TESTE, não bug do runner
+ *        (testesIniciar devolvia "Nenhum caso do catálogo..."). Correções:
+ *        - o módulo do filtro passa a vir do próprio catálogo (caso PARSER-01),
+ *          com asserção de que o alvo existe: renomear módulo no catálogo não
+ *          quebra mais o RUN-01 e o teste continua validando o filtro (R14);
+ *        - mensagem da falha do iniciar passa a mostrar o módulo usado.
+ *        Esperado na próxima execução: 422 asserções, 0 falhas (RUN-01 79/79).
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -277,7 +288,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.17';
+var TESTES_VERSAO = 'v1.18';
 
 // Trava de regressão de cobertura (medido em 27/10/2026): 0 — as 82 funções
 // públicas do contrato estão cobertas (v1.17, inclui o grupo 'testes'). Se
@@ -626,9 +637,16 @@ function testarRunnerFatiadoF2(rel) {
       // (C48) — o runner não copia a cópia (cota do Drive) e não pode
       // mandá-la para a lixeira no meio da execução.
       var modoSuite = (typeof _MODO_PLANILHA_TEMPORARIA !== 'undefined') && _MODO_PLANILHA_TEMPORARIA === true;
-      var ini = testesIniciar('rapido', { modulo: 'PARSERS_E_FORMATURADORES', chave: CHAVE }, token);
-      if (!ini || ini.sucesso !== true) Logger.log('RUN-01: testesIniciar => ' + JSON.stringify(ini));
-      _assert(!!ini && ini.sucesso === true, 'testesIniciar deve criar o run fatiado (cópia isolada)' +
+      // v1.18: o módulo do filtro vem do PRÓPRIO catálogo. A v1.17 digitou
+      // 'PARSERS_E_FORMATURADORES' (com U) contra o módulo real
+      // 'PARSERS_E_FORMATADORES' e o filtro voltou vazio — a falha era do
+      // TESTE (typo), não do runner (R14).
+      var casoAlvo = (testesCatalogo_() || []).filter(function (c) { return c.id === 'PARSER-01'; })[0] || null;
+      _assert(!!casoAlvo, 'catálogo deve conter o caso PARSER-01 (alvo do run filtrado por módulo)', mod, rel);
+      var moduloAlvo = casoAlvo ? casoAlvo.modulo : '';
+      var ini = testesIniciar('rapido', { modulo: moduloAlvo, chave: CHAVE }, token);
+      if (!ini || ini.sucesso !== true) Logger.log('RUN-01: testesIniciar => ' + JSON.stringify(ini) + ' | modulo=' + moduloAlvo);
+      _assert(!!ini && ini.sucesso === true, 'testesIniciar deve criar o run fatiado (módulo ' + moduloAlvo + ')' +
         ((ini && ini.mensagem) ? ' — retorno: ' + ini.mensagem : ''), mod, rel);
       var runId = (ini && ini.runId) || '';
       _assert(!!runId, 'testesIniciar deve devolver runId', mod, rel);
