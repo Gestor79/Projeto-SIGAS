@@ -1,6 +1,15 @@
 //===TESTESRUNNER.GS - INICIO ===================================================================//
 /**
- * SIGAS — RUNNER FATIADO DO AMBIENTE DE TESTES (Fase 2) — v1.0 (25/10/2026)
+ * SIGAS — RUNNER FATIADO DO AMBIENTE DE TESTES (Fase 2) — v1.1 (27/10/2026)
+ *
+ * v1.1 — testarAmbiente() deixou de ser stub: devolve o contrato REAL do boot
+ *        da tela (versão, usuário/permissão, planilha, abas do contrato +
+ *        TESTES/TESTES_DETALHES, estado ativo, catálogo + cobertura, mapa de
+ *        erros, histórico das últimas execuções, detalhes por runId e as
+ *        fontes canônicas do frontend). O stub anterior devolvia
+ *        versao:'TESTE-RAPIDO' e nunca chamava exigirLeitura — por isso o
+ *        C04 acusava leit_guard e a tela abria vazia.
+ *        Coberto pelo caso RUN-01 de testeSistema.js v1.16.
  *
  * Origem: PROMPT_AMBIENTE_TESTES.md (§2 runner, §4 abas de histórico,
  * §5 testes de navegador, §6 tela, §7 integração) — Fase 2 aprovada.
@@ -152,6 +161,81 @@ function _testesGravarDetalhe_(estado, l) {
 function _testesLogRunner_(acao, email, status, detalhes) {
   registrarLog(acao, email, 'runner', status, detalhes);
 }
+/** Data do histórico em dd/MM/yyyy (aceita Date da planilha ou texto já formatado). */
+function _testesDataBR_(v) {
+  if (v == null || v === '') return '';
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    try { return Utilities.formatDate(v, Session.getScriptTimeZone(), 'dd/MM/yyyy'); } catch (e) { return String(v); }
+  }
+  return String(v);
+}
+/**
+ * Últimas execuções da aba TESTES (mais recente primeiro). Somente LEITURA:
+ * devolve [] quando a aba ainda não existe (primeiro run da planilha).
+ */
+function _testesLerHistorico_(planilha, max) {
+  var out = [];
+  if (!planilha) return out;
+  var sh = null;
+  try { sh = planilha.getSheetByName(ABA_TESTES); } catch (e) { sh = null; }
+  if (!sh) return out;
+  var d = sh.getDataRange().getValues();
+  if (!d || d.length < 2) return out;
+  var limite = Math.max(1, d.length - Math.max(1, Number(max) || 1));
+  for (var i = d.length - 1; i >= limite; i--) {
+    var r = d[i] || [];
+    var runId = String(r[COL_TESTES_RUNID] || '').trim();
+    if (!runId) continue;
+    out.push({
+      runId: runId,
+      data: _testesDataBR_(r[COL_TESTES_DATA]),
+      hora: String(r[COL_TESTES_HORA] || ''),
+      usuario: String(r[COL_TESTES_USUARIO] || ''),
+      modo: String(r[COL_TESTES_MODO] || ''),
+      filtro: String(r[COL_TESTES_FILTRO] || ''),
+      total: Number(r[COL_TESTES_TOTAL]) || 0,
+      passou: Number(r[COL_TESTES_PASSOU]) || 0,
+      falhou: Number(r[COL_TESTES_FALHOU]) || 0,
+      xfail: Number(r[COL_TESTES_XFAIL]) || 0,
+      xpasso: Number(r[COL_TESTES_XPASSO]) || 0,
+      ignorado: Number(r[COL_TESTES_IGNORADO]) || 0,
+      duracao: Number(r[COL_TESTES_DURACAO]) || 0,
+      observacao: String(r[COL_TESTES_OBS] || '')
+    });
+  }
+  return out;
+}
+/** Detalhes (TESTES_DETALHES) de UM runId, na ordem em que foram gravados. */
+function _testesLerDetalhes_(planilha, runId, max) {
+  var out = [];
+  if (!planilha || !runId) return out;
+  var limite = Math.max(1, Number(max) || 1);
+  var sh = null;
+  try { sh = planilha.getSheetByName(ABA_TESTES_DETALHES); } catch (e) { sh = null; }
+  if (!sh) return out;
+  var d = sh.getDataRange().getValues();
+  for (var i = 1; i < d.length && out.length < limite; i++) {
+    var r = d[i] || [];
+    if (String(r[COL_TSTDET_RUNID] || '').trim() !== String(runId).trim()) continue;
+    out.push({
+      runId: String(r[COL_TSTDET_RUNID] || ''),
+      caseId: String(r[COL_TSTDET_CASEID] || ''),
+      modulo: String(r[COL_TSTDET_MODULO] || ''),
+      nome: String(r[COL_TSTDET_NOME] || ''),
+      status: String(r[COL_TSTDET_STATUS] || ''),
+      severidade: String(r[COL_TSTDET_SEVERIDADE] || ''),
+      duracao: Number(r[COL_TSTDET_DURACAO]) || 0,
+      total: Number(r[COL_TSTDET_TOTAL]) || 0,
+      aprovados: Number(r[COL_TSTDET_APROVADOS]) || 0,
+      codigoErro: String(r[COL_TSTDET_CODIGO] || ''),
+      origem: String(r[COL_TSTDET_ORIGEM] || ''),
+      data: _testesDataBR_(r[COL_TSTDET_DATA]),
+      hora: String(r[COL_TSTDET_HORA] || ''),
+      evidencia: String(r[COL_TSTDET_EVIDENCIA] || '')
+    });
+  }
+  return out;
+}
 
 // ############ FONTES DO FRONTEND (paridade com o navegador) ############
 
@@ -200,8 +284,80 @@ function _testesFontesFrontend_() {
  * frontend para o teste de paridade. Fail-closed sem sessão (C04).
  */
 function testarAmbiente(filtros, token) {
-  // ✅ TESTE RÁPIDO — retorna imediatamente para isolar se o problema é a função ou a página.
-  return { sucesso: true, versao: 'TESTE-RAPIDO', usuario: 'teste', permissao: 'ADMIN', planilha: {id: SPREADSHEET_ID || '', nome: 'TESTE'}, abas: [{nome:'TESTES', presente:true}], estadoAtivo: null, catalogo: {total: 0, cobertura: {total:0, pct:100, faltam:[]}, casos: []}, mapaErros: [], historico: [], fontesFrontend: {}, versaoSuite: 'v1.0', versaoRunner: 'v1.0' };
+  var g = exigirLeitura(token); // C04 — fail-closed ANTES de qualquer leitura
+  if (!g || !g.ok) return _testesNegado_(g);
+
+  var f = (filtros && typeof filtros === 'object') ? filtros : {};
+  var runId = String(f.runId || '').trim();
+  var cat = testesCatalogo_() || [];
+  var cov = _testesCobertura_(cat);
+
+  // Mapa de erros em formato de tabela (a tela não conhece as chaves internas).
+  var mapaErros = [];
+  var chaves = Object.keys(TESTES_MAPA_ERROS || {}).sort();
+  for (var m = 0; m < chaves.length; m++) {
+    var e = TESTES_MAPA_ERROS[chaves[m]] || {};
+    mapaErros.push({ codigo: chaves[m], causa: e.causa || '', correcao: e.correcao || '', arquivo: e.arquivo || '' });
+  }
+
+  var versao = '';
+  try { versao = (typeof obterConstanteGlobal === 'function') ? String(obterConstanteGlobal() || '') : ''; } catch (eVer) { versao = ''; }
+
+  var planilha = { id: String(SPREADSHEET_ID || ''), nome: '' };
+  var plan = null;
+  try {
+    plan = SpreadsheetApp.openById(SPREADSHEET_ID);
+    planilha.nome = plan.getName();
+  } catch (ePlan) {
+    planilha.nome = '(planilha indisponível: ' + ePlan.message + ')';
+  }
+
+  // Abas: contrato de negócio (C40) + as duas de histórico do runner.
+  var nomes = [];
+  try { (_dgContratoAbas() || []).forEach(function (c) { nomes.push(c.nome); }); } catch (eAb) { }
+  nomes.push(ABA_TESTES);
+  nomes.push(ABA_TESTES_DETALHES);
+  var abas = nomes.map(function (nome) {
+    var presente = !!(plan && plan.getSheetByName(nome));
+    return { nome: nome, presente: presente, historico: (nome === ABA_TESTES || nome === ABA_TESTES_DETALHES) };
+  });
+
+  // Estado ativo (Properties) — só o resumo; o detalhe sai de TESTES_DETALHES.
+  var chave = _testesChaveEstado_(f.chave);
+  var estado = chave ? _testesLerEstado_(chave) : null;
+  var estadoAtivo = null;
+  if (estado && estado.status === 'ATIVO') {
+    estadoAtivo = {
+      runId: estado.runId, modo: estado.modo, filtroModulo: estado.filtroModulo,
+      usuario: estado.usuario, inicio: estado.inicio, indice: estado.indice,
+      total: estado.total, nomeCopia: estado.nomeCopia, resumo: _testesResumo_(estado)
+    };
+  }
+
+  var resp = {
+    sucesso: true,
+    versao: versao,
+    versaoSuite: (typeof TESTES_VERSAO !== 'undefined') ? TESTES_VERSAO : '',
+    versaoRunner: (typeof TESTES_RUNNER_VERSAO !== 'undefined') ? TESTES_RUNNER_VERSAO : '',
+    usuario: g.email || '',
+    permissao: g.permissao || '',
+    via: g.via || '',
+    planilha: planilha,
+    abas: abas,
+    estadoAtivo: estadoAtivo,
+    catalogo: {
+      total: cat.length,
+      cobertura: { total: cov.total, pct: cov.pct, faltam: cov.faltam, cobertas: cov.cobertas },
+      casos: cat.map(function (c) {
+        return { id: c.id, modulo: c.modulo, nome: c.nome, severidade: c.severidade, modo: c.modo, codigoErro: c.codigoErro };
+      })
+    },
+    mapaErros: mapaErros,
+    historico: _testesLerHistorico_(plan, TESTES_HISTORICO_MAX_LINHAS),
+    fontesFrontend: _testesFontesFrontend_()
+  };
+  if (runId) resp.historicoDetalhes = _testesLerDetalhes_(plan, runId, TESTES_DETALHES_MAX_LINHAS);
+  return resp;
 }
 
 /**
@@ -211,7 +367,6 @@ function testarAmbiente(filtros, token) {
  * filtros: { modulo?: 'MODULO', chave?: 'SIGAS_TESTES_ATIVO*' (interno) }.
  */
 function testesIniciar(modo, filtros, token) {
-  console.log('testesIniciar chamado', modo, token ? 'token ok' : 'sem token');
   var g = exigirSessao(token, PERMISSAO_ADMIN); // C02 — antes de QUALQUER efeito
   if (!g.ok) return _testesNegado_(g);
   var m = (String(modo || TESTES_MODO_PADRAO).trim().toLowerCase() === 'completo') ? 'completo' : 'rapido';
@@ -229,7 +384,6 @@ function testesIniciar(modo, filtros, token) {
       };
     }
     var cat = testesCatalogo_() || [];
-    console.log('INICIAR catalogo:', (cat || []).length, 'itens, modo:', m);
     if (!cat || !cat.length) { return { sucesso: false, mensagem: 'Catálogo vazio.' }; }
     if (m === 'rapido') cat = cat.filter(function (c) { return c.modo === 'rapido'; });
     if (filtroModulo) cat = cat.filter(function (c) { return c.modulo === filtroModulo; });

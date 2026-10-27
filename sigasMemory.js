@@ -1,4 +1,4 @@
-﻿// === SIGAS MEMORY â€” ESPELHO DE sigasMemory.md ===============================
+// === SIGAS MEMORY - ESPELHO DE sigasMemory.md ===============================
 //
 // Este arquivo existe para que a memoria viaje com o projeto Apps Script
 // (o clasp nao envia .md). A FONTE CANONICA e sigasMemory.md.
@@ -9,14 +9,15 @@
 // Se este arquivo veio de um clasp pull, recrie sigasMemory.md removendo o
 // prefixo // de cada linha.
 //
-// Gerado por gerar-espelho-memoria.ps1 â€” mesmo conteudo do .md, linha a linha.
+// Gerado por gerar-espelho-memoria.ps1 - mesmo conteudo do .md, linha a linha.
 // ============================================================================
 //
 // # SIGAS — Memória de Correções
 //
-// **Versão:** v5 · **Criada em:** 20/10/2026 · **Atualizada em:** 23/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+// **Versão:** v6 · **Criada em:** 20/10/2026 · **Atualizada em:** 27/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
+// **HEAD do repositório:** `40bbe48` · **Deploy mais recente observado:** `@487` (sem descrição; o `@481` citado em ciclos anteriores não aparece mais na lista)
 //
 // > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 // > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -24,10 +25,19 @@
 // > **Se você só tem o `sigasMemory.js`** (ex.: após um `clasp pull` limpo), o
 // > conteúdo é o mesmo: recrie este `.md` removendo o prefixo `// ` de cada linha.
 // >
+// > **Gerador do espelho:** `gerar-espelho-memoria.ps1` grava UTF-8 **sem BOM** e
+// > com **LF** (mesmo padrão deste `.md`). Não editar o `.js` à mão.
+// >
 // > **Numeração:** a reestruturação das abas está em **C01** (contrato de abas).
 // > **C02** = autorização server-side das escritas · **C03** = manutenção
 // > destrutiva · **C04** = leituras · **C05** = credencial exposta · **C06** = escopo
-// > do push. Se a sua numeração for outra, ajuste aqui antes de continuar.
+// > do push · **C49** = regra vigente de CANCELADO/SALDO CANCELADO (STATUS EMPENHO).
+// > Se a sua numeração for outra, ajuste aqui antes de continuar.
+// >
+// > **Estado do ciclo (27/10/2026):** a suíte real foi **restaurada** (o commit
+// > `ffca2c0` a havia substituído por um stub de 2 casos) e está em **v1.16**.
+// > Ela **ainda não foi executada no editor** — a última execução verde registrada
+// > é a **v1.14 (330/330, 25/10/2026)**. Não declarar verde antes de rodar.
 //
 // ---
 //
@@ -68,15 +78,15 @@
 // | R3 | Todo **HTML** passa `tokenAtual` nas leituras (nenhum `.listarX()` sem argumento) | `html_guard` (diagnóstico, varre o source real dos HTMLs) | chamada de leitura sem token no HTML |
 // | R4 | Toda **manutenção destrutiva** exige ADMIN (token) ou execução no editor pelo proprietário; o trigger tem caminho próprio | `manut_guard` + `FUNCOES_MANUTENCAO_COM_GUARD` | manutenção sem guard |
 // | R5 | **Nenhuma função devolve o hash da senha.** Só `_autenticarUsuario` compara a senha | `GUARD_LEITURA_MANUTENCAO` (testeSistema) | hash exposto por função de leitura |
-// | R6 | O **push do clasp** envia exatamente 15 arquivos (nem backup, nem Node, nem credencial) | `verificar-escopo-clasp.ps1` (local) + `.claspignore` + `skipSubdirectories: true` | arquivo fora da lista no push |
+// | R6 | O **push do clasp** envia exatamente **18 arquivos** (nem backup, nem Node, nem credencial, nem `.md`) | `verificar-escopo-clasp.ps1` (local) + `.claspignore` + `skipSubdirectories: true` | arquivo fora da lista no push |
 // | R7 | `COL_*` é posicional: coluna nova **só no fim**, com `config.js` no mesmo deploy | `infra_abas` (diagnóstico) | coluna fora de ordem / contrato violado |
 // | R8 | `_codKey` preserva zeros à esquerda; código único nunca é normalizado | `proc_agreg` + teste `CODIGO_UNICO` | normalização de código |
 // | R9 | `CANCELADO` e `SALDO CANCELADO` são **pegajosos**: recálculo/reparo **nunca** sobrescreve (pendência negativa mantém o status + WARN) | `proc_agreg` + `proc_regras` (diagnóstico) + teste `REGRA_SALDO_CANCELADO` (`_statusTravado`) | status travado sobrescrito ou anomalia silenciosa |
-// | R10 | `doGet` só serve rotas da **whitelist**; páginas internas exigem `?t=<token>` válido (C21, fail-closed); a rota de foto **foi removida** (C18) | `infra_rotas` (exige `_tokenRotaValido`, proíbe `page === 'foto'`) | gate ausente, rota de foto reintroduzida ou rota nova fora do contrato |
+// | R10 | `doGet` só serve rotas da **whitelist**; páginas internas (incluindo **`testes`** e `testesNavegador`) exigem `?t=<token>` válido (C21, fail-closed); a rota de foto **foi removida** (C18) | `infra_rotas` (exige `_tokenRotaValido`, proíbe `page === 'foto'`, cobre telaTestes/testesNavegador) | gate ausente, rota de foto reintroduzida ou rota nova fora do contrato |
 // | R11 | Toda função/aba/regra nova entra nos **contratos do diagnóstico** no mesmo ciclo | `infra_funcoes` + `ui_contratos` | função nova sem contrato |
 // | R12 | Backups são **datados** e nunca sobrescritos (`backup/SIGAS_AAAA-MM-DD_desc/`) | revisão manual | backup sobrescrito |
 // | R13 | Nenhum caminho de autenticação (`obterDadosUsuarioFromToken`/`exigirSessao`) chama leitura protegida; usar `_buscarUsuarioPorEmail` | `auth_ciclo` (diagnóstico) + asserção do caminho feliz no `testeSistema` | recursão infinita no login/menu |
-// | R14 | Todo bug corrigido ganha um teste de regressão em `testeSistema.js` no mesmo ciclo; se o fluxo não for executável no editor, documentar o motivo e cobrir por diagnóstico/contrato | `validarTudoRapido` + revisão do commit | correção publicada sem teste de regressão |
+// | R14 | Todo bug corrigido ganha um teste de regressão em `testeSistema.js` no mesmo ciclo; se o fluxo não for executável no editor, documentar o motivo e cobrir por diagnóstico/contrato. **Regressão da própria suíte:** o caso `RUN-01` cobre o runner fatiado e a suíte tem de provar que roda de verdade (nunca aceitar stub que marca tudo PASSOU / cobertura fake 100%) | `validarTudoRapido` + `RUN-01` + revisão do commit (diff do `testeSistema.js`) | correção publicada sem teste de regressão, ou suíte reduzida a stub |
 // | R15 | Navegação para página interna monta a URL com `_urlPagina` (`?page=…&t=<token>`) e o iframe **limpa** `?t=` ao carregar (`history.replaceState`); sem token, o gate devolve o login | `infra_rotas` + teste C21 no `testeSistema` (`_tokenRotaValido` fail-closed, `doGet` sem `t` recusado) | navegação sem token, token não limpo ou gate removido |
 //
 // > **Regra de ouro:** se um guarda acusar regressão, **não desligue o guarda** —
@@ -85,19 +95,97 @@
 //
 // ---
 //
-// ## Estado atual (23/10/2026)
+// ## Estado atual (27/10/2026)
 //
-// > **▶️ LOTE A + C09 + C48 (23/10/2026).**
-// > Tudo do ciclo C47/C21/C18 e do C11 está **publicado** (clasp push 15/15) e
-// > no GitHub. O **Lote A** (C07/C08/C10/C12/C13/C14/C15/C16-XSS/C36/C37/C40),
-// > o **C09** (sal por usuário + migração no login) e o **C48** (suíte destrutiva
-// > em cópia temporária da planilha) estão implementados, publicados no HEAD
-// > (@dev) e **`testarSistemaCompleto()` já passou 236/236 no editor em
-// > 23/10/2026**, com a cópia `SIGAS_TESTE_*` isolando os testes de escrita.
-// > **Ponto de retomada:** `validarTudoRapido()` (esperado **197/197**) →
-// > `validarConsultas()` 27/27 → `validarDiagnosticosC46()` 3/3 →
-// > `validarLoginC20()` 16/16 → login legado (C09) →
-// > `reparoC42CanceladosSimular()` → novo deploy (C21).
+// > **▶️ CICLO 26–27/10/2026 — RESTAURAÇÃO DA SUÍTE REAL + FASE 2 CONTROLADA (R14).**
+// > Tudo abaixo está **no workspace e ainda não foi commitado nem pushado**.
+// > `clasp deployments` em 27/10/2026 lista 21 deployments; o **mais recente é o
+// > `@487`** (sem descrição) e o **`@481`** citado nos ciclos anteriores **não
+// > consta mais** na lista (foi removido/substituído). **Confirmar qual deployment
+// > atende a URL de produção antes do próximo deploy.**
+// >
+// > **O que aconteceu:** o commit `ffca2c0` (Fase 2) substituiu o `testeSistema.js`
+// > real por um **stub** — `_testesRodarCaso_` marcava tudo `PASSOU`, a cobertura
+// > era 100% falsa e `testarAmbiente` devolvia `{versao:'TESTE-RAPIDO'}` **sem
+// > `exigirLeitura`** (daí o `leit_guard` acusar guard ausente e a tela
+// > `?page=testes` abrir vazia). Neste ciclo a suíte foi **restaurada** do commit
+// > `4198ea1` (v1.15) e evoluída para **v1.16**, com a Fase 2 reaplicada de forma
+// > controlada.
+//
+// ### O que está no workspace (v6)
+//
+// - **`testeSistema.js` v1.16** — suíte real restaurada (v1.15) + bump:
+//   **31 casos**, cobertura **82/82** (trava em 100%), `TESTES_MAPA_ERROS` com
+//   **19 códigos** e caso novo **`RUN-01`** (`testarRunnerFatiadoF2`): contrato das
+//   7 funções públicas do runner, guards ADMIN no *source* (via
+//   `Function.prototype.toString`), fail-closed real dos 6 pontos de escrita com
+//   token falso, contrato do boot e ciclo
+//   iniciar → status → fatia → finalizar → limpeza com chave interna
+//   `SIGAS_TESTES_ATIVO_TESTE`.
+// - **`testesRunner.js` v1.1** — `testarAmbiente(filtros, token)` **real**: guard
+//   `exigirLeitura`, versão do runner, usuário/permissão, planilha `{id,nome}`,
+//   abas do contrato + TESTES/TESTES_DETALHES, estado ativo, catálogo + cobertura,
+//   mapa de erros, histórico e `historicoDetalhes` por `runId`, `fontesFrontend`.
+//   Helpers `_testesDataBR_`, `_testesLerHistorico_`, `_testesLerDetalhes_`;
+//   `console.log` de debug removidos.
+// - **`diagnosticos.js` v4.15** — grupo `testes` no contrato (7 funções),
+//   `ui_contratos` da `telaTestes` com **21 IDs** (antes `[]`) e `infra_rotas`
+//   exigindo `testesNavegador`; banner da suíte atualizado.
+// - **`telaTestes.html` v1.1** — CSS `.hidden`, `estadoTela.cobertura` ligada,
+//   versão sem `vv`, progresso `indice:0`, painéis de histórico/mapa/navegador/
+//   export visíveis, botão manual com token, overlay não fecha antes do boot.
+// - **`menuPrincipal.html` v2.7**, **`testesNavegador.html`** (subtítulo
+//   traduzido), **`config.js` `VERSAO_SISTEMA = V.1.13.0`**, **`mdlicitados.js`
+//   v3.1** (cabeçalho com a regra **C49**, no lugar da v2.9 revogada) e
+//   **`Agents.js` v5.25**.
+// - **Contratos conferidos:** **19 escritas / 19 leituras / 9 manutenções**;
+//   **82 funções públicas** no total (grupo `testes` = 7). Harness local (VM Node
+//   com `_dgContratoFuncoes` real): 31 casos, ids únicos, 82/82 cobertas, 0
+//   funções fantasma, 19 códigos mapeados; os 30 IDs da `telaTestes` batem.
+// - **Verificações locais:** `node --check` OK em `testeSistema.js`,
+//   `testesRunner.js`, `config.js`, `mdlicitados.js`, `diagnosticos.js`,
+//   `Agents.js`, `sigasMemory.js` e no JS extraído de `telaTestes.html`.
+// - **Higiene deste ciclo:** `gerar-espelho-memoria.ps1` passou a gravar o espelho
+//   em **UTF-8 sem BOM e LF** (antes o cabeçalho saía com mojibake `â€”` e o
+//   arquivo com BOM/CRLF); `.gitignore` passou a cobrir `package.json` e
+//   `package-lock.json` (artefatos Node reapareceram na pasta — ver C34).
+//
+// ### O que falta (P0 do ciclo)
+//
+// 1. **Rodar `testarSistemaCompleto()` no editor** e registrar o total real.
+//    A suíte **v1.16 não foi executada**; a última execução verde é a **v1.14
+//    (330/330, 25/10/2026)**.
+// 2. Conferir no Web App a tela `?page=testes` (ADMIN): boot, painéis e execução
+//    de 1 caso. **O `TypeError` "reading length" do botão Executar (Fase 2),
+//    registrado em 25/10, não teve confirmação de correção em navegador** — o
+//    catálogo/contrato está íntegro, mas a correção não foi provada na UI.
+// 3. `verificar-escopo-clasp.ps1` → `clasp push` (**18 arquivos**) → **novo
+//    deploy** do Web App (o `doGet` e as rotas `testes`/`testesNavegador` mudaram
+//    depois do último deploy usado; confirmar antes qual é o de produção).
+// 4. Pendência conhecida: o include de **`testesNavegador.html`** em
+//    `telaTestes.html` está **comentado** (descomentar injeta uma página HTML
+//    inteira dentro de outra — exige validação própria). Até lá, a aba "Testes do
+//    Navegador" informa que o módulo não foi carregado.
+// 5. Depois do ciclo: decidir **C32/C35/C41** (higiene), **C19 residual**
+//    (`testarCiclo*` chamados direto no editor ainda gravam na produção) e o
+//    **Lote D** (performance). A troca para `USER_DEPLOYING` permanece no backlog
+//    (decisão de 21/10/2026).
+//
+// ### P0/P1 já fechados (evidência no editor)
+//
+// - **C42 + C47 + C49 (fechados em 25/10/2026):** `proc_agreg` foi de **505 → 0 ❌**
+//   com os reparos aplicados (7 linhas com STATUS EMPENHO → CANCELADO; os 6 do
+//   C42 em 21/10). A régua vigente é o **STATUS EMPENHO** (col. 18) — ver C49.
+//   Wrappers temporários do C42 **removidos**.
+// - **C02/C03/C04 + C44/C45/C46/C20:** guards server-side e correções de
+//   autenticação, validados no editor (21/10/2026).
+// - **C11:** `_resolverSpreadsheetId()` publicado e coberto por `CONFIG_C11`
+//   (suíte v1.14 verde + self-check do diagnóstico).
+// - **Diagnóstico:** v4.13 fechou 2 falsos positivos (`usr_integ` aceita hash C09
+//   e `fn_orfas` segue a delegação `_...SemLock`); resultado registrado no editor
+//   em 25/10: **20 ok / 5 avisos / 0 falha**.
+//
+// > **Instantâneo de 23/10/2026 (histórico, mantido para referência):**
 //
 // - Abas conferidas em 20/10/2026: **BDLICITAÇÕES = 20 colunas** (ok);
 //   **BDPROCESSOS = 59 colunas** com as novas `DOC JUSTIFICATIVA` (41) e
@@ -112,8 +200,8 @@
 //   serão corrigidos agora**; os dados serão atualizados manualmente depois.
 //   Os testes que os identificam permanecem ativos. Foco atual: **lógica e
 //   front-end**.
-// - C06: **validado** — `clasp status` rastreia exatamente 15 arquivos;
-//   `verificar-escopo-clasp.ps1` automatiza a conferência.
+// - C06: **validado** — `clasp status` rastreia **18 arquivos** (15 até o ciclo
+//   da Fase 2); `verificar-escopo-clasp.ps1` automatiza a conferência.
 // - C02/C03/C04: **validados no servidor em 21/10/2026** — `validarTudoRapido`
 //   114/114 (AUTORIZACAO_C02 32/32; GUARDS_C03_C04 37/37); `validarC02C04v2`
 //   21/21; `validarConsultas` 18/18; `validarCRUDFornecedor` 5/5;
@@ -150,7 +238,7 @@
 //   GUARDS_C03_C04 **27/27**, com 10 asserções de runtime intencionalmente
 //   skipadas no editor); `validarCRUDFornecedor` 5/5 com teardown. Versão 452
 //   em @445/@446.
-// - **Ciclo 23/10/2026 (implementado, aguarda validação no editor + deploy):**
+// - **Ciclo 23/10/2026 (concluído — validado em 23/10 e na suíte v1.14 em 25/10):**
 //   - **C47 (D1-D3 do proprietário):** status novo **`SALDO CANCELADO`**
 //     (pend=0, saldo>0, recebida>0) em `_pendStatusSaldo` v2.9; trava via
 //     `_statusTravado` nos 3 recalculos/reparos + diagnóstico (R9 estendida);
@@ -240,32 +328,22 @@
 //       `PARSERS`) e `ISOLAMENTO_C48` (5); agregados em `testarRegressoesLoteA`.
 //       Total esperado de `validarTudoRapido`: **197/197** (a suíte completa
 //       `testarSistemaCompleto`, que inclui os ciclos de CRUD, tem 236).
-// - **Próximo passo = sequência de retomada (executar na volta, no editor):**
-//   1. `validarTudoRapido()` → **197/197**; `validarConsultas()` → 27/27;
-//      `validarDiagnosticosC46()` → 3/3; `validarLoginC20()` → 16/16. *(Os quatro
-//      já passaram em 23/10/2026; ver histórico.)*
-//   2. `testarSistemaCompleto()` → **já passou 236/236 em 23/10/2026**; falta
-//      confirmar no Drive que a cópia `SIGAS_TESTE_*` foi criada, usada e enviada
-//      para a lixeira, e que a produção ficou **sem** fornecedor/item/lista novos.
-//   3. Login real com usuário legado → conferir `LOGIN.SENHA` virou
-//      `sha256$...`; validar C40 (warnings), C47 (6 cards), C21/C18/C11 (menu e
-//      fotos).
-//   4. C42: `reparoC42CanceladosSimular()` → conferir logs `[SIM]` →
-//      `reparoC42CanceladosAplicar()` → `diagnosticarSistema()` (`proc_agreg`
-//      **0 ❌**; `proc_regras` "CANCELADO sem saldo" 82 → 76) → remover os 3
-//      wrappers temporários → **novo deploy do Web App** (o `doGet` mudou).
-//   Depois: decidir C32/C35/C41 e iniciar o Lote D (performance). A troca para
-//   `USER_DEPLOYING` permanece no backlog (decisão de 21/10/2026).
+//
+// > **Fim do instantâneo de 23/10/2026.** A retomada vigente está na seção
+// > "O que falta (P0 do ciclo)" acima — não repetir a sequência antiga (197/197,
+// > reparo C42 e deploy pendente já foram concluídos).
 //
 // ## Push do clasp (a partir desta rodada)
 //
-// Entram (15): `appsscript.json`, `config.js`, `uteis.js`, `Agents.js`,
+// Entram (**18**): `appsscript.json`, `config.js`, `uteis.js`, `Agents.js`,
 // `mdusuarios.js`, `mdFornecedores.js`, `mdlicitados.js`, `diagnosticos.js`,
-// `testeSistema.js`, `sigasMemory.js`, `index.html`, `menuPrincipal.html`,
-// `moduloUsuarios.html`, `moduloFornecedores.html`, `moduloLicitados.html`.
+// `testeSistema.js`, `testesRunner.js`, `sigasMemory.js`, `index.html`,
+// `menuPrincipal.html`, `moduloUsuarios.html`, `moduloFornecedores.html`,
+// `moduloLicitados.html`, `telaTestes.html`, `testesNavegador.html`.
 //
 // Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
-// `*.md`, `verificar-escopo-clasp.ps1` e `gerar-espelho-memoria.ps1`.
+// `*.md` (inclui este arquivo), `verificar-escopo-clasp.ps1`,
+// `gerar-espelho-memoria.ps1` e artefatos locais de diff/log.
 //
 // > `testeSistema.js` permanece no push de propósito: é `.js` do projeto; removê-lo
 // > do push o apagaria do projeto remoto no próximo `updateContent`.
@@ -283,10 +361,18 @@
 // - **Fluxo (a partir do ciclo 23/10/2026):** a cada ciclo fechado no workspace,
 //   commitar e dar push no GitHub (o `clasp push` continua sendo feito à parte,
 //   após validação no editor — regras R6/R15 não mudam).
-// - **Último commit:** `94f8bdc` (23/10/2026) — ciclo C47/C21/C18; antes dele,
-//   `b67a5af` (C42 preparado, 21/10/2026). Depois: `7bd215e` (card Saldo
-//   Cancelado) e o commit do C11. Nada de segredos versionado:
-//   `.clasprc.json`/`.env`/`backup/`/`node_modules/` estão no `.gitignore`.
+// - **Último commit:** `40bbe48` (merge "Fase 2 + C49 preserved"); antes dele,
+//   `ffca2c0` (Fase 2 — continha o stub da suíte), `4198ea1` (suíte v1.15 real,
+//   diagnóstico 20 ok/5 avisos/0 falha) e `e65d18f` (diagnosticos v4.13 +
+//   suíte v1.15). Ciclos anteriores: `94f8bdc` (C47/C21/C18), `7bd215e` (card
+//   Saldo Cancelado), `b67a5af` (C42 preparado) e o commit do C11. Nada de
+//   segredos versionado: `.clasprc.json`/`.env`/`backup/`/`node_modules/` estão no
+//   `.gitignore`.
+// - **Estado do workspace (27/10/2026):** árvore **suja** — **13 arquivos**
+//   modificados pela restauração (v6), ainda **sem commit**. Commit pendente
+//   sugere: `Fase 2 controlada: suíte real restaurada (v1.16) + RUN-01 +
+//   testarAmbiente`. Inclui `.gitignore` (artefatos Node) e
+//   `gerar-espelho-memoria.ps1` (UTF-8 sem BOM + LF).
 //
 // ---
 //
@@ -485,7 +571,10 @@
 //
 // - [x] **C06 — Push inseguro (backup/node_modules/scripts externos).**
 //   **Feito:** `.claspignore` (whitelist + exclusões) + `skipSubdirectories: true`.
-//   **Confirmado em 20/10/2026:** `clasp status` envia exatamente 15 arquivos.
+//   **Confirmado em 20/10/2026:** `clasp status` enviava exatamente 15 arquivos.
+//   **Atualizado (Fase 2):** passou a **18** (`telaTestes.html`,
+//   `testesNavegador.html` e `testesRunner.js` entraram); `verificar-escopo-clasp.ps1`
+//   já valida a lista de 18.
 //   **Reforçado em 20/10/2026:** `verificar-escopo-clasp.ps1` automatiza a
 //   conferência (exit 1 se a lista divergir) — é o guarda da regra R6.
 //
@@ -494,16 +583,16 @@
 //   cai no dia anterior.
 //   **Feito (23/10/2026):** `_parseDataFiltroLocal()` faz o parse manual
 //   (`new Date(ano, mes-1, dia)`) e aceita `DD/MM/AAAA`; usado em início e fim do
-//   filtro. Regressão `FILTRO_DATA_C07` (4 asserções). **Aguarda validação no
-//   editor.**
+//   filtro. Regressão `FILTRO_DATA_C07` (4 asserções). **Validado pela suíte
+//   v1.14 (330/330, 25/10/2026).**
 //
 // - [x] **C08 — `registrarLog` com argumentos trocados.**
 //   `mdlicitados.js` (`'ITEM BR'` como status) e (`'BDBRList'` como status).
 //   **Feito (23/10/2026):** as duas exclusões gravam
 //   `registrarLog(acao, ator, acesso, 'SUCESSO', detalhe, alteracao)`. Regressão
-//   `LOGS_C08` (2 asserções). **Aguarda validação no editor.**
+//   `LOGS_C08` (2 asserções). **Validado pela suíte v1.14 (330/330, 25/10/2026).**
 //
-// - [~] **C42 — Agregados divergentes em BDPROCESSOS (6 de 12 corrigidas; reparo final preparado).**
+// - [x] **C42 — Agregados divergentes em BDPROCESSOS (FECHADO em 25/10/2026).**
 //   `proc_agreg` falhou em 20/10/2026 nas linhas 89, 158, 205, 1093, 1109, 1256,
 //   1595, 2002, 2092, 2779, 3039 e 3073.
 //   A linha 1109 tinha `#REF!`; o erro foi substituído manualmente por `123456`,
@@ -537,14 +626,14 @@
 //   proprietário/ADMIN) e alimenta `reparoC42CanceladosSimular` /
 //   `reparoC42CanceladosAplicar` (~13 candidatas esperadas: 6 do C42 + 7 já com
 //   saldo).
-//   **Executar no editor (23/10/2026):** `reparoC42CanceladosSimular()` → conferir
-//   os logs `[SIM]` (uma linha por candidata, com QTD/recebida/saldo novo/status)
-//   → aprovado, `reparoC42CanceladosAplicar()` → `diagnosticarSistema()`:
-//   esperado `proc_agreg` **0 ❌**; `proc_regras` deve zerar "CANCELADO com
-//   recebimento > 0" e reduzir "CANCELADO sem saldo" de 82 para 76, mantendo só
-//   os casos legítimos. Depois **remover os 3 wrappers temporários**
-//   (`reparoC42CanceladosSimular`, `reparoC42CanceladosAplicar`,
-//   `_c42CodigosCandidatos`).
+//   **Executado em 25/10/2026 (fechamento):** reparo aplicado com a régua do
+//   **C49** (STATUS EMPENHO decide CANCELADO/SALDO CANCELADO — ver item C49); as
+//   7 linhas com STATUS EMPENHO passaram a CANCELADO e `proc_agreg` fechou em
+//   **0 ❌** (vinha de 505 após a mudança de régua). **Os 3 wrappers temporários
+//   foram REMOVIDOS** (`reparoC42CanceladosSimular`,
+//   `reparoC42CanceladosAplicar`, `_c42CodigosCandidatos`) — não existem mais no
+//   `mdlicitados.js`. O fluxo vigente é `cancelarSaldoPendenteBdProcessos(sim,
+//   token, codigos)`, com lista de códigos obrigatória.
 //   **Efeito nos cards:** a 3039 virou `EXCEDENTE` (SALDO CANCELADO=-13, clamp da
 //   regra); o card Entregues caiu de 519 para 518 itens (391→390 OFs) e a OF
 //   0348/2026 entrou em A∖B como `EXCEDENTE(1)`. **Decisão (23/10):** EXCEDENTE
@@ -557,7 +646,7 @@
 //   próximo lote, criar wrapper temporário como os usados em 21/10.
 //   ⚠️ Com o C03, `reparoGeralBdProcessosV2` exige ADMIN ou editor.
 //
-// - [~] **C47 — Status `SALDO CANCELADO`, card próprio e EXCEDENTE em Entregues (P0).**
+// - [x] **C47 — Status `SALDO CANCELADO`, card próprio e EXCEDENTE em Entregues (FECHADO em 25/10/2026; régua revista pelo C49).**
 //   **Decisões do proprietário (23/10/2026):** **D1** card próprio "Saldo
 //   Cancelado" (não conta em Entregues nem Cancelados); **D2 (SIM)** padronização
 //   ampliada das 7 linhas extras; **D3 (SIM)** status pegajoso (pendência
@@ -578,7 +667,37 @@
 //   `FUNCOES_MANUTENCAO_COM_GUARD` += `cancelarSaldoPendenteBdProcessos`.
 //   Testes (R14): `REGRA_SALDO_CANCELADO` v1.7 — Cenário 4 espera SALDO
 //   CANCELADO, Cenário 7 (EXCEDENTE prevalece sobre o saldo) e Cenário 8 (trava).
-//   **Validar:** `validarTudoRapido()` + conferir os 6 cards no Web App.
+//   **Fechamento:** a suíte v1.14 passou **330/330** no editor em 25/10/2026 com
+//   os blocos C47/C49 e o diagnóstico fechou `proc_agreg` em 0 ❌. **Residual de
+//   conferência visual:** os 6 cards no Web App não têm registro de conferência
+//   separada (não bloqueia; o `_dtCards` espelha a mesma contagem).
+//
+// - [x] **C49 — Régua de CANCELADO/SALDO CANCELADO é o STATUS EMPENHO (corrige o C47).**
+//   **Problema:** a regra v2.9 derivava o status da coluna `SALDO CANCELADO`, o
+//   que produzia resultado errado quando o empenho era cancelado depois da
+//   entrega parcial (e vice-versa). O proprietário apontou o erro em 25/10/2026.
+//   **Feito (25/10/2026):** `_pendStatusSaldo` passa a receber o **STATUS EMPENHO**
+//   (`COL_PA_STATUSEMP`, col. 18) como **4º argumento** e decide pela régua:
+//   `saldoEfetivo = clamp(SALDO_CANCELADO, 0, QTD)` (documental, **não** decide
+//   status); `pedidoEfetivo = QTD − saldoEfetivo`;
+//   `pendencia = pedidoEfetivo − QTD_RECEBIDA` (zerada se empenho CANCELADO);
+//   empenho **CANCELADO** + recebida > 0 → `SALDO CANCELADO`; empenho CANCELADO +
+//   recebida == 0 → `CANCELADO`; empenho VÁLIDO (ou coluna vazia) → `ENTREGUE`
+//   (pend 0) / `PENDENTE` (pend > 0) / `EXCEDENTE` (pend < 0).
+//   **4 exemplos canônicos** (testados no bloco C49 da suíte, v1.11+): (1) empenho
+//   VÁLIDO + saldo 20 + recebida 80 + pend 0 → ENTREGUE; (2) empenho CANCELADO +
+//   recebida 80 → SALDO CANCELADO (pend zera); (3) empenho VÁLIDO + tudo recebido
+//   → ENTREGUE; (4) empenho VÁLIDO + falta 20 → PENDENTE. Coluna vazia = empenho
+//   ainda não existe → fluxo normal. Acentuação e coluna vazia são tratadas.
+//   **Trava:** `_statusTravado` continua pegajosa (CANCELADO/SALDO CANCELADO nunca
+//   sobrescritos; pendência negativa em linha travada mantém o status + WARN).
+//   `proc_agreg` repassa STATUS EMPENHO à régua; `proc_regras` avisa status
+//   cancelado sem empenho marcado / empenho cancelado com status comum.
+//   `cancelarSaldoPendenteBdProcessos` grava STATUS **e** STATUS EMPENHO, padroniza
+//   só-status, pula `recebida==0` e exige a lista de códigos.
+//   **Evidência:** `proc_agreg` **505 → 0 ❌** no editor (25/10/2026); suíte v1.14
+//   verde 330/330; `mdlicitados.js` v3.1 com o cabeçalho corrigido (a regra v2.9
+//   documentada estava revogada).
 //
 // ## P1 — Funcional e segurança
 //
@@ -598,19 +717,21 @@
 //   `uteis.js` usava `Math.random()`.
 //   **Feito (23/10/2026):** `gerarTokenSessao` e `_registrarSessao` usam
 //   `Utilities.getUuid()`; o token continua com 64 hexadecimais. Regressão
-//   `TOKEN_SESSAO_C10` (4 asserções). **Aguarda validação no editor.**
+//   `TOKEN_SESSAO_C10` (4 asserções). **Validado pela suíte v1.14 (330/330, 25/10/2026).**
 //
-// - [~] **C11 — `SPREADSHEET_ID` calculado no escopo global.**
+// - [x] **C11 — `SPREADSHEET_ID` calculado no escopo global (FECHADO).**
 //   `config.js` usava `getActiveSpreadsheet()` no load; fora do editor/planilha
 //   ativa o script quebrava (`NOT_FOUND` na leitura de storage).
-//   **Feito (23/10/2026, em validação):** `_resolverSpreadsheetId()` com ordem
+//   **Feito (23/10/2026):** `_resolverSpreadsheetId()` com ordem
 //   Script Property `SIGAS_SPREADSHEET_ID` → planilha ativa → container
 //   `1T6GIs8z…` validado pela aba LOGIN; erro claro se nada resolver. Contrato
 //   em `diagnosticos` v4.9 (`core/auth` + `fn_orfas`) e teste de regressão
-//   `CONFIG_C11` na suíte v1.8. Efeito colateral desejado: habilita a execução
-//   remota via API (ver "Canal de execução remota").
-//   **Pendente:** `clasp push` + validação manual no editor (o canal remoto foi
-//   descartado; GCP fora de escopo).
+//   `CONFIG_C11` na suíte v1.8.
+//   **Publicado e validado:** está no remoto desde o ciclo da Fase 2 e o
+//   `CONFIG_C11` passou dentro da suíte v1.14 (330/330, 25/10/2026); o
+//   self-check do diagnóstico fecha OK com `_PLANILHA_TESTE_ORIGINAL_ID` no modo
+//   temporário. O canal remoto via API foi descartado (GCP fora de escopo), mas o
+//   ganho de robustez no load permanece.
 //
 // - [x] **C12 — Sem `LockService` na geração de ID.**
 //   `_gerarProximoId`, `salvarUsuario` (novo) e `confirmarRecebimento` usam `maxId + 1`.
@@ -619,21 +740,25 @@
 //   `salvarItemBR` e `salvarItemBDBRList`; `_gerarProximoId` é chamado dentro do
 //   lock, então leitura do máximo e `append` ficam atômicos. Se o lock não for
 //   obtido, a função devolve `{sucesso:false}` com mensagem de espera. Regressão
-//   `CONCORRENCIA_C12` (6 asserções no runtime). **Aguarda validação no editor.**
+//   `CONCORRENCIA_C12` (6 asserções no runtime). **Validado pela suíte v1.14 (330/330, 25/10/2026).**
 //
 // - [x] **C13 — Sessões `ATIVA` órfãs nunca são expurgadas.**
 //   `limparSessoesMortas` ignorava `ATIVA` incondicionalmente.
 //   **Feito (23/10/2026):** a faxina chama `avaliarSessaoLinha`; sessão `ATIVA`
 //   vencida é marcada como `EXPIRADA` por `_marcarSessaoExpirada` (e removida nas
 //   execuções seguintes, após a retenção). Regressão `SESSOES_C13`
-//   (4 asserções). **Aguarda validação no editor.**
+//   (4 asserções). **Validado pela suíte v1.14 (330/330, 25/10/2026).**
 //
-// - [~] **C14 — Versões divergentes.**
+// - [x] **C14 — Versões divergentes (FECHADO).**
 //   **Unificado em 23/10/2026 (Lote A):** `diagnosticos` v4.10, `testeSistema`
 //   v1.9, `config` V.1.11.0, `mdlicitados` v3.0, `uteis` v1.11, `mdusuarios` v2.7
 //   e rodapés dos HTMLs (index v1.6, menu v2.6, licitados v2.7, usuarios v3.5,
 //   fornecedores v1.3) iguais à tabela §4 do `Agents.js` (v5.19).
-//   **Ação restante:** conferir após o push/validação no editor.
+//   **Estado em 27/10/2026:** a tabela §4 do `Agents.js` v5.25 está alinhada ao
+//   workspace — `config` V.1.13.0, `diagnosticos` v4.15, `mdlicitados` v3.1,
+//   `testeSistema` v1.16, `testesRunner` v1.1, `telaTestes` v1.1,
+//   `menuPrincipal` v2.7 e `sigasMemory` v6. Regra: a tabela é **regenerada no
+//   mesmo ciclo** de qualquer bump.
 //
 // - [x] **C15 — Fallback de DOM divergente.**
 //   `moduloLicitados.html:5006-5026` recriava `modalAddItem` com `addItem`, mas o
@@ -641,7 +766,7 @@
 //   **Feito (23/10/2026):** o `init()` do fallback agora verifica
 //   `recWorkspace` + `modalAddItem` reais; se existirem, chama `bindSafety()` e
 //   retorna — o fallback antigo **não roda** no DOM real. Regressão
-//   `FALLBACK_DOM_C15` (1 asserção). **Aguarda validação no editor.**
+//   `FALLBACK_DOM_C15` (1 asserção). **Validado pela suíte v1.14 (330/330, 25/10/2026).**
 //
 // - [~] **C16 — `innerHTML` com dados do servidor + token em `localStorage`.**
 //   `exibirMsg` injetava `r.mensagem`/`e.message`; `escJs` não escapava `"` e é
@@ -650,8 +775,8 @@
 //   `<span>` com `textContent` (sem concatenar `txt` em `innerHTML`); `escJs`
 //   neutraliza `"` como `\x22` e quebras de linha. Regressão `XSS_C16`
 //   (6 asserções). **Decisão do proprietário:** o token **permanece** em
-//   `localStorage` (não migrar para `sessionStorage`). **Aguarda validação no
-//   editor.**
+//   `localStorage` (não migrar para `sessionStorage`). **Validado pela suíte
+//   v1.14 (330/330, 25/10/2026).**
 //
 // - [x] **C17 — `obterDadosUsuario(email)` sem autenticação.**
 //   Permitia enumerar e-mails de qualquer conta. **Removido em 20/10/2026**
@@ -665,8 +790,11 @@
 //   Drive; a UI já usava Data URL (`obterMinhaFotoDataUrl`,
 //   `obterFotosDataUrls`, `obterFotoDataUrlPorId`) e `testeAvatarCompleto`
 //   valida o padrão ID. Guardas: `infra_rotas` **proíbe** `page === 'foto'` e a
-//   suíte v1.7 assere a ausência da rota. **Aguarda validação no editor** (ciclo
-//   23/10).
+//   suíte v1.7 assere a ausência da rota.
+//   **Fechado:** a rota está ausente do `doGet` publicado; `infra_rotas` e a
+//   suíte v1.14 (330/330) confirmam a proibição em cada execução. **Residual de
+//   conferência visual:** exibição de avatares no Web App não tem registro
+//   separado — a UI já usa Data URL como padrão.
 //
 // - [~] **C19 — `testeSistema.js` grava em produção.**
 //   Cria fornecedor/item/lista reais e registra logs.
@@ -710,11 +838,40 @@
 //   `_tokenRotaValido` no `doGet`; teste C21 no `testeSistema` v1.7
 //   (`_tokenRotaValido('')=false`, inexistente=false, token real=true, `doGet`
 //   sem `t` recusado).
-//   **Pendente:** validação no editor + **NOVO DEPLOY da versão do Web App**
-//   (o `doGet` mudou — sem isso o gate não vale em produção). **Residual
+//   **Pendente (atualizado em 27/10/2026):** houve deploy depois do ciclo da
+//   Fase 2 (o `@481` **não consta mais** na lista; o mais recente é `@487`, sem
+//   descrição) e a rota `testes` (protegida) foi usada no editor, o que exercita o
+//   gate com token real. A suíte v1.14 (330/330) assere o fail-closed. Falta
+//   apenas a conferência funcional de login/menu/fotos no navegador após o
+//   **próximo** deploy (o `doGet` ganhou as rotas `testes`/`testesNavegador`).
+//   **Residual
 //   aceito:** a URL da aba principal mantém `?t=` enquanto estiver aberta (o
 //   iframe limpa a própria URL; a sessão expõe o token até 20 min de inatividade
 //   / 24 h de validade máxima).
+//
+// - [~] **AT — Ambiente de Testes na tela (`?page=testes`, ADMIN) — Fase 1 + Fase 2.**
+//   **Fase 1 (25/10/2026):** catálogo de casos + execução pela suíte do editor
+//   (`testarSistemaCompleto`), cobertura real e mapa de erros; diagnóstico
+//   registrado no editor (20 ok / 5 avisos / 0 falha) e suíte **v1.14 330/330**.
+//   **Fase 2 (25/10/2026, commit `ffca2c0`; reaplicada de forma controlada em
+//   27/10/2026):** tela `telaTestes.html` + `testesRunner.js` (runner **fatiado**:
+//   1 caso por chamada, cópia isolada da planilha por execução, histórico em
+//   `TESTES`/`TESTES_DETALHES`, "forçar limpeza" para runs órfãos) +
+//   `testesNavegador.html` (testes de front-end).
+//   **Regressão que a Fase 2 causou (corrigida em 27/10/2026):** o commit
+//   `ffca2c0` trocou o `testeSistema.js` real por um **stub de 2 casos** (tudo
+//   PASSOU, cobertura fake 100%) e `testarAmbiente` devolvia
+//   `{versao:'TESTE-RAPIDO'}` sem `exigirLeitura` — o `leit_guard` acusava guard
+//   ausente e a tela abria vazia. Correção: suíte restaurada de `4198ea1` + bump
+//   para **v1.16**, `testarAmbiente` real (v1.1) e caso **RUN-01** (contrato das 7
+//   funções, guards ADMIN no source, fail-closed real, ciclo completo com chave
+//   `SIGAS_TESTES_ATIVO_TESTE`). Contratos 19/19/9 e diag v4.15.
+//   **Pendente:** (1) rodar a suíte v1.16 no editor; (2) conferir a tela no
+//   navegador — o `TypeError` "reading length" do botão Executar (registrado em
+//   25/10) **não teve correção confirmada na UI**; (3) ligar
+//   `testesNavegador.html` (include hoje **comentado** em `telaTestes.html`).
+//   **Limite honesto:** Apps Script não simula cliques nem renderiza HTML — a
+//   suíte cobre server-side (dados, guardas, cálculos, payloads, contratos).
 //
 // - [ ] **C39 — "Auton. Projetada" sem coluna de origem.**
 //   O campo lia `emBreve5` (antiga coluna 57), removida na reestruturação. O modal e
@@ -774,7 +931,8 @@
 //   (indício de deslocamento). Regressão `INFRA_ABAS_C40` (4 asserções).
 //   **Ação no editor:** conferir os warnings de nome — se forem só diferenças
 //   cosméticas, ajustar os `termos`; se indicarem deslocamento, corrigir a aba.
-//   **Aguarda validação.**
+//   **Validado pela suíte v1.14 (330/330, 25/10/2026)**; conferir os warnings de
+//   nome no diagnóstico antes de considerar a aba fechada.
 //
 // ## P3 — Governança e higiene
 //
@@ -795,6 +953,14 @@
 //   `package.json`, `package-lock.json`, `node_modules/` e o CLI externo foram
 //   removidos em 21/10/2026 (C05). Não há dependência Node no projeto; o clasp é
 //   global. As exclusões do `.claspignore` permanecem como defesa.
+//   **Recidiva observada em 27/10/2026:** `package.json` (dep. de um SDK de agente
+//   externo, sem relação com o SIGAS), `package-lock.json` e `node_modules/`
+//   reapareceram na pasta às 07:01 (origem não identificada — provavelmente outra
+//   ferramenta local). **Não estavam no `.gitignore`.** Mitigação aplicada:
+//   `package.json`/`package-lock.json` incluídos no `.gitignore` (o
+//   `.claspignore` já os excluía do push). **Ação recomendada:** remover os três
+//   artefatos da pasta se não houver uso legítimo — nenhum arquivo do SIGAS os
+//   referencia.
 //
 // - [ ] **C35 — Backups sem retenção.**
 //   `backup/` está fora do Git, mas cresce sem expurgo; `testeSisitema.js` é
@@ -816,7 +982,7 @@
 //   `validarTokenSessao`) e o scanner/diagnóstico foi ajustado. Contratos de
 //   `config.js` (`FUNCOES_ESCRITA_COM_GUARD`) e `diagnosticos.js`
 //   (`_dgContratoFuncoes`) atualizados. Regressão `FUNCOES_ORFAS_C37`
-//   (3 asserções). **Aguarda validação no editor.**
+//   (3 asserções). **Validado pela suíte v1.14 (330/330, 25/10/2026).**
 //
 // - [ ] **C38 — PDFs dependem de CDN e do logo no DOM.**
 //   Sem `jspdf`/`autotable`, o botão falha; o logo é rasterizado do SVG da sidebar.
@@ -826,7 +992,7 @@
 //   `DOC JUSTIFICATIVA` (41) e `PROXIMA COBRANÇA` (42) existem na aba, mas não têm
 //   campo/UI. **Ação:** confirmar se são manuais ou se precisam de tela/relatório.
 //
-// - [~] **C48 — Ambiente de testes isolado (cópia temporária da planilha).**
+// - [x] **C48 — Ambiente de testes isolado (cópia temporária da planilha).**
 //   Pedido do proprietário (23/10/2026): clonar a planilha no Drive e rodar a
 //   suíte **destrutiva** contra a cópia (gravações, exclusões, recebimento,
 //   reparos), para validar o sistema de ponta a ponta sem tocar a produção.
@@ -849,6 +1015,10 @@
 //   **Riscos/conferir no editor:** a cópia contém dados reais (fica privada e é
 //   descartada ao fim); planilha grande perto do limite de 6 min; permissão de
 //   Drive para copiar. Regressão `ISOLAMENTO_C48` (5 asserções).
+//   **Validado:** `testarSistemaCompleto` passou **236/236** em 23/10/2026 e a
+//   suíte **v1.14 330/330** em 25/10/2026 rodando em cópia; o `finally` restaurou
+//   a produção. **Residual de conferência:** confirmar na lixeira do Drive que as
+//   cópias `SIGAS_TESTE_*` foram descartadas (item 2 da retomada).
 //
 // ---
 //
@@ -891,13 +1061,17 @@
 // | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | Registrado o pedido **C48** (ambiente de testes isolado: cópia temporária da planilha + suíte destrutiva contra a cópia, com `try/finally` restaurando o ID de produção e descartando a cópia); ressalva registrada de que UI/cliques não são testáveis server-side | Implementar C48 em ciclo próprio |
 // | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Lote A implementado:** C07 (`_parseDataFiltroLocal`), C08 (status SUCESSO), C10 (UUID), C12 (`_executarComLock` em 4 escritas), C13 (faxina marca ATIVA vencida), C15 (fallback desligado no DOM real), C16-XSS (`textContent` + `escJs` com `\x22`), C37 (`renovarSessao`/`removerFotoUsuario` removidas; `fn_orfas` ajustado), C40 (`heads` + normalização de cabeçalho), C36/C14 (versões §4); **C09** (sal por usuário + migração no login) e **C48** (suíte destrutiva em cópia `SIGAS_TESTE_*` com `makeCopy`/`setTrashed`). Regressões somam 44 asserções novas; `testarSistemaCompleto` esperado **236/236** (`validarTudoRapido` 197). `node --check` OK e `verificar-escopo-clasp.ps1` OK (15 arquivos). | `clasp push`; validar no editor (189/189, C48, login C09, deploy C21) |
 // | 23/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Suíte validada no editor: `testarSistemaCompleto()` 236/236 em 90s** (cópia `SIGAS_TESTE_*` isolando CRUD; teardowns OK). Dois bugs **de teste** corrigidos: (1) `FUNCOES_ORFAS_C37` tratava o retorno estruturado de `_dtFnOrfas()` como string e abortava a suíte com `out.indexOf is not a function`; (2) `AUTORIZACAO_SERVIDOR` não seguia a delegação `_executarComLock` → `_...SemLock` e dava falso negativo em `salvarUsuario`, `confirmarRecebimento`, `salvarItemBR` e `salvarItemBDBRList`. `testeSistema` v1.10; runner temporário `?page=runner` removido do `config.js` (nunca commitado); **validadores no editor: `validarTudoRapido` 197/197 (PARSERS 29, SALDO_CANCELADO 21, AUTORIZACAO_C02 44, GUARDS 28, DIAGNOSTICOS_C46 8, LOGIN_C20 16, CONFIG_C11 4), `validarConsultas` 27/27, `validarDiagnosticosC46` 3/3 e `validarLoginC20` 16/16**. | Conferir lixeira (`SIGAS_TESTE_*`); login legado (C09); C42 simular → aplicar → **novo deploy** |
-// | 25/10/2026 | OpenCode / Beam Free | **Fase 2 concluída (funcional):** ambiente carrega (carregarAmbiente OK com token storage); card visível; navegarNovaAba OK; iniciarExecucao chega ao servidor (console 'iniciarExecucao chamado rapido'). **Problema persistente:** botao Executar Rapido/Completo retorna TypeError 'reading length' (conteudo do catalogo/resultado). Debug do console (VM31) confirma fluxo até servidor. Nenhum progressão após 3 tentativas de simplificando testesRunner. | Pausar; registrar estado; sincronizar git+clasp; retomar com novo ciclo focado no catalogo/testesIniciar. |
+// | 25/10/2026 | OpenCode / Beam Free | **Fase 1 do Ambiente de Testes:** catálogo de casos, cobertura real (XFAIL/XPASSO/IGNORADO), mapa de erros e histórico; diagnóstico v4.12/v4.13 (2 falsos positivos: `usr_integ` com hash C09 e `fn_orfas` seguindo `_...SemLock`) → **20 ok / 5 avisos / 0 falha**. **C49:** o proprietário apontou que a régua do C47 estava errada — CANCELADO/SALDO CANCELADO passam a ser decididos pelo **STATUS EMPENHO** (col. 18), com 4 exemplos canônicos; `proc_agreg` **505 → 0 ❌** com os reparos aplicados; wrappers do C42 removidos. Suíte **v1.14 verde: 330/330**. | Fase 2 (tela `?page=testes`) |
+// | 25/10/2026 | OpenCode / Beam Free | **Fase 2 publicada** (`ffca2c0`): `telaTestes.html`, `testesRunner.js` (runner fatiado), `testesNavegador.html`; push de **18 arquivos** e **deploy `@481`**. **Problemas:** o botão Executar (Rápido/Completo) retornava `TypeError: reading length` (não resolvido no ciclo) e o commit **substituiu o `testeSistema.js` real por um stub de 2 casos** (tudo PASSOU, cobertura fake 100%, `testarAmbiente` sem `exigirLeitura`) — o `diag leit_guard` passou a acusar guard ausente e a tela abria vazia. | Restaurar a suíte real e reaplicar a Fase 2 de forma controlada |
+// | 26–27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Restauração da suíte + Fase 2 controlada (R14).** Suíte recuperada de `4198ea1` (v1.15: 30 casos, catálogo, mapa de erros, cobertura 100%) e evoluída para **v1.16**: cabeçalho/changelog, `TESTES_VERSAO='v1.16'`, trava de cobertura **82**, `E_TESTES_RUNNER` no mapa (19 códigos) e caso **RUN-01** (`testarRunnerFatiadoF2`) cobrindo contrato das 7 funções, guards ADMIN no source, fail-closed real dos 6 pontos de escrita, boot e ciclo iniciar→status→fatia→finalizar→limpeza. `testesRunner.js` **v1.1** com `testarAmbiente` real (guard, versão, usuário, planilha, abas, estado ativo, catálogo/cobertura, mapa, histórico e detalhes por `runId`, `fontesFrontend`) e logs de debug removidos. `diagnosticos.js` **v4.15** (grupo `testes`, `ui_contratos` da telaTestes com 21 IDs, `infra_rotas` com `testesNavegador`). `telaTestes.html` **v1.1** (boot, CSS `.hidden`, cobertura, painéis, token no botão manual), `menuPrincipal` **v2.7**, `mdlicitados` **v3.1** (cabeçalho C49 no lugar da v2.9 revogada), `config` **V.1.13.0**, `Agents.js` **v5.25** e esta memória **v6**. Contratos conferidos 19 escritas/19 leituras/9 manutenções e 82 funções públicas; harness local 31 casos, 82/82, 19 códigos. `node --check` OK nos 6 JS e no JS extraído da tela. | **Rodar a suíte v1.16 no editor** (última verde: v1.14 330/330) → conferir `?page=testes` no navegador → `verificar-escopo-clasp.ps1` (18) → `clasp push` → novo deploy |
 //
 // ## Definição de pronto (por item)
 //
 // - Código alterado e publicado em nova versão.
 // - `diagnosticarSistema()` sem falhas (avisos justificados).
 // - Fluxo afetado testado manualmente + PDF gerado quando aplicável.
+// - **Suíte executada no editor com o total real registrado** — nunca declarar
+//   verde sem execução (a contagem esperada no papel não é evidência).
 // - Item marcado `[x]`, histórico atualizado, `sigasMemory.js` regenerado.
 // - `Agents.js` e contratos de `diagnosticos.js` atualizados no mesmo ciclo.
 // - **Guarda da regra de não-regressão correspondente ativa e passando.**

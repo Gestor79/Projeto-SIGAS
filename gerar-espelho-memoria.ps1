@@ -25,7 +25,7 @@ if (-not (Test-Path $md)) {
 }
 
 $cabecalho = @(
-  '// === SIGAS MEMORY — ESPELHO DE sigasMemory.md ===============================',
+  '// === SIGAS MEMORY - ESPELHO DE sigasMemory.md ===============================',
   '//',
   '// Este arquivo existe para que a memoria viaje com o projeto Apps Script',
   '// (o clasp nao envia .md). A FONTE CANONICA e sigasMemory.md.',
@@ -36,7 +36,7 @@ $cabecalho = @(
   '// Se este arquivo veio de um clasp pull, recrie sigasMemory.md removendo o',
   '// prefixo // de cada linha.',
   '//',
-  '// Gerado por gerar-espelho-memoria.ps1 — mesmo conteudo do .md, linha a linha.',
+  '// Gerado por gerar-espelho-memoria.ps1 - mesmo conteudo do .md, linha a linha.',
   '// ============================================================================'
 )
 
@@ -47,7 +47,10 @@ foreach ($l in $linhasMd) {
 }
 
 $saida = @($cabecalho + '//' + $corpo)
-Set-Content -Path $js -Value $saida -Encoding UTF8
+# UTF-8 SEM BOM e com LF (mesmo padrao do .md; o .gitattributes forca eol=lf).
+$utf8SemBom = New-Object System.Text.UTF8Encoding($false)
+$texto = ([string]::Join("`n", $saida)) + "`n"
+[System.IO.File]::WriteAllText($js, $texto, $utf8SemBom)
 
 Write-Host ("OK: sigasMemory.js regenerado ({0} linhas a partir de {1} linhas do .md)." -f $corpo.Count, $linhasMd.Count) -ForegroundColor Green
 exit 0

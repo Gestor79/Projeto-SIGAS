@@ -1,7 +1,21 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE — v4.14 (25/10/2026) — SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE — v4.15 (27/10/2026) — SOMENTE LEITURA (não grava nas abas)
  * ARQUIVO ÚNICO: este conteúdo NÃO pode existir em outro .gs (busca global antes de colar).
+ *
+ * v4.15 - 27/10/2026: cobertura da Fase 2 do Ambiente de Testes, depois da
+ *        restauração da suíte real (testeSistema v1.16):
+ *        1) infra_rotas passa a exigir também o arquivo HTML testesNavegador
+ *           (include do frontend; hoje o include em telaTestes.html segue
+ *           comentado — pendência registrada na memória).
+ *        2) ui_contratos deixou de ter `telaTestes: []`: os 21 IDs que a tela
+ *           usa no boot/execução/histórico são contrato (antes o HTML novo
+ *           podia perder qualquer elemento sem o diag acusar).
+ *        3) o grupo 'testes' do _dgContratoFuncoes (7 funções do runner) é
+ *           conferido por infra_funcoes, e as 6 escritas seguem em
+ *           FUNCOES_ESCRITA_COM_GUARD (sess_guard) + testarAmbiente em
+ *           FUNCOES_LEITURA_COM_GUARD (leit_guard).
+ *        Suíte de diagnóstico continua com 25 testes.
  *
  * v4.13 - 25/10/2026: 2 FALSOS POSITIVOS corrigidos (R14, achados pelo
  *        diagnosticarSistema das 14:06):
@@ -225,7 +239,7 @@ function _dgContratoFuncoes() {
     'fornecedores': ['listarFornecedores', 'buscarFornecedorPorId', 'salvarFornecedor', 'excluirFornecedor'],
     'manutencao': ['recalcularAgregadosCodigoUnico', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2', 'cancelarSaldoPendenteBdProcessos', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas'],
     'diagnostico': ['diagnosticarSistema', 'obterRelatorioDiagnostico', 'diagnosticarCardsRecebimento', 'diagPing'],
-    // ✅ v4.14 (Fase 2) — runner fatiado do Ambiente de Testes (testesRunner.js).
+    // ✅ v4.15 (Fase 2) — runner fatiado do Ambiente de Testes (testesRunner.js).
     // Coberto pelo caso RUN-01 da suíte (testeSistema v1.16); as 6 primeiras
     // estão em FUNCOES_ESCRITA_COM_GUARD e testarAmbiente em FUNCOES_LEITURA_COM_GUARD.
     'testes': ['testarAmbiente', 'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar', 'testesForcarLimpeza', 'testesRegistrarResultadosNavegador']
@@ -286,7 +300,7 @@ function _dtInfraFuncoes() {
  */
 function _dtInfraRotas() {
   var pages = ['login', 'menu', 'usuarios', 'licitados', 'fornecedores', 'testes'];
-  var files = ['index', 'menuPrincipal', 'moduloUsuarios', 'moduloLicitados', 'moduloFornecedores', 'telaTestes'];
+  var files = ['index', 'menuPrincipal', 'moduloUsuarios', 'moduloLicitados', 'moduloFornecedores', 'telaTestes', 'testesNavegador'];
   var probs = [];
   try {
     var src = String(doGet.toString());
@@ -923,7 +937,7 @@ function diagnosticarSistema(categoria, token) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.14 — ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.15 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' — SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');
@@ -1257,7 +1271,11 @@ function _dgContratoUi() {
     moduloFornecedores: ['tblFornBody', 'countFornBadge', 'fFornNome', 'btnFiltrarForn', 'btnLimparForn', 'btnAddFornecedor', 'btnPdfFornecedores', 'modalFormFornecedor', 'fornFormTitle', 'foId', 'foNome', 'foReferencia', 'foEmail', 'foEmailAlt', 'foContato', 'foFone1', 'foContato2', 'foFone2', 'foSite', 'foObs', 'btnSalvarFornecedor', 'modalExcluirFornecedor', 'btnConfirmarExcluirFornecedor', 'modalDetalhesFornecedor', 'fornDetGrid'],
     menuPrincipal: ['loaderWrap', 'cardsGrid', 'cardAdmin', 'btnLogout'],
     index: ['btnLogin', 'successState'],
-    telaTestes: []
+    telaTestes: ['ttInfoBar', 'ttLoadingOverlay', 'btnTestesRapido', 'btnTestesCompleto', 'btnTestesRetomar',
+      'btnTestesLimpeza', 'btnTestesNavegador', 'btnTesteManual', 'testesStatusMsg', 'testesProgressText',
+      'testesProgressBarInner', 'testesCoberturaWrap', 'testesCoberturaPct', 'testesCoberturaLista',
+      'tblMapaBody', 'testesMapaFiltro', 'ttExportPanel', 'tblHistoricoBody', 'historicoDetWrap',
+      'tblHistoricoDetBody', 'tblNavegadorBody']
   };
 }
 function _dtUiContratos() {

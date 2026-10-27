@@ -1,5 +1,19 @@
 <!DOCTYPE html>
-<!-- ===TELA-TESTES.HTML | v1.0 - Fase 2 do Ambiente de Testes (runner fatiado) === -->
+<!-- ===TELA-TESTES.HTML | v1.1 - Fase 2 do Ambiente de Testes (runner fatiado) === -->
+<!--
+  v1.1 (27/10/2026) — correções do boot que impediam a tela de funcionar:
+    · classe .hidden não existia no CSS (todos os painéis apareciam juntos);
+    · estadoTela.cobertura nunca era preenchido (o servidor manda
+      catalogo.cobertura) — o painel de cobertura ficava sempre em 0%/oculto;
+    · renderizarInfoBar prefixava 'v' em versaoSuite ('vv1.16');
+    · iniciarExecucao criava runInfo sem indice (progresso NaN);
+    · botão "Testar Ambiente Manual" chamava carregarAmbiente() sem token;
+    · histórico/mapa/navegador nunca exibiam o painel (faltava remover .hidden).
+  Pendência conhecida: o include de testesNavegador.html (linha abaixo) segue
+  COMENTADO — descomentar injeta uma página HTML inteira dentro desta e precisa
+  ser validado à parte. Enquanto isso o botão "Testes do Navegador" mostra
+  "Módulo de navegador não carregado".
+-->
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -21,6 +35,8 @@
   --radius: 8px;
 }
 * { box-sizing: border-box; margin:0; padding:0; outline:none; }
+/* v1.1: a classe estava ausente do CSS — os painéis nasciam "hidden" mas visíveis. */
+.hidden { display:none; }
 body { font-family: 'Poppins', sans-serif; background: var(--bg); color: var(--text); }
 #ttTitulo { font-size: 1.75rem; font-weight:600; margin-bottom:1rem; text-align:center; padding-top:1rem; }
 #ttInfoBar { font-size: .9rem; color:var(--muted); margin-bottom:1rem; text-align:center; }
@@ -154,7 +170,7 @@ function extrairTokenUrl() {
 }
 
 // Boot principal
-function carregarAmbiente(token) { console.log('carregarAmbiente chamado', token);
+function carregarAmbiente(token) {
   if (!token) {
     exibirMsg('ttInfoBar', 'Token de sessão ausente. Faça login novamente.', 'error');
     ocultarLoading();
@@ -172,12 +188,16 @@ function carregarAmbiente(token) { console.log('carregarAmbiente chamado', token
       estadoTela.carregado = true;
       estadoTela.versao = resp.versao;
       estadoTela.versaoSuite = resp.versaoSuite;
+      estadoTela.versaoRunner = resp.versaoRunner;
       estadoTela.usuario = resp.usuario;
       estadoTela.permissao = resp.permissao;
-      estadoTela.planilha = resp.planilha;
+      estadoTela.planilha = resp.planilha || { id: '', nome: '?' };
       estadoTela.abas = resp.abas || [];
       estadoTela.estadoAtivo = resp.estadoAtivo || null;
-      estadoTela.catalogo = resp.catalogo || { total:0, cobertura:{total:0, pct:0, faltam:[]}, casos:[] };
+      estadoTela.catalogo = resp.catalogo || { total:0, cobertura:{total:0, pct:0, faltam:[], cobertas:[]}, casos:[] };
+      // v1.1: a cobertura vive DENTRO do catálogo na resposta do servidor;
+      // renderizarCobertura() lê estadoTela.cobertura (antes nunca preenchido).
+      estadoTela.cobertura = estadoTela.catalogo.cobertura || { total:0, pct:0, faltam:[], cobertas:[] };
       estadoTela.mapaErros = resp.mapaErros || [];
       estadoTela.historico = resp.historico || [];
       estadoTela.fontesFrontend = resp.fontesFrontend || {};
@@ -204,7 +224,9 @@ function carregarAmbiente(token) { console.log('carregarAmbiente chamado', token
 
 function renderizarInfoBar() {
   const bar = document.getElementById('ttInfoBar');
-  const versao = estadoTela.versaoSuite ? 'v' + estadoTela.versaoSuite : (estadoTela.versao || '?');
+  // v1.1: versaoSuite já vem com o 'v' (v1.16) — não prefixar de novo.
+  const vs = estadoTela.versaoSuite ? String(estadoTela.versaoSuite) : '';
+  const versao = vs ? (vs.charAt(0).toLowerCase() === 'v' ? vs : 'v' + vs) : (estadoTela.versao || '?');
   bar.innerHTML = 'Suite: ' + versao + ' | Usuário: ' + estadoTela.usuario + ' (' + estadoTela.permissao + ') | Planilha: ' + estadoTela.planilha.nome + ' | ' + new Date().toLocaleString();
 }
 
@@ -214,6 +236,8 @@ function renderizarCobertura() {
   const pct = estadoTela.cobertura.pct;
   const faltam = estadoTela.cobertura.faltam || [];
   document.getElementById('testesCoberturaPct').textContent = pct + '%';
+  const spanFaltam = document.getElementById('testesCoberturaFaltam');
+  if (spanFaltam) spanFaltam.textContent = faltam.length;
   const lista = document.getElementById('testesCoberturaLista');
   lista.innerHTML = '';
   if (faltam.length === 0) {
@@ -242,6 +266,8 @@ function renderizarMapa() {
   html += '</tbody>';
   tbl.innerHTML = html;
   document.getElementById('testesMapaFiltro').classList.remove('hidden');
+  const painelExport = document.getElementById('ttExportPanel');
+  if (painelExport) painelExport.classList.remove('hidden'); // v1.1: painel inteiro estava oculto
   document.getElementById('btnMapaCopiarJson').classList.remove('hidden');
   document.getElementById('btnMapaExportarCsv').classList.remove('hidden');
   tbl.classList.remove('hidden');
@@ -276,6 +302,7 @@ function renderizarMapa() {
 function renderizarHistorico() {
   const container = document.querySelector('#tblHistoricoBody > div');
   if (!container) return;
+  document.getElementById('tblHistoricoBody').classList.remove('hidden'); // v1.1
   container.innerHTML = '';
   if (estadoTela.historico.length === 0) {
     container.innerHTML = '<div style="padding:1rem; text-align:center; color:var(--muted);">Nenhum histórico registrado.</div>';
@@ -331,22 +358,24 @@ function toggleHistoricoDetalhes() {
 function renderizarNavegador() {
   const container = document.getElementById('tblNavegadorBody');
   if (!container) return;
+  container.classList.remove('hidden'); // v1.1: o painel já nascia oculto
   // caso não haja resultados, mostrar placeholder
   container.innerHTML = '<div style="padding:1rem; color:var(--muted);">Execute "Testes do Navegador" para ver os resultados.</div>';
 }
 
 // Funções de botão
 function iniciarExecucao(modo) {
-  console.log('iniciarExecucao chamado', modo);
   if (!estadoTela.token) return;
   const filtros = { modulo: '', chave: '' };
   google.script.run
     .withSuccessHandler(function(resp) {
-      if (!resp.sucesso) {
-        exibirMsg('testesStatusMsg', resp.mensagem, 'error');
+      if (!resp || !resp.sucesso) {
+        exibirMsg('testesStatusMsg', (resp && resp.mensagem) || 'Falha ao iniciar a execução.', 'error');
         return;
       }
-      estadoTela.runInfo = { runId: resp.runId, total: resp.total, casos: resp.casos, modo: resp.modo };
+      // v1.1: indice explícito (sem ele o progresso virava NaN).
+      estadoTela.runInfo = { runId: resp.runId, total: resp.total, indice: 0, casos: resp.casos, modo: resp.modo };
+      document.getElementById('testesProgressWrap').classList.remove('hidden');
       exibirMsg('testesStatusMsg', 'Execução iniciada: ' + resp.runId + ' (' + resp.total + ' casos).', 'success');
       btnTestesRetomar.disabled = false;
       atualizarLoopExecucao();
@@ -360,12 +389,14 @@ function iniciarExecucao(modo) {
 function atualizarLoopExecucao() {
   if (!estadoTela.runInfo) return;
   const { runId, indice, total } = estadoTela.runInfo;
-  document.getElementById('testesProgressText').textContent = indice + ' / ' + total;
-  document.getElementById('testesProgressBarInner').style.width = (indice / total * 100) + '%';
-  if (indice >= total) {
+  const feito = Number(indice) || 0;
+  const tot = Number(total) || 0;
+  document.getElementById('testesProgressText').textContent = feito + ' / ' + tot;
+  document.getElementById('testesProgressBarInner').style.width = (tot ? (feito / tot * 100) : 0) + '%';
+  if (tot > 0 && feito >= tot) {
     exibirMsg('testesStatusMsg', 'Execução concluída.', 'success');
     estadoTela.runInfo = null;
-    btnTestesRetomar.disabled = false;
+    btnTestesRetomar.disabled = true;
     return;
   }
   // agendar próximo passo
@@ -374,11 +405,10 @@ function atualizarLoopExecucao() {
 
 function executarProximo() {
   if (!estadoTela.runInfo || estadoTela.runInfo.indice >= estadoTela.runInfo.total) return;
-  const { runId, token } = estadoTela;
   google.script.run
     .withSuccessHandler(function(resp) {
-      if (!resp.sucesso) {
-        exibirMsg('testesStatusMsg', 'Falha ao executar caso: ' + resp.mensagem, 'error');
+      if (!resp || !resp.sucesso) {
+        exibirMsg('testesStatusMsg', 'Falha ao executar caso: ' + ((resp && resp.mensagem) || 'resposta vazia'), 'error');
         return;
       }
       estadoTela.runInfo.indice = resp.indice;
@@ -392,23 +422,23 @@ function executarProximo() {
 }
 
 function retomarExecucao() {
-  if (!estadoTela.runInfo) {
-    // checar estado ativo via testesStatus
-    google.script.run
-      .withSuccessHandler(function(resp) {
-        if (resp.execucaoAtiva) {
-          estadoTela.runInfo = { runId: resp.runId, total: resp.total, indice: resp.indice, modo: resp.modo, token: estadoTela.token };
-          exibirMsg('testesStatusMsg', 'Retomada: execução ativa ' + resp.runId + '.', 'success');
-          atualizarLoopExecucao();
-        } else {
-          exibirMsg('testesStatusMsg', 'Não há execução ativa.', 'warning');
-        }
-      })
-      .withFailureHandler(function(err) {
-        exibirMsg('testesStatusMsg', 'Falha ao verificar execução: ' + err.message, 'error');
-      })
-      .testesStatus(estadoTela.token, '');
-  }
+  if (estadoTela.runInfo) { atualizarLoopExecucao(); return; } // v1.1: retomar já em memória
+  // checar estado ativo via testesStatus
+  google.script.run
+    .withSuccessHandler(function(resp) {
+      if (resp && resp.execucaoAtiva) {
+        estadoTela.runInfo = { runId: resp.runId, total: resp.total, indice: resp.indice, modo: resp.modo };
+        document.getElementById('testesProgressWrap').classList.remove('hidden');
+        exibirMsg('testesStatusMsg', 'Retomada: execução ativa ' + resp.runId + '.', 'success');
+        atualizarLoopExecucao();
+      } else {
+        exibirMsg('testesStatusMsg', 'Não há execução ativa.', 'warning');
+      }
+    })
+    .withFailureHandler(function(err) {
+      exibirMsg('testesStatusMsg', 'Falha ao verificar execução: ' + err.message, 'error');
+    })
+    .testesStatus(estadoTela.token, '');
 }
 
 function forcarLimpeza() {
@@ -456,25 +486,19 @@ btnTestesCompleto.onclick = function() { iniciarExecucao('completo'); };
 btnTestesRetomar.onclick = retomarExecucao;
 btnTestesLimpeza.onclick = forcarLimpeza;
 btnTestesNavegador.onclick = rodarNavegador;
-btnTesteManual.onclick = function() { alert('botao clicado'); console.log('btnTesteManual clicado'); carregarAmbiente(); };
+btnTesteManual.onclick = function() { carregarAmbiente(estadoTela.token); }; // v1.1: sem token a tela dava "token ausente"
 
 // inicializar carregamento
-function inicializarTela() { console.log('inicializarTela chamado');
+function inicializarTela() {
   const token = extrairTokenUrl();
-  console.log('token extraido:', token);
   if (!token) {
     const stored = localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao');
-    console.log('token do storage:', stored);
-    if (stored) {
-      estadoTela.token = stored;
-      carregarAmbiente(stored);
-      return;
-    }
+    if (stored) { carregarAmbiente(stored); return; }
     exibirMsg('ttInfoBar', 'Token de sessão ausente. Faça login novamente.', 'error');
     ocultarLoading();
     return;
   }
-  ocultarLoading();
+  // v1.1: o overlay só sai no handler do boot (antes sumia antes da resposta).
   carregarAmbiente(token);
 }
 

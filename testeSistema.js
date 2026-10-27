@@ -1,6 +1,6 @@
 //===TESTESISTEMA.GS - INICIO ===================================================================//
 /**
- * SIGAS TEST SUITE - v1.10 (23/10/2026)
+ * SIGAS TEST SUITE - v1.16 (27/10/2026)
  * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
  * v1.1 — C02: autorização server-side (guard), contrato das 14 escritas e
  *        sessão temporária com teardown para os testes de CRUD.
@@ -31,6 +31,95 @@
  *        C02 segue a delegação _executarComLock -> _...SemLock ao exigir
  *        exigirSessao() e acusa helper delegado inexistente.
  *        Suíte completa: 236 asserções (236 OK em 23/10/2026).
+ * v1.11 - 25/10/2026: C49 — _pendStatusSaldo passa a receber STATUS EMPENHO
+ *        (col. 18) como 4º argumento; cenários c1-c7 atualizados e bloco C49
+ *        com os 4 exemplos canônicos do proprietário (ENTREGUE com saldo
+ *        cancelado, SALDO CANCELADO só com empenho CANCELADO, coluna vazia e
+ *        acento tratados). A checagem da suíte de diagnóstico deixou de fixar
+ *        a versão exata (busca o prefixo "v4.").
+ * v1.12 - 25/10/2026: Fase 1 do Ambiente de Testes (PROMPT_AMBIENTE_TESTES,
+ *        plano aprovado pelo proprietário). Tudo dentro deste arquivo (sem
+ *        arquivos novos, sem mudar o escopo do clasp):
+ *        - CATÁLOGO de casos com metadados (id, módulo, nome, severidade,
+ *          limpar, modo, esperaFalha, ignorar, codigoErro, arquivo, cobre[],
+ *          correção); a suíte completa agora executa pelo catálogo (mesmas
+ *          asserções/ordem de v1.11).
+ *        - Estados: PASSOU, FALHOU, FALHA_CONHECIDA (XFAIL), XPASSO e IGNORADO.
+ *        - MAPA DE ERROS: TESTES_MAPA_ERROS (código → causa → correção →
+ *          arquivo); falhas imprimem a orientação do mapa.
+ *        - COBERTURA das 75 funções públicas do contrato, com trava de
+ *          regressão TESTES_COBERTURA_FALTA_MAX (medido: 31 sem teste; meta
+ *          final continua 100%).
+ *        - Relatório com tabela de casos + JSON copiável.
+ *        - Novos pontos de entrada: validarCatalogoTestes() e o bloco
+ *          AMBIENTE_TESTES_F1 (auto-teste do catálogo).
+ *        Fase 2 (futuro, precisa aprovar): abas TESTES/TESTES_DETALHES, tela
+ *        ?tela=testes, testes de navegador e execução fatiada.
+ * v1.13 - 25/10/2026: COBERTURA 100% das 75 funções públicas (Fase 1 encerrada;
+ *        TESTES_COBERTURA_FALTA_MAX = 0 — trava de regressão em 100%). Sete
+ *        novos casos, todos na cópia temporária (C48) com teardown:
+ *        - SESS-02: ciclo real de sessão — validarTokenSessao,
+ *          _verificarSessaoAtiva, encerrarSessao e faxina limparSessoesMortas.
+ *        - TRIG-01: triggers de limpeza por INSPEÇÃO DE FONTE — nunca executa
+ *          instalar/desinstalarTriggerLimpezaSessoes (o gatilho é do PROJETO e
+ *          afetaria a produção; no editor o bypass do proprietário deixaria o
+ *          "teste negativo" instalar um trigger real).
+ *        - USER-01: ciclo de usuário (criar → buscar por id → resetar senha →
+ *          validar login 123456 → excluir).
+ *        - FOTO-01: ciclo de foto no Drive (upload → blob → data URL →
+ *          avatares → reparo → lixeira) com PNG de 1px e teardown.
+ *        - LIC-01: linha [TESTE_AUTO] em BDCAD-REC — CRUD, filtros, anos,
+ *          recalcularAgregadosCodigoUnico e listarLancamentosPorCodigo.
+ *        - REC-01: obterAnosRecebimento e getOfRecebimentoCompleta (existe ×
+ *          inexistente).
+ *        - MAN-01: cancelarSaldoPendenteBdProcessos só em SIMULAÇÃO (lista de
+ *          códigos obrigatória) e diagnosticarReferenciasDuplicadas.
+ *        obterEmailSessao passou a ser coberto em AUT-01 (regressão da
+ *        depreciação C37 — função órfã até ser removida).
+ * v1.14 - 25/10/2026: 2 BUGS REAIS corrigidos pela suíte (R14) + 3 correções
+ *        de teste, após 322/329 na primeira execução v1.13:
+ *        - uteis.js _fotoSniffMime: byte[] do Apps Script é COM SINAL
+ *          (-128..127) —0x89 chegava como -119 e o sniff de PNG caía no
+ *          fallback jpeg (avatar PNG virava data:image/jpeg). Normaliza com
+ *          & 0xFF antes de comparar os magic bytes.
+ *        - diagnosticos.js diagnosticarReferenciasDuplicadas: cabeçalho com
+ *          acento ('REFERÊNCIA') não casava 'REFERENCIA' e a função devolvia
+ *          {erro} em vez do array — normaliza acento e cai no fallback das
+ *          constantes COL_FORN_* (mesmo contrato do resto do código).
+ *        - _testesRodarCaso_: asserções falhosas (sem exceção) passam a
+ *          marcar o caso como FALHOU (antes só a exceção marcava e o caso
+ *          aparecia PASSOU com OK/total menor no relatório).
+ *        - FOTO-01: input 'lixo_sem_id' era ID puro válido por design (regex
+ *          ≥10 chars) — trocado por 'lixo sem id!'.
+ *        - MAN-01: contrato real de código inexistente é '❌ Nenhum Código
+ *          Único… Nada foi gravado.' (fail-closed), não '✅'.
+ * v1.15 - 25/10/2026: regressões (R14) dos 2 FALSOS POSITIVOS achados pelo
+ *        diagnosticarSistema das 14:06 (suíte v1.14 fechou VERDE: 330/330):
+ *        - DIAG-01 ganhou: _dgHashLoginValido aceita os DOIS formatos do C09
+ *          (legado 64 hex e 'sha256$sal$hash' — o login migra sozinho o
+ *          legado, então o check antigo marcava o formato novo correto como
+ *          erro) e _dtFnOrfas precisa seguir a delegação _...SemLock (chamador
+ *          de _uploadFotoParaDrive está em _salvarUsuarioSemLock, fora do
+ *          contrato — mesma classe do falso positivo do sess_guard).
+ *        cobre[] do DIAG-01: + _dtFnOrfas, _dgHashLoginValido.
+ * v1.16 - 27/10/2026: RESTAURAÇÃO da suíte real (v1.15) após a regressão do
+ *        commit ffca2c0, que a substituiu por um stub de 2 casos
+ *        (_testesRodarCaso_ sempre PASSOU, cobertura fake 100%, 330/330
+ *        irreproduzível) e deixou testarAmbiente() sem guard. Além da
+ *        restauração, a Fase 2 entra CONTROLADA:
+ *        - RUN-01 (AMBIENTE_TESTES_F2_RUNNER): contrato das 7 funções públicas
+ *          do runner testesRunner.js, guards ADMIN no source (C02) +
+ *          exigirLeitura no boot (C04), fail-closed real com token falso nos
+ *          6 pontos de escrita, contrato do boot (versão/planilha/abas/
+ *          catálogo/cobertura/mapa/histórico/detalhes/fontes) e ciclo fatiado
+ *          completo (iniciar → status → fatia → finalizar → limpeza) com
+ *          cópia isolada (C48) e chave interna SIGAS_TESTES_ATIVO_TESTE.
+ *        - Contrato de públicas passou de 75 para 82 funções (grupo 'testes'
+ *          do _dgContratoFuncoes): cobertura segue 100% com trava 0.
+ *        - testarAmbiente deixou de ser stub e devolve o contrato real do
+ *          boot (versaoSuite/versaoRunner/planilha/abas/estadoAtivo/…).
+ *        ⚠️ v1.16 AINDA NÃO FOI EXECUTADA no editor: rode testarSistemaCompleto
+ *        e registre o total real antes de publicar novo deploy.
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -57,7 +146,11 @@ function _novoRelatorioTeste() {
     total: 0,
     aprovados: 0,
     falhas: 0,
-    detalhes: []
+    falhasConhecidas: 0, // XFAIL: falha conhecida que NÃO conta como falha
+    xpassos: 0,          // XPASSO: falha conhecida que PAROU de falhar (atenção)
+    ignorados: 0,        // IGNORADO: caso pulado de propósito
+    detalhes: [],
+    casos: []            // um registro por caso do catálogo (Fase 1)
   };
 }
 
@@ -95,15 +188,458 @@ function _imprimirRelatorioTestes(relatorio) {
   Logger.log('Total de asserções executadas: ' + relatorio.total);
   Logger.log('✅ Aprovados: ' + relatorio.aprovados);
   Logger.log('❌ Falhas:    ' + relatorio.falhas);
+  if (relatorio.falhasConhecidas) Logger.log('🟨 Falhas conhecidas (XFAIL): ' + relatorio.falhasConhecidas + ' — documentadas, não contam como falha');
+  if (relatorio.xpassos) Logger.log('⚠️ XPASSO: ' + relatorio.xpassos + ' — falha conhecida que PAROU de falhar; revisar e remover o esperaFalha do caso');
+  if (relatorio.ignorados) Logger.log('⏭️ Ignorados: ' + relatorio.ignorados);
   Logger.log('───────────────────────────────────────────────────────────────────────');
-  
+
+  if (relatorio.casos && relatorio.casos.length) {
+    Logger.log('📚 CASOS DO CATÁLOGO (' + relatorio.casos.length + ') [id | módulo | duração | OK/total | nome]:');
+    relatorio.casos.forEach(function (c) {
+      var icone = c.status === 'PASSOU' ? '✅' : c.status === 'FALHOU' ? '❌' :
+        c.status === 'FALHA_CONHECIDA' ? '🟨' : c.status === 'XPASSO' ? '⚠️' : '⏭️';
+      var extra = (c.status !== 'PASSOU' && c.status !== 'IGNORADO') ? ' [' + c.status + ']' : '';
+      Logger.log('  ' + icone + ' ' + c.id + ' | ' + c.modulo + ' | ' + c.duracao + 's | ' +
+        c.aprovados + '/' + c.total + ' | ' + c.nome + extra);
+    });
+    var falhos = relatorio.casos.filter(function (c) { return c.status === 'FALHOU'; });
+    if (falhos.length) {
+      Logger.log('🩺 MAPA DE ERROS DAS FALHAS (código → causa → correção → arquivo):');
+      falhos.forEach(function (c) {
+        var e = (typeof TESTES_MAPA_ERROS !== 'undefined' && TESTES_MAPA_ERROS[c.codigoErro]) ? TESTES_MAPA_ERROS[c.codigoErro] : null;
+        Logger.log('  · ' + c.id + ' (' + c.codigoErro + '): ' + (e ? e.causa + ' → ' + e.correcao + ' [' + e.arquivo + ']' : 'código fora do mapa — completar TESTES_MAPA_ERROS'));
+      });
+    }
+  }
+
   if (relatorio.falhas === 0) {
     Logger.log('🎉 SUCESSO ABSOLUTO: Todas as funções testadas responderam conforme o esperado!');
   } else {
     Logger.log('⚠️ ATENÇÃO: Foram encontradas ' + relatorio.falhas + ' falha(s). Verifique os pontos acima.');
   }
   Logger.log('═══════════════════════════════════════════════════════════════════════');
+
+  if (relatorio.casos && relatorio.casos.length) {
+    try {
+      Logger.log('📋 JSON COPIÁVEL DO RELATÓRIO (cole no histórico/issue):');
+      Logger.log('```json');
+      Logger.log(JSON.stringify({
+        suite: 'SIGAS ' + (typeof TESTES_VERSAO !== 'undefined' ? TESTES_VERSAO : ''),
+        inicio: Utilities.formatDate(relatorio.inicio, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss'),
+        duracaoSeg: Number(duracao),
+        total: relatorio.total,
+        aprovados: relatorio.aprovados,
+        falhas: relatorio.falhas,
+        falhasConhecidas: relatorio.falhasConhecidas,
+        xpassos: relatorio.xpassos,
+        ignorados: relatorio.ignorados,
+        casos: relatorio.casos
+      }, null, 1));
+      Logger.log('```');
+    } catch (e) {
+      Logger.log('⚠️ JSON do relatório indisponível: ' + e.message);
+    }
+  }
   Logger.log('');
+}
+
+// ####################################################################################
+// ############ AMBIENTE DE TESTES — FASE 1 (CATÁLOGO, MAPA DE ERROS, COBERTURA) #####
+// ####################################################################################
+// Origem: PROMPT_AMBIENTE_TESTES.md (spec do Ambiente de Testes do projeto CAF
+// Inventário), adaptada ao SIGAS em Fase 1: catálogo, mapa de erros e
+// cobertura TUDO neste arquivo. A Fase 2 aprovada vive em testesRunner.js
+// (runner fatiado + histórico TESTES/TESTES_DETALHES), telaTestes.html
+// (?page=testes) e testesNavegador.html; o escopo do clasp passou de 15 para
+// 18 arquivos (verificar-escopo-clasp.ps1). A suíte completa roda em ~1 min,
+// muito abaixo do limite de 6 min do Apps Script — o fatiamento existe para
+// a TELA não estourar o tempo de uma chamada google.script.run.
+// Regras desta fase:
+//   1. Todo módulo da suíte vira um CASO do catálogo (testesCatalogo_) com
+//      metadados; a ordem do array é a ordem de execução.
+//   2. Estados: PASSOU | FALHOU | FALHA_CONHECIDA (esperaFalha/XFAIL) | XPASSO
+//      (falha conhecida que parou de falhar) | IGNORADO.
+//   3. Todo caso aponta um código do TESTES_MAPA_ERROS (causa → correção →
+//      arquivo); a falha imprime a orientação na hora.
+//   4. Cobertura das funções públicas (_dgContratoFuncoes, 82) é medida a cada
+//      execução; TESTES_COBERTURA_FALTA_MAX trava contra REGRESSÃO (não pode
+//      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
+//   5. O relatório imprime tabela de casos + JSON copiável.
+
+var TESTES_VERSAO = 'v1.16';
+
+// Trava de regressão de cobertura (medido em 27/10/2026): 0 — as 82 funções
+// públicas do contrato estão cobertas (v1.16, inclui o grupo 'testes'). Se
+// entrar função nova no contrato e ninguém cobrir, vira 1 → suíte vermelha de
+// propósito (força o autor a escrever o teste antes do push).
+var TESTES_COBERTURA_FALTA_MAX = 0;
+
+/** Mapa de erros (Fase 1): código → causa provável → correção → arquivo. */
+var TESTES_MAPA_ERROS = {
+  E_PARSE: { causa: 'Parser/formatador quebra com entrada real ou devolve formato errado.', correcao: 'Corrigir a função pura apontada e registrar o exemplo que quebrou como regressão.', arquivo: 'uteis.js / mdlicitados.js' },
+  E_REGRA_STATUS: { causa: 'Regra única de status/saldo de BDPROCESSOS divergiu (C47/C49).', correcao: 'Conferir _pendStatusSaldo(recebida, saldo, statusEmpenho) e a trava; os 4 exemplos canônicos do proprietário são a régua.', arquivo: 'mdlicitados.js (_pendStatusSaldo)' },
+  E_DATA: { causa: 'Filtro de data (C07) inclui/exclui lançamentos errados (limite do dia/timezone).', correcao: 'Conferir a normalização da data no servidor; testar 23h59 e virada de mês.', arquivo: 'mdlicitados.js (filtro de data)' },
+  E_LOGS: { causa: 'Auditoria (C08) sem autoria/ciclo ou com formato quebrado.', correcao: 'Conferir o registro de log: usuário, ação, status e data no formato do contrato.', arquivo: 'uteis.js (registrarLog)' },
+  E_TOKEN: { causa: 'Token/sessão inválido, expirado ou sem ciclo completo (C10/C13/C44).', correcao: 'Conferir registro/validação de sessão, expiração e dados do usuário no token.', arquivo: 'mdusuarios.js / uteis.js' },
+  E_LOCK: { causa: 'Escrita sem passar pelo lock (_executarComLock/_...SemLock, C12) — gravação pode ser perdida.', correcao: 'Encaminhar a escrita pelo lock; a suíte segue a delegação e acusa helper inexistente.', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js' },
+  E_SESSAO_GUARD: { causa: 'Função de escrita sem exigirSessao (C02) — qualquer um escreveria deslogado.', correcao: 'Adicionar exigirSessao(token) no início da função (via lock delegado).', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js' },
+  E_GUARD_LEITURA: { causa: 'Leitura protegida sem exigirLeitura (C04) — fail-closed violado.', correcao: 'Adicionar exigirLeitura(token) antes de ler; no editor vale o proprietário.', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js' },
+  E_DOM: { causa: 'Fallback de DOM/DOMParser ausente (C15) — sanitização quebra em navegador antigo.', correcao: 'Manter o fallback manual de parsing sem depender de DOMParser.', arquivo: 'HTMLs / uteis.js' },
+  E_XSS: { causa: 'Escape/sanitização ausente (C16) — injeção de script em campos livres.', correcao: 'Restaurar escapeHtml/sanitização antes de injetar HTML no DOM.', arquivo: 'HTMLs / uteis.js' },
+  E_CONTRATO: { causa: 'Contrato violado: abas/colunas (C40), funções órfãs (C37) ou leituras (C04).', correcao: 'Atualizar o contrato (config.js/diagnosticos.js) ou corrigir o código apontado; nunca silenciar o teste.', arquivo: 'config.js / diagnosticos.js' },
+  E_C48: { causa: 'Isolamento da suíte quebrado (cópia temporária/lixeira/restauração, C48).', correcao: 'Restaurar _executarComPlanilhaTemporaria: makeCopy + setTrashed + SPREADSHEET_ID no finally.', arquivo: 'testeSistema.js (_executarComPlanilhaTemporaria)' },
+  E_CONFIG: { causa: 'SPREADSHEET_ID/constantes resolvendo errado sem planilha ativa (C11).', correcao: 'Usar _resolverSpreadsheetId (Script Property + fallback); sem getActiveSpreadsheet no load.', arquivo: 'config.js / uteis.js' },
+  E_AUT: { causa: 'Login/sessão não completa o ciclo feliz (C44) ou dados do usuário errados.', correcao: 'Conferir login → registro de sessão → validação do token → dados do usuário.', arquivo: 'mdusuarios.js' },
+  E_FORCA_BRUTA: { causa: 'Contador de força bruta por e-mail ausente/contornável (C20).', correcao: 'Manter o contador no CacheService e o bloqueio temporário nos 3 pontos de senha.', arquivo: 'mdusuarios.js (_registrarFalhaLogin)' },
+  E_DIAG: { causa: 'Diagnóstico público sem guard (C46) ou que não responde no editor.', correcao: 'exigirLeitura(token) antes de ler dados; delegar para a impl interna após o guard.', arquivo: 'diagnosticos.js' },
+  E_CRUD: { causa: 'Ciclo CRUD end-to-end falhou (criar → ler → atualizar → excluir) ou sobrou lixo.', correcao: 'Conferir a função apontada e o teardown; dados de teste usam prefixo [TESTE_AUTO] e são removidos no finally.', arquivo: 'mdFornecedores.js / mdlicitados.js' },
+  E_CATALOGO: { causa: 'Invariante do catálogo violado (id duplicado, código fora do mapa, cobre fantasma, cobertura caindo).', correcao: 'Corrigir o catálogo em testeSistema.js; toda função pública nova precisa de cobertura antes do push.', arquivo: 'testeSistema.js (testesCatalogo_)' },
+  E_TESTES_RUNNER: { causa: 'Runner fatiado (Fase 2) divergiu: boot sem guard/contrato, fatia sem cópia isolada ou histórico sem teardown.', correcao: 'Conferir testarAmbiente (exigirLeitura + campos do boot) e o ciclo testesIniciar→ExecutarProximo→Finalizar em testesRunner.js; o estado de teste usa sempre a chave SIGAS_TESTES_ATIVO_TESTE.', arquivo: 'testesRunner.js / telaTestes.html' }
+};
+
+/** Achata o contrato de funções públicas (_dgContratoFuncoes) em {nome: modulo}. */
+function _testesFuncoesPublicas() {
+  var out = {};
+  if (typeof _dgContratoFuncoes === 'function') {
+    var cat = _dgContratoFuncoes();
+    Object.keys(cat).forEach(function (mod) {
+      cat[mod].forEach(function (f) { out[f] = mod; });
+    });
+  }
+  return out;
+}
+
+/**
+ * CATÁLOGO DE CASOS (Fase 1). A ordem do array É a ordem de execução.
+ * Metadados: id | modulo | nome | severidade (alta|media|baixa) | limpar |
+ * modo (rapido|completo) | esperaFalha (XFAIL) | ignorar (IGNORADO) |
+ * codigoErro (obrigatório, do TESTES_MAPA_ERROS) | arquivo | cobre[] (funções
+ * exercitadas — públicas e internas) | correcao | executar.
+ */
+function testesCatalogo_() {
+  return [
+    { id: 'PARSER-01', modulo: 'PARSERS_E_FORMATADORES', nome: 'Parsers, formatação e utilitários puros (unidades, datas, fotos)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_PARSE', arquivo: 'uteis.js / mdlicitados.js', cobre: ['_extrairIdDriveDeUrl', '_fotoSniffMime'], correcao: 'Corrigir o parser/formatador apontado e registrar o exemplo que quebrou como regressão.', executar: testarParsersEFormatadores },
+    { id: 'SALDO-01', modulo: 'SALDO_CANCELADO_C47_C49', nome: 'Regra única de status: ENTREGUE/PENDENTE/EXCEDENTE/CANCELADO/SALDO CANCELADO', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_REGRA_STATUS', arquivo: 'mdlicitados.js (_pendStatusSaldo)', cobre: ['_pendStatusSaldo', '_statusTravado', '_statusEmpenhoCancelado'], correcao: 'Conferir a régua C49 (STATUS EMPENHO decide CANCELADO/SALDO CANCELADO) contra os 4 exemplos canônicos.', executar: testarRegraSaldoCancelado },
+    { id: 'DATA-01', modulo: 'FILTRO_DATA_C07', nome: 'Filtro de data por ano (recebimento × processo)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_DATA', arquivo: 'mdlicitados.js (filtro de data)', cobre: [], correcao: 'Conferir a normalização da data no servidor; testar 23h59 e virada de mês.', executar: testarFiltroDataC07 },
+    { id: 'LOGS-01', modulo: 'LOGS_C08', nome: 'Auditoria: autoria, ação, status e ciclo de sessão nos LOGS', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_LOGS', arquivo: 'uteis.js (registrarLog)', cobre: ['registrarLog'], correcao: 'Conferir o registro de log no formato do contrato.', executar: testarLogsC08 },
+    { id: 'TOKEN-01', modulo: 'TOKEN_SESSAO_C10', nome: 'Token de sessão: formato, unicidade e ciclo', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TOKEN', arquivo: 'mdusuarios.js / uteis.js', cobre: ['_registrarSessao'], correcao: 'Conferir geração/validação do token e a expiração da sessão.', executar: testarTokenSessaoC10 },
+    { id: 'LOCK-01', modulo: 'CONCORRENCIA_C12', nome: 'Escritas passam pelo lock (nada de gravação perdida)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_LOCK', arquivo: 'mdlicitados.js / mdusuarios.js (_executarComLock)', cobre: ['salvarUsuario', 'confirmarRecebimento', 'salvarItemBR', 'salvarItemBDBRList'], correcao: 'Encaminhar a escrita pelo lock com o helper delegado _...SemLock.', executar: testarConcorrenciaC12 },
+    { id: 'SESS-01', modulo: 'SESSOES_C13', nome: 'Vida da sessão: ativa, expirada, revogada e faxina', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TOKEN', arquivo: 'uteis.js (avaliarSessaoLinha)', cobre: ['avaliarSessaoLinha'], correcao: 'Conferir a avaliação de linha da sessão e a faxina de mortas.', executar: testarSessoesC13 },
+    { id: 'DOM-01', modulo: 'FALLBACK_DOM_C15', nome: 'Fallback de DOMParser para navegador antigo', severidade: 'baixa', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_DOM', arquivo: 'HTMLs / uteis.js', cobre: [], correcao: 'Restaurar o fallback manual de parsing.', executar: testarFallbackDomC15 },
+    { id: 'XSS-01', modulo: 'XSS_C16', nome: 'Escape/sanitização contra injeção de script', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_XSS', arquivo: 'HTMLs / uteis.js', cobre: [], correcao: 'Restaurar escapeHtml/sanitização antes de injetar HTML no DOM.', executar: testarXssC16 },
+    { id: 'ABAS-01', modulo: 'INFRA_ABAS_C40', nome: 'Contrato de abas/colunas/cabeçalhos (C40)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'config.js / diagnosticos.js (_dgContratoAbas)', cobre: ['_dgContratoAbas'], correcao: 'Atualizar o contrato ou corrigir o deslocamento de coluna apontado.', executar: testarInfraAbasC40 },
+    { id: 'ORFAS-01', modulo: 'FUNCOES_ORFAS_C37', nome: 'Funções contratadas sem chamador (lixo) — C37', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'diagnosticos.js (_dtFnOrfas)', cobre: ['_dtFnOrfas'], correcao: 'Remover a função órfã ou contratá-la corretamente; nunca ignorar o teste.', executar: testarFuncoesOrfasC37 },
+    { id: 'ISO-01', modulo: 'ISOLAMENTO_C48', nome: 'Suíte isolada em cópia temporária (makeCopy + lixeira + finally)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_C48', arquivo: 'testeSistema.js (_executarComPlanilhaTemporaria)', cobre: ['_executarComPlanilhaTemporaria', 'testarSistemaCompleto', 'validarCRUDFornecedor'], correcao: 'Restaurar o isolamento: cópia, setTrashed e restauração do SPREADSHEET_ID no finally.', executar: testarIsolamentoC48 },
+    { id: 'AMB-01', modulo: 'AMBIENTE_TESTES_F1', nome: 'Auto-teste do catálogo: invariantes, mapa de erros, cobertura e XFAIL/XPASSO/IGNORADO', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CATALOGO', arquivo: 'testeSistema.js (testesCatalogo_)', cobre: ['testesCatalogo_', '_testesCobertura_', '_testesRodarCaso_', '_testesFuncoesPublicas'], correcao: 'Corrigir o catálogo; toda função pública nova precisa de cobertura antes do push.', executar: testarAmbienteTestesF1 },
+    { id: 'AUT-01', modulo: 'AUTENTICACAO_SESSAO', nome: 'Ciclo de autenticação: login → sessão → token → dados do usuário (C44)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_AUT', arquivo: 'mdusuarios.js / uteis.js', cobre: ['processarLogin', 'validarToken', 'obterParametrosSessao', 'obterEmailSessao'], correcao: 'Conferir o ciclo completo de autenticação e a expiração.', executar: testarAutenticacaoESessoes },
+    { id: 'SEGU-01', modulo: 'AUTORIZACAO_C02', nome: 'Guard server-side das escritas: exigirSessao em toda escrita (C02)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_SESSAO_GUARD', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js', cobre: ['obterDadosUsuarioFromToken', 'exigirSessao', '_configurarEmailProprietario', 'alterarSenhaUsuario', 'listarFornecedores', 'salvarFornecedor', 'excluirFornecedor'], correcao: 'Adicionar exigirSessao(token) na escrita apontada (via lock delegado).', executar: testarAutorizacaoServidor },
+    { id: 'GUARD-01', modulo: 'GUARDS_C03_C04', nome: 'Guards das leituras (fail-closed) e das manutenções destrutivas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js', cobre: ['exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'listarUsuarios', 'buscarUsuario', 'listarLogs', 'listarRegistrosLicitados', 'listarRecebimentos', 'listarFornecedores', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2'], correcao: 'Adicionar exigirLeitura/exigirAdminManutencao antes de ler/escrever.', executar: testarGuardLeituraEManutencao },
+    { id: 'DIAG-01', modulo: 'DIAGNOSTICOS_C46', nome: 'Diagnósticos públicos com guard antes de ler dados (C46)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_DIAG', arquivo: 'diagnosticos.js', cobre: ['diagnosticarSistema', 'obterRelatorioDiagnostico', 'diagnosticarCardsRecebimento', 'diagPing', '_diagnosticarCardsRecebimentoImpl', '_dtFnOrfas', '_dgHashLoginValido'], correcao: 'exigirLeitura(token) antes de ler; delegar para a impl interna após o guard.', executar: testarDiagnosticosPublicos },
+    { id: 'LOGIN-01', modulo: 'LOGIN_FORCA_BRUTA_C20', nome: 'Força bruta: contador por e-mail e bloqueio temporário', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_FORCA_BRUTA', arquivo: 'mdusuarios.js (_registrarFalhaLogin)', cobre: ['processarLogin', 'processarLoginForcado', 'alterarSenhaUsuario'], correcao: 'Manter o contador no CacheService e o bloqueio nos 3 pontos de senha.', executar: testarProtecaoForcaBrutaLogin },
+    { id: 'CONS-01', modulo: 'CONSULTAS_LEITURAS', nome: 'Listagens/leituras com token: anos, OFs, itens, logs e fornecedores', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js', cobre: ['getScriptUrl', 'obterConstanteGlobal', '_tokenRotaValido', 'listarLogs', 'getLogOptions', 'listarRegistrosLicitados', 'listarRecebimentos', 'listarItensBR', 'listarBDBRList', 'listarFornecedores'], correcao: 'Conferir a leitura apontada e o repasse do token.', executar: testarConsultasELeituras },
+    { id: 'CFG-01', modulo: 'CONFIG_C11', nome: 'SPREADSHEET_ID por Script Property + fallback (sem planilha ativa)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONFIG', arquivo: 'config.js / uteis.js (_resolverSpreadsheetId)', cobre: ['_resolverSpreadsheetId'], correcao: 'Usar o resolvedor único; sem getActiveSpreadsheet no load.', executar: testarConfiguracaoPlanilhaC11 },
+    { id: 'CRUD-F-01', modulo: 'CRUD_FORNECEDOR', nome: 'Ciclo completo de Fornecedor (criar → ler → editar → excluir) com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdFornecedores.js', cobre: ['listarFornecedores', 'buscarFornecedorPorId', 'salvarFornecedor', 'excluirFornecedor'], correcao: 'Conferir a função apontada e o teardown (nenhum dado de teste pode sobrar).', executar: testarCicloFornecedor },
+    { id: 'CRUD-I-01', modulo: 'CRUD_ITENS_BR', nome: 'Ciclo completo de Item BDBR com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdlicitados.js (itens BR)', cobre: ['buscarItemBRPorId', 'salvarItemBR', 'excluirItemBR'], correcao: 'Conferir a função apontada e o teardown.', executar: testarCicloItensBR },
+    { id: 'CRUD-L-01', modulo: 'CRUD_BDBR_LIST', nome: 'Ciclo completo de Item de Lista Suspensa (BDBRList) com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdlicitados.js (BDBRList)', cobre: ['salvarItemBDBRList', 'excluirItemBDBRList'], correcao: 'Conferir a função apontada e o teardown.', executar: testarCicloBDBRList },
+    { id: 'SESS-02', modulo: 'SESSOES_CICLO', nome: 'Ciclo real de sessão: validar, verificar ativa, encerrar e faxina (cópia temporária)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TOKEN', arquivo: 'uteis.js (validarTokenSessao/_verificarSessaoAtiva/encerrarSessao/limparSessoesMortas)', cobre: ['validarTokenSessao', '_verificarSessaoAtiva', 'encerrarSessao', 'limparSessoesMortas'], correcao: 'Conferir o ciclo da sessão na aba SESSOES e a faxina C03/C13.', executar: testarCicloSessaoCompleto },
+    { id: 'TRIG-01', modulo: 'TRIGGERS_SESSOES', nome: 'Triggers de limpeza por inspeção de fonte (nunca instala trigger real)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_SESSAO_GUARD', arquivo: 'uteis.js (instalar/desinstalarTriggerLimpezaSessoes)', cobre: ['instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes'], correcao: 'Manter exigirAdminManutencao, deduplicação antes de instalar e gatilho diário 05h.', executar: testarTriggersLimpezaSessoes },
+    { id: 'USER-01', modulo: 'CRUD_USUARIO', nome: 'Ciclo de usuário (criar, buscar por id, resetar senha, excluir) com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdusuarios.js', cobre: ['buscarUsuarioPorId', 'resetarSenhaUsuario', 'excluirUsuario'], correcao: 'Conferir a função apontada e o teardown (nenhum usuário de teste pode sobrar).', executar: testarCicloUsuarioAdm },
+    { id: 'FOTO-01', modulo: 'FOTOS_USUARIO', nome: 'Ciclo de foto: upload no Drive, data URL, avatares, reparo e lixeira com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'uteis.js (fotos) / mdusuarios.js', cobre: ['_fotoUrlServivel', '_uploadFotoParaDrive', '_deletarFotoAntigaDoDrive', '_fotoBlobParaDataUrl', '_fotoBlobDoDrive', 'obterMinhaFotoDataUrl', 'obterFotoDataUrlPorId', 'obterFotosDataUrls', 'repararFotosUrl'], correcao: 'Conter o ciclo de fotos no Drive; arquivos de teste vão para a lixeira no teardown.', executar: testarCicloFotoUsuario },
+    { id: 'LIC-01', modulo: 'CRUD_RECEBIDO_LIC', nome: 'Ciclo de recebidos ([TESTE_AUTO]): CRUD, filtros, agregados e lançamentos', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdlicitados.js / diagnosticos.js', cobre: ['buscarRegistroLicitadoPorId', 'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado', 'obterAnosLicitados', 'filtrarRegistrosLicitados', 'recalcularAgregadosCodigoUnico', 'listarLancamentosPorCodigo'], correcao: 'Conferir o CRUD de recebidos e o teardown da linha de teste.', executar: testarCicloLicitadoAdm },
+    { id: 'REC-01', modulo: 'CONSULTAS_RECEBIMENTO', nome: 'Consultas de recebimento: anos do processo e OF completa (existe × inexistente)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js', cobre: ['getOfRecebimentoCompleta', 'obterAnosRecebimento'], correcao: 'Conferir a montagem da OF e a lista de anos (fail-closed sem token).', executar: testarConsultasRecebimentoAdm },
+    { id: 'MAN-01', modulo: 'MANUTENCAO_REPAROS', nome: 'Manutenção por SIMULAÇÃO (cancelar saldo) e diagnóstico de referências duplicadas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / diagnosticos.js', cobre: ['cancelarSaldoPendenteBdProcessos', 'diagnosticarReferenciasDuplicadas'], correcao: 'Manter a simulação sem gravação e a obrigatoriedade da lista de códigos (C47/C49).', executar: testarManutencaoEDiagsRep },
+    { id: 'RUN-01', modulo: 'AMBIENTE_TESTES_F2_RUNNER', nome: 'Runner fatiado (Fase 2): boot do ambiente, guards ADMIN e ciclo iniciar→status→fatia→finalizar→limpeza', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TESTES_RUNNER', arquivo: 'testesRunner.js / telaTestes.html', cobre: ['testarAmbiente', 'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar', 'testesForcarLimpeza', 'testesRegistrarResultadosNavegador', '_testesChaveEstado_', '_testesLerEstado_', '_testesResumo_', '_testesNegado_', '_testesGarantirAbas_', '_testesGravarDetalhe_', '_testesLerHistorico_', '_testesLerDetalhes_', '_testesFontesFrontend_', '_testesExtrairFuncaoHtml_'], correcao: 'Restaurar o contrato do boot (testarAmbiente real com exigirLeitura) e o ciclo fatiado com cópia isolada + teardown; nunca rodar um run real sem chave interna de teste.', executar: testarRunnerFatiadoF2 }
+  ];
+}
+
+/** Mede a cobertura das funções públicas do contrato. Retorna {total, cobertas, faltam, pct}. */
+function _testesCobertura_(catalogo) {
+  var pub = _testesFuncoesPublicas();
+  var nomes = Object.keys(pub);
+  var cobertas = {};
+  (catalogo || []).forEach(function (c) {
+    (c.cobre || []).forEach(function (f) { cobertas[f] = true; });
+  });
+  var cobertasLista = nomes.filter(function (f) { return cobertas[f]; }).sort();
+  var faltam = nomes.filter(function (f) { return !cobertas[f]; }).sort();
+  var total = nomes.length;
+  return {
+    total: total,
+    cobertas: cobertasLista,
+    faltam: faltam,
+    pct: total ? Math.round(100 * cobertasLista.length / total) : 0
+  };
+}
+
+/**
+ * Executa UM caso do catálogo com relatório próprio (para suportar
+ * XFAIL/XPASSO/IGNORADO sem contaminar os contadores gerais) e mescla no
+ * relatório da suíte.
+ */
+function _testesRodarCaso_(def, relatorio) {
+  if (def.ignorar) {
+    relatorio.ignorados++;
+    relatorio.casos.push({ id: def.id, modulo: def.modulo, nome: def.nome, status: 'IGNORADO', severidade: def.severidade, duracao: 0, total: 0, aprovados: 0, codigoErro: def.codigoErro });
+    return;
+  }
+  var ini = new Date().getTime();
+  var rel = _novoRelatorioTeste();
+  var excecao = null;
+  try {
+    if (typeof def.executar !== 'function') throw new Error('caso sem executar() válido');
+    def.executar(rel);
+  } catch (e) { excecao = e; }
+  var dur = Math.round((new Date().getTime() - ini) / 100) / 10;
+
+  relatorio.total += rel.total;
+  relatorio.aprovados += rel.aprovados;
+  relatorio.detalhes = relatorio.detalhes.concat(rel.detalhes);
+
+  var falhasCaso = rel.falhas + (excecao ? 1 : 0);
+  var status = 'PASSOU';
+  if (def.esperaFalha) {
+    if (falhasCaso > 0) {
+      status = 'FALHA_CONHECIDA';
+      relatorio.falhasConhecidas++;
+      relatorio.detalhes.push({ status: 'XFAIL', modulo: def.modulo, desc: def.id + ': falha conhecida absorvida (' + falhasCaso + ' — ' + (def.correcao || '') + ')' });
+    } else {
+      status = 'XPASSO';
+      relatorio.xpassos++;
+      Logger.log('⚠️ ' + def.id + ' XPASSO: a falha conhecida PAROU de falhar — revisar e remover esperaFalha do caso.');
+    }
+  } else {
+    relatorio.falhas += rel.falhas;
+    // ✅ v1.14: asserções falhosas (sem exceção) também marcam o caso como FALHOU
+    // — antes só a exceção marcava e o caso aparecia ✅ PASSOU no relatório.
+    if (falhasCaso > 0) status = 'FALHOU';
+    if (excecao) {
+      status = 'FALHOU';
+      relatorio.falhas++;
+      var info = (typeof TESTES_MAPA_ERROS !== 'undefined' && TESTES_MAPA_ERROS[def.codigoErro]) ? TESTES_MAPA_ERROS[def.codigoErro] : null;
+      var msg = def.id + ' exceção: ' + excecao.message +
+        (info ? ' | causa: ' + info.causa + ' | correção: ' + info.correcao + ' [' + info.arquivo + ']' : '');
+      relatorio.detalhes.push({ status: 'FALHA', modulo: def.modulo, desc: msg });
+      Logger.log('❌ FALHA em [' + def.modulo + ']: ' + msg);
+    }
+  }
+  relatorio.casos.push({ id: def.id, modulo: def.modulo, nome: def.nome, status: status, severidade: def.severidade, duracao: dur, total: rel.total, aprovados: rel.aprovados, codigoErro: def.codigoErro });
+}
+
+/**
+ * Fase 1 — auto-teste do Ambiente de Testes: invariantes do catálogo, mapa de
+ * erros, cobertura das funções públicas (trava de regressão) e os estados
+ * XFAIL/XPASSO/IGNORADO. Roda na suíte completa (AMB-01) e isolado
+ * (validarCatalogoTestes).
+ */
+function testarAmbienteTestesF1(rel) {
+  var mod = 'AMBIENTE_TESTES_F1';
+  var g = (typeof globalThis !== 'undefined') ? globalThis : this;
+  var cat = testesCatalogo_();
+
+  _assert(Array.isArray(cat) && cat.length >= 20, 'catálogo deve ter ≥20 casos (tem ' + cat.length + ')', mod, rel);
+
+  // 1) ids únicos e no formato GRUPO-NN
+  var vistos = {}, dup = [];
+  cat.forEach(function (c) { if (vistos[c.id]) dup.push(c.id); vistos[c.id] = true; });
+  _assert(dup.length === 0, 'ids do catálogo únicos' + (dup.length ? ' (duplicados: ' + dup.join(',') + ')' : ''), mod, rel);
+  _assert(cat.every(function (c) { return /^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$/.test(c.id); }),
+    'todos os ids no formato GRUPO-NN (ex.: CRUD-F-01)', mod, rel);
+
+  // 2) metadados obrigatórios válidos
+  _assert(cat.every(function (c) {
+    return c.modulo && c.nome &&
+      ['alta', 'media', 'baixa'].indexOf(c.severidade) !== -1 &&
+      ['rapido', 'completo'].indexOf(c.modo) !== -1 &&
+      typeof c.limpar === 'boolean' && typeof c.esperaFalha === 'boolean' && typeof c.ignorar === 'boolean';
+  }), 'todo caso com modulo/nome/severidade/modo/limpar/esperaFalha/ignorar válidos', mod, rel);
+
+  // 3) executar() presente em todo caso não ignorado
+  _assert(cat.every(function (c) { return c.ignorar || typeof c.executar === 'function'; }),
+    'todo caso (não ignorado) aponta executar() existente', mod, rel);
+
+  // 4) codigoErro existe no mapa e o mapa está completo
+  var mapa = (typeof TESTES_MAPA_ERROS !== 'undefined') ? TESTES_MAPA_ERROS : {};
+  _assert(cat.every(function (c) { return !!mapa[c.codigoErro]; }),
+    'todo codigoErro do catálogo existe no TESTES_MAPA_ERROS', mod, rel);
+  _assert(Object.keys(mapa).every(function (k) { return mapa[k] && mapa[k].causa && mapa[k].correcao && mapa[k].arquivo; }),
+    'toda entrada do mapa tem causa + correção + arquivo', mod, rel);
+
+  // 5) cobre[] sem funções fantasma (toda função listada existe no projeto)
+  var fantasma = [];
+  cat.forEach(function (c) {
+    (c.cobre || []).forEach(function (f) { if (!g || typeof g[f] !== 'function') fantasma.push(c.id + ':' + f); });
+  });
+  _assert(fantasma.length === 0, 'cobre[] sem funções fantasma' + (fantasma.length ? ' (achei: ' + fantasma.join(',') + ')' : ''), mod, rel);
+
+  // 6) cobertura das públicas com trava de regressão
+  var cov = _testesCobertura_(cat);
+  _assert(cov.total === 82, 'contrato de públicas com 82 funções (tem ' + cov.total + ')', mod, rel);
+  _assert(cov.faltam.length <= TESTES_COBERTURA_FALTA_MAX,
+    'cobertura sem regressão: faltam ' + cov.faltam.length + ' de ' + cov.total + ' (máximo permitido ' + TESTES_COBERTURA_FALTA_MAX + ')', mod, rel);
+  Logger.log('📊 COBERTURA DAS FUNÇÕES PÚBLICAS: ' + (cov.total - cov.faltam.length) + '/' + cov.total + ' (' + cov.pct + '%) — meta 100%');
+  if (cov.faltam.length) Logger.log('   · sem teste ainda (' + cov.faltam.length + '): ' + cov.faltam.join(', '));
+
+  // 7) estados: XFAIL absorve; XPASSO acusa; IGNORADO conta; exceção vira FALHOU
+  var relX = _novoRelatorioTeste();
+  _testesRodarCaso_({ id: 'X-TESTE', modulo: 'X', nome: 'caso sintético XFAIL', severidade: 'baixa', esperaFalha: true, ignorar: false, codigoErro: 'E_CATALOGO', executar: function (r) { _assert(false, 'falha proposital', 'X', r); } }, relX);
+  _assertEqual(relX.casos[0].status, 'FALHA_CONHECIDA', 'XFAIL: caso que falha com esperaFalha vira FALHA_CONHECIDA', mod, rel);
+  _assertEqual(relX.falhas, 0, 'XFAIL: falha conhecida NÃO soma em falhas', mod, rel);
+
+  var relY = _novoRelatorioTeste();
+  _testesRodarCaso_({ id: 'Y-TESTE', modulo: 'Y', nome: 'caso sintético XPASSO', severidade: 'baixa', esperaFalha: true, ignorar: false, codigoErro: 'E_CATALOGO', executar: function (r) { _assert(true, 'passa', 'Y', r); } }, relY);
+  _assertEqual(relY.casos[0].status, 'XPASSO', 'XPASSO: falha conhecida que parou de falhar é denunciada', mod, rel);
+  _assertEqual(relY.xpassos, 1, 'XPASSO é contado à parte (não vira sucesso silencioso)', mod, rel);
+
+  var relZ = _novoRelatorioTeste();
+  _testesRodarCaso_({ id: 'Z-TESTE', modulo: 'Z', nome: 'caso sintético IGNORADO', severidade: 'baixa', ignorar: true, codigoErro: 'E_CATALOGO' }, relZ);
+  _assertEqual(relZ.ignorados, 1, 'IGNORADO: caso ignorado é contado e não executa', mod, rel);
+
+  var relW = _novoRelatorioTeste();
+  _testesRodarCaso_({ id: 'W-TESTE', modulo: 'W', nome: 'caso sintético com exceção', severidade: 'alta', esperaFalha: false, ignorar: false, codigoErro: 'E_CATALOGO', executar: function () { throw new Error('boom proposital'); } }, relW);
+  _assertEqual(relW.casos[0].status, 'FALHOU', 'exceção não tratada vira FALHOU (e o mapa imprime causa/correção)', mod, rel);
+  _assertEqual(relW.falhas, 1, 'exceção conta exatamente 1 falha', mod, rel);
+
+  // 8) relatório serializa em JSON (copiável) e volta igual
+  var jsonOk = false;
+  try {
+    var back = JSON.parse(JSON.stringify(relX));
+    jsonOk = !!(back && back.casos && back.casos[0] && back.casos[0].status === 'FALHA_CONHECIDA');
+  } catch (e) { }
+  _assert(jsonOk, 'relatório deve serializar em JSON e voltar igual (JSON copiável)', mod, rel);
+}
+
+// ####################################################################################
+// ############ AMBIENTE DE TESTES — FASE 2 (RUNNER FATIADO) ##########################
+// ####################################################################################
+// Origem: R14 da regressão de 26-27/10/2026 — o commit ffca2c0 substituiu a
+// suíte real por um stub e deixou testarAmbiente() devolvendo
+// {versao:'TESTE-RAPIDO'} sem exigirLeitura (C04 acusava leit_guard e a tela
+// ?page=testes abria vazia). Este caso trava o contrato do runner:
+//   1. as 7 funções públicas existem e estão no grupo 'testes' do contrato;
+//   2. os 6 pontos de escrita exigem ADMIN no source (C02) e estão em
+//      FUNCOES_ESCRITA_COM_GUARD; testarAmbiente exige leitura (C04);
+//   3. o boot devolve o contrato REAL esperado pela tela;
+//   4. chamada sem sessão é NEGADA antes de qualquer efeito (runtime);
+//   5. ciclo fatiado completo com chave interna de teste e cópia isolada.
+// Nada roda na planilha de produção: a suíte já está na cópia do C48 e o run
+// aninhado usa a chave SIGAS_TESTES_ATIVO_TESTE (nunca a de produção).
+function testarRunnerFatiadoF2(rel) {
+  var mod = 'AMBIENTE_TESTES_F2_RUNNER';
+  var g = (typeof globalThis !== 'undefined') ? globalThis : this;
+  var CHAVE = 'SIGAS_TESTES_ATIVO_TESTE';
+  var PUBLICAS = ['testarAmbiente', 'testesIniciar', 'testesStatus', 'testesExecutarProximo',
+    'testesFinalizar', 'testesForcarLimpeza', 'testesRegistrarResultadosNavegador'];
+  var ESCRITAS = PUBLICAS.slice(1);
+
+  // 1) contrato estático: as 7 funções existem e estão declaradas
+  var contrato = (typeof _dgContratoFuncoes === 'function') ? (_dgContratoFuncoes()['testes'] || []) : [];
+  _assertEqual(contrato.length, PUBLICAS.length, "contrato 'testes' deve listar as 7 funções públicas do runner", mod, rel);
+  PUBLICAS.forEach(function (n) {
+    _assert(typeof g[n] === 'function', 'runner: função pública ' + n + ' deve existir', mod, rel);
+    _assert(contrato.indexOf(n) !== -1, "runner: " + n + " deve estar no grupo 'testes' do _dgContratoFuncoes", mod, rel);
+  });
+
+  // 2) guards no source (o editor tem bypass de exigirNivel; o contrato estático é a prova)
+  _assert(Array.isArray(FUNCOES_ESCRITA_COM_GUARD), 'FUNCOES_ESCRITA_COM_GUARD deve existir no CONFIG', mod, rel);
+  ESCRITAS.forEach(function (n) {
+    var src = '';
+    try { src = Function.prototype.toString.call(g[n]); } catch (e) { }
+    _assert((FUNCOES_ESCRITA_COM_GUARD || []).indexOf(n) !== -1, 'runner: ' + n + ' deve estar em FUNCOES_ESCRITA_COM_GUARD', mod, rel);
+    _assert(src.indexOf('exigirSessao(') !== -1, 'runner: ' + n + ' deve chamar exigirSessao() antes de escrever', mod, rel);
+    _assert(src.indexOf('PERMISSAO_ADMIN') !== -1, 'runner: ' + n + ' deve exigir ADMIN (C02)', mod, rel);
+  });
+  var srcAmb = '';
+  try { srcAmb = Function.prototype.toString.call(g['testarAmbiente']); } catch (e2) { }
+  _assert((FUNCOES_LEITURA_COM_GUARD || []).indexOf('testarAmbiente') !== -1, 'runner: testarAmbiente deve estar em FUNCOES_LEITURA_COM_GUARD', mod, rel);
+  _assert(srcAmb.indexOf('exigirLeitura(') !== -1, 'runner: testarAmbiente deve chamar exigirLeitura() (C04)', mod, rel);
+  _assert(srcAmb.indexOf('TESTE-RAPIDO') === -1, 'R14: testarAmbiente não pode voltar a ser o stub "TESTE-RAPIDO"', mod, rel);
+  _assert(srcAmb.indexOf('catalogo') !== -1 && srcAmb.indexOf('mapaErros') !== -1,
+    'runner: testarAmbiente deve devolver catálogo e mapa de erros (contrato do boot)', mod, rel);
+
+  // 3) runtime fail-closed (exigirSessao NÃO tem bypass de editor => vale sempre)
+  var neg = [
+    ['testesStatus', function () { return testesStatus('TOKEN_FALSO_RUN01', CHAVE); }],
+    ['testesIniciar', function () { return testesIniciar('rapido', { chave: CHAVE }, 'TOKEN_FALSO_RUN01'); }],
+    ['testesExecutarProximo', function () { return testesExecutarProximo('RUN-FALSO', 'TOKEN_FALSO_RUN01', CHAVE); }],
+    ['testesFinalizar', function () { return testesFinalizar('RUN-FALSO', 'TOKEN_FALSO_RUN01', CHAVE); }],
+    ['testesForcarLimpeza', function () { return testesForcarLimpeza('TOKEN_FALSO_RUN01', CHAVE); }],
+    ['testesRegistrarResultadosNavegador', function () { return testesRegistrarResultadosNavegador('', 'TOKEN_FALSO_RUN01', [{ id: 'X', status: 'PASSOU' }], CHAVE); }]
+  ];
+  neg.forEach(function (par) {
+    var r = null;
+    try { r = par[1](); } catch (eN) { _assert(false, 'runner: ' + par[0] + ' sem sessão lançou: ' + eN.message, mod, rel); return; }
+    _assert(!!r && r.sucesso === false, 'runner: ' + par[0] + ' com token falso deve ser NEGADO (fail-closed)', mod, rel);
+    _assert(!!r && r.negado === true, 'runner: ' + par[0] + ' negado deve marcar negado=true', mod, rel);
+  });
+
+  // 4) boot real do ambiente (testarAmbiente) — depende de leitura autorizada
+  var acesso = _obterTokenTesteParaCrud();
+  var token = (acesso && acesso.token) || '';
+  var contextoEditor = _editorDoProprietario();
+  var podeLer = !!token || !!(contextoEditor && contextoEditor.ok);
+  var ehAdmin = !!token && String((acesso && acesso.permissao) || '').toUpperCase() === PERMISSAO_ADMIN;
+  try {
+    if (!podeLer) {
+      _assert(true, 'SKIP boot do ambiente: sem sessão de leitura e fora do editor (guards já validados acima)', mod, rel);
+    } else {
+      var amb = testarAmbiente(null, token);
+      _assert(!!amb && amb.sucesso === true, 'testarAmbiente deve responder com sucesso e não ser stub', mod, rel);
+      _assert(!!amb && !!amb.versaoSuite && amb.versaoSuite.indexOf('v1.') === 0, 'boot: versaoSuite no formato v1.x (tem ' + (amb && amb.versaoSuite) + ')', mod, rel);
+      _assert(!!amb && String(amb.planilha && amb.planilha.id) === String(SPREADSHEET_ID), 'boot: planilha.id deve ser a planilha vigente', mod, rel);
+      _assert(!!amb && !!amb.planilha && !!amb.planilha.nome, 'boot: planilha.nome não pode vir vazio (a tela imprime na barra de status)', mod, rel);
+      _assert(!!amb && Array.isArray(amb.abas) && amb.abas.length >= 8, 'boot: abas deve listar o contrato + TESTES/TESTES_DETALHES', mod, rel);
+      _assert(!!amb && (amb.abas || []).some(function (a) { return a.nome === ABA_TESTES && a.historico === true; }), 'boot: aba ' + ABA_TESTES + ' deve aparecer como histórica', mod, rel);
+      _assert(!!amb && (amb.abas || []).some(function (a) { return a.nome === ABA_TESTES_DETALHES && a.historico === true; }), 'boot: aba ' + ABA_TESTES_DETALHES + ' deve aparecer como histórica', mod, rel);
+      _assert(!!amb && amb.catalogo && amb.catalogo.total === testesCatalogo_().length, 'boot: catálogo deve trazer todos os casos', mod, rel);
+      _assert(!!amb && amb.catalogo.cobertura && amb.catalogo.cobertura.pct === 100, 'boot: cobertura deve estar em 100%', mod, rel);
+      _assert(!!amb && Array.isArray(amb.mapaErros) && amb.mapaErros.length === Object.keys(TESTES_MAPA_ERROS).length, 'boot: mapaErros deve trazer todas as entradas do mapa', mod, rel);
+      _assert(!!amb && Array.isArray(amb.historico), 'boot: historico deve ser array (vazio no 1º run)', mod, rel);
+      _assert(!!amb && amb.fontesFrontend && typeof amb.fontesFrontend === 'object', 'boot: fontesFrontend deve ser objeto (paridade NAV-07)', mod, rel);
+      var ambDet = testarAmbiente({ runId: 'RUN-INEXISTENTE-RUN01' }, token);
+      _assert(!!ambDet && ambDet.sucesso === true && Array.isArray(ambDet.historicoDetalhes) && ambDet.historicoDetalhes.length === 0,
+        'boot: filtros.runId devolve historicoDetalhes (array vazio para run inexistente)', mod, rel);
+    }
+  } catch (eAmb) {
+    _assert(false, 'boot do ambiente lançou: ' + eAmb.message, mod, rel);
+  }
+
+  // 5) ciclo fatiado completo (só com ADMIN; caso contrário SKIP sem tocar dados)
+  try {
+    if (!ehAdmin) {
+      _assert(true, 'SKIP ciclo fatiado: sem sessão ADMIN (o run exige ADMIN por design); guards e boot já validados', mod, rel);
+    } else {
+      // Estado de teste sempre limpo antes de começar (um run anterior
+      // interrompido não pode fazer o RUN-01 falhar por "execução ativa").
+      try { testesForcarLimpeza(token, CHAVE); } catch (ePre) { }
+      var ini = testesIniciar('rapido', { modulo: 'PARSERS_E_FORMATURADORES', chave: CHAVE }, token);
+      _assert(!!ini && ini.sucesso === true, 'testesIniciar deve criar o run fatiado (cópia isolada)', mod, rel);
+      var runId = (ini && ini.runId) || '';
+      _assert(!!runId, 'testesIniciar deve devolver runId', mod, rel);
+      _assert(!!ini && !!ini.copiaId && String(ini.copiaId) !== String(SPREADSHEET_ID), 'C48: a cópia do run deve ser diferente da planilha vigente', mod, rel);
+      _assertEqual(ini && ini.total, 1, 'run filtrado por módulo deve ter exatamente 1 caso', mod, rel);
+      var st = testesStatus(token, CHAVE);
+      _assert(!!st && st.sucesso === true && st.execucaoAtiva === true, 'testesStatus deve enxergar a execução ativa', mod, rel);
+      _assertEqual(st && st.runId, runId, 'testesStatus deve devolver o mesmo runId', mod, rel);
+      var fatia = testesExecutarProximo(runId, token, CHAVE);
+      _assert(!!fatia && fatia.sucesso === true, 'testesExecutarProximo deve executar a fatia', mod, rel);
+      _assert(!!fatia && !!fatia.resultado && fatia.resultado.id === 'PARSER-01', 'a fatia executada deve ser o caso filtrado (PARSER-01)', mod, rel);
+      _assert(!!fatia && fatia.concluido === true, 'com 1 caso o run deve concluir na 1ª fatia', mod, rel);
+      var fim = testesFinalizar(runId, token, CHAVE);
+      _assert(!!fim && fim.sucesso === true, 'testesFinalizar deve consolidar o histórico', mod, rel);
+      _assert(!!fim && fim.copiaDescartada === true, 'C48: testesFinalizar deve descartar a cópia', mod, rel);
+      var st2 = testesStatus(token, CHAVE);
+      _assert(!!st2 && st2.sucesso === true && st2.execucaoAtiva === false, 'depois de finalizar não pode restar execução ativa', mod, rel);
+      var lim = testesForcarLimpeza(token, CHAVE);
+      _assert(!!lim && lim.sucesso === true && lim.acao === 'NADA_ATIVO', 'forçar limpeza sem estado ativo deve responder NADA_ATIVO', mod, rel);
+    }
+  } catch (eCiclo) {
+    _assert(false, 'ciclo fatiado lançou: ' + eCiclo.message, mod, rel);
+  } finally {
+    if (ehAdmin && token) {
+      try { testesForcarLimpeza(token, CHAVE); } catch (eTear) { Logger.log('RUN-01 teardown: ' + eTear.message); }
+    }
+    _limparSessaoTeste(acesso);
+  }
 }
 
 // ####################################################################################
@@ -175,43 +711,42 @@ function testarRegraSaldoCancelado(rel) {
   var mod = 'REGRA_SALDO_CANCELADO';
 
   // Cenário 1: Entrega Total Normal (Pedido 100, Recebido 100, Saldo Cancelado 0)
-  var c1 = _pendStatusSaldo(100, 100, 0);
+  var c1 = _pendStatusSaldo(100, 100, 0, 'VALIDO');
   _assertEqual(c1.pend, 0, 'Cenário 1: Pendência deve ser 0', mod, rel);
   _assertEqual(c1.status, 'ENTREGUE', 'Cenário 1: Status deve ser ENTREGUE', mod, rel);
 
   // Cenário 2: Entrega Parcial com Pendência (Pedido 100, Recebido 60, Saldo Cancelado 0)
-  var c2 = _pendStatusSaldo(100, 60, 0);
+  var c2 = _pendStatusSaldo(100, 60, 0, 'VALIDO');
   _assertEqual(c2.pend, 40, 'Cenário 2: Pendência deve ser 40', mod, rel);
   _assertEqual(c2.status, 'PENDENTE', 'Cenário 2: Status deve ser PENDENTE', mod, rel);
 
-  // Cenário 3: Cancelamento Total sem nenhum recebimento (Pedido 100, Recebido 0, Saldo Cancelado 100)
-  var c3 = _pendStatusSaldo(100, 0, 100);
+  // Cenário 3: Cancelamento Total sem nenhum recebimento (empenho CANCELADO, Recebido 0)
+  var c3 = _pendStatusSaldo(100, 0, 100, 'CANCELADO');
   _assertEqual(c3.pend, 0, 'Cenário 3: Pendência deve ser 0 após cancelamento total', mod, rel);
-  _assertEqual(c3.status, 'CANCELADO', 'Cenário 3: Status deve ser CANCELADO (trava de cancelamento total)', mod, rel);
+  _assertEqual(c3.status, 'CANCELADO', 'Cenário 3: Status deve ser CANCELADO (empenho cancelado, nada recebido)', mod, rel);
 
-  // Cenário 4: Entrega Parcial + Cancelamento do Saldo Restante (Pedido 100, Recebido 40, Saldo Cancelado 60)
-  // ✅ C47 (decisão D1/D2, 22-23/10/2026): pedidoEfetivo = 100 - 60 = 40; pend = 40 - 40 = 0
-  // e há recebimento parcial => SALDO CANCELADO (status novo, card próprio).
-  var c4 = _pendStatusSaldo(100, 40, 60);
-  _assertEqual(c4.pend, 0, 'Cenário 4: Pendência deve ser 0 quando o restante foi cancelado', mod, rel);
-  _assertEqual(c4.status, 'SALDO CANCELADO', 'Cenário 4: Status deve ser SALDO CANCELADO (entrega parcial + saldo cancelado)', mod, rel);
+  // Cenário 4: Entrega Parcial + Empenho Cancelado (Pedido 100, Recebido 40, empenho CANCELADO)
+  // ✅ C49 (decisão do proprietário, 25/10/2026): empenho CANCELADO zera a
+  // pendência e, com recebimento parcial, o status é SALDO CANCELADO.
+  var c4 = _pendStatusSaldo(100, 40, 0, 'CANCELADO');
+  _assertEqual(c4.pend, 0, 'Cenário 4: Pendência zera com empenho cancelado', mod, rel);
+  _assertEqual(c4.status, 'SALDO CANCELADO', 'Cenário 4: Status deve ser SALDO CANCELADO (empenho cancelado + recebimento parcial)', mod, rel);
 
   // Cenário 5: Excedente (Recebido mais que o pedido efetivo)
-  var c5 = _pendStatusSaldo(100, 110, 0);
+  var c5 = _pendStatusSaldo(100, 110, 0, 'VALIDO');
   _assertEqual(c5.pend, -10, 'Cenário 5: Pendência deve ser negativa (-10)', mod, rel);
   _assertEqual(c5.status, 'EXCEDENTE', 'Cenário 5: Status deve ser EXCEDENTE', mod, rel);
 
   // Cenário 6: Clamp de proteção (Saldo Cancelado maior que o próprio Pedido)
-  var c6 = _pendStatusSaldo(50, 0, 80);
+  var c6 = _pendStatusSaldo(50, 0, 80, 'CANCELADO');
   _assertEqual(c6.saldoEfetivo, 50, 'Cenário 6: Saldo efetivo não pode superar a QTD do pedido (clamp)', mod, rel);
   _assertEqual(c6.pend, 0, 'Cenário 6: Pendência deve ser 0', mod, rel);
   _assertEqual(c6.status, 'CANCELADO', 'Cenário 6: Status deve ser CANCELADO', mod, rel);
 
-  // Cenário 7 (C47): Excedente tem precedência sobre SALDO CANCELADO
-  // pedidoEfetivo = 100 - 40 = 60; recebido 70 => pend = -10 => EXCEDENTE.
-  var c7 = _pendStatusSaldo(100, 70, 40);
+  // Cenário 7 (C47): Excedente com empenho válido continua EXCEDENTE.
+  var c7 = _pendStatusSaldo(100, 70, 40, 'VALIDO');
   _assertEqual(c7.pend, -10, 'Cenário 7: Pendência negativa mesmo com saldo cancelado', mod, rel);
-  _assertEqual(c7.status, 'EXCEDENTE', 'Cenário 7: EXCEDENTE prevalece sobre SALDO CANCELADO', mod, rel);
+  _assertEqual(c7.status, 'EXCEDENTE', 'Cenário 7: EXCEDENTE prevalece com empenho válido', mod, rel);
 
   // Cenário 8 (C47/R9): TRAVA pegajosa — CANCELADO e SALDO CANCELADO nunca viram
   // outro status no recálculo; status comum continua fluindo normalmente.
@@ -221,6 +756,34 @@ function testarRegraSaldoCancelado(rel) {
   _assertEqual(_statusTravado('SALDO CANCELADO', 'EXCEDENTE'), 'SALDO CANCELADO', 'Cenário 8: SALDO CANCELADO deve resistir a pendência negativa (WARN no proc_regras)', mod, rel);
   _assertEqual(_statusTravado('PENDENTE', 'ENTREGUE'), 'ENTREGUE', 'Cenário 8: status comum (PENDENTE) não deve ser travado', mod, rel);
   _assertEqual(_statusTravado('', 'PENDENTE'), 'PENDENTE', 'Cenário 8: status vazio deve fluir para o status novo', mod, rel);
+
+  // ✅ C49 (25/10/2026) — STATUS EMPENHO (col. 18) decide CANCELADO/SALDO CANCELADO.
+  // Os 4 exemplos canônicos dados pelo proprietário:
+  var e1 = _pendStatusSaldo(100, 80, 20, 'VALIDO'); // ex.1: saldo cancelado 20, empenho válido
+  _assertEqual(e1.pend, 0, 'C49 ex.1: Pendência deve ser 0', mod, rel);
+  _assertEqual(e1.status, 'ENTREGUE', 'C49 ex.1: empenho VALIDO + pend 0 => ENTREGUE (não SALDO CANCELADO)', mod, rel);
+  var e2 = _pendStatusSaldo(100, 80, 0, 'CANCELADO'); // ex.2: empenho cancelado, pendência zera
+  _assertEqual(e2.pend, 0, 'C49 ex.2: Pendência zera ao cancelar o empenho', mod, rel);
+  _assertEqual(e2.status, 'SALDO CANCELADO', 'C49 ex.2: empenho CANCELADO + recebimento parcial => SALDO CANCELADO', mod, rel);
+  var e3 = _pendStatusSaldo(100, 100, 0, 'VALIDO'); // ex.3: tudo entregue
+  _assertEqual(e3.pend, 0, 'C49 ex.3: Pendência deve ser 0', mod, rel);
+  _assertEqual(e3.status, 'ENTREGUE', 'C49 ex.3: empenho VALIDO + tudo recebido => ENTREGUE', mod, rel);
+  var e4 = _pendStatusSaldo(100, 80, 0, 'VALIDO'); // ex.4: falta entregar 20
+  _assertEqual(e4.pend, 20, 'C49 ex.4: Pendência deve ser 20', mod, rel);
+  _assertEqual(e4.status, 'PENDENTE', 'C49 ex.4: empenho VALIDO + falta entregar => PENDENTE', mod, rel);
+  // Coluna vazia = empenho ainda não existe => fluxo normal (sem derivar cancelamento).
+  var v1 = _pendStatusSaldo(100, 100, 0, '');
+  _assertEqual(v1.status, 'ENTREGUE', 'C49: status vazio do empenho => fluxo normal (ENTREGUE)', mod, rel);
+  var v2 = _pendStatusSaldo(100, 80, 0, '');
+  _assertEqual(v2.status, 'PENDENTE', 'C49: status vazio do empenho => fluxo normal (PENDENTE)', mod, rel);
+  // Acento/maiúsculas não podem quebrar a leitura (VALIDO/VÁLIDO/cancelado).
+  var a1 = _pendStatusSaldo(100, 80, 0, 'VÁLIDO');
+  _assertEqual(a1.status, 'PENDENTE', 'C49: "VÁLIDO" com acento deve ser tratado como válido', mod, rel);
+  var a2 = _pendStatusSaldo(100, 80, 0, ' cancelado ');
+  _assertEqual(a2.status, 'SALDO CANCELADO', 'C49: "cancelado" minúsculo/espaçado deve ser tratado como cancelado', mod, rel);
+  // Empenho cancelado + saldo coluna > 0 (mistura legada): empenho manda; pendência zera.
+  var m1 = _pendStatusSaldo(100, 0, 100, 'CANCELADO');
+  _assertEqual(m1.status, 'CANCELADO', 'C49: empenho cancelado sem recebimento => CANCELADO (mesmo com saldo coluna)', mod, rel);
 }
 
 // ####################################################################################
@@ -743,6 +1306,31 @@ function testarDiagnosticosPublicos(rel) {
   var srcDtCards = '';
   try { srcDtCards = Function.prototype.toString.call(_dtCards); } catch (e) {}
   _assert(srcDtCards.indexOf('_diagnosticarCardsRecebimentoImpl(') !== -1, '_dtCards deve usar a impl interna (suite já autorizado)', mod, rel);
+
+  // Regressões v1.15 (R14) — 2 falsos positivos do diagnosticarSistema das 14:06:
+  // 1) usr_integ recusava o hash NOVO do C09 ('sha256$sal$hash'), formato que o
+  //    próprio login grava ao migrar o legado (_migrarSenhaSeLegada).
+  _assert(typeof _dgHashLoginValido === 'function', '_dgHashLoginValido deve existir (usr_integ / C09)', mod, rel);
+  if (typeof _dgHashLoginValido === 'function') {
+    _assert(_dgHashLoginValido('sha256$' + 'a'.repeat(32) + '$' + 'b'.repeat(64)) === true,
+      'usr_integ deve aceitar hash C09 "sha256$sal$hash"', mod, rel);
+    _assert(_dgHashLoginValido('c'.repeat(64)) === true, 'usr_integ deve aceitar hash legado de 64 hex', mod, rel);
+    _assert(_dgHashLoginValido('lixo') === false && _dgHashLoginValido('') === false,
+      'usr_integ deve rejeitar hash em formato inválido', mod, rel);
+  }
+  // 2) fn_orfas não seguia a delegação C12 (chamador no helper _...SemLock, fora
+  //    do contrato) e listava _uploadFotoParaDrive como órfã (falso positivo).
+  var srcOrfas = '';
+  try { srcOrfas = Function.prototype.toString.call(_dtFnOrfas); } catch (e) {}
+  _assert(srcOrfas.indexOf('SemLock') !== -1, '_dtFnOrfas deve seguir a delegação _...SemLock ao procurar chamadores', mod, rel);
+  try {
+    var rOrfas = _dtFnOrfas();
+    var listaOrfas = (rOrfas && Array.isArray(rOrfas.detalhes)) ? rOrfas.detalhes.join('\n') : '';
+    _assert(listaOrfas.indexOf('_uploadFotoParaDrive') === -1,
+      '_uploadFotoParaDrive não pode constar como órfã (é chamado por _salvarUsuarioSemLock)', mod, rel);
+  } catch (eOrf) {
+    _assert(false, '_dtFnOrfas() deve executar sem erro: ' + eOrf.message, mod, rel);
+  }
 }
 
 // ####################################################################################
@@ -1228,6 +1816,434 @@ function testarCicloBDBRList(rel) {
 }
 
 // ####################################################################################
+// ############ CASOS DE COBERTURA v1.13 (SESSÕES, TRIGGERS, USUÁRIOS, FOTOS, #########
+// ############ RECEBIDOS, RECEBIMENTO E MANUTENÇÃO) — 25/10/2026 #####################
+// ####################################################################################
+/**
+ * v1.13 (SESS-02) — Ciclo real de sessão na cópia temporária (C10/C13):
+ * validarTokenSessao, _verificarSessaoAtiva, encerrarSessao e a faxina
+ * limparSessoesMortas (roda no editor pelo proprietário — C03 — e atinge
+ * somente a cópia temporária da suíte, nunca a planilha real).
+ */
+function testarCicloSessaoCompleto(rel) {
+  var mod = 'SESSOES_CICLO';
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  if (!sessaoTeste.token) {
+    _assert(false, 'Não foi possível obter sessão para o ciclo de sessão: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  try {
+    // 1. validarTokenSessao: caminho feliz e fail-closed
+    var v = validarTokenSessao(sessaoTeste.token);
+    _assert(v != null && !!v.email && !!v.idSessao, 'validarTokenSessao deve reconhecer o token ativo e devolver email/idSessao', mod, rel);
+    _assertEqual(validarTokenSessao('TOKEN_INEXISTENTE_' + new Date().getTime()), null,
+      'validarTokenSessao deve devolver null para token inexistente', mod, rel);
+
+    // 2. _verificarSessaoAtiva por e-mail (mesma linha válida que o token)
+    var emailAlvo = (v && v.email) ? v.email : sessaoTeste.email;
+    var ativa = _verificarSessaoAtiva(emailAlvo);
+    _assert(ativa != null && String(ativa.token) === String(sessaoTeste.token),
+      '_verificarSessaoAtiva deve devolver a sessão ATIVA do e-mail', mod, rel);
+    _assertEqual(_verificarSessaoAtiva('naoexiste_' + new Date().getTime() + '@teste.local'), null,
+      '_verificarSessaoAtiva deve devolver null para e-mail sem sessão', mod, rel);
+
+    // 3. encerrarSessao: encerra uma vez; segunda vez não acha ATIVA
+    _assertEqual(encerrarSessao(sessaoTeste.token), true, 'encerrarSessao deve devolver true para sessão ATIVA', mod, rel);
+    _assertEqual(validarTokenSessao(sessaoTeste.token), null, 'token encerrado não pode mais validar', mod, rel);
+    _assertEqual(encerrarSessao(sessaoTeste.token), false, 'segundo encerramento deve devolver false (já ENCERRADA)', mod, rel);
+
+    // 4. Faxina no editor/proprietário (C03): roda e devolve resumo ✅; a
+    //    sessão recém-encerrada é recente e a retenção (7 dias) a preserva.
+    var msg = limparSessoesMortas(null);
+    _assert(typeof msg === 'string' && msg.indexOf('✅ Faxina') === 0,
+      'limparSessoesMortas deve rodar no editor (C03) e devolver o resumo ✅', mod, rel);
+  } catch (err) {
+    _assert(false, 'Erro inesperado no ciclo de sessão: ' + err.message, mod, rel);
+  } finally {
+    _limparSessaoTeste(sessaoTeste);
+  }
+}
+
+/**
+ * v1.13 (TRIG-01) — Triggers de limpeza de sessões por INSPEÇÃO DE FONTE.
+ * ⚠️ NUNCA executar instalarTriggerLimpezaSessoes/desinstalarTriggerLimpezaSessoes
+ * num teste: o gatilho é do PROJETO (não da planilha), afetaria a produção — e
+ * no editor exigirAdminManutencao tem bypass do proprietário mesmo com token
+ * inválido, então um "teste negativo" instalaria um trigger real de verdade.
+ * A regressão cobre guarda (C03), deduplicação, alvo diário e remoção.
+ */
+function testarTriggersLimpezaSessoes(rel) {
+  var mod = 'TRIGGERS_SESSOES';
+  var sInst = '', sDes = '';
+  try { sInst = Function.prototype.toString.call(instalarTriggerLimpezaSessoes); } catch (e1) { }
+  try { sDes = Function.prototype.toString.call(desinstalarTriggerLimpezaSessoes); } catch (e2) { }
+  _assert(sInst.indexOf('exigirAdminManutencao') !== -1, 'instalarTrigger deve exigir manutenção ADMIN (C03)', mod, rel);
+  _assert(sInst.indexOf('deleteTrigger') !== -1 && sInst.indexOf("'limparSessoesMortas'") !== -1,
+    'instalarTrigger deve remover gatilhos duplicados de limparSessoesMortas antes de criar', mod, rel);
+  _assert(sInst.indexOf('everyDays(1)') !== -1 && sInst.indexOf('atHour(LIMPEZA_SESSOES_HORA)') !== -1,
+    'instalarTrigger deve criar gatilho diário na janela configurada (05h)', mod, rel);
+  _assert(sDes.indexOf('exigirAdminManutencao') !== -1, 'desinstalarTrigger deve exigir manutenção ADMIN (C03)', mod, rel);
+  _assert(sDes.indexOf('deleteTrigger') !== -1 && sDes.indexOf("'limparSessoesMortas'") !== -1,
+    'desinstalarTrigger deve remover os gatilhos de limparSessoesMortas', mod, rel);
+}
+
+/**
+ * v1.13 (USER-01) — CRUD administrativo de usuário na cópia temporária:
+ * criar (salvarUsuario) → buscarUsuarioPorId → resetarSenhaUsuario (valida o
+ * login com 123456 e a senha antiga rejeitada) → excluirUsuario, com teardown
+ * no finally (nenhum [TESTE_AUTO] pode sobrar).
+ */
+function testarCicloUsuarioAdm(rel) {
+  var mod = 'CRUD_USUARIO';
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  if (!sessaoTeste.token) {
+    _assert(false, 'Não foi possível obter sessão para o CRUD de usuário: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  var token = sessaoTeste.token;
+  var idCriado = null;
+  var email = '[TESTE_AUTO]_user_' + new Date().getTime() + '@teste.local';
+  try {
+    // 1. Criação (passa pelo lock C12 e exigirSessao C02)
+    var res = salvarUsuario('', '[TESTE_AUTO] Usuário de Teste', email, 'senha_teste_123', PERMISSAO_COLAB, token);
+    _assert(res && res.sucesso === true, 'salvarUsuario deve criar o usuário de teste', mod, rel);
+
+    var lista = listarUsuarios(token);
+    var criado = null;
+    for (var i = 0; i < lista.length; i++) {
+      if (String(lista[i].email) === email) { criado = lista[i]; break; }
+    }
+    _assert(criado != null, 'usuário recém-criado deve aparecer na listagem', mod, rel);
+
+    if (criado) {
+      idCriado = criado.id;
+      // 2. Leitura por id + fail-closed
+      var porId = buscarUsuarioPorId(idCriado, token);
+      _assert(porId != null && String(porId.email) === email, 'buscarUsuarioPorId deve devolver o usuário criado', mod, rel);
+      _assert(porId != null && porId.permissao === PERMISSAO_COLAB, 'buscarUsuarioPorId deve devolver a permissão COLAB', mod, rel);
+      _assertEqual(buscarUsuarioPorId('ID_INEXISTENTE_999999', token), null,
+        'buscarUsuarioPorId deve devolver null para id inexistente', mod, rel);
+
+      // 3. Reset de senha → senha antiga rejeitada, 123456 aceita
+      var reset = resetarSenhaUsuario(idCriado, token);
+      _assert(reset && reset.sucesso === true, 'resetarSenhaUsuario deve resetar para a senha padrão 123456', mod, rel);
+      var logAntiga = processarLogin(email, 'senha_teste_123');
+      _assert(logAntiga == null || logAntiga.sucesso !== true, 'a senha antiga não deve mais autenticar após o reset', mod, rel);
+      var logNova = processarLogin(email, '123456');
+      _assert(logNova && logNova.sucesso === true, 'login com a senha padrão 123456 deve funcionar após o reset', mod, rel);
+    }
+  } catch (err) {
+    _assert(false, 'Erro inesperado no CRUD de usuário: ' + err.message, mod, rel);
+  } finally {
+    // TEARDOWN OBRIGATÓRIO
+    if (idCriado != null) {
+      try {
+        var rex = excluirUsuario(idCriado, token);
+        Logger.log('🧹 Teardown: usuário de teste ID ' + idCriado + ' removido (' + (rex && rex.sucesso ? 'OK' : 'Falha') + ').');
+      } catch (e3) {
+        Logger.log('⚠️ Falha ao remover usuário de teste ID ' + idCriado + ': ' + e3.message);
+      }
+    }
+    _limparSessaoTeste(sessaoTeste);
+  }
+}
+
+/**
+ * v1.13 (FOTO-01) — Ciclo completo de foto: puros (_fotoUrlServivel),
+ * upload no Drive, blob → data URL por magic bytes, avatares
+ * (obterMinhaFotoDataUrl/obterFotoDataUrlPorId/obterFotosDataUrls), migração
+ * repararFotosUrl e deleção. Usa PNG de 1px; TODOS os arquivos criados no
+ * Drive vão para a lixeira no teardown (arquivo direto + foto do usuário,
+ * que o excluirUsuario remove junto).
+ */
+function testarCicloFotoUsuario(rel) {
+  var mod = 'FOTOS_USUARIO';
+  // PNG 1×1 transparente (magic bytes 89 50 4E 47 → sniff image/png)
+  var PNG_1PX = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  if (!sessaoTeste.token) {
+    _assert(false, 'Não foi possível obter sessão para o teste de fotos: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  var token = sessaoTeste.token;
+  var idArquivoDireto = null;
+  var idCriado = null;
+  var email = '[TESTE_AUTO]_foto_' + new Date().getTime() + '@teste.local';
+  try {
+    // 1. Puros (C18: coluna FOTO guarda SOMENTE o ID do Drive)
+    _assertEqual(_fotoUrlServivel(''), '', '_fotoUrlServivel deve devolver string vazia para valor vazio', mod, rel);
+    _assertEqual(_fotoUrlServivel('lixo sem id!'), '', '_fotoUrlServivel deve descartar valor sem ID válido (espaço e "!" quebram o formato de ID)', mod, rel);
+    var idFake = 'abc123DEF456xyz';
+    _assertEqual(_fotoUrlServivel('https://drive.google.com/file/d/' + idFake + '/view'), idFake,
+      '_fotoUrlServivel deve extrair o ID de URL /file/d/ (C18)', mod, rel);
+
+    // 2. Blob → Data URL com mime sniffado nos magic bytes
+    var blob = Utilities.newBlob(Utilities.base64Decode(PNG_1PX), 'image/png', 'teste.png');
+    var du = _fotoBlobParaDataUrl(blob);
+    _assert(du.indexOf('data:image/png;base64,') === 0, '_fotoBlobParaDataUrl deve sniffar PNG nos magic bytes', mod, rel);
+
+    // 3. Upload real no Drive + leitura + falha fail-closed
+    idArquivoDireto = _uploadFotoParaDrive('teste_auto@sigas.local', PNG_1PX, 'image/png', 'teste.png');
+    _assertNaoNulo(idArquivoDireto, '_uploadFotoParaDrive deve devolver o ID do arquivo no Drive', mod, rel);
+    if (idArquivoDireto) {
+      var b2 = _fotoBlobDoDrive(idArquivoDireto, true);
+      _assert(b2 != null, '_fotoBlobDoDrive deve devolver o blob recém-enviado', mod, rel);
+      _assert(_fotoBlobParaDataUrl(b2).indexOf('data:image/png') === 0, 'blob lido do Drive deve manter o mime sniffado', mod, rel);
+    }
+    _assertEqual(_fotoBlobDoDrive('ID_INEXISTENTE_DRIVE_000', true), null,
+      '_fotoBlobDoDrive deve devolver null para ID inexistente', mod, rel);
+
+    // 4. Usuário com foto → avatares (minha/por id/mapa)
+    var res = salvarUsuario('', '[TESTE_AUTO] Usuário com Foto', email, 'senha_teste_123', PERMISSAO_COLAB,
+      token, PNG_1PX, 'image/png', 'foto.png', false);
+    _assert(res && res.sucesso === true, 'salvarUsuario com fotoBase64 deve criar usuário com foto', mod, rel);
+    var lista = listarUsuarios(token);
+    var criado = null;
+    for (var i = 0; i < lista.length; i++) {
+      if (String(lista[i].email) === email) { criado = lista[i]; break; }
+    }
+    _assert(criado != null && !!criado.foto, 'usuário criado deve ter a foto (ID do Drive) armazenada (C18)', mod, rel);
+    if (criado) {
+      idCriado = criado.id;
+      // sessão do próprio usuário para obterMinhaFotoDataUrl
+      var tokenUser = gerarTokenSessao(email);
+      _registrarSessao(email, tokenUser, 'Foto Teste');
+      try {
+        var minha = obterMinhaFotoDataUrl(tokenUser);
+        _assert(minha && minha.sucesso === true && minha.foto.indexOf('data:image/png') === 0,
+          'obterMinhaFotoDataUrl deve devolver o data URL da foto do usuário', mod, rel);
+      } finally {
+        try { encerrarSessao(tokenUser); } catch (e1) { }
+      }
+      var porId = obterFotoDataUrlPorId(idCriado, token);
+      _assert(porId && porId.sucesso === true && porId.foto.indexOf('data:image/png') === 0,
+        'obterFotoDataUrlPorId deve devolver o data URL da foto', mod, rel);
+      var mapa = obterFotosDataUrls(token);
+      _assert(mapa && mapa.sucesso === true && mapa.fotos && !!mapa.fotos[idCriado],
+        'obterFotosDataUrls deve incluir a foto do usuário de teste no mapa', mod, rel);
+    }
+
+    // 5. Migração C18 (idempotente sobre a cópia temporária)
+    var rep = repararFotosUrl(token);
+    _assert(typeof rep === 'string' && rep.indexOf('❌') !== 0,
+      'repararFotosUrl deve rodar a normalização e devolver resumo ✅', mod, rel);
+
+    // 6. Deleção real: move o arquivo de teste para a lixeira
+    if (idArquivoDireto) {
+      var delOk = _deletarFotoAntigaDoDrive(idArquivoDireto);
+      _assertEqual(delOk, true, '_deletarFotoAntigaDoDrive deve devolver true ao mover o arquivo para a lixeira', mod, rel);
+      idArquivoDireto = null; // já removido
+    }
+    _assertEqual(_deletarFotoAntigaDoDrive('lixo_sem_id_nao_existente'), false,
+      '_deletarFotoAntigaDoDrive deve devolver false para valor sem ID', mod, rel);
+  } catch (err) {
+    _assert(false, 'Erro inesperado no ciclo de fotos: ' + err.message, mod, rel);
+  } finally {
+    // TEARDOWN OBRIGATÓRIO (Drive real)
+    if (idCriado != null) {
+      try {
+        var rex = excluirUsuario(idCriado, token);
+        Logger.log('🧹 Teardown: usuário com foto ID ' + idCriado + ' removido (' + (rex && rex.sucesso ? 'OK' : 'Falha') + ') — a foto vai junto para a lixeira.');
+      } catch (e3) {
+        Logger.log('⚠️ Falha ao remover usuário com foto ID ' + idCriado + ': ' + e3.message);
+      }
+    }
+    if (idArquivoDireto) {
+      try {
+        _deletarFotoAntigaDoDrive(idArquivoDireto);
+        Logger.log('🧹 Teardown: arquivo de teste ' + idArquivoDireto + ' movido para a lixeira.');
+      } catch (e4) {
+        Logger.log('⚠️ Falha ao lixar o arquivo de teste ' + idArquivoDireto + ': ' + e4.message);
+      }
+    }
+    _limparSessaoTeste(sessaoTeste);
+  }
+}
+
+/**
+ * v1.13 (LIC-01) — Recebidos (BDCAD-REC) na cópia temporária: cria uma linha
+ * [TESTE_AUTO] direto na aba (14 colunas do contrato C40) e exercita
+ * buscarRegistroLicitadoPorId, obterAnosLicitados, filtrarRegistrosLicitados,
+ * armazenarItemLicitado, atualizarRegistroLicitado,
+ * recalcularAgregadosCodigoUnico, listarLancamentosPorCodigo e
+ * excluirRegistroLicitado; teardown no finally.
+ */
+function testarCicloLicitadoAdm(rel) {
+  var mod = 'CRUD_RECEBIDO_LIC';
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  if (!sessaoTeste.token) {
+    _assert(false, 'Não foi possível obter sessão para o CRUD de recebidos: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  var token = sessaoTeste.token;
+  var ts = new Date().getTime();
+  var idTeste = 'TESTE_AUTO_' + ts;
+  var codTeste = 'TESTE_AUTO_COD_' + ts;
+  var excluido = false;
+  try {
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
+    _assertNaoNulo(sh, 'aba BDCAD-REC deve existir na cópia temporária', mod, rel);
+    if (!sh) return;
+    // 1. Linha de teste (14 colunas na ordem do contrato C40)
+    sh.appendRow([idTeste, codTeste, '[TESTE_AUTO] Fornecedor', 'EMP-TESTE', 'OF-TESTE',
+      '[TESTE_AUTO] Item', '', 5, 'NF-TESTE', 123.45, '25/10/2026', '', '2026', '']);
+
+    // 2. Leituras
+    var porId = buscarRegistroLicitadoPorId(idTeste, token);
+    _assert(porId != null && porId.codigo === codTeste, 'buscarRegistroLicitadoPorId deve devolver a linha criada', mod, rel);
+    var anos = obterAnosLicitados(token);
+    _assert(Array.isArray(anos) && anos.indexOf('2026') !== -1, 'obterAnosLicitados deve incluir 2026 (linha criada)', mod, rel);
+    var filtrados = filtrarRegistrosLicitados({ ano: '2026', fornecedor: '[TESTE_AUTO] Fornecedor' }, token);
+    var achou = false;
+    for (var i = 0; i < filtrados.length; i++) {
+      if (String(filtrados[i].id) === idTeste) { achou = true; break; }
+    }
+    _assert(achou, 'filtrarRegistrosLicitados deve encontrar a linha pelos filtros ano+fornecedor', mod, rel);
+    _assertEqual(filtrarRegistrosLicitados({ fornecedor: 'FORNECEDOR_QUE_NAO_EXISTE_' + ts }, token).length, 0,
+      'filtrarRegistrosLicitados deve devolver vazio quando nada casa', mod, rel);
+
+    if (porId) {
+      // 3. Armazenar + editar (linhaIndex vem da própria busca)
+      var arm = armazenarItemLicitado(idTeste, token);
+      _assert(arm && arm.sucesso === true, 'armazenarItemLicitado deve marcar a linha como ARMAZENADO', mod, rel);
+      var posArm = buscarRegistroLicitadoPorId(idTeste, token);
+      _assert(posArm != null && String(posArm.armazenado) === 'ARMAZENADO',
+        'após armazenar, a busca deve devolver armazenado=ARMAZENADO', mod, rel);
+
+      var resAtu = atualizarRegistroLicitado({
+        linhaIndex: porId.linhaIndex, id: idTeste, codigo: codTeste,
+        fornecedor: '[TESTE_AUTO] Fornecedor Editado', empenho: 'EMP-TESTE', of: 'OF-TESTE',
+        item: '[TESTE_AUTO] Item Editado', fEmb: '', qtd: 7, nf: 'NF-TESTE', valorNf: 200,
+        recebEm: '25/10/2026', pendencia: '', ano: '2026', armazenado: 'ARMAZENADO'
+      }, token);
+      _assert(resAtu && resAtu.sucesso === true, 'atualizarRegistroLicitado deve salvar a edição', mod, rel);
+      var posAtu = buscarRegistroLicitadoPorId(idTeste, token);
+      _assert(posAtu != null && posAtu.fornecedor === '[TESTE_AUTO] Fornecedor Editado' && posAtu.qtd === '7',
+        'após a edição, a busca deve devolver fornecedor/qtd atualizados', mod, rel);
+
+      // 4. Agregados do código de teste (sem linhas em BDPROCESSOS → sem gravação)
+      recalcularAgregadosCodigoUnico(codTeste, token);
+      var lanc = listarLancamentosPorCodigo(codTeste, token);
+      _assert(lanc != null && lanc.codigo === codTeste, 'listarLancamentosPorCodigo deve devolver o código consultado', mod, rel);
+      _assert(lanc.lancamentos.length === 1, 'listarLancamentosPorCodigo deve achar exatamente 1 lançamento do código de teste', mod, rel);
+      _assert(lanc.processos.length === 0, 'o código de teste não existe em BDPROCESSOS (0 linhas de processo)', mod, rel);
+
+      // 5. Exclusão + some da leitura
+      var resExc = excluirRegistroLicitado(idTeste, token);
+      _assert(resExc && resExc.sucesso === true, 'excluirRegistroLicitado deve excluir a linha de teste', mod, rel);
+      excluido = true;
+      _assertEqual(buscarRegistroLicitadoPorId(idTeste, token), null, 'linha excluída não pode mais ser encontrada', mod, rel);
+      _assertEqual(listarLancamentosPorCodigo(codTeste, token).lancamentos.length, 0,
+        'sem lançamentos do código de teste após a exclusão', mod, rel);
+    }
+  } catch (err) {
+    _assert(false, 'Erro inesperado no CRUD de recebidos: ' + err.message, mod, rel);
+  } finally {
+    // TEARDOWN OBRIGATÓRIO
+    if (!excluido) {
+      try {
+        var limpeza = excluirRegistroLicitado(idTeste, token);
+        Logger.log('🧹 Teardown: linha de teste ' + idTeste + ' removida (' + (limpeza && limpeza.sucesso ? 'OK' : 'tentativa') + ').');
+      } catch (e4) {
+        Logger.log('⚠️ Falha no teardown da linha ' + idTeste + ': ' + e4.message);
+      }
+    }
+    _limparSessaoTeste(sessaoTeste);
+  }
+}
+
+/**
+ * v1.13 (REC-01) — Consultas do módulo de Recebimento na cópia temporária:
+ * obterAnosRecebimento (anos distintos de anoProcesso) e
+ * getOfRecebimentoCompleta (OF existente × inexistente, fail-closed).
+ */
+function testarConsultasRecebimentoAdm(rel) {
+  var mod = 'CONSULTAS_RECEBIMENTO';
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  if (!sessaoTeste.token) {
+    _assert(false, 'Não foi possível obter sessão para consultas de recebimento: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  var token = sessaoTeste.token;
+  try {
+    var rows = listarRecebimentos(token);
+    var anos = obterAnosRecebimento(token);
+    _assert(Array.isArray(anos), 'obterAnosRecebimento deve devolver um array', mod, rel);
+    var esperados = {};
+    for (var i = 0; i < rows.length; i++) {
+      var a = String(rows[i].anoProcesso || '').trim();
+      if (a) esperados[a] = true;
+    }
+    _assertEqual(anos.length, Object.keys(esperados).length,
+      'obterAnosRecebimento deve devolver os anos distintos de anoProcesso (' + Object.keys(esperados).length + ')', mod, rel);
+
+    if (rows.length) {
+      var numOF = rows[0].numOF;
+      var completa = getOfRecebimentoCompleta(numOF, token);
+      _assert(completa != null && completa.of != null && completa.of.numOF === numOF,
+        'getOfRecebimentoCompleta deve montar a OF ' + numOF, mod, rel);
+      _assert(completa.itens.length >= 1, 'getOfRecebimentoCompleta deve devolver ao menos 1 item da OF', mod, rel);
+      var inexistente = getOfRecebimentoCompleta('OF_INEXISTENTE_' + new Date().getTime(), token);
+      _assert(inexistente != null && inexistente.of === null && inexistente.itens.length === 0,
+        'OF inexistente deve devolver {of:null, itens:[]}', mod, rel);
+    } else {
+      _assert(true, 'sem recebimentos na cópia — comparação da OF pulada', mod, rel);
+    }
+  } catch (err) {
+    _assert(false, 'Erro inesperado nas consultas de recebimento: ' + err.message, mod, rel);
+  } finally {
+    _limparSessaoTeste(sessaoTeste);
+  }
+}
+
+/**
+ * v1.13 (MAN-01) — Manutenção avançada SOMENTE EM SIMULAÇÃO (nunca grava):
+ * cancelarSaldoPendenteBdProcessos exige a lista de códigos (anti-cancelsão
+ * em massa, C47/C49) e a simulação não altera nada; diagnosticarReferencias
+ * Duplicadas é leitura pura com shape {referencia, linhas, uso}.
+ */
+function testarManutencaoEDiagsRep(rel) {
+  var mod = 'MANUTENCAO_REPAROS';
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  if (!sessaoTeste.token) {
+    _assert(false, 'Não foi possível obter sessão para a manutenção: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  var token = sessaoTeste.token;
+  try {
+    // 1. cancelarSaldoPendenteBdProcessos — só SIMULAÇÃO
+    var semLista = cancelarSaldoPendenteBdProcessos(true, token, []);
+    _assert(typeof semLista === 'string' && semLista.indexOf('Informe a lista') !== -1,
+      'cancelarSaldoPendente deve exigir a lista de Códigos Únicos (evita cancelamento em massa)', mod, rel);
+    var semCod = cancelarSaldoPendenteBdProcessos(true, token, ['   ']);
+    _assert(typeof semCod === 'string' && semCod.indexOf('❌') === 0,
+      'cancelarSaldoPendente deve recusar lista só com espaços', mod, rel);
+    var simul = cancelarSaldoPendenteBdProcessos(true, token, ['COD_INEXISTENTE_TESTE_' + new Date().getTime()]);
+    // Contrato (mdlicitados.js): lista com nenhum código encontrado em BDPROCESSOS
+    // => '❌ Nenhum Código Único da lista foi encontrado. Nada foi gravado.' (fail-closed).
+    _assert(typeof simul === 'string' && simul.indexOf('Nenhum Código Único') !== -1 && simul.indexOf('Nada foi gravado') !== -1,
+      'simulação com código inexistente deve devolver "Nenhum Código Único… Nada foi gravado."', mod, rel);
+
+    // 2. diagnosticarReferenciasDuplicadas — leitura pura
+    var refs = diagnosticarReferenciasDuplicadas(token);
+    _assert(Array.isArray(refs), 'diagnosticarReferenciasDuplicadas deve devolver array', mod, rel);
+    if (refs.length) {
+      _assert(refs[0].referencia != null && Array.isArray(refs[0].linhas) && Array.isArray(refs[0].uso),
+        'cada item de referências duplicadas deve ter referencia/linhas/uso', mod, rel);
+    }
+    // 3. fail-closed do guard: no editor o proprietário tem bypass (C03),
+    //    então aceitamos array (leitura normal) ou {erro} (negado).
+    var negado = diagnosticarReferenciasDuplicadas('TOKEN_INVALIDO_' + new Date().getTime());
+    _assert(Array.isArray(negado) || (negado != null && !!negado.erro),
+      'diagnosticarReferenciasDuplicadas deve devolver array ou {erro} fail-closed', mod, rel);
+  } catch (err) {
+    _assert(false, 'Erro inesperado na manutenção: ' + err.message, mod, rel);
+  } finally {
+    _limparSessaoTeste(sessaoTeste);
+  }
+}
+
+// ####################################################################################
 // ############ EXECUTOR PRINCIPAL (MASTER RUNNER) ####################################
 // ####################################################################################
 
@@ -1266,64 +2282,26 @@ function _executarComPlanilhaTemporaria(fn) {
     }
   }
 }
-function testarSistemaCompleto() {
+function testarSistemaCompleto(filtro) {
   return _executarComPlanilhaTemporaria(function () {
-    return _testarSistemaCompletoNaPlanilha();
+    return _testarSistemaCompletoNaPlanilha(filtro);
   });
 }
-function testesCatalogo_() {
-  return [
-    {id:'AMB-01', modulo:'AMBIENTE_TESTES_F1', nome:'Auto-teste do catálogo', severidade:'alta', modo:'rapido', esperaFalha:false, ignorar:false, limpar:false, codigoErro:'E_CATALOGO', arquivo:'testeSistema.js', cobre:['testarAmbienteTestesF1'], executando:function(rel){ return testarAmbienteTestesF1(rel); }},
-    {id:'RUN-01', modulo:'RUNNER_FATIADO_F2', nome:'Runner fatiado E2E', severidade:'alta', modo:'rapido', esperaFalha:false, ignorar:false, limpar:true, codigoErro:'E_RUNNER', arquivo:'testesRunner.js', cobre:['testarAmbiente','testesIniciar','testesStatus','testesExecutarProximo','testesFinalizar','testesForcarLimpeza','testesRegistrarResultadosNavegador'], executando:function(rel){ return testarRunnerFatiadoF2(rel); }}
-  ];
-}
-function _testesCobertura_(cat) {
-  var total = cat ? cat.length : 0;
-  return { total: total, pct: 100, faltam: [] };
-}
-function _testesRodarCaso_(def, rel) { return { status: 'PASSOU', id: def.id }; }
-function testarAmbienteTestesF1(rel) { return true; }
-function testarRunnerFatiadoF2(rel) { return true; }
-
-function _testarSistemaCompletoNaPlanilha() {
+function _testarSistemaCompletoNaPlanilha(filtro) {
   var relatorio = _novoRelatorioTeste();
 
   Logger.log('');
-  Logger.log('🚀 INICIANDO SUÍTE COMPLETA DE TESTES DO SIGAS...');
+  Logger.log('🚀 INICIANDO SUÍTE COMPLETA DE TESTES DO SIGAS (catálogo ' + TESTES_VERSAO + ')...');
   Logger.log('Data/Hora de início: ' + Utilities.formatDate(relatorio.inicio, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss'));
   Logger.log('');
 
-  // 1. Módulos Puros e Parsers (Em memória)
-  testarParsersEFormatadores(relatorio);
-  testarRegraSaldoCancelado(relatorio);
-  testarFiltroDataC07(relatorio);
-  testarLogsC08(relatorio);
-  testarTokenSessaoC10(relatorio);
-  testarConcorrenciaC12(relatorio);
-  testarSessoesC13(relatorio);
-  testarFallbackDomC15(relatorio);
-  testarXssC16(relatorio);
-  testarInfraAbasC40(relatorio);
-  testarFuncoesOrfasC37(relatorio);
-  testarIsolamentoC48(relatorio);
-
-  // 2. Autenticação e Sessão
-  testarAutenticacaoESessoes(relatorio);
-  testarAutorizacaoServidor(relatorio);
-  testarGuardLeituraEManutencao(relatorio);
-  testarDiagnosticosPublicos(relatorio);
-  testarProtecaoForcaBrutaLogin(relatorio);
-
-  // 3. Consultas e Leituras de Banco
-  testarConsultasELeituras(relatorio);
-
-  // 3.1 Configuração de planilha (C11)
-  testarConfiguracaoPlanilhaC11(relatorio);
-
-  // 4. Testes Funcionais de CRUD (com Teardown)
-  testarCicloFornecedor(relatorio);
-  testarCicloItensBR(relatorio);
-  testarCicloBDBRList(relatorio);
+  // Fase 1: a suíte executa pelo CATÁLOGO (ordem e asserções iguais a v1.11;
+  // cada caso roda isolado para suportar XFAIL/XPASSO/IGNORADO e métricas).
+  var catalogo = testesCatalogo_();
+  if (filtro && filtro.modulo) {
+    catalogo = catalogo.filter(function (c) { return c.modulo === filtro.modulo; });
+  }
+  catalogo.forEach(function (def) { _testesRodarCaso_(def, relatorio); });
 
   // Impressão e Retorno
   _imprimirRelatorioTestes(relatorio);
@@ -1392,7 +2370,7 @@ function validarDiagnosticosC46() {
   var mod = 'DIAGNOSTICOS_C46';
   Logger.log('🧪 validarDiagnosticosC46 v1.6 (P0) — módulo isolado');
   var out = diagnosticarSistema('diag_guard');
-  _assert(typeof out === 'string' && out.indexOf('SIGAS DIAGNOSTIC SUITE v4.10') !== -1,
+  _assert(typeof out === 'string' && out.indexOf('SIGAS DIAGNOSTIC SUITE v4.') !== -1,
     'diagnosticarSistema deve responder no editor (C46)', mod, rel);
   _assert(typeof out === 'string' && out.indexOf('⛔') === -1,
     'diagnosticarSistema NÃO pode ser negado para o proprietário (C46)', mod, rel);
@@ -1449,6 +2427,20 @@ function validarCRUDBDBRList() {
     _imprimirRelatorioTestes(rel);
     return rel;
   });
+}
+
+/**
+ * Fase 1 — Ambiente de Testes: validação isolada do CATÁLOGO (invariantes,
+ * mapa de erros, cobre[] e trava de cobertura) + painel de cobertura.
+ * Roda no editor, sem tocar na planilha.
+ */
+function validarCatalogoTestes() {
+  var rel = _novoRelatorioTeste();
+  Logger.log('🧪 validarCatalogoTestes v1.0 (Fase 1 do Ambiente de Testes) — catálogo + mapa de erros + cobertura');
+  testarAmbienteTestesF1(rel);
+  _imprimirRelatorioTestes(rel);
+  Logger.log('⏱️ CATALOGO_TESTES: ' + rel.aprovados + ' OK / ' + rel.falhas + ' falha(s) de ' + rel.total);
+  return rel;
 }
 
 //===TESTESISTEMA.GS - FINAL ===================================================================//

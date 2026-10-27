@@ -11,6 +11,10 @@ backup/
 
 # Dependências Node (não usadas pelo Apps Script)
 node_modules/
+# Artefatos Node: o SIGAS não tem dependência Node (C34). Se algum surgir na
+# pasta, não versionar (o clasp também os exclui via .claspignore).
+package.json
+package-lock.json
 
 # Sistema
 .DS_Store

@@ -1,25 +1,34 @@
 //===MDLICITADOS.GS - INICIO ===================================================================//
 /**
  * MÓDULO GESTÃO DE LICITADOS - BACKEND
- * v3.0 - Lote A: C07 data local no filtro; C08 status SUCESSO nos logs de exclusao; C12 lock nas escritas com ID.
- *        C47 (v2.9): status SALDO CANCELADO + trava _statusTravado (CANCELADO/SALDO
- *        CANCELADO são pegajosos) + reparo C42 com descoberta automática.
+ * v3.1 - 27/10/2026: cabeçalho alinhado à regra REAL do código (C49). O texto
+ *        anterior ainda documentava a regra v2.9 (cancelamento derivado da
+ *        coluna SALDO_CANCELADO), que foi REVOGADA pela decisão do proprietário
+ *        de 25/10/2026: quem decide CANCELADO/SALDO CANCELADO é o STATUS
+ *        EMPENHO (col. 18, COL_PA_STATUSEMP). Ver o bloco C49 em
+ *        _pendStatusSaldo (a régua são os 4 exemplos canônicos).
+ * v3.0 - Lote A: C07 data local no filtro; C08 status SUCESSO nos logs de
+ *        exclusao; C12 lock nas escritas com ID. C47 (v2.9): status SALDO
+ *        CANCELADO + trava _statusTravado (CANCELADO/SALDO CANCELADO são
+ *        pegajosos) + reparo C42 com descoberta automática.
  * v2.5 - Regra unificada de SALDO CANCELADO + reparos em lote + parser robusto pt-BR
  *
- * REGRA DO SALDO CANCELADO (aplicada em TODOS os cálculos de pendência/status):
- *   saldoEfetivo   = clamp(SALDO_CANCELADO, 0, QTD)
+ * REGRA VIGENTE DE PENDÊNCIA/STATUS (C49) — aplicada em TODOS os cálculos:
+ *   saldoEfetivo   = clamp(SALDO_CANCELADO, 0, QTD)  (documental; NÃO decide status)
  *   pedidoEfetivo  = QTD - saldoEfetivo
- *   pendencia      = pedidoEfetivo - QTD_RECEBIDA
+ *   pendencia      = pedidoEfetivo - QTD_RECEBIDA    (zerada se empenho CANCELADO)
  *   status:
- *     pend == 0 e saldo > 0 e recebida == 0 → CANCELADO (cancelamento total)
- *     pend == 0 e saldo > 0 e recebida >  0 → SALDO CANCELADO (parcial + cancelado)
- *     pend == 0  → ENTREGUE
- *     pend >  0  → PENDENTE
- *     pend <  0  → EXCEDENTE (só ocorre se recebeu mais que o pedido efetivo;
- *                  prevalece mesmo com saldo cancelado — C47)
+ *     empenho CANCELADO e recebida >  0 → SALDO CANCELADO
+ *     empenho CANCELADO e recebida == 0 → CANCELADO (cancelamento total)
+ *     empenho VALIDO (ou coluna vazia, empenho ainda não existe):
+ *       pend == 0 → ENTREGUE   (mesmo com saldo cancelado > 0)
+ *       pend >  0 → PENDENTE
+ *       pend <  0 → EXCEDENTE  (só por recebimento a mais — C47)
  *
- * Cancelamento NUNCA gera pendência negativa; negativa só por recebimento a mais
- * sem cancelamento correspondente.
+ * ⚠️ A trava pegajosa (_statusTravado) continua valendo: CANCELADO e SALDO
+ * CANCELADO nunca são sobrescritos por recálculo/reparo; se um lançamento
+ * futuro tornar a pendência negativa numa linha travada, ela mantém o status e
+ * o diagnóstico (proc_regras) emite WARN para revisão manual.
  */
 
 // ##############################################################################################

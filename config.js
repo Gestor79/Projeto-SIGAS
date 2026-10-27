@@ -356,7 +356,10 @@ const MSG_SEM_PERMISSAO_MANUTENCAO = 'Operação restrita ao administrador. No e
 const MSG_LEITURA_NEGADA = 'Leitura não autorizada. Faça login novamente.';
 
 // === VERSÃO DO SISTEMA ===
-const VERSAO_SISTEMA = '<i class="fa-solid fa-cubes"></i> SIGAS V.1.12.0';
+// v1.13.0 (Fase 2 do Ambiente de Testes) — antes ficou V.1.12.0 enquanto o
+// cabeçalho já dizia v1.13.0: a tela de testes exibe esta constante na barra
+// de status, então ela precisa acompanhar o cabeçalho.
+const VERSAO_SISTEMA = '<i class="fa-solid fa-cubes"></i> SIGAS V.1.13.0';
 function obterConstanteGlobal() {
 return VERSAO_SISTEMA;
 }
