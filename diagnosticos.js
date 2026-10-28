@@ -212,9 +212,15 @@ function _dgContratoAbas() {
       { col: COL_PA_QTDPENDENCIA, termos: ['QTDPENDENCIA'] },
       { col: COL_PA_STATUSENTREGA, termos: ['STATUSENTREGA'] }
     ] },
-    { nome: ABA_BDLICITACOES, cols: COL_LIC_CONSUMIDOR + 1, heads: [
+    { nome: ABA_BDLICITACOES, cols: COL_LIC_LINK_ATA + 1, heads: [
       { col: COL_LIC_CODIGO, termos: ['CODIGO'] },
-      { col: COL_LIC_DESCRICAO, termos: ['DESCRICAO', 'ITEM'] }
+      { col: COL_LIC_DESCRICAO, termos: ['DESCRICAO', 'ITEM'] },
+      { col: COL_LIC_SALDODEATA, termos: ['SALDO'] },
+      { col: COL_LIC_LINK_ATA, termos: ['LINK'] }
+    ] },
+    { nome: ABA_LISTA_ITEMS, cols: COL_LI_PADRONIZACAO + 1, heads: [
+      { col: COL_LI_CODIGO_BR, termos: ['CODIGO'] },
+      { col: COL_LI_DESCRICAO, termos: ['ITEM', 'DESCRICAO'] }
     ] },
     { nome: ABA_BDBR, cols: COL_BR_BR_ANTERIOR + 1, heads: [
       { col: COL_BR_CODIGO, termos: ['CODIGO'] },
@@ -251,6 +257,7 @@ function _dgContratoFuncoes() {
     'fotos': ['_extrairIdDriveDeUrl', '_fotoUrlServivel', '_uploadFotoParaDrive', '_deletarFotoAntigaDoDrive', '_fotoSniffMime', '_fotoBlobParaDataUrl', '_fotoBlobDoDrive', 'obterMinhaFotoDataUrl', 'obterFotoDataUrlPorId', 'obterFotosDataUrls', 'repararFotosUrl'],
     'usuarios': ['listarUsuarios', 'buscarUsuario', 'buscarUsuarioPorId', 'salvarUsuario', 'excluirUsuario', 'resetarSenhaUsuario', 'listarLogs', 'getLogOptions'],
     'licitados': ['listarRegistrosLicitados', 'buscarRegistroLicitadoPorId', 'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado', 'obterAnosLicitados', 'filtrarRegistrosLicitados', 'listarRecebimentos', 'getOfRecebimentoCompleta', 'confirmarRecebimento', 'obterAnosRecebimento', 'listarItensBR', 'buscarItemBRPorId', 'salvarItemBR', 'excluirItemBR', 'listarBDBRList', 'salvarItemBDBRList', 'excluirItemBDBRList'],
+    'licitacoes': ['listarLicitacoes', 'buscarLicitacaoPorId', 'obterAtasLicitacoes', 'obterOpcoesLicitacoes', 'salvarLicitacao', 'salvarLicitacaoLote', 'excluirLicitacao', 'excluirAtaLicitacao', 'prorrogarAta', 'recalcularSaldosAtas'],
     'fornecedores': ['listarFornecedores', 'buscarFornecedorPorId', 'salvarFornecedor', 'excluirFornecedor'],
     'manutencao': ['recalcularAgregadosCodigoUnico', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2', 'cancelarSaldoPendenteBdProcessos', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas'],
     'diagnostico': ['diagnosticarSistema', 'obterRelatorioDiagnostico', 'diagnosticarCardsRecebimento', 'diagPing'],
@@ -1305,7 +1312,8 @@ function _dgFonteHtml(nomeArquivo) {
 }
 function _dgContratoUi() {
   return {
-    moduloLicitados: ['viewRecebimento', 'recListWrap', 'recWorkspace', 'recWsTitle', 'recItensWrap', 'tblRecBody', 'countRecBadge', 'btnReceberNovo', 'btnAddItem', 'btnConfirmarRecebimento', 'btnFiltrarRec', 'btnLimparRec', 'btnPdfRecebimento', 'fROf', 'fRCodUnico', 'fREmpenho', 'fRFornecedor', 'fRDescricao', 'fRConsumidor', 'fRStatusEntrega', 'fRAno', 'rOf', 'rEmpresa', 'rProcesso', 'rEmpenho', 'rPe', 'rArp', 'rNf', 'rVTotal', 'statRecOfs', 'statRecEntregues', 'statRecPendentes', 'statRecCancelados', 'statRecSaldoCancel', 'statRecFornecedores', 'modalAddItem', 'msgModalAddItem', 'addItemNo', 'addRecebido', 'addFEmb', 'addTotal', 'addPendencia', 'addRegValido', 'addVendProib', 'addManipulado', 'addFabricacao', 'addValidade', 'addIndeterminada', 'addStatusValidade', 'btnConfirmarAddItem', 'modalArmazenar', 'btnConfirmarArmazenar', 'modalEditar', 'btnSalvar', 'eId', 'eNf', 'eRecebEm'],
+    moduloLicitados: ['viewRecebimento', 'recListWrap', 'recWorkspace', 'recWsTitle', 'recItensWrap', 'tblRecBody', 'countRecBadge', 'btnReceberNovo', 'btnAddItem', 'btnConfirmarRecebimento', 'btnFiltrarRec', 'btnLimparRec', 'btnPdfRecebimento', 'fROf', 'fRCodUnico', 'fREmpenho', 'fRFornecedor', 'fRDescricao', 'fRConsumidor', 'fRStatusEntrega', 'fRAno', 'rOf', 'rEmpresa', 'rProcesso', 'rEmpenho', 'rPe', 'rArp', 'rNf', 'rVTotal', 'statRecOfs', 'statRecEntregues', 'statRecPendentes', 'statRecCancelados', 'statRecSaldoCancel', 'statRecFornecedores', 'modalAddItem', 'msgModalAddItem', 'addItemNo', 'addRecebido', 'addFEmb', 'addTotal', 'addPendencia', 'addRegValido', 'addVendProib', 'addManipulado', 'addFabricacao', 'addValidade', 'addIndeterminada', 'addStatusValidade', 'btnConfirmarAddItem', 'modalArmazenar', 'btnConfirmarArmazenar', 'modalEditar', 'btnSalvar', 'eId', 'eNf', 'eRecebEm',
+      'viewLicitacoes', 'licListWrap', 'licWorkspace', 'licWsTitle', 'licItensWrap', 'tblLicBody', 'countLicBadge', 'btnNovaAta', 'btnProrrogarAta', 'btnAddLicItem', 'btnConfirmarAta', 'btnFiltrarLic', 'btnLimparLic', 'btnPdfLic', 'fLicAta', 'fLicPregao', 'fLicFornecedor', 'fLicDescricao', 'fLicCota', 'fLicClassificacao', 'fLicConsumidor', 'licExibirVencidos', 'statLic3m', 'statLic6m', 'statLicTotal', 'statLicVencidos', 'licAta', 'licPregao', 'licValidade', 'licPrazo', 'licLink', 'modalLicItem', 'licItemLote', 'licItemDescricao', 'licItemClassificacao', 'licItemAnvisa', 'licItemMarca', 'licItemVUn', 'licItemQtd', 'licItemTotal', 'licItemFornecedor', 'licItemConsumidor', 'licItemCota', 'btnAddLicItemConfirm', 'modalLicEditar', 'licEditId', 'licEditAta', 'licEditLote', 'licEditValidade', 'licEditPregao', 'licEditPrazo', 'licEditSituacao', 'licEditDescricao', 'licEditClassificacao', 'licEditAnvisa', 'licEditMarca', 'licEditVUn', 'licEditQtd', 'licEditTotal', 'licEditFornecedor', 'licEditConsumidor', 'licEditCota', 'licEditLink', 'btnSalvarLicEdicao', 'modalProrrogarAta', 'licProrrogarAta', 'licProrrogarValidade', 'licProrrogarInfo', 'btnConfirmarProrrogacao'],
     moduloUsuarios: ['tblBody', 'tblLogsBody', 'countBadge', 'countLogsBadge', 'filterNome', 'filterPermissao', 'btnFiltrar', 'btnLimparFiltros', 'logDataIni', 'logDataFim', 'logUsuario', 'logAcao', 'btnFiltrarLogs', 'btnLimparLogs', 'btnAtualizarLogs', 'btnGerarPdfLogs', 'btnGerarPdfDiagnostico', 'btnAbrirTestes', 'modalFormUsuario', 'uId', 'uNome', 'uEmail', 'uSenha', 'uPerm', 'fgSenha', 'fotoPreview', 'inputFotoUsuario', 'btnRemoverFoto', 'btnSalvar', 'modalResetSenha', 'btnConfirmarReset', 'modalExcluir', 'btnConfirmarExcluir', 'btnAbrirConfig', 'confgDiag', 'btnFecharConfig', 'diagConsoleWrap', 'diagConsole', 'diagConsoleClock'],
     moduloFornecedores: ['tblFornBody', 'countFornBadge', 'fFornNome', 'btnFiltrarForn', 'btnLimparForn', 'btnAddFornecedor', 'btnPdfFornecedores', 'modalFormFornecedor', 'fornFormTitle', 'foId', 'foNome', 'foReferencia', 'foEmail', 'foEmailAlt', 'foContato', 'foFone1', 'foContato2', 'foFone2', 'foSite', 'foObs', 'btnSalvarFornecedor', 'modalExcluirFornecedor', 'btnConfirmarExcluirFornecedor', 'modalDetalhesFornecedor', 'fornDetGrid'],
     menuPrincipal: ['loaderWrap', 'cardsGrid', 'cardAdmin', 'btnLogout'],

@@ -21,7 +21,25 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.30 - TESTES DO NAVEGADOR LIGADOS (27/10/2026).
+// - Versão do documento: 5.31 - ABA LICITAÇÕES ENTREGUE (28/10/2026).
+//   A aba **Licitações** (BDLICITAÇÕES) saiu do placeholder e virou tela completa,
+//   no padrão das demais: cards 3m/6m (exclusivos, sem vencidos, clicáveis),
+//   filtros ao digitar (Ata, Pregão, Fornecedor, Descrição, Cota, Classificação,
+//   Consumidor), checkbox "Exibir vencidos" (oculto por padrão), tabela com
+//   DIASVENCER numérico ("VENCIDO" quando <= 0), LINK_LIC_ATA com ícone
+//   `fa-file-contract`, workspace "Nova Ata" com modal de item (estilo
+//   Recebimento), edição individual, prorrogação e exclusão por item/ATA.
+//   Contrato da aba: **21 colunas** (COL_LIC_LINK_ATA=20) e nova aba
+//   **LISTA ITEMS** (4 colunas, sem ID) para DESCRIÇÃO/CLASSIFICAÇÃO.
+//   CODIGO = ATA+LOTEITEM (prorrogado +ID); SITUACAO VÁLIDA/CANCELADA/VALIDA(P);
+//   SALDODEATA = QTDLICITADA − Σ QTD dos BDPROCESSOS com o mesmo CODLIC.
+//   Editar ATA/LOTEITEM recalcula o CODIGO e propaga BDPROCESSOS.CODLIC no mesmo
+//   lock; excluir bloqueia quando há processo vinculado. COLAB escreve;
+//   CONVIDADO é somente leitura. A aba passou a ser a **ativa por padrão** no
+//   moduloLicitados (antes era Recebidos). Servidor em mdlicitados **v3.2**
+//   (BLOCO 8), config **v1.14**, diagnosticos **v4.18** e suíte **v1.19**
+//   (LICIT-01..03; previsão 458/458).
+//   5.30 (histórico) - TESTES DO NAVEGADOR LIGADOS (27/10/2026).
 //   `testesNavegador.html` virou PARTIAL (sem DOCTYPE/html/head/body) e o
 //   include em `telaTestes.html` (v1.2) está ATIVO — antes comentado, o botão
 //   "Testes do Navegador" respondia "Módulo de navegador não carregado". O
@@ -476,20 +494,20 @@
 //
 // | Arquivo                | Versão viva              | Responsabilidade                                              |
 // |------------------------|--------------------------|---------------------------------------------------------------|
-// | CONFIG.GS              | v1.13                    | Constantes, índices, rotas (gate C21 via PAGINAS_PROTEGIDAS, sem rota de foto; ?page=testes desde a Fase 2), ID_PASTA_FOTOS_DRIVE, abas de histórico TESTES/TESTES_DETALHES, BDFORNECEDORES 11 cols, contratos de guard (FUNCOES_ESCRITA/LEITURA/MANUTENCAO_COM_GUARD); C11: SPREADSHEET_ID por Script Property + fallback validado. VERSAO_SISTEMA **V.1.13.0**. onOpen/abrirTestes (menu da planilha). |
+// | CONFIG.GS              | v1.14                    | Constantes, índices, rotas (gate C21 via PAGINAS_PROTEGIDAS, sem rota de foto; ?page=testes desde a Fase 2), ID_PASTA_FOTOS_DRIVE, abas de histórico TESTES/TESTES_DETALHES, BDFORNECEDORES 11 cols, contratos de guard (FUNCOES_ESCRITA/LEITURA/MANUTENCAO_COM_GUARD); C11: SPREADSHEET_ID por Script Property + fallback validado. VERSAO_SISTEMA **V.1.13.0**. onOpen/abrirTestes (menu da planilha). v1.14: BDLICITAÇÕES com 21 colunas (COL_LIC_LINK_ATA=20) e aba **LISTA ITEMS** (COL_LI_*, 4 colunas, sem ID) para o catálogo de descrições da aba Licitações. |
 // | UTEIS.GS               | v1.12                    | Globais únicas, hash (C09: sal por usuário `sha256$salt$hash` + migração do legado), sessões (C10: UUID; C13: faxina marca ATIVA vencida), `_executarComLock` (C12), logs, login, helpers Drive/foto (C18: exibição via Data URL; v1.12: _fotoSniffMime normaliza byte[] COM SINAL com & 0xFF — sniff de PNG funcionava errado no runtime), reparo de fotos, AUTORIZAÇÃO (exigirSessao/exigirLeitura/exigirAdminManutencao/exigirNivel) e gate de rota `_tokenRotaValido` (C21). |
 // | MDUSUARIOS.GS          | v2.7                     | CRUD de usuários (C09: senha com sal; C12: lock), foto, exclusão com lixeira, logs e opções de log. Leituras com exigirLeitura(token). |
-// | MDLICITADOS.GS         | v3.1                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo (C49: STATUS EMPENHO col. 18 decide CANCELADO/SALDO CANCELADO; 4º argumento) + _statusEmpenhoCancelado + _statusTravado, CRUD, recálculo, reparos (C42 aplicado; wrappers temporários removidos), cache e Recebimento (trava R9 no status); C07 data local no filtro; C08 status SUCESSO nos logs; C12 lock nas escritas com ID. Cabeçalho v3.1 = regra C49 (a v2.9 documentada antes estava revogada). Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). |
+// | MDLICITADOS.GS         | v3.2                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo (C49: STATUS EMPENHO col. 18 decide CANCELADO/SALDO CANCELADO; 4º argumento) + _statusEmpenhoCancelado + _statusTravado, CRUD, recálculo, reparos (C42 aplicado; wrappers temporários removidos), cache e Recebimento (trava R9 no status); C07 data local no filtro; C08 status SUCESSO nos logs; C12 lock nas escritas com ID. Cabeçalho v3.1 = regra C49 (a v2.9 documentada antes estava revogada). Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). v3.2 (BLOCO 8): CRUD da BDLICITAÇÕES — listarLicitacoes, buscarLicitacaoPorId, obterAtasLicitacoes, obterOpcoesLicitacoes (LISTA ITEMS + BDFORNECEDORES.REFERENCIA), salvarLicitacaoLote, salvarLicitacao (recalcula CODIGO e propaga BDPROCESSOS.CODLIC), excluirLicitacao, excluirAtaLicitacao, prorrogarAta (VALIDA(P) + sufixo do ID) e recalcularSaldosAtas. |
 // | MDFORNECEDORES.GS      | v1.0                     | CRUD exclusivo da tela; grava somente BDFORNECEDORES e LOGS. Leituras com exigirLeitura(token). |
-// | DIAGNOSTICOS.GS        | v4.17                    | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46); infra_rotas exige C21 e proíbe rota de foto (C18); self-check do SPREADSHEET_ID (C11); C40 confere cabeçalhos críticos (warning de deslocamento); C49: proc_agreg repassa STATUS EMPENHO à régua e proc_regras avisa status cancelado sem empenho marcado / empenho cancelado com status comum. v4.12: diagnosticarReferenciasDuplicadas normaliza acento do cabeçalho + fallback COL_FORN_*. v4.13: usr_integ aceita hash C09 (_dgHashLoginValido) e fn_orfas segue delegação _...SemLock; scanner sess_guard segue a delegação C12 (fim do falso positivo). v4.15: grupo `testes` do contrato (7 funções do runner), ui_contratos da telaTestes (21 IDs) e infra_rotas com testesNavegador. v4.16: `btnAbrirTestes` (Ambiente de Testes na engrenagem) entra em ui_contratos. v4.17: infra_rotas exige o include de testesNavegador ATIVO, o arquivo como PARTIAL (sem DOCTYPE/<html>) e `testesExecutarNavegador()`. |
+// | DIAGNOSTICOS.GS        | v4.18                    | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46); infra_rotas exige C21 e proíbe rota de foto (C18); self-check do SPREADSHEET_ID (C11); C40 confere cabeçalhos críticos (warning de deslocamento); C49: proc_agreg repassa STATUS EMPENHO à régua e proc_regras avisa status cancelado sem empenho marcado / empenho cancelado com status comum. v4.12: diagnosticarReferenciasDuplicadas normaliza acento do cabeçalho + fallback COL_FORN_*. v4.13: usr_integ aceita hash C09 (_dgHashLoginValido) e fn_orfas segue delegação _...SemLock; scanner sess_guard segue a delegação C12 (fim do falso positivo). v4.15: grupo `testes` do contrato (7 funções do runner), ui_contratos da telaTestes (21 IDs) e infra_rotas com testesNavegador. v4.16: `btnAbrirTestes` (Ambiente de Testes na engrenagem) entra em ui_contratos. v4.17: infra_rotas exige o include de testesNavegador ATIVO, o arquivo como PARTIAL (sem DOCTYPE/<html>) e `testesExecutarNavegador()`. |
 // | index.html             | v1.6                     | Login, modal de sessão, senhas, anti-loop, successState e navegação com ?t=token (C21). |
 // | menuPrincipal.html     | v2.8                     | Menu por papel, watchdog v2.6, avatar Data URL, card Fornecedores e navegação com ?t=token + strip (C21). v2.8: card **Ambiente de Testes** removido do menu — a entrada é o botão da engrenagem (moduloUsuarios, ADMIN). |
 // | moduloUsuarios.html    | v3.6 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B) e navegação com ?t=token + strip (C21). v3.6: dialog da engrenagem ganhou o botão **Ambiente de Testes** (`btnAbrirTestes`, ADMIN, abre ?page=testes em nova aba). |
-// | moduloLicitados.html   | v2.7 / w2.6              | Cinco abas, Recebimento restaurado, PDFs (6 cards: + Saldo Cancelado, EXCEDENTE em Entregues), loader guard, restore idempotente, watchdog e navegação com ?t=token + strip (C21). |
+// | moduloLicitados.html   | v2.8 / w2.6              | Seis abas (Licitações ativa por padrão), Recebimento restaurado, PDFs (6 cards: + Saldo Cancelado, EXCEDENTE em Entregues), loader guard, restore idempotente, watchdog e navegação com ?t=token + strip (C21). v2.8: aba **Licitações** completa (cards 3m/6m, filtros ao digitar, checkbox "Exibir vencidos", workspace "Nova Ata" + modal de item, edição individual, prorrogação, exclusão por item/ATA, link da ata e PDF). |
 // | moduloFornecedores.html| v1.3 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). |
-// | AGENTS.GS              | documento (v5.30)        | Somente comentários de linha; não usar /* ... */. |
+// | AGENTS.GS              | documento (v5.31)        | Somente comentários de linha; não usar /* ... */. |
 // | sigasMemory.md         | memória viva (v7)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
-// | TESTESISTEMA.GS        | v1.18                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de **31 casos** (cobertura **82/82** com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS com 19 códigos) e regressão por bug (R14). v1.16: restauração da suíte real (a versão em produção no commit ffca2c0 era um stub de 2 casos) + RUN-01. v1.17: RUN-01 corrigido após a 1ª execução real (419/408/11) - cobre os dois caminhos de isolamento e prova que a cópia da suíte sobrevive ao run. v1.18: 2ª execução real (421/410/11, todas no RUN-01) mostrou typo do TESTE no filtro por módulo; o módulo agora vem do catálogo (PARSER-01). Executada em 27/10/2026: **422/422, RUN-01 79/79**. |
+// | TESTESISTEMA.GS        | v1.19                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de **34 casos** (cobertura **92/92** com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS com 19 códigos) e regressão por bug (R14). v1.16: restauração da suíte real (a versão em produção no commit ffca2c0 era um stub de 2 casos) + RUN-01. v1.17: RUN-01 corrigido após a 1ª execução real (419/408/11) - cobre os dois caminhos de isolamento e prova que a cópia da suíte sobrevive ao run. v1.18: 2ª execução real (421/410/11, todas no RUN-01) mostrou typo do TESTE no filtro por módulo; o módulo agora vem do catálogo (PARSER-01). Executada em 27/10/2026: **422/422, RUN-01 79/79**. v1.19: casos **LICIT-01..03** (CRUD da ata em lote, prorrogação e opções/guard); previsão de **458/458** até a próxima execução real. |
 // | TESTESRUNNER.GS        | v1.2                     | Fase 2 — runner FATIADO do Ambiente de Testes: `testarAmbiente` (boot real: versão, usuário/permissão, planilha, abas do contrato + TESTES/TESTES_DETALHES, estado ativo, catálogo + cobertura, mapa de erros, histórico, detalhes por runId, fontes do frontend), `testesIniciar` (cópia isolada C48 + estado; v1.2: dentro da suíte REUTILIZA a cópia temporária), `testesStatus`, `testesExecutarProximo` (1 caso por fatia), `testesFinalizar` (histórico + lixeira, exceto cópia reutilizada), `testesForcarLimpeza` e `testesRegistrarResultadosNavegador`. 6 escritas exigem ADMIN (C02); o boot exige leitura (C04). Estado em Script Properties (9KB/valor) e evidência em TESTES_DETALHES. |
 // | telaTestes.html        | v1.2                     | Tela ?page=testes (ADMIN): boot, cobertura, mapa de erros (filtro/JSON/CSV), histórico com detalhes por runId, execução fatiada (rápido/completo), retomar e forçar limpeza. v1.1: CSS `.hidden`, cobertura ligada em `catalogo.cobertura`, versão sem 'vv', progresso com índice inicial, botão manual com token e painéis que voltaram a aparecer. v1.2: include de testesNavegador ATIVO, tabela de resultados do navegador, `window.__TT_FONTES` e auxiliares `_tt*` (render + CSV do mapa + NAV-08). |
 // | testesNavegador.html   | v1.1                     | PARTIAL (include de telaTestes): helpers puros espelhando moduloLicitados (esc, escJs, parseNumero, formatarMoedaBR, verificarPendEntregue, formatarDataDisplay), 8 casos NAV e `testesExecutarNavegador()` — 80 asserções; NAV-07 compara de verdade com o source extraído do servidor. v1.1: deixou de ser página (sem DOCTYPE/html) e a fixture XSS não fecha mais o bloco de script. |
@@ -602,7 +620,14 @@
 //   47 TROC. MARC.; 48 CART. TROCA; 49 DATA FIN.; 50 APTONOTIF;
 //   51 PROCNOTIF; 52 PUBLICADO; 53 SOLICSANC; 54 PROCSANC;
 //   55-57 EMBREVE1-3; 58 STATUSFINAL. Em Breve 4/5 removidas em 20/10/2026.
-// - BDLICITAÇÕES (20).
+// - BDLICITAÇÕES (21): ID, CODIGO, VALIDADE, DIASVENCER, PREGAO, PRAZOENTREGA,
+//   ATA, SITUACAO, COTA, LOTEITEM, DESCRICAO, CLASSIFICACAO, ANVISA, MARCA,
+//   VALORUNITARIO, QTDLICITADA, VALORTOTAL, FORNECEDOR, CONSUMIDOR,
+//   SALDODEATA, LINK_LIC_ATA. CODIGO = ATA+LOTEITEM (prorrogado: +ID);
+//   SITUACAO VÁLIDA/CANCELADA/VALIDA(P); SALDODEATA = QTDLICITADA − Σ QTD
+//   dos BDPROCESSOS com o mesmo CODLIC.
+// - LISTA ITEMS (4, sem ID): CÓDIGO BR, ITEM/DESCRIÇÃO, CLASSIFICAÇÃO,
+//   PADRONIZAÇÃO — catálogo de descrições usado pela aba Licitações.
 // - BDFORNECEDORES (11): ID, FORNECEDOR, REFERENCIA, E-MAIL, E-MAIL ALT, CONTATO,
 //   FONE1, CONTATO2, FONE2, SITE, OBS.
 // - TESTES (14): DATA, HORA, USUARIO, MODO, FILTRO, TOTAL, PASSOU, FALHOU,
@@ -892,6 +917,14 @@
 //   o número 330/330 era irreproduzível com o arquivo em produção. Antes de
 //   publicar, o total de asserções precisa ser lido da execução real, e o
 //   arquivo da suíte precisa ser conferido contra o commit de origem.
+// - 28/10 (aba Licitações): backend BLOCO 8 em mdlicitados v3.2 (10 funções
+//   públicas + helpers de data/código/saldo/processos), config v1.14
+//   (COL_LIC_LINK_ATA=20 e LISTA ITEMS), moduloLicitados v2.8 (tela, workspace,
+//   modais, PDF e loader_licitacoes; aba ativa por padrão) e diagnosticos v4.18
+//   (contrato de 21 colunas, LISTA ITEMS, grupo `licitacoes`, 65 IDs novos de
+//   UI). Suíte v1.19 com LICIT-01..03 (34 casos, cobertura 92/92). Nenhum dado
+//   da planilha foi alterado pelos testes até a execução real; `node --check`
+//   OK nos 4 arquivos .js e nos 5 blocos <script> do HTML.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //

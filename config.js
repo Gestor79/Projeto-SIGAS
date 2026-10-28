@@ -48,6 +48,8 @@ const ABA_BDLICITACOES = 'BDLICITAÇÕES';
 const ABA_BDFORNECEDORES = 'BDFornecedores';
 const ABA_BDBR = 'BDBR';
 const ABA_BDBR_LIST = 'BDBRList';
+// Catálogo de descrições usado pela aba Licitações (sem ID; 4 colunas).
+const ABA_LISTA_ITEMS = 'LISTA ITEMS';
 
 // === ABAS DE HISTÓRIO DO AMBIENTE DE TESTES (Fase 2) ===
 // Criadas SOB DEMANDA pelo runner (testesIniciar / registros do navegador),
@@ -196,7 +198,7 @@ const COL_PA_EMBREVE2 = 56;
 const COL_PA_EMBREVE3 = 57;
 const COL_PA_STATUSFINAL = 58;
 
-// === COLUNAS - BDLICITAÇÕES ===
+// === COLUNAS - BDLICITAÇÕES (21 colunas) ===
 const COL_LIC_ID = 0;
 const COL_LIC_CODIGO = 1;
 const COL_LIC_VALIDADE = 2;
@@ -215,8 +217,9 @@ const COL_LIC_VALORUNITARIO = 14;
 const COL_LIC_QTDLICITADA = 15;
 const COL_LIC_VALORTOTAL = 16;
 const COL_LIC_FORNECEDOR = 17;
-const COL_LIC_SALDODEATA = 18;
-const COL_LIC_CONSUMIDOR = 19;
+const COL_LIC_CONSUMIDOR = 18;
+const COL_LIC_SALDODEATA = 19;
+const COL_LIC_LINK_ATA = 20;
 
 // === COLUNAS - BDFORNECEDORES (11 colunas — v1.9) ===
 const COL_FORN_ID = 0;
@@ -246,6 +249,12 @@ const COL_BRL_ID = 0;
 const COL_BRL_TIPO = 1;
 const COL_BRL_ITEM = 2;
 
+// === COLUNAS - LISTA ITEMS (4 colunas, sem ID) ===
+const COL_LI_CODIGO_BR = 0;
+const COL_LI_DESCRICAO = 1;
+const COL_LI_CLASSIFICACAO = 2;
+const COL_LI_PADRONIZACAO = 3;
+
 // === SESSÃO (v2.1 — D1/D2/D4) ===
 const TIMEOUT_INATIVIDADE_MINUTOS = 20;      // ✅ D1 (para testar, mude aqui; o cliente lê este valor)
 const VALIDADE_MAXIMA_SESSAO_HORAS = 24;
@@ -272,6 +281,8 @@ const FUNCOES_ESCRITA_COM_GUARD = [
   'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado',
   'confirmarRecebimento', 'salvarItemBR', 'excluirItemBR',
   'salvarItemBDBRList', 'excluirItemBDBRList',
+  'salvarLicitacao', 'salvarLicitacaoLote', 'excluirLicitacao',
+  'excluirAtaLicitacao', 'prorrogarAta', 'recalcularSaldosAtas',
   'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar',
   'testesForcarLimpeza', 'testesRegistrarResultadosNavegador'
 ];
@@ -288,6 +299,7 @@ const FUNCOES_LEITURA_COM_GUARD = [
   'listarRegistrosLicitados', 'buscarRegistroLicitadoPorId', 'filtrarRegistrosLicitados',
   'obterAnosLicitados', 'listarRecebimentos', 'getOfRecebimentoCompleta',
   'obterAnosRecebimento', 'listarItensBR', 'buscarItemBRPorId', 'listarBDBRList',
+  'listarLicitacoes', 'buscarLicitacaoPorId', 'obterAtasLicitacoes', 'obterOpcoesLicitacoes',
   'obterRelatorioDiagnostico', 'testarAmbiente'
 ];
 

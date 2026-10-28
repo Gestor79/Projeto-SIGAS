@@ -363,6 +363,9 @@ function testesCatalogo_() {
     { id: 'CRUD-F-01', modulo: 'CRUD_FORNECEDOR', nome: 'Ciclo completo de Fornecedor (criar → ler → editar → excluir) com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdFornecedores.js', cobre: ['listarFornecedores', 'buscarFornecedorPorId', 'salvarFornecedor', 'excluirFornecedor'], correcao: 'Conferir a função apontada e o teardown (nenhum dado de teste pode sobrar).', executar: testarCicloFornecedor },
     { id: 'CRUD-I-01', modulo: 'CRUD_ITENS_BR', nome: 'Ciclo completo de Item BDBR com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdlicitados.js (itens BR)', cobre: ['buscarItemBRPorId', 'salvarItemBR', 'excluirItemBR'], correcao: 'Conferir a função apontada e o teardown.', executar: testarCicloItensBR },
     { id: 'CRUD-L-01', modulo: 'CRUD_BDBR_LIST', nome: 'Ciclo completo de Item de Lista Suspensa (BDBRList) com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdlicitados.js (BDBRList)', cobre: ['salvarItemBDBRList', 'excluirItemBDBRList'], correcao: 'Conferir a função apontada e o teardown.', executar: testarCicloBDBRList },
+    { id: 'LICIT-01', modulo: 'CRUD_LICITACOES', nome: 'Ciclo de Licitações: ata em lote, edição com recálculo de CODIGO, saldo e exclusão por item/ATA', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdlicitados.js (BDLICITAÇÕES)', cobre: ['salvarLicitacaoLote', 'salvarLicitacao', 'buscarLicitacaoPorId', 'listarLicitacoes', 'excluirLicitacao', 'excluirAtaLicitacao', 'recalcularSaldosAtas'], correcao: 'Conferir o CRUD da ata (CODIGO = ATA+LOTEITEM), o saldo (QTDLICITADA − processos) e o teardown da ATA de teste.', executar: testarCicloLicitacao },
+    { id: 'LICIT-02', modulo: 'PRORROGACAO_LICITACOES', nome: 'Prorrogação de ATA: copia itens válidos, novo CODIGO com ID e SITUACAO VALIDA(P)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdlicitados.js (prorrogarAta)', cobre: ['prorrogarAta', 'obterAtasLicitacoes'], correcao: 'Conferir a cópia apenas dos itens válidos, o sufixo do ID no CODIGO e a independência da ATA prorrogada.', executar: testarProrrogacaoAta },
+    { id: 'LICIT-03', modulo: 'OPCOES_LICITACOES', nome: 'Opções de Licitações (LISTA ITEMS/fornecedores/domínios) e guard de leitura', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js (obterOpcoesLicitacoes)', cobre: ['obterOpcoesLicitacoes'], correcao: 'Conferir a leitura da aba LISTA ITEMS, o Select2 de fornecedores e o fail-closed sem token.', executar: testarOpcoesLicitacoes },
     { id: 'SESS-02', modulo: 'SESSOES_CICLO', nome: 'Ciclo real de sessão: validar, verificar ativa, encerrar e faxina (cópia temporária)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TOKEN', arquivo: 'uteis.js (validarTokenSessao/_verificarSessaoAtiva/encerrarSessao/limparSessoesMortas)', cobre: ['validarTokenSessao', '_verificarSessaoAtiva', 'encerrarSessao', 'limparSessoesMortas'], correcao: 'Conferir o ciclo da sessão na aba SESSOES e a faxina C03/C13.', executar: testarCicloSessaoCompleto },
     { id: 'TRIG-01', modulo: 'TRIGGERS_SESSOES', nome: 'Triggers de limpeza por inspeção de fonte (nunca instala trigger real)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_SESSAO_GUARD', arquivo: 'uteis.js (instalar/desinstalarTriggerLimpezaSessoes)', cobre: ['instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes'], correcao: 'Manter exigirAdminManutencao, deduplicação antes de instalar e gatilho diário 05h.', executar: testarTriggersLimpezaSessoes },
     { id: 'USER-01', modulo: 'CRUD_USUARIO', nome: 'Ciclo de usuário (criar, buscar por id, resetar senha, excluir) com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdusuarios.js', cobre: ['buscarUsuarioPorId', 'resetarSenhaUsuario', 'excluirUsuario'], correcao: 'Conferir a função apontada e o teardown (nenhum usuário de teste pode sobrar).', executar: testarCicloUsuarioAdm },
@@ -1869,8 +1872,252 @@ function testarCicloBDBRList(rel) {
   }
 }
 
+/**
+ * Data ISO (yyyy-MM-dd) deslocada em dias — usada pelos casos de Licitações.
+ */
+function _licIsoTeste(dias) {
+  return Utilities.formatDate(new Date(Date.now() + (Number(dias) || 0) * 86400000), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+}
+
+/**
+ * LICIT-01 — Ciclo completo da BDLICITAÇÕES:
+ * 1. Rejeita ata sem itens e item sem descrição.
+ * 2. Cadastra a ata em lote (2 itens) e confere CODIGO = ATA + LOTEITEM.
+ * 3. Bloqueia duplicidade de código.
+ * 4. Lista, busca por ID e edita o LOTEITEM (recalcula o CODIGO).
+ * 5. Recalcula saldos, exclui um item e depois a ATA inteira (teardown).
+ */
+function testarCicloLicitacao(rel) {
+  var mod = 'CRUD_LICITACOES';
+  Logger.log('▶ Iniciando teste de ciclo: Licitações...');
+
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  var token = sessaoTeste.token;
+  var ata = 'TESTE_AUTO_' + new Date().getTime();
+
+  if (!token) {
+    _assert(false, 'Não foi possível obter sessão ADMIN/COLAB para o CRUD: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+
+  try {
+    var validade = _licIsoTeste(90);
+    var dadosAta = { ata: ata, validade: validade, pregao: '9999/2026', prazoEntrega: '20', link: 'https://sigas.teste.local/ata' };
+    var itemBase = {
+      loteItem: '1',
+      descricao: '[TESTE_AUTO] Item de licitação 1',
+      classificacao: 'CLASSIF_TESTE',
+      anvisa: '1023904520019',
+      marca: 'MARCA_TESTE',
+      valorUnitario: 2.5,
+      qtdLicitada: 100,
+      fornecedor: 'FORN_TESTE',
+      consumidor: 'CTSMC',
+      cota: 'PRINCIPAL'
+    };
+
+    // 1. Cenários negativos
+    var semItens = salvarLicitacaoLote(dadosAta, [], token);
+    _assert(semItens && semItens.sucesso === false, 'salvarLicitacaoLote deve rejeitar ata sem itens', mod, rel);
+
+    var itemInvalido = { loteItem: '1', descricao: '', valorUnitario: 1, qtdLicitada: 10 };
+    var invalido = salvarLicitacaoLote(dadosAta, [itemInvalido], token);
+    _assert(invalido && invalido.sucesso === false, 'salvarLicitacaoLote deve rejeitar item sem DESCRIÇÃO', mod, rel);
+
+    // 2. Cadastro em lote
+    var item2 = { loteItem: '2', descricao: '[TESTE_AUTO] Item de licitação 2', classificacao: 'CLASSIF_TESTE', valorUnitario: 1.75, qtdLicitada: 40, fornecedor: 'FORN_TESTE', consumidor: 'S. BUCAL', cota: 'EXCLUSIVA' };
+    var lote = salvarLicitacaoLote(dadosAta, [itemBase, item2], token);
+    _assert(lote && lote.sucesso === true, 'salvarLicitacaoLote deve cadastrar a ata com 2 itens', mod, rel);
+    _assert(lote && lote.codigos && lote.codigos.length === 2, 'salvarLicitacaoLote deve retornar os 2 códigos gerados', mod, rel);
+    _assertEqual(lote && lote.codigos ? lote.codigos[0] : '', ata + '1', 'CODIGO deve ser ATA + LOTEITEM (sem separador)', mod, rel);
+
+    // 3. Duplicidade de código na mesma ATA
+    var dup = salvarLicitacaoLote(dadosAta, [itemBase], token);
+    _assert(dup && dup.sucesso === false, 'salvarLicitacaoLote deve bloquear CODIGO duplicado', mod, rel);
+
+    // 4. Listagem e busca
+    var lista = listarLicitacoes(token);
+    _assert(lista && lista.sucesso === true, 'listarLicitacoes deve responder com sucesso', mod, rel);
+    var daAta = (lista && lista.dados ? lista.dados : []).filter(function (r) { return r.ata === ata; });
+    _assertEqual(daAta.length, 2, 'listarLicitacoes deve trazer os 2 itens da ATA de teste', mod, rel);
+
+    var alvo = daAta.filter(function (r) { return r.loteItem === '1'; })[0];
+    _assertNaoNulo(alvo, 'O item de lote 1 deve existir na listagem', mod, rel);
+    if (!alvo) return;
+
+    var busca = buscarLicitacaoPorId(alvo.id, token);
+    _assert(busca && busca.sucesso === true && busca.dados, 'buscarLicitacaoPorId deve encontrar o item', mod, rel);
+    _assertEqual(busca && busca.dados ? busca.dados.codigo : '', ata + '1', 'buscarLicitacaoPorId deve devolver o CODIGO correto', mod, rel);
+
+    // 5. Edição do LOTEITEM → recálculo do CODIGO
+    var edicao = salvarLicitacao({
+      id: alvo.id,
+      ata: ata,
+      loteItem: '1A',
+      validade: validade,
+      pregao: '9999/2026',
+      prazoEntrega: '20',
+      situacao: 'VÁLIDA',
+      descricao: alvo.descricao,
+      classificacao: alvo.classificacao,
+      anvisa: alvo.anvisa,
+      marca: alvo.marca,
+      valorUnitario: alvo.valorUnitario,
+      qtdLicitada: alvo.qtdLicitada,
+      fornecedor: alvo.fornecedor,
+      consumidor: alvo.consumidor,
+      cota: alvo.cota,
+      link: alvo.link
+    }, token);
+    _assert(edicao && edicao.sucesso === true, 'salvarLicitacao deve editar o item', mod, rel);
+    _assertEqual(edicao && edicao.codigo ? edicao.codigo : '', ata + '1A', 'Editar o LOTEITEM deve recalcular o CODIGO', mod, rel);
+
+    // 6. Saldo recalculado (sem processos vinculados, saldo = QTDLICITADA)
+    var rec = recalcularSaldosAtas(token);
+    _assert(rec && rec.sucesso === true, 'recalcularSaldosAtas deve concluir com sucesso', mod, rel);
+
+    // 7. Exclusão por item e por ATA
+    var segundo = daAta.filter(function (r) { return r.loteItem === '2'; })[0];
+    if (segundo) {
+      var excItem = excluirLicitacao(segundo.id, token);
+      _assert(excItem && excItem.sucesso === true, 'excluirLicitacao deve remover o item sem processo vinculado', mod, rel);
+    }
+
+    var excAta = excluirAtaLicitacao(ata, token);
+    _assert(excAta && excAta.sucesso === true, 'excluirAtaLicitacao deve remover as linhas restantes da ATA', mod, rel);
+
+    var depois = listarLicitacoes(token);
+    var restantes = (depois && depois.dados ? depois.dados : []).filter(function (r) { return r.ata === ata; });
+    _assertEqual(restantes.length, 0, 'Nenhum item da ATA de teste pode sobrar após a exclusão', mod, rel);
+  } catch (err) {
+    _assert(false, 'Erro inesperado no ciclo de Licitações: ' + err.message, mod, rel);
+  } finally {
+    // TEARDOWN OBRIGATÓRIO
+    try {
+      var limpeza = excluirAtaLicitacao(ata, token);
+      if (limpeza && limpeza.sucesso) Logger.log('🧹 Teardown: ATA de teste ' + ata + ' removida.');
+    } catch (eLimpeza) {
+      Logger.log('⚠️ Falha ao remover a ATA de teste ' + ata + ': ' + eLimpeza.message);
+    }
+    _limparSessaoTeste(sessaoTeste);
+  }
+}
+
+/**
+ * LICIT-02 — Prorrogação de ATA:
+ * copia somente itens válidos, gera CODIGO com sufixo do ID, grava
+ * SITUACAO = VALIDA(P) e mantém o número original da ATA.
+ */
+function testarProrrogacaoAta(rel) {
+  var mod = 'PRORROGACAO_LICITACOES';
+  Logger.log('▶ Iniciando teste de prorrogação de ATA...');
+
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  var token = sessaoTeste.token;
+  var ata = 'TESTE_PROR_' + new Date().getTime();
+
+  if (!token) {
+    _assert(false, 'Não foi possível obter sessão ADMIN/COLAB para a prorrogação: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+
+  try {
+    var validade = _licIsoTeste(60);
+    var dadosAta = { ata: ata, validade: validade, pregao: '8888/2026', prazoEntrega: '15' };
+    var itens = [
+      { loteItem: '1', descricao: '[TESTE_AUTO] Prorrogável 1', classificacao: 'CLASSIF_TESTE', valorUnitario: 3, qtdLicitada: 10, fornecedor: 'FORN_TESTE', consumidor: 'CTSMC', cota: 'PRINCIPAL' },
+      { loteItem: '2', descricao: '[TESTE_AUTO] Prorrogável 2', classificacao: 'CLASSIF_TESTE', valorUnitario: 4, qtdLicitada: 20, fornecedor: 'FORN_TESTE', consumidor: 'CTSMC', cota: 'PRINCIPAL' }
+    ];
+    var lote = salvarLicitacaoLote(dadosAta, itens, token);
+    _assert(lote && lote.sucesso === true, 'A ATA base da prorrogação deve ser cadastrada', mod, rel);
+
+    var lista = listarLicitacoes(token);
+    var daAta = (lista && lista.dados ? lista.dados : []).filter(function (r) { return r.ata === ata; });
+    _assertEqual(daAta.length, 2, 'A ATA base deve ter 2 itens antes da prorrogação', mod, rel);
+
+    // Cancela o item 2: só o item 1 deve ser copiado.
+    var item2 = daAta.filter(function (r) { return r.loteItem === '2'; })[0];
+    if (item2) {
+      var cancel = salvarLicitacao({
+        id: item2.id, ata: ata, loteItem: item2.loteItem, validade: item2.validade,
+        pregao: item2.pregao, prazoEntrega: item2.prazoEntrega, situacao: 'CANCELADA',
+        descricao: item2.descricao, classificacao: item2.classificacao, anvisa: item2.anvisa,
+        marca: item2.marca, valorUnitario: item2.valorUnitario, qtdLicitada: item2.qtdLicitada,
+        fornecedor: item2.fornecedor, consumidor: item2.consumidor, cota: item2.cota, link: item2.link
+      }, token);
+      _assert(cancel && cancel.sucesso === true, 'O item 2 deve ser cancelado antes da prorrogação', mod, rel);
+    }
+
+    var novaValidade = _licIsoTeste(180);
+    var pror = prorrogarAta(ata, novaValidade, token);
+    _assert(pror && pror.sucesso === true, 'prorrogarAta deve concluir com sucesso', mod, rel);
+    _assertEqual(pror && pror.codigos ? pror.codigos.length : 0, 1, 'prorrogarAta deve copiar apenas o item válido', mod, rel);
+    _assert((pror && pror.codigos && pror.codigos[0] ? pror.codigos[0] : '').indexOf(ata + '1') === 0,
+      'O CODIGO da prorrogada deve manter ATA + LOTEITEM e receber o sufixo do ID', mod, rel);
+
+    var depois = listarLicitacoes(token);
+    var linhas = (depois && depois.dados ? depois.dados : []).filter(function (r) { return r.ata === ata; });
+    var prorrogada = linhas.filter(function (r) { return r.situacao === 'VALIDA(P)'; });
+    var original = linhas.filter(function (r) { return r.codigo === ata + '1'; });
+    _assertEqual(prorrogada.length, 1, 'A prorrogada deve aparecer com SITUACAO VALIDA(P)', mod, rel);
+    _assertEqual(original.length, 1, 'A linha original deve continuar existindo como VÁLIDA', mod, rel);
+    if (original.length) _assertEqual(original[0].situacao, 'VÁLIDA', 'A ATA original deve permanecer VÁLIDA', mod, rel);
+
+    var atas = obterAtasLicitacoes(token);
+    _assert(atas && atas.sucesso === true, 'obterAtasLicitacoes deve responder com sucesso', mod, rel);
+    _assert((atas && atas.dados ? atas.dados : []).some(function (a) { return a.ata === ata; }),
+      'obterAtasLicitacoes deve listar a ATA com itens válidos', mod, rel);
+  } catch (err) {
+    _assert(false, 'Erro inesperado na prorrogação de ATA: ' + err.message, mod, rel);
+  } finally {
+    try {
+      var limpeza = excluirAtaLicitacao(ata, token);
+      if (limpeza && limpeza.sucesso) Logger.log('🧹 Teardown: ATA de teste ' + ata + ' removida (original + prorrogada).');
+    } catch (eLimpeza) {
+      Logger.log('⚠️ Falha ao remover a ATA de teste ' + ata + ': ' + eLimpeza.message);
+    }
+    _limparSessaoTeste(sessaoTeste);
+  }
+}
+
+/**
+ * LICIT-03 — Opções da tela de Licitações e guard de leitura.
+ */
+function testarOpcoesLicitacoes(rel) {
+  var mod = 'OPCOES_LICITACOES';
+  Logger.log('▶ Iniciando teste de opções de Licitações...');
+
+  var sessaoTeste = _obterTokenTesteParaCrud();
+  var token = sessaoTeste.token;
+
+  if (!token) {
+    _assert(false, 'Não foi possível obter sessão ADMIN/COLAB para as opções: ' + (sessaoTeste.erro || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+
+  try {
+    var r = obterOpcoesLicitacoes(token);
+    _assert(r && r.sucesso === true, 'obterOpcoesLicitacoes deve responder com sucesso', mod, rel);
+    var d = (r && r.dados) || {};
+    _assert(d.listaItens instanceof Array, 'obterOpcoesLicitacoes deve devolver listaItens como array', mod, rel);
+    _assert(d.fornecedores instanceof Array, 'obterOpcoesLicitacoes deve devolver fornecedores como array', mod, rel);
+    _assert((d.consumidores || []).indexOf('CTSMC') !== -1, 'Consumidores deve conter CTSMC', mod, rel);
+    _assert((d.consumidores || []).indexOf('S. BUCAL') !== -1, 'Consumidores deve conter S. BUCAL', mod, rel);
+    _assert((d.cotas || []).indexOf('PRINCIPAL') !== -1, 'Cotas deve conter PRINCIPAL', mod, rel);
+    _assert((d.situacoes || []).indexOf('VALIDA(P)') !== -1, 'Situações deve conter VALIDA(P)', mod, rel);
+
+    var semToken = obterOpcoesLicitacoes('');
+    _assert(semToken && semToken.sucesso === false, 'obterOpcoesLicitacoes deve negar leitura sem token', mod, rel);
+  } catch (err) {
+    _assert(false, 'Erro inesperado nas opções de Licitações: ' + err.message, mod, rel);
+  } finally {
+    _limparSessaoTeste(sessaoTeste);
+  }
+}
+
 // ####################################################################################
 // ############ CASOS DE COBERTURA v1.13 (SESSÕES, TRIGGERS, USUÁRIOS, FOTOS, #########
+
 // ############ RECEBIDOS, RECEBIMENTO E MANUTENÇÃO) — 25/10/2026 #####################
 // ####################################################################################
 /**

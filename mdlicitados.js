@@ -1,6 +1,9 @@
 //===MDLICITADOS.GS - INICIO ===================================================================//
 /**
  * MÓDULO GESTÃO DE LICITADOS - BACKEND
+ * v3.2 - 28/10/2026: BLOCO 8 — CRUD completo da aba BDLICITAÇÕES (21 colunas),
+ *        incluindo cadastro em lote, prorrogação, exclusão por item/ATA,
+ *        recálculo de saldo e propagação de BDPROCESSOS.CODLIC.
  * v3.1 - 27/10/2026: cabeçalho alinhado à regra REAL do código (C49). O texto
  *        anterior ainda documentava a regra v2.9 (cancelamento derivado da
  *        coluna SALDO_CANCELADO), que foi REVOGADA pela decisão do proprietário
@@ -1515,6 +1518,733 @@ function excluirItemBDBRList(id, token) {
 }
 // #####################################################################
 // ############ BLOCO 7: LISTAS BDBR (BDBRList) - FINAL ################
+// #####################################################################
+
+// #####################################################################
+// ############ BLOCO 8: LICITAÇÕES (BDLICITAÇÕES) - INÍCIO ############
+// #####################################################################
+/**
+ * CRUD da aba BDLICITAÇÕES (21 colunas).
+ *
+ * Regras de negócio:
+ * - CODIGO = ATA + LOTEITEM (item normal) ou ATA + LOTEITEM + ID (prorrogado);
+ * - DIASVENCER é numérico (dias até a validade); a tela exibe "VENCIDO" <= 0;
+ * - SALDODEATA = QTDLICITADA − Σ(QTD dos BDPROCESSOS com o mesmo CODLIC);
+ * - SITUACAO: VÁLIDA (padrão), CANCELADA e VALIDA(P) (prorrogada);
+ * - a prorrogação copia os itens VÁLIDOS da ata, mantém o número da ATA,
+ *   gera novo CODIGO com o ID e grava SITUACAO = VALIDA(P);
+ * - exclusão por item ou por ATA; bloqueia quando há processo vinculado;
+ * - ao editar ATA/LOTEITEM, o CODIGO é recalculado e o CODLIC dos processos
+ *   vinculados é atualizado (antigo → novo) no mesmo lock, com log.
+ */
+var LIC_SITUACAO_VALIDA = 'VÁLIDA';
+var LIC_SITUACAO_CANCELADA = 'CANCELADA';
+var LIC_SITUACAO_PRORROGADA = 'VALIDA(P)';
+var LIC_PRAZO_PADRAO = 15;
+var LIC_CONSUMIDORES_PADRAO = ['CTSMC', 'S. BUCAL'];
+var LIC_COTAS_PADRAO = ['PRINCIPAL', 'EXCLUSIVA', 'RESERVADA'];
+
+/** Normaliza texto para comparação (sem acento, maiúsculo). */
+function _normLic(v) {
+  var s = String(v == null ? '' : v).trim().toUpperCase();
+  if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return s;
+}
+
+/** Data (Date ou texto) → yyyy-MM-dd; '' quando inválida. */
+function _fmtDataISO(v) {
+  if (v == null || v === '') return '';
+  if (v instanceof Date && !isNaN(v.getTime())) {
+    return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  }
+  var s = String(v).trim();
+  var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  var d = _parseDataFiltroLocal(s);
+  return d ? Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd') : '';
+}
+
+/** Data local (meia-noite) a partir de Date/texto; null quando inválida. */
+function _dataLicitacao(v) {
+  if (v instanceof Date && !isNaN(v.getTime())) {
+    return new Date(v.getFullYear(), v.getMonth(), v.getDate());
+  }
+  var d = _parseDataFiltroLocal(v);
+  return d ? new Date(d.getFullYear(), d.getMonth(), d.getDate()) : null;
+}
+
+/** Dias entre hoje e a validade (negativo = vencido); null sem data. */
+function _calcDiasVencer(validade) {
+  var d = _dataLicitacao(validade);
+  if (!d) return null;
+  var h = new Date();
+  var hoje = new Date(h.getFullYear(), h.getMonth(), h.getDate());
+  return Math.round((d.getTime() - hoje.getTime()) / 86400000);
+}
+
+/** PRAZOENTREGA: só número, normalizado para "N DIAS" (padrão 15). */
+function _normalizarPrazoEntrega(v) {
+  var n = parseInt(String(v == null ? '' : v).replace(/[^\d]/g, ''), 10);
+  if (!isFinite(n) || n <= 0) n = LIC_PRAZO_PADRAO;
+  return n + ' DIAS';
+}
+
+/** Valida o link da ata (somente http/https). */
+function _validarLinkLicitacao(v) {
+  var s = String(v == null ? '' : v).trim();
+  if (!s) return { ok: true, valor: '' };
+  if (!/^https?:\/\//i.test(s)) {
+    return { ok: false, mensagem: 'O link da ata deve começar com http:// ou https://.' };
+  }
+  return { ok: true, valor: s };
+}
+
+/** CODIGO sem separador: ATA + LOTEITEM (+ ID quando prorrogado). */
+function _gerarCodigoLicitacao(ata, loteItem, id, prorrogada) {
+  var base = String(ata == null ? '' : ata).trim() + String(loteItem == null ? '' : loteItem).trim();
+  if (!base) return '';
+  return prorrogada ? (base + String(id == null ? '' : id).trim()) : base;
+}
+
+/** Mapa CODLIC (maiúsculo) → soma de QTD em BDPROCESSOS. */
+function _somaProcessosPorCodLic() {
+  var mapa = {};
+  try {
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDPROCESSOS);
+    if (!sh) return mapa;
+    var d = sh.getDataRange().getValues();
+    for (var i = 1; i < d.length; i++) {
+      var cod = _str(d[i][COL_PA_CODLIC]).trim().toUpperCase();
+      if (!cod) continue;
+      mapa[cod] = (mapa[cod] || 0) + _numBR(d[i][COL_PA_QTD]);
+    }
+  } catch (e) { Logger.log('_somaProcessosPorCodLic: ' + e.message); }
+  return mapa;
+}
+
+/** SALDODEATA = QTDLICITADA − soma dos processos (4 casas). */
+function _calcSaldoAta(qtdLicitada, somaProcessos) {
+  var saldo = _numBR(qtdLicitada) - _numBR(somaProcessos);
+  return Math.round(saldo * 10000) / 10000;
+}
+
+/** Linhas de BDPROCESSOS vinculadas a um CODLIC. */
+function _processosDoCodLic(codigo) {
+  var out = [];
+  var alvo = String(codigo == null ? '' : codigo).trim().toUpperCase();
+  if (!alvo) return out;
+  try {
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDPROCESSOS);
+    if (!sh) return out;
+    var d = sh.getDataRange().getValues();
+    for (var i = 1; i < d.length; i++) {
+      if (_str(d[i][COL_PA_CODLIC]).trim().toUpperCase() === alvo) {
+        out.push({ linha: i + 1, id: _str(d[i][COL_PA_ID]), processo: _str(d[i][COL_PA_NPROCESSO]) });
+      }
+    }
+  } catch (e) { Logger.log('_processosDoCodLic: ' + e.message); }
+  return out;
+}
+
+/** Valida os campos de um item da ata. Retorna '' quando ok. */
+function _validarItemLicitacao(it) {
+  if (!_str(it.loteItem).trim()) return 'LOTE/ITEM é obrigatório.';
+  if (!_str(it.descricao).trim()) return 'DESCRIÇÃO é obrigatória.';
+  if (_numBR(it.qtdLicitada) <= 0) return 'QTD LICITADA deve ser maior que zero.';
+  if (_numBR(it.valorUnitario) < 0) return 'VALOR UNITÁRIO inválido.';
+  return '';
+}
+
+/** Monta a linha (21 colunas) da BDLICITAÇÕES. */
+function _montarLinhaLicitacao(base, id, codigo, somas) {
+  var vu = _numBR(base.valorUnitario);
+  var qtd = _numBR(base.qtdLicitada);
+  var total = Math.round(vu * qtd * 10000) / 10000;
+  var validade = _dataLicitacao(base.validade);
+  var dias = _calcDiasVencer(validade);
+  var situacao = _str(base.situacao).trim() || LIC_SITUACAO_VALIDA;
+  var soma = (somas || {})[String(codigo == null ? '' : codigo).trim().toUpperCase()] || 0;
+  return [
+    id,
+    codigo,
+    validade,
+    (dias == null ? '' : dias),
+    _str(base.pregao).trim(),
+    _normalizarPrazoEntrega(base.prazoEntrega),
+    _str(base.ata).trim(),
+    situacao,
+    (_str(base.cota).trim() || 'PRINCIPAL'),
+    _str(base.loteItem).trim(),
+    _str(base.descricao).trim(),
+    _str(base.classificacao).trim(),
+    _str(base.anvisa).trim(),
+    _str(base.marca).trim(),
+    vu,
+    qtd,
+    total,
+    _str(base.fornecedor).trim(),
+    _str(base.consumidor).trim(),
+    _calcSaldoAta(qtd, soma),
+    _str(base.link).trim()
+  ];
+}
+
+/** Lista os itens da BDLICITAÇÕES com dias e saldo calculados na leitura. */
+function listarLicitacoes(token) {
+  try {
+    if (!exigirLeitura(token).ok) return { sucesso: false, mensagem: MSG_LEITURA_NEGADA, dados: [] };
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDLICITACOES);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDLICITAÇÕES não encontrada.', dados: [] };
+    var d = sh.getDataRange().getValues();
+    var somas = _somaProcessosPorCodLic();
+    var out = [];
+    for (var i = 1; i < d.length; i++) {
+      var row = d[i];
+      if (_str(row[COL_LIC_ID]).trim() === '' && _str(row[COL_LIC_CODIGO]).trim() === '') continue;
+      var codigo = _str(row[COL_LIC_CODIGO]).trim();
+      var qtd = _numBR(row[COL_LIC_QTDLICITADA]);
+      var vu = _numBR(row[COL_LIC_VALORUNITARIO]);
+      var soma = somas[codigo.toUpperCase()] || 0;
+      out.push({
+        id: _str(row[COL_LIC_ID]),
+        linhaIndex: i + 1,
+        codigo: codigo,
+        validade: _fmtDataISO(row[COL_LIC_VALIDADE]),
+        validadeBR: _fmtDataBR(row[COL_LIC_VALIDADE]),
+        diasVencer: _calcDiasVencer(row[COL_LIC_VALIDADE]),
+        pregao: _str(row[COL_LIC_PREGAO]),
+        prazoEntrega: _str(row[COL_LIC_PRAZOENTREGA]),
+        ata: _str(row[COL_LIC_ATA]),
+        situacao: _str(row[COL_LIC_SITUACAO]),
+        cota: _str(row[COL_LIC_COTA]),
+        loteItem: _str(row[COL_LIC_LOTEITEM]),
+        descricao: _str(row[COL_LIC_DESCRICAO]),
+        classificacao: _str(row[COL_LIC_CLASSIFICACAO]),
+        anvisa: _str(row[COL_LIC_ANVISA]),
+        marca: _str(row[COL_LIC_MARCA]),
+        valorUnitario: vu,
+        qtdLicitada: qtd,
+        valorTotal: Math.round(vu * qtd * 10000) / 10000,
+        fornecedor: _str(row[COL_LIC_FORNECEDOR]),
+        consumidor: _str(row[COL_LIC_CONSUMIDOR]),
+        saldoAta: _calcSaldoAta(qtd, soma),
+        link: _str(row[COL_LIC_LINK_ATA])
+      });
+    }
+    return { sucesso: true, dados: out };
+  } catch (e) {
+    return { sucesso: false, mensagem: 'Erro ao listar licitações: ' + e.message, dados: [] };
+  }
+}
+
+/** Busca um item da BDLICITAÇÕES por ID. */
+function buscarLicitacaoPorId(id, token) {
+  try {
+    if (!exigirLeitura(token).ok) return { sucesso: false, mensagem: MSG_LEITURA_NEGADA, dados: null };
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDLICITACOES);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDLICITAÇÕES não encontrada.', dados: null };
+    var d = sh.getDataRange().getValues();
+    var somas = _somaProcessosPorCodLic();
+    for (var i = 1; i < d.length; i++) {
+      if (String(d[i][COL_LIC_ID]) !== String(id)) continue;
+      var row = d[i];
+      var codigo = _str(row[COL_LIC_CODIGO]).trim();
+      var qtd = _numBR(row[COL_LIC_QTDLICITADA]);
+      var vu = _numBR(row[COL_LIC_VALORUNITARIO]);
+      return {
+        sucesso: true,
+        dados: {
+          id: _str(row[COL_LIC_ID]),
+          linhaIndex: i + 1,
+          codigo: codigo,
+          validade: _fmtDataISO(row[COL_LIC_VALIDADE]),
+          validadeBR: _fmtDataBR(row[COL_LIC_VALIDADE]),
+          diasVencer: _calcDiasVencer(row[COL_LIC_VALIDADE]),
+          pregao: _str(row[COL_LIC_PREGAO]),
+          prazoEntrega: _str(row[COL_LIC_PRAZOENTREGA]),
+          ata: _str(row[COL_LIC_ATA]),
+          situacao: _str(row[COL_LIC_SITUACAO]),
+          cota: _str(row[COL_LIC_COTA]),
+          loteItem: _str(row[COL_LIC_LOTEITEM]),
+          descricao: _str(row[COL_LIC_DESCRICAO]),
+          classificacao: _str(row[COL_LIC_CLASSIFICACAO]),
+          anvisa: _str(row[COL_LIC_ANVISA]),
+          marca: _str(row[COL_LIC_MARCA]),
+          valorUnitario: vu,
+          qtdLicitada: qtd,
+          valorTotal: Math.round(vu * qtd * 10000) / 10000,
+          fornecedor: _str(row[COL_LIC_FORNECEDOR]),
+          consumidor: _str(row[COL_LIC_CONSUMIDOR]),
+          saldoAta: _calcSaldoAta(qtd, somas[codigo.toUpperCase()] || 0),
+          link: _str(row[COL_LIC_LINK_ATA])
+        }
+      };
+    }
+    return { sucesso: false, mensagem: 'Item de licitação não encontrado.', dados: null };
+  } catch (e) {
+    return { sucesso: false, mensagem: 'Erro ao buscar item de licitação: ' + e.message, dados: null };
+  }
+}
+
+/** ATAs distintas para o Select2 de prorrogação (somente com item válido). */
+function obterAtasLicitacoes(token) {
+  try {
+    if (!exigirLeitura(token).ok) return { sucesso: false, mensagem: MSG_LEITURA_NEGADA, dados: [] };
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDLICITACOES);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDLICITAÇÕES não encontrada.', dados: [] };
+    var d = sh.getDataRange().getValues();
+    var mapa = {};
+    for (var i = 1; i < d.length; i++) {
+      var ata = _str(d[i][COL_LIC_ATA]).trim();
+      if (!ata) continue;
+      var sit = _normLic(d[i][COL_LIC_SITUACAO]);
+      if (sit === 'CANCELADA' || sit === 'VALIDA(P)') continue;
+      if (!mapa[ata]) mapa[ata] = { ata: ata, total: 0, validade: '', validadeBR: '', temProrrogada: false };
+      mapa[ata].total++;
+      var iso = _fmtDataISO(d[i][COL_LIC_VALIDADE]);
+      if (iso && iso > mapa[ata].validade) {
+        mapa[ata].validade = iso;
+        mapa[ata].validadeBR = _fmtDataBR(d[i][COL_LIC_VALIDADE]);
+      }
+    }
+    var out = Object.keys(mapa).map(function (k) { return mapa[k]; });
+    out.sort(function (a, b) { return a.ata.localeCompare(b.ata); });
+    return { sucesso: true, dados: out };
+  } catch (e) {
+    return { sucesso: false, mensagem: 'Erro ao listar atas: ' + e.message, dados: [] };
+  }
+}
+
+/** Opções de tela: LISTA ITEMS, fornecedores e domínios fixos. */
+function obterOpcoesLicitacoes(token) {
+  var vazio = { listaItens: [], fornecedores: [], consumidores: LIC_CONSUMIDORES_PADRAO.slice(), cotas: LIC_COTAS_PADRAO.slice(), situacoes: [LIC_SITUACAO_VALIDA, LIC_SITUACAO_CANCELADA, LIC_SITUACAO_PRORROGADA] };
+  try {
+    if (!exigirLeitura(token).ok) return { sucesso: false, mensagem: MSG_LEITURA_NEGADA, dados: vazio };
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+
+    // LISTA ITEMS: CÓDIGO BR | ITEM/DESCRIÇÃO | CLASSIFICAÇÃO | PADRONIZAÇÃO
+    var listaItens = [];
+    var shLi = ss.getSheetByName(ABA_LISTA_ITEMS);
+    if (shLi) {
+      var dLi = shLi.getDataRange().getValues();
+      for (var i = 1; i < dLi.length; i++) {
+        var desc = _str(dLi[i][COL_LI_DESCRICAO]).trim();
+        if (!desc) continue;
+        listaItens.push({
+          codigoBR: _str(dLi[i][COL_LI_CODIGO_BR]).trim(),
+          descricao: desc,
+          classificacao: _str(dLi[i][COL_LI_CLASSIFICACAO]).trim(),
+          padronizacao: _str(dLi[i][COL_LI_PADRONIZACAO]).trim()
+        });
+      }
+      listaItens.sort(function (a, b) { return a.descricao.localeCompare(b.descricao); });
+    }
+
+    // Fornecedores por REFERENCIA.
+    var fornecedores = {};
+    var shF = ss.getSheetByName(ABA_BDFORNECEDORES);
+    if (shF) {
+      var dF = shF.getDataRange().getValues();
+      for (var k = 1; k < dF.length; k++) {
+        var ref = _str(dF[k][COL_FORN_REFERENCIA]).trim();
+        if (ref) fornecedores[ref] = 1;
+      }
+    }
+
+    // Consumidores/cotas: padrão + o que já existe na aba.
+    var consumidores = {}, cotas = {};
+    LIC_CONSUMIDORES_PADRAO.forEach(function (c) { consumidores[c] = 1; });
+    LIC_COTAS_PADRAO.forEach(function (c) { cotas[c] = 1; });
+    var shL = ss.getSheetByName(ABA_BDLICITACOES);
+    if (shL) {
+      var dL = shL.getDataRange().getValues();
+      for (var j = 1; j < dL.length; j++) {
+        var cons = _str(dL[j][COL_LIC_CONSUMIDOR]).trim();
+        var cota = _str(dL[j][COL_LIC_COTA]).trim();
+        if (cons) consumidores[cons] = 1;
+        if (cota) cotas[cota] = 1;
+      }
+    }
+
+    return {
+      sucesso: true,
+      dados: {
+        listaItens: listaItens,
+        fornecedores: Object.keys(fornecedores).sort(),
+        consumidores: Object.keys(consumidores).sort(),
+        cotas: Object.keys(cotas).sort(),
+        situacoes: [LIC_SITUACAO_VALIDA, LIC_SITUACAO_CANCELADA, LIC_SITUACAO_PRORROGADA]
+      }
+    };
+  } catch (e) {
+    return { sucesso: false, mensagem: 'Erro ao carregar opções: ' + e.message, dados: vazio };
+  }
+}
+
+/** Cria uma ata com vários itens (workspace "Nova Ata"). */
+function salvarLicitacaoLote(dadosAta, itens, token) {
+  return _executarComLock(function () {
+    return _salvarLicitacaoLoteSemLock(dadosAta, itens, token);
+  }, 60000);
+}
+function _salvarLicitacaoLoteSemLock(dadosAta, itens, token) {
+  var sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  var ator = sessao.email;
+  try {
+    dadosAta = dadosAta || {};
+    var ata = _str(dadosAta.ata).trim();
+    if (!ata) return { sucesso: false, mensagem: 'O número da ATA é obrigatório.' };
+    var validade = _dataLicitacao(dadosAta.validade);
+    if (!validade) return { sucesso: false, mensagem: 'Informe uma VALIDADE válida.' };
+    var link = _validarLinkLicitacao(dadosAta.link);
+    if (!link.ok) return { sucesso: false, mensagem: link.mensagem };
+    var lista = itens || [];
+    if (!lista.length) return { sucesso: false, mensagem: 'Adicione ao menos 1 item à ata.' };
+
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDLICITACOES);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDLICITAÇÕES não encontrada.' };
+    var d = sh.getDataRange().getValues();
+    var existentes = {};
+    for (var i = 1; i < d.length; i++) {
+      var cod = _str(d[i][COL_LIC_CODIGO]).trim().toUpperCase();
+      if (cod) existentes[cod] = true;
+    }
+
+    var proximo = _gerarProximoId(sh, COL_LIC_ID);
+    var somas = _somaProcessosPorCodLic();
+    var usados = {};
+    var linhas = [];
+    var codigos = [];
+    var prazo = _normalizarPrazoEntrega(dadosAta.prazoEntrega);
+
+    for (var k = 0; k < lista.length; k++) {
+      var it = lista[k] || {};
+      var erro = _validarItemLicitacao(it);
+      if (erro) return { sucesso: false, mensagem: 'Item ' + (k + 1) + ': ' + erro };
+      var lote = _str(it.loteItem).trim();
+      var novoId = proximo + k;
+      var codigo = _gerarCodigoLicitacao(ata, lote, novoId, false);
+      var chave = codigo.toUpperCase();
+      if (existentes[chave] || usados[chave]) {
+        return { sucesso: false, mensagem: 'Já existe um item com o código ' + codigo + ' nesta ata.' };
+      }
+      usados[chave] = true;
+      linhas.push(_montarLinhaLicitacao({
+        validade: validade,
+        pregao: dadosAta.pregao,
+        prazoEntrega: prazo,
+        ata: ata,
+        situacao: LIC_SITUACAO_VALIDA,
+        cota: it.cota,
+        loteItem: lote,
+        descricao: it.descricao,
+        classificacao: it.classificacao,
+        anvisa: it.anvisa,
+        marca: it.marca,
+        valorUnitario: it.valorUnitario,
+        qtdLicitada: it.qtdLicitada,
+        fornecedor: it.fornecedor,
+        consumidor: it.consumidor,
+        link: link.valor
+      }, novoId, codigo, somas));
+      codigos.push(codigo);
+    }
+
+    for (var j = 0; j < linhas.length; j++) sh.appendRow(linhas[j]);
+    registrarLog('CRIAR_LICITACAO_LOTE', ator, 'salvarLicitacaoLote', 'SUCESSO',
+      'ATA: ' + ata + ' | ITENS: ' + linhas.length,
+      'VALIDADE: ' + _fmtDataBR(validade) + ' | CÓDIGOS: ' + codigos.join(', '));
+    return { sucesso: true, mensagem: linhas.length + ' item(ns) da ata ' + ata + ' cadastrado(s).', codigos: codigos };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'salvarLicitacaoLote', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro ao salvar ata: ' + e.message };
+  }
+}
+
+/** Cria/edita um item individual da BDLICITAÇÕES. */
+function salvarLicitacao(dados, token) {
+  return _executarComLock(function () {
+    return _salvarLicitacaoSemLock(dados, token);
+  }, 60000);
+}
+function _salvarLicitacaoSemLock(dados, token) {
+  var sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  var ator = sessao.email;
+  try {
+    dados = dados || {};
+    var id = _str(dados.id).trim();
+    var ehNovo = !id;
+    var ata = _str(dados.ata).trim();
+    if (!ata) return { sucesso: false, mensagem: 'O número da ATA é obrigatório.' };
+    var validade = _dataLicitacao(dados.validade);
+    if (!validade) return { sucesso: false, mensagem: 'Informe uma VALIDADE válida.' };
+    var link = _validarLinkLicitacao(dados.link);
+    if (!link.ok) return { sucesso: false, mensagem: link.mensagem };
+    var erroItem = _validarItemLicitacao(dados);
+    if (erroItem) return { sucesso: false, mensagem: erroItem };
+
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDLICITACOES);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDLICITAÇÕES não encontrada.' };
+    var d = sh.getDataRange().getValues();
+
+    var linha = -1;
+    var codAntigo = '';
+    var situacaoAntiga = '';
+    if (!ehNovo) {
+      for (var i = 1; i < d.length; i++) {
+        if (String(d[i][COL_LIC_ID]) === String(id)) {
+          linha = i + 1;
+          codAntigo = _str(d[i][COL_LIC_CODIGO]).trim();
+          situacaoAntiga = _str(d[i][COL_LIC_SITUACAO]).trim();
+          break;
+        }
+      }
+      if (linha === -1) return { sucesso: false, mensagem: 'Item de licitação não encontrado para edição.' };
+    }
+
+    var idFinal = ehNovo ? _gerarProximoId(sh, COL_LIC_ID) : id;
+    var eraProrrogada = _normLic(situacaoAntiga) === 'VALIDA(P)';
+    var situacaoNova = _str(dados.situacao).trim() || (eraProrrogada ? LIC_SITUACAO_PRORROGADA : LIC_SITUACAO_VALIDA);
+    var ehProrrogada = eraProrrogada || _normLic(situacaoNova) === 'VALIDA(P)';
+    var lote = _str(dados.loteItem).trim();
+    var codNovo = _gerarCodigoLicitacao(ata, lote, idFinal, ehProrrogada);
+
+    // Duplicidade por CODIGO (ignora a própria linha).
+    for (var j = 1; j < d.length; j++) {
+      if (!ehNovo && String(d[j][COL_LIC_ID]) === String(id)) continue;
+      if (_str(d[j][COL_LIC_CODIGO]).trim().toUpperCase() === codNovo.toUpperCase()) {
+        return { sucesso: false, mensagem: 'Já existe um item com o código ' + codNovo + '.' };
+      }
+    }
+
+    // Edição de ATA/LOTEITEM: propaga o novo CODLIC para os processos vinculados.
+    var processosCorrigidos = [];
+    if (!ehNovo && codAntigo && codNovo && codAntigo.toUpperCase() !== codNovo.toUpperCase()) {
+      var procs = _processosDoCodLic(codAntigo);
+      if (procs.length) {
+        var shProc = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDPROCESSOS);
+        if (!shProc) return { sucesso: false, mensagem: 'Aba BDPROCESSOS não encontrada para corrigir os vínculos.' };
+        for (var p = 0; p < procs.length; p++) {
+          shProc.getRange(procs[p].linha, COL_PA_CODLIC + 1).setValue(codNovo);
+          processosCorrigidos.push(procs[p].processo || procs[p].id);
+        }
+      }
+    }
+
+    var somas = _somaProcessosPorCodLic();
+    var linhaDados = _montarLinhaLicitacao({
+      validade: validade,
+      pregao: dados.pregao,
+      prazoEntrega: dados.prazoEntrega,
+      ata: ata,
+      situacao: situacaoNova,
+      cota: dados.cota,
+      loteItem: lote,
+      descricao: dados.descricao,
+      classificacao: dados.classificacao,
+      anvisa: dados.anvisa,
+      marca: dados.marca,
+      valorUnitario: dados.valorUnitario,
+      qtdLicitada: dados.qtdLicitada,
+      fornecedor: dados.fornecedor,
+      consumidor: dados.consumidor,
+      link: link.valor
+    }, idFinal, codNovo, somas);
+
+    if (ehNovo) {
+      sh.appendRow(linhaDados);
+      registrarLog('CRIAR_LICITACAO', ator, 'salvarLicitacao', 'SUCESSO', 'NOVO REGISTRO',
+        'CÓDIGO: ' + codNovo + ' | ATA: ' + ata + ' | LOTE/ITEM: ' + lote);
+    } else {
+      sh.getRange(linha, 1, 1, COL_LIC_LINK_ATA + 1).setValues([linhaDados]);
+      registrarLog('EDITAR_LICITACAO', ator, 'salvarLicitacao', 'SUCESSO',
+        'CÓDIGO: ' + codAntigo + ' | ATA: ' + ata + ' | LOTE/ITEM: ' + lote,
+        'CÓDIGO: ' + codNovo +
+        (processosCorrigidos.length ? ' | PROCESSOS CORRIGIDOS: ' + processosCorrigidos.join(', ') : ''));
+    }
+    return { sucesso: true, mensagem: 'Item da ata salvo com sucesso.', id: idFinal, codigo: codNovo, processosCorrigidos: processosCorrigidos };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'salvarLicitacao', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro ao salvar item da ata: ' + e.message };
+  }
+}
+
+/** Exclui um item individual; bloqueia se houver processo vinculado. */
+function excluirLicitacao(id, token) {
+  return _executarComLock(function () {
+    return _excluirLicitacaoSemLock(id, token);
+  }, 60000);
+}
+function _excluirLicitacaoSemLock(id, token) {
+  var sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  var ator = sessao.email;
+  try {
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDLICITACOES);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDLICITAÇÕES não encontrada.' };
+    var d = sh.getDataRange().getValues();
+    for (var i = 1; i < d.length; i++) {
+      if (String(d[i][COL_LIC_ID]) !== String(id)) continue;
+      var codigo = _str(d[i][COL_LIC_CODIGO]).trim();
+      var procs = _processosDoCodLic(codigo);
+      if (procs.length) {
+        return { sucesso: false, mensagem: 'Não é possível excluir: o código ' + codigo + ' está vinculado a ' + procs.length + ' processo(s).' };
+      }
+      var alvo = 'CÓDIGO: ' + codigo + ' | ATA: ' + _str(d[i][COL_LIC_ATA]).trim() + ' | LOTE/ITEM: ' + _str(d[i][COL_LIC_LOTEITEM]).trim();
+      sh.deleteRow(i + 1);
+      registrarLog('EXCLUIR_LICITACAO', ator, 'excluirLicitacao', 'SUCESSO', 'Excluído: ' + alvo, '');
+      return { sucesso: true, mensagem: 'Item da ata excluído.' };
+    }
+    return { sucesso: false, mensagem: 'Item de licitação não encontrado.' };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'excluirLicitacao', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro ao excluir item da ata: ' + e.message };
+  }
+}
+
+/** Exclui TODAS as linhas de uma ATA; bloqueia se qualquer código tiver processo. */
+function excluirAtaLicitacao(ata, token) {
+  return _executarComLock(function () {
+    return _excluirAtaLicitacaoSemLock(ata, token);
+  }, 60000);
+}
+function _excluirAtaLicitacaoSemLock(ata, token) {
+  var sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  var ator = sessao.email;
+  try {
+    var alvoAta = _normLic(ata);
+    if (!alvoAta) return { sucesso: false, mensagem: 'Informe a ATA a excluir.' };
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDLICITACOES);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDLICITAÇÕES não encontrada.' };
+    var d = sh.getDataRange().getValues();
+    var linhas = [], codigos = [], vinculados = [];
+    for (var i = 1; i < d.length; i++) {
+      if (_normLic(d[i][COL_LIC_ATA]) !== alvoAta) continue;
+      var codigo = _str(d[i][COL_LIC_CODIGO]).trim();
+      linhas.push(i + 1);
+      codigos.push(codigo);
+      var procs = _processosDoCodLic(codigo);
+      if (procs.length) vinculados.push(codigo + ' (' + procs.length + ')');
+    }
+    if (!linhas.length) return { sucesso: false, mensagem: 'Nenhum item encontrado para a ATA ' + ata + '.' };
+    if (vinculados.length) {
+      return { sucesso: false, mensagem: 'Não é possível excluir a ATA: código(s) com processo vinculado: ' + vinculados.join(', ') + '.' };
+    }
+    for (var j = linhas.length - 1; j >= 0; j--) sh.deleteRow(linhas[j]);
+    registrarLog('EXCLUIR_ATA_LICITACAO', ator, 'excluirAtaLicitacao', 'SUCESSO',
+      'ATA: ' + ata + ' | LINHAS: ' + linhas.length, 'CÓDIGOS: ' + codigos.join(', '));
+    return { sucesso: true, mensagem: 'ATA ' + ata + ' excluída (' + linhas.length + ' item(ns)).' };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'excluirAtaLicitacao', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro ao excluir ATA: ' + e.message };
+  }
+}
+
+/** Prorroga uma ATA: copia os itens VÁLIDOS com novo CODIGO e VALIDA(P). */
+function prorrogarAta(ata, novaValidade, token) {
+  return _executarComLock(function () {
+    return _prorrogarAtaSemLock(ata, novaValidade, token);
+  }, 60000);
+}
+function _prorrogarAtaSemLock(ata, novaValidade, token) {
+  var sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  var ator = sessao.email;
+  try {
+    var alvoAta = _normLic(ata);
+    if (!alvoAta) return { sucesso: false, mensagem: 'Selecione a ATA a prorrogar.' };
+    var validade = _dataLicitacao(novaValidade);
+    if (!validade) return { sucesso: false, mensagem: 'Informe a NOVA VALIDADE.' };
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDLICITACOES);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDLICITAÇÕES não encontrada.' };
+    var d = sh.getDataRange().getValues();
+
+    var origens = [];
+    for (var i = 1; i < d.length; i++) {
+      if (_normLic(d[i][COL_LIC_ATA]) !== alvoAta) continue;
+      var sit = _normLic(d[i][COL_LIC_SITUACAO]);
+      if (sit === 'CANCELADA' || sit === 'VALIDA(P)') continue;
+      origens.push(d[i]);
+    }
+    if (!origens.length) return { sucesso: false, mensagem: 'A ATA ' + ata + ' não possui itens válidos para prorrogar.' };
+
+    var proximo = _gerarProximoId(sh, COL_LIC_ID);
+    var somas = _somaProcessosPorCodLic();
+    var linhas = [], codigos = [];
+    for (var k = 0; k < origens.length; k++) {
+      var o = origens[k];
+      var lote = _str(o[COL_LIC_LOTEITEM]).trim();
+      var novoId = proximo + k;
+      var codigo = _gerarCodigoLicitacao(_str(o[COL_LIC_ATA]).trim(), lote, novoId, true);
+      linhas.push(_montarLinhaLicitacao({
+        validade: validade,
+        pregao: o[COL_LIC_PREGAO],
+        prazoEntrega: o[COL_LIC_PRAZOENTREGA],
+        ata: o[COL_LIC_ATA],
+        situacao: LIC_SITUACAO_PRORROGADA,
+        cota: o[COL_LIC_COTA],
+        loteItem: lote,
+        descricao: o[COL_LIC_DESCRICAO],
+        classificacao: o[COL_LIC_CLASSIFICACAO],
+        anvisa: o[COL_LIC_ANVISA],
+        marca: o[COL_LIC_MARCA],
+        valorUnitario: o[COL_LIC_VALORUNITARIO],
+        qtdLicitada: o[COL_LIC_QTDLICITADA],
+        fornecedor: o[COL_LIC_FORNECEDOR],
+        consumidor: o[COL_LIC_CONSUMIDOR],
+        link: o[COL_LIC_LINK_ATA]
+      }, novoId, codigo, somas));
+      codigos.push(codigo);
+    }
+    for (var j = 0; j < linhas.length; j++) sh.appendRow(linhas[j]);
+    registrarLog('PRORROGAR_ATA', ator, 'prorrogarAta', 'SUCESSO',
+      'ATA: ' + ata + ' | ITENS: ' + linhas.length,
+      'NOVA VALIDADE: ' + _fmtDataBR(validade) + ' | CÓDIGOS: ' + codigos.join(', '));
+    return { sucesso: true, mensagem: 'ATA ' + ata + ' prorrogada: ' + linhas.length + ' item(ns) copiado(s).', codigos: codigos };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'prorrogarAta', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro ao prorrogar ATA: ' + e.message };
+  }
+}
+
+/** Recalcula e regrava o SALDODEATA de todas as linhas da BDLICITAÇÕES. */
+function recalcularSaldosAtas(token) {
+  return _executarComLock(function () {
+    return _recalcularSaldosAtasSemLock(token);
+  }, 60000);
+}
+function _recalcularSaldosAtasSemLock(token) {
+  var sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  var ator = sessao.email;
+  try {
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDLICITACOES);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDLICITAÇÕES não encontrada.' };
+    var d = sh.getDataRange().getValues();
+    var somas = _somaProcessosPorCodLic();
+    var alterados = 0;
+    for (var i = 1; i < d.length; i++) {
+      var codigo = _str(d[i][COL_LIC_CODIGO]).trim();
+      if (!codigo) continue;
+      var qtd = _numBR(d[i][COL_LIC_QTDLICITADA]);
+      var saldo = _calcSaldoAta(qtd, somas[codigo.toUpperCase()] || 0);
+      if (_numBR(d[i][COL_LIC_SALDODEATA]) !== saldo) {
+        sh.getRange(i + 1, COL_LIC_SALDODEATA + 1).setValue(saldo);
+        alterados++;
+      }
+    }
+    registrarLog('RECALCULAR_SALDOS_ATAS', ator, 'recalcularSaldosAtas', 'SUCESSO', 'LINHAS: ' + (d.length - 1), 'ALTERADAS: ' + alterados);
+    return { sucesso: true, mensagem: 'Saldos recalculados (' + alterados + ' linha(s) atualizada(s)).', alterados: alterados };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'recalcularSaldosAtas', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro ao recalcular saldos: ' + e.message };
+  }
+}
+// #####################################################################
+// ############ BLOCO 8: LICITAÇÕES (BDLICITAÇÕES) - FINAL #############
 // #####################################################################
 
 

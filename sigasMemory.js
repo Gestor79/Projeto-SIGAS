@@ -14,10 +14,10 @@
 //
 // # SIGAS — Memória de Correções
 //
-// **Versão:** v8 · **Criada em:** 20/10/2026 · **Atualizada em:** 27/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+// **Versão:** v9 · **Criada em:** 20/10/2026 · **Atualizada em:** 28/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-// **HEAD do repositório:** `a140a2c` (engrenagem; este ciclo entra no commit seguinte) · **Deploy mais recente observado:** `@487` (versão 487 — ainda o código velho; a produção só muda quando apontarmos a versão 489)
+// **HEAD do repositório:** `0dd0cbe` (botão do PDF de Recebidos; este ciclo entra no commit seguinte) · **Deploy em produção:** `AKfycbw00MZ...` = **`@490` "v1.18 suite 422/422 + testes do navegador 80/80"** (promovido em 27/10/2026; a aba Licitações exige novo push/deploy)
 //
 // > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 // > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -34,7 +34,16 @@
 // > do push · **C49** = regra vigente de CANCELADO/SALDO CANCELADO (STATUS EMPENHO).
 // > Se a sua numeração for outra, ajuste aqui antes de continuar.
 // >
-// > **Estado do ciclo (27/10/2026):** a suíte real foi **restaurada** (o commit
+// > **Estado do ciclo (28/10/2026):** a aba **Licitações** (BDLICITAÇÕES) foi
+// > implantada por completo — cards 3m/6m, filtros, tabela, workspace de ata em
+// > lote, edição, exclusão, prorrogação, link e PDF — e passou a ser a aba
+// > **ativa por padrão** no `moduloLicitados` (v2.8). Contrato novo: **21 colunas**
+// > (`COL_LIC_LINK_ATA = 20`) e aba separada **LISTA ITEMS** (4 colunas, sem ID).
+// > Backend `mdlicitados` **v3.2** (BLOCO 8), `config` **v1.14**, `diagnosticos`
+// > **v4.18** e suíte **v1.19** (LICIT-01..03; previsão 458/458). A execução real
+// > no editor ainda está pendente; até lá o total é previsão, não prova (R14).
+// >
+// > **Estado anterior (27/10/2026):** a suíte real foi **restaurada** (o commit
 // > `ffca2c0` a havia substituído por um stub de 2 casos) e a **v1.18 está VERDE**:
 // > **422 asserções · 422 OK · 0 falhas** em **166,27s** (editor, 27/10/2026
 // > 08:40–08:43), com **RUN-01 79/79** e 30/31 casos já verdes nas rodadas
@@ -52,15 +61,14 @@
 // > botão no dialog da engrenagem (ADMIN), ao lado do PDF de diagnóstico
 // > (`menuPrincipal` v2.8 / `moduloUsuarios` v3.6 / `diagnosticos` v4.16).
 // >
-// > **Fechamento (27/10/2026, v8):** o segundo run fatiado no navegador **não
-// > repetiu** o "Tempo máximo de execução excedido" (era transitório) e a versão
-// > **489** foi criada (`v1.18 suite verde 422/422`); o `@487` ainda aponta para a
-// > 487 — promoção pendente de confirmação do proprietário. O botão **Testes do
-// > Navegador** foi ligado: `testesNavegador.html` virou **PARTIAL** (v1.1) e o
-// > include em `telaTestes.html` (v1.2) está ativo, entregando **8 casos / 80
-// > asserções** (NAV-07 é paridade real contra o source extraído do servidor).
-// > `diagnosticos` v4.17 transformou o include ativo em contrato (comentar de
-// > novo vira FALHA).
+// > **Publicação (27/10/2026, v8):** o proprietário confirmou os dois botões
+// > (engrenagem e Testes do Navegador) e a produção foi republicada: versão
+// > **490** ("v1.18 suite 422/422 + testes do navegador 80/80") apontada no
+// > deployment `AKfycbw00MZ...` — que agora é **`@490`** (antes servia a 487
+// > velha). As versões 488/489 ficam no histórico (489 não tinha o partial do
+// > navegador). Pós-deploy pendente por §3.3 do `Agents.js`: rodar
+// > `testarSistemaCompleto()` (v1.18, já verde) e `diagnosticarSistema()` (v4.17)
+// > no editor + fumaça do fluxo alterado.
 //
 // ---
 //
@@ -122,9 +130,9 @@
 //
 // > **▶️ CICLO 26–27/10/2026 — RESTAURAÇÃO DA SUÍTE REAL + FASE 2 CONTROLADA (R14).**
 // > Commitado em **`77c57e9`** e enviado ao GitHub; **`clasp push` feito em
-// > 27/10/2026 às 07:19 (18/18 arquivos)**. **Nenhum deployment novo foi criado** —
-// > a produção segue no deployment mais recente (`@487`), então a validação no
-// > editor não afeta o Web App em uso.
+// > 27/10/2026 às 07:19 (18/18 arquivos)**. **Atualização (27/10, v8):** a
+// > produção foi republicada em **`@490`** (versão 490 apontada no deployment
+// > `AKfycbw00MZ...`) — a validação no editor agora vale para o Web App em uso.
 // >
 // > **O que aconteceu:** o commit `ffca2c0` (Fase 2) substituiu o `testeSistema.js`
 // > real por um **stub** — `_testesRodarCaso_` marcava tudo `PASSOU`, a cobertura
@@ -143,10 +151,10 @@
 // > `SIGAS_TESTE_*`, no fim de uma suíte que já tinha feito muitos acessos ao
 // > Drive). Correção na v1.17: em modo temporário o run **reutiliza** a cópia.
 //
-// ### O que está no workspace (v7)
+// ### O que está no workspace (v9)
 //
-// - **`testeSistema.js` v1.18** — suíte real restaurada (v1.15) + bumps:
-//   **31 casos**, cobertura **82/82** (trava em 100%), `TESTES_MAPA_ERROS` com
+// - **`testeSistema.js` v1.19** — suíte real restaurada (v1.15) + bumps:
+//   **34 casos**, cobertura **92/92** (trava em 100%), `TESTES_MAPA_ERROS` com
 //   **19 códigos** e caso **`RUN-01`** (`testarRunnerFatiadoF2`): contrato das
 //   7 funções públicas do runner, guards ADMIN no *source* (via
 //   `Function.prototype.toString`), fail-closed real dos 6 pontos de escrita com
@@ -159,6 +167,11 @@
 //   do run filtrado vem do próprio catálogo (caso `PARSER-01`) com asserção de que
 //   o alvo existe — o typo `PARSERS_E_FORMATURADORES` (com U) da v1.17 não pode
 //   voltar e renomear módulo no catálogo não quebra mais o caso.
+//   **Na v1.19** entraram **LICIT-01** (CRUD da ata em lote + edição com recálculo
+//   do CODIGO + saldo + exclusão por item/ATA), **LICIT-02** (prorrogação copiando
+//   só itens válidos, sufixo do ID e `VALIDA(P)`) e **LICIT-03** (opções da aba
+//   `LISTA ITEMS` + guard sem token); previsão **458 asserções** até a execução
+//   real.
 // - **`testesRunner.js` v1.2** — `testarAmbiente(filtros, token)` **real**: guard
 //   `exigirLeitura`, versão do runner, usuário/permissão, planilha `{id,nome}`,
 //   abas do contrato + TESTES/TESTES_DETALHES, estado ativo, catálogo + cobertura,
@@ -170,12 +183,17 @@
 //   `testesFinalizar` nem `testesForcarLimpeza` mandam essa cópia para a lixeira
 //   (ela é do wrapper da suíte). Em produção a cópia isolada por `makeCopy`
 //   continua sendo criada — C48 intacto.
-// - **`diagnosticos.js` v4.17** — grupo `testes` no contrato (7 funções),
+// - **`diagnosticos.js` v4.18** — grupo `testes` no contrato (7 funções),
 //   `ui_contratos` da `telaTestes` com **21 IDs** (antes `[]`), `infra_rotas`
 //   exigindo `testesNavegador`, o ID `btnAbrirTestes` em `moduloUsuarios`
 //   (v4.16) e, desde a v4.17, o **include de `testesNavegador` ATIVO** em
 //   `telaTestes`, o arquivo como **PARTIAL** (sem DOCTYPE/`<html>`) e a função
-//   `testesExecutarNavegador()`; banner da suíte atualizado.
+//   `testesExecutarNavegador()`; banner da suíte atualizado. **v4.18:** contrato
+//   da BDLICITAÇÕES em **21 colunas** (`COL_LIC_LINK_ATA + 1`, cabeçalhos
+//   CODIGO/DESCRICAO/SALDO/LINK), contrato da aba **LISTA ITEMS** (4 colunas,
+//   sem ID), grupo `licitacoes` com as 10 funções e **65 IDs** novos da aba
+//   Licitações em `ui_contratos` (tabela, cards, filtros, workspace, modais,
+//   prorrogação).
 // - **`telaTestes.html` v1.2** — CSS `.hidden`, `estadoTela.cobertura` ligada,
 //   versão sem `vv`, progresso `indice:0`, painéis de histórico/mapa/navegador/
 //   export visíveis, botão manual com token, overlay não fecha antes do boot.
@@ -191,13 +209,16 @@
 //   source extraído do servidor; NAV-08 testa os auxiliares de tela.
 // - **`menuPrincipal.html` v2.8** (card Ambiente de Testes removido),
 //   **`moduloUsuarios.html` v3.6** (botão `btnAbrirTestes` no dialog da
-//   engrenagem, ADMIN), **`config.js` `VERSAO_SISTEMA = V.1.13.0`**,
-//   **`mdlicitados.js` v3.1** (cabeçalho com a regra **C49**, no lugar da v2.9
-//   revogada) e **`Agents.js` v5.30**.
+//   engrenagem, ADMIN), **`config.js` v1.14** (`VERSAO_SISTEMA = V.1.13.0`,
+//   `COL_LIC_LINK_ATA = 20` e `ABA_LISTA_ITEMS`), **`moduloLicitados.html` v2.8**
+//   (aba **Licitações** completa e ativa por padrão), **`mdlicitados.js` v3.2**
+//   (cabeçalho com a regra **C49** + BLOCO 8 de Licitações) e **`Agents.js`
+//   v5.31**.
 // - **Contratos conferidos:** **19 escritas / 19 leituras / 9 manutenções**;
-//   **82 funções públicas** no total (grupo `testes` = 7). Harness local (VM Node
-//   com `_dgContratoFuncoes` real): 31 casos, ids únicos, 82/82 cobertas, 0
-//   funções fantasma, 19 códigos mapeados; os 30 IDs da `telaTestes` batem.
+//   **92 funções públicas** no total (grupos `testes` = 7 e `licitacoes` = 10).
+//   Harness local (VM Node com `_dgContratoFuncoes` real): 34 casos, ids únicos,
+//   92/92 cobertas, 0 funções fantasma, 19 códigos mapeados; os 30 IDs da
+//   `telaTestes` batem.
 // - **Verificações locais:** `node --check` OK em `testeSistema.js`,
 //   `testesRunner.js`, `config.js`, `mdlicitados.js`, `diagnosticos.js`,
 //   `Agents.js`, `sigasMemory.js` e no JS extraído de `telaTestes.html`.
@@ -242,6 +263,10 @@
 //    do servidor), renderiza em `#tblNavegadorBody` e grava em TESTES_DETALHES
 //    como run avulso `NAV-...`. `diagnosticos` **v4.17** exige o include ativo, o
 //    arquivo como partial e `testesExecutarNavegador()`.
+// 6. **Pós-deploy (§3.3 do `Agents.js`)** — rodar no editor:
+//    `testarSistemaCompleto()` (v1.18, verde 422/422) e `diagnosticarSistema()`
+//    (v4.17, tem checagens novas do include do navegador) + fumaça do fluxo
+//    alterado (login; engrenagem; tela de testes; Testes do Navegador).
 // 6. Depois do ciclo: decidir **C32/C35/C41** (higiene), **C19 residual**
 //    (`testarCiclo*` chamados direto no editor ainda gravam na produção) e o
 //    **Lote D** (performance). A troca para `USER_DEPLOYING` permanece no backlog
@@ -263,7 +288,7 @@
 //
 // > **Instantâneo de 23/10/2026 (histórico, mantido para referência):**
 //
-// - Abas conferidas em 20/10/2026: **BDLICITAÇÕES = 20 colunas** (ok);
+// - Abas conferidas em 28/10/2026: **BDLICITAÇÕES = 21 colunas** (ok, `COL_LIC_LINK_ATA = 20`) e **LISTA ITEMS = 4 colunas** (sem ID);
 //   **BDPROCESSOS = 59 colunas** com as novas `DOC JUSTIFICATIVA` (41) e
 //   `PROXIMA COBRANÇA` (42), bloco seguinte deslocado +2 e Em Breve 4/5 removidas.
 // - C01: **validado no Apps Script em 20/10/2026** — `infra_abas` OK, 8 abas
@@ -508,7 +533,7 @@
 //
 // - [x] **C01 — Contrato de abas/colunas (`infra_abas`).**
 //   **Causa original:** `COL_LIC_TOTALPENDENTE` não existia (`diagnosticos.js:114`).
-//   **BDLICITAÇÕES (20 colunas):** confere com `config.js` (`COL_LIC_CONSUMIDOR = 19`).
+//   **BDLICITAÇÕES (21 colunas):** confere com `config.js` (`COL_LIC_LINK_ATA = 20`, `COL_LIC_SALDODEATA = 19`); a aba **LISTA ITEMS** (4 colunas, sem ID) entrou no contrato em 28/10/2026.
 //   **BDPROCESSOS (59 colunas), reestruturada em 20/10/2026:**
 //   `41 DOC JUSTIFICATIVA` · `42 PROXIMA COBRANÇA` · `43 QUARENTENA` ·
 //   `44 MOTIVO` · `45 ENTRADA` · `46 SAÍDA` · `47 TROC. MARC.` ·
@@ -1175,6 +1200,7 @@
 // | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **SUÍTE VERDE — v1.18 no editor (27/10/2026 08:40–08:43, 166,27s): 422 asserções · 422 OK · 0 falhas · 0 XFAIL/XPASSO/IGNORADO.** 31/31 casos `PASSOU`; **RUN-01 79/79** (contrato do runner, guards ADMIN, fail-closed, boot e ciclo fatiado com cópia reutilizada), `AMB-01` 18/18, `ISO-01` 5/5, `LIC-01` 15/15, `FOTO-01` 16/16, `SEGU-01` 50/50. Teardowns de sessão/CRUD/Drive OK. `clasp push` 18/18 (v1.18 no `@HEAD`, conferido por SHA-256); nenhum deployment criado — produção segue em `@487`. | Conferir `?page=testes` no navegador (botão Executar / `TypeError: reading length`) → criar o deployment novo → ligar `testesNavegador.html` |
 // | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Tela conferida no navegador + Ambiente de Testes movido para a engrenagem.** O `TypeError: reading length` era o **deployment `@487` velho** (versões 485 "Protege catalogo length" / 486 "Log iniciarExecucao" / 487), não o código: no `@HEAD` (`AKfycbygVz44T4n_n189_LnmJa_qDeu8rMnf0SVoJ5mzSOYQ`) a tela abriu com **`Suíte: v1.18`**, **cobertura 100% (0 faltam)** e o mapa com 19 códigos. O run fatiado no navegador parou em **19/31** com "Tempo máximo de execução excedido" — pendente de investigação. A pedido do proprietário, o card **Ambiente de Testes saiu do menu** (`menuPrincipal` **v2.8**) e virou o botão **btnAbrirTestes** no dialog da engrenagem (`moduloUsuarios` **v3.6**), ao lado do **PDF - Diagnóstico do Sistema**, visível só para ADMIN e abrindo `?page=testes` em nova aba com `?t=token` (C21). `diagnosticos` **v4.16** contratou o ID em `ui_contratos`; `Agents.js` **v5.29**. Harness local segue 31 casos / 82/82 / 19 códigos / 0 falhas. | Revalidar a suíte no editor (v1.18) → `clasp version "v1.18 suite verde 422/422"` e apontar o `@487` para ela → investigar o timeout em 19/31 |
 // | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Testes do Navegador LIGADOS + versão 489.** O 2º run fatiado do proprietário **não repetiu** o "Tempo máximo de execução excedido" (era transitório) e a versão **489** foi criada (`v1.18 suite verde 422/422`; a 488 é órfã da tentativa de deploy recusada pelo limite de 20 deployments). `testesNavegador.html` virou **PARTIAL v1.1** (sem DOCTYPE/html/head/body; a fixture XSS deixou de fechar o bloco de script) e o include em `telaTestes.html` **v1.2** está ativo — o botão não responde mais "Módulo de navegador não carregado". São **8 casos / 80 asserções** (`NAV-01` 4, `NAV-02` 4, `NAV-03` 6, `NAV-04` 5, `NAV-05` 8, `NAV-06` 4, `NAV-07` 32, `NAV-08` 17), validados por simulação Node com o source real extraído de `moduloLicitados.html`; o resultado renderiza em `#tblNavegadorBody` e é gravado em TESTES_DETALHES (run avulso `NAV-...`). `diagnosticos` **v4.17** passou a exigir include ativo + arquivo partial + `testesExecutarNavegador()`; `Agents.js` **v5.30**; memória **v8**. Harness local segue 31 casos / 82/82 / 19 códigos / 0 falhas. | Testar o botão **Testes do Navegador** em `?page=testes` (via `/dev`) → se OK, `clasp deploy --deploymentId AKfycbw00MZrmH4YlasNlEwKe4JENqTgNOsn1msO2Jh3t2sCjt4kMrqBo_XoanuFsT00eaKiwQ --versionNumber 489` |
+// | 28/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Aba Licitações implantada.** `mdlicitados.js` **v3.2** (BLOCO 8): `listarLicitacoes`, `buscarLicitacaoPorId`, `obterAtasLicitacoes`, `obterOpcoesLicitacoes`, `salvarLicitacaoLote`, `salvarLicitacao` (recalcula CODIGO e propaga `BDPROCESSOS.CODLIC`), `excluirLicitacao`, `excluirAtaLicitacao`, `prorrogarAta` e `recalcularSaldosAtas`, com helpers de data/dias/prazo/link/código/saldo. `config.js` **v1.14**: `COL_LIC_LINK_ATA = 20` (21 colunas), `ABA_LISTA_ITEMS` e `COL_LI_*` (4 colunas, sem ID), guards de escrita/leitura atualizados. `moduloLicitados.html` **v2.8**: cards 3m/6m exclusivos e clicáveis, filtros ao digitar, checkbox "Exibir vencidos", tabela de 19 colunas com DIASVENCER/VENCIDO e link com `fa-file-contract`, workspace "Nova Ata" + modal de item, edição individual, prorrogação, exclusão por item/ATA, PDF e `loader_licitacoes`; a aba **Licitações** passou a ser a ativa por padrão (antes Recebidos). `diagnosticos.js` **v4.18**: contrato de 21 colunas + LISTA ITEMS, grupo `licitacoes` (10 funções) e 65 IDs novos em `ui_contratos`. `testeSistema.js` **v1.19**: LICIT-01..03 (34 casos, cobertura 92/92). `Agents.js` **v5.31** e memória **v9**. `node --check` OK em 4 JS e nos 5 blocos `<script>` do HTML. | **Execução real no editor:** `testarSistemaCompleto()` (previsão 458/458) e `diagnosticarSistema()` → conferir a aba no navegador (`?page=licitados`) → `verificar-escopo-clasp.ps1` → `clasp push` → `clasp version`/`clasp deploy` → pós-deploy |
 //
 // ## Definição de pronto (por item)
 //
