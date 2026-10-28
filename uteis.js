@@ -5,11 +5,38 @@
 *        removida e a exibição é via Data URL (_fotoUrlServivel devolve o ID;
 *        obterMinhaFotoDataUrl/obterFotosDataUrls servem os dados).
 *        Inclui BLOCO: HELPERS DRIVE + FOTO (GLOBAL) ao final.
+* v1.13 - 28/10/2026: cache POR EXECUÇÃO do handle da planilha (`_ssSigas`,
+*        chaveado pelo ID; `_esquecerSsSigas` após criar aba). Cada escrita abria
+*        a mesma planilha 3-4 vezes (sessão, usuário, aba e LOG) e a suíte
+*        completa passava do limite de 6 min do editor.
 * v1.12 - 25/10/2026: _fotoSniffMime normaliza o byte[] COM SINAL do Apps Script
 *        (& 0xFF) — 0x89 chega como -119 e o sniff de PNG caía no fallback jpeg
 *        (avatar PNG era servido como data:image/jpeg; achado pelo FOTO-01 da
 *        suíte, testeSistema v1.14 / R14).
 */
+/**
+ * ✅ 28/10/2026 — CACHE POR EXECUÇÃO DO OBJETO SPREADSHEET.
+ * `SpreadsheetApp.openById` é uma das chamadas mais caras do Apps Script e cada
+ * escrita abre a MESMA planilha várias vezes (sessão, usuário, aba e LOG). Um
+ * único objeto por execução corta boa parte do custo — a suíte completa, que
+ * abria a planilha centenas de vezes, passava do limite de 6 min do editor.
+ * Os valores continuam vivos (getValues/appendRow sempre leem/gravam o estado
+ * atual); o que se reaproveita é o handle. A chave é o ID, então o isolamento
+ * C48 (SPREADSHEET_ID trocado por uma cópia) funciona sem ajuste. Invalide com
+ * _esquecerSsSigas() depois de criar/remover ABA na planilha.
+ */
+var _SIGAS_SS_CACHE = { id: '', ss: null };
+function _ssSigas() {
+  var id = String(SPREADSHEET_ID || '');
+  if (_SIGAS_SS_CACHE.ss && _SIGAS_SS_CACHE.id === id) return _SIGAS_SS_CACHE.ss;
+  var ss = SpreadsheetApp.openById(id);
+  _SIGAS_SS_CACHE = { id: id, ss: ss };
+  return ss;
+}
+function _esquecerSsSigas() {
+  _SIGAS_SS_CACHE = { id: '', ss: null };
+}
+
 /**
  * ✅ C04 — BUSCA INTERNA DO REGISTRO DE USUÁRIO, SEM GUARD.
  * Uso restrito a caminhos que JÁ validaram a sessão (obterDadosUsuarioFromToken,
@@ -19,7 +46,7 @@
  */
 function _buscarUsuarioPorEmail(email) {
   try {
-    const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
+    const sheet = _ssSigas().getSheetByName(ABA_LOGIN);
     const dados = sheet.getDataRange().getValues();
     for (let i = 1; i < dados.length; i++) {
       if (dados[i][COL_LOGIN_EMAIL] === email) {
@@ -65,7 +92,7 @@ function buscarUsuario(email, token) {
  */
 function _autenticarUsuario(email, senha) {
   try {
-    const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
+    const sheet = _ssSigas().getSheetByName(ABA_LOGIN);
     const dados = sheet.getDataRange().getValues();
     for (let i = 1; i < dados.length; i++) {
       if (dados[i][COL_LOGIN_EMAIL] === email) {
@@ -183,7 +210,7 @@ registrarLog('SESSAO_EXPIRADA', row[COL_SESSAO_EMAIL] || 'SISTEMA', 'SISTEMA', '
 // autorizado) podem criar sessão. O nome com "_" é privado no Apps Script.
 function _registrarSessao(email, token, dispositivo) {
 try {
-const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+const sheet = _ssSigas().getSheetByName(ABA_SESSOES);
 const agora = new Date();
 _encerrarSessoesAnteriores(email);
 const idSessao = 'SES-' + agora.getTime() + '-' + Utilities.getUuid().substring(0, 8);
@@ -198,7 +225,7 @@ throw new Error('Erro ao registrar sessão');
 // P0: função interna (antes pública, permitia encerrar sessões de qualquer e-mail).
 function _encerrarSessoesAnteriores(email) {
 try {
-const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+const sheet = _ssSigas().getSheetByName(ABA_SESSOES);
 const dados = sheet.getDataRange().getValues();
 const agora = new Date();
 for (let i = 1; i < dados.length; i++) {
@@ -215,7 +242,7 @@ registrarLog('ERRO', email, '_encerrarSessoesAnteriores', 'ERRO', erro.message, 
 // qualquer e-mail informado; agora só o fluxo de login a utiliza.
 function _verificarSessaoAtiva(email) {
 try {
-const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+const sheet = _ssSigas().getSheetByName(ABA_SESSOES);
 const dados = sheet.getDataRange().getValues();
 const agora = new Date();
 for (let i = 1; i < dados.length; i++) {
@@ -238,7 +265,7 @@ return null;
 }
 function validarTokenSessao(token) {
 try {
-const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+const sheet = _ssSigas().getSheetByName(ABA_SESSOES);
 const dados = sheet.getDataRange().getValues();
 const agora = new Date();
 for (let i = 1; i < dados.length; i++) {
@@ -261,7 +288,7 @@ return null;
 }
 function encerrarSessao(token) {
 try {
-const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+const sheet = _ssSigas().getSheetByName(ABA_SESSOES);
 const dados = sheet.getDataRange().getValues();
 const agora = new Date();
 for (let i = 1; i < dados.length; i++) {
@@ -280,7 +307,7 @@ return false;
 }
 function registrarLog(acao, usuario, acesso, status, detalhes, detalhesAlteracao) {
 try {
-SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGS)
+_ssSigas().getSheetByName(ABA_LOGS)
 .appendRow([new Date(), usuario, acao, acesso, detalhes, detalhesAlteracao || '', status || '']);
 } catch (erro) {
 Logger.log('Erro ao registrar log: ' + erro.message);
@@ -525,7 +552,7 @@ _limparTentativasLogin(email);
 if (!novaSenha || novaSenha.length < 6) {
 return { sucesso: false, mensagem: 'A nova senha deve ter pelo menos 6 caracteres.' };
 }
-const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
+const sheet = _ssSigas().getSheetByName(ABA_LOGIN);
 const dados = sheet.getDataRange().getValues();
 for (let i = 1; i < dados.length; i++) {
 if (dados[i][COL_LOGIN_EMAIL] === email) {
@@ -635,7 +662,7 @@ function _ehAdminNoLogin(email) {
   try {
     var em = String(email || '').trim().toLowerCase();
     if (!em) return false;
-    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
+    var sh = _ssSigas().getSheetByName(ABA_LOGIN);
     if (!sh) return false;
     var d = sh.getDataRange().getValues();
     for (var i = 1; i < d.length; i++) {
@@ -733,7 +760,7 @@ function _tokenRotaValido(token) {
   try {
     var t = String(token == null ? '' : token);
     if (!t) return false;
-    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+    var sh = _ssSigas().getSheetByName(ABA_SESSOES);
     if (!sh) return false;
     var d = sh.getDataRange().getValues();
     var agora = new Date();
@@ -769,7 +796,7 @@ function _ehInvocacaoDeTrigger(e) {
  */
 function _primeiroTokenAtivo() {
   try {
-    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+    var sh = _ssSigas().getSheetByName(ABA_SESSOES);
     if (!sh) return '';
     var d = sh.getDataRange().getValues();
     for (var i = 1; i < d.length; i++) {
@@ -797,7 +824,7 @@ var token = (e && typeof e === 'object' && !e.triggerUid) ? (e.token || null) : 
 var gMan = exigirAdminManutencao(token);
 if (!gMan.ok) return '❌ ' + gMan.mensagem;
 }
-const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+const sheet = _ssSigas().getSheetByName(ABA_SESSOES);
 if (!sheet) return '❌ Aba SESSOES não encontrada.';
 const dados = sheet.getDataRange().getValues();
 const agora = new Date();
@@ -916,7 +943,7 @@ function repararFotosUrl(token) {
 try {
 var g = exigirAdminManutencao(token || null);
 if (!g.ok) return '❌ ' + g.mensagem;
-var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
+var sh = _ssSigas().getSheetByName(ABA_LOGIN);
 if (!sh) return '❌ Aba LOGIN não encontrada.';
 var d = sh.getDataRange().getValues();
 var fix = 0, err = 0, vazias = 0;

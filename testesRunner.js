@@ -141,7 +141,9 @@ function _testesGarantirAbas_(planilha) {
     if (!sh) {
       planilha.insertSheet(d.nome);
       criadas.push(d.nome);
-      sh = planilha.getSheetByName(d.nome);
+      // Aba nova: descarta o handle cacheado da planilha (28/10/2026).
+      if (typeof _esquecerSsSigas === 'function') _esquecerSsSigas();
+      sh = _ssSigas().getSheetByName(d.nome);
     }
     if (sh && sh.getLastRow() === 0) sh.appendRow(d.cab);
   });
@@ -320,7 +322,7 @@ function testarAmbiente(filtros, token) {
   var planilha = { id: String(SPREADSHEET_ID || ''), nome: '' };
   var plan = null;
   try {
-    plan = SpreadsheetApp.openById(SPREADSHEET_ID);
+    plan = _ssSigas();
     planilha.nome = plan.getName();
   } catch (ePlan) {
     planilha.nome = '(planilha indisponível: ' + ePlan.message + ')';
@@ -430,7 +432,7 @@ function testesIniciar(modo, filtros, token) {
     try {
       // Histórico do run vai para a ORIGINAL vigente (na suíte isso é a cópia
       // da suíte — a planilha de produção jamais recebe histórico de teste).
-      criadas = _testesGarantirAbas_(SpreadsheetApp.openById(SPREADSHEET_ID));
+      criadas = _testesGarantirAbas_(_ssSigas());
     } catch (eAbas) {
       if (!copiaReutilizada) { try { DriveApp.getFileById(copiaId).setTrashed(true); } catch (e2) { } }
       return { sucesso: false, mensagem: 'Falha ao preparar as abas de histórico: ' + eAbas.message };
@@ -707,7 +709,7 @@ function testesRegistrarResultadosNavegador(runId, token, resultados, chave) {
     // Run avulso do navegador: resumo também na TESTES (aparece no histórico).
     try {
       var tz = Session.getScriptTimeZone();
-      var plan = SpreadsheetApp.openById(SPREADSHEET_ID);
+      var plan = _ssSigas();
       _testesGarantirAbas_(plan);
       var sh = plan.getSheetByName(ABA_TESTES);
       var passou = 0, falhou = 0, xfail = 0, xpasso = 0, ignorado = 0;

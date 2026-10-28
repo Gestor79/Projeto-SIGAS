@@ -495,7 +495,7 @@
 // | Arquivo                | Versão viva              | Responsabilidade                                              |
 // |------------------------|--------------------------|---------------------------------------------------------------|
 // | CONFIG.GS              | v1.14                    | Constantes, índices, rotas (gate C21 via PAGINAS_PROTEGIDAS, sem rota de foto; ?page=testes desde a Fase 2), ID_PASTA_FOTOS_DRIVE, abas de histórico TESTES/TESTES_DETALHES, BDFORNECEDORES 11 cols, contratos de guard (FUNCOES_ESCRITA/LEITURA/MANUTENCAO_COM_GUARD); C11: SPREADSHEET_ID por Script Property + fallback validado. VERSAO_SISTEMA **V.1.13.0**. onOpen/abrirTestes (menu da planilha). v1.14: BDLICITAÇÕES com 21 colunas (COL_LIC_LINK_ATA=20) e aba **LISTA ITEMS** (COL_LI_*, 4 colunas, sem ID) para o catálogo de descrições da aba Licitações. |
-// | UTEIS.GS               | v1.12                    | Globais únicas, hash (C09: sal por usuário `sha256$salt$hash` + migração do legado), sessões (C10: UUID; C13: faxina marca ATIVA vencida), `_executarComLock` (C12), logs, login, helpers Drive/foto (C18: exibição via Data URL; v1.12: _fotoSniffMime normaliza byte[] COM SINAL com & 0xFF — sniff de PNG funcionava errado no runtime), reparo de fotos, AUTORIZAÇÃO (exigirSessao/exigirLeitura/exigirAdminManutencao/exigirNivel) e gate de rota `_tokenRotaValido` (C21). |
+// | UTEIS.GS               | v1.13                    | Globais únicas, hash (C09: sal por usuário `sha256$salt$hash` + migração do legado), sessões (C10: UUID; C13: faxina marca ATIVA vencida), `_executarComLock` (C12), logs, login, helpers Drive/foto (C18: exibição via Data URL; v1.12: _fotoSniffMime normaliza byte[] COM SINAL com & 0xFF — sniff de PNG funcionava errado no runtime), reparo de fotos, AUTORIZAÇÃO (exigirSessao/exigirLeitura/exigirAdminManutencao/exigirNivel) e gate de rota `_tokenRotaValido` (C21). v1.13: `_ssSigas()` cacheia o handle da planilha por execução (chave = ID; `_esquecerSsSigas()` após criar aba) — 77 chamadas trocadas; sem ele a suíte passava dos 6 min do editor. |
 // | MDUSUARIOS.GS          | v2.7                     | CRUD de usuários (C09: senha com sal; C12: lock), foto, exclusão com lixeira, logs e opções de log. Leituras com exigirLeitura(token). |
 // | MDLICITADOS.GS         | v3.2                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo (C49: STATUS EMPENHO col. 18 decide CANCELADO/SALDO CANCELADO; 4º argumento) + _statusEmpenhoCancelado + _statusTravado, CRUD, recálculo, reparos (C42 aplicado; wrappers temporários removidos), cache e Recebimento (trava R9 no status); C07 data local no filtro; C08 status SUCESSO nos logs; C12 lock nas escritas com ID. Cabeçalho v3.1 = regra C49 (a v2.9 documentada antes estava revogada). Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). v3.2 (BLOCO 8): CRUD da BDLICITAÇÕES — listarLicitacoes, buscarLicitacaoPorId, obterAtasLicitacoes, obterOpcoesLicitacoes (LISTA ITEMS + BDFORNECEDORES.REFERENCIA), salvarLicitacaoLote, salvarLicitacao (recalcula CODIGO e propaga BDPROCESSOS.CODLIC), excluirLicitacao, excluirAtaLicitacao, prorrogarAta (VALIDA(P) + sufixo do ID) e recalcularSaldosAtas. |
 // | MDFORNECEDORES.GS      | v1.0                     | CRUD exclusivo da tela; grava somente BDFORNECEDORES e LOGS. Leituras com exigirLeitura(token). |
@@ -933,7 +933,12 @@
 //   por execução (`_mapaProcessosPorCodLic`, invalidado na propagação de CODLIC),
 //   leitura só de ID/CODLIC/NPROCESSO/QTD e próximo ID a partir da matriz já
 //   lida. `recalcularSaldosAtas` entrou na lista de manutenções do `fn_orfas` e
-//   o banner do diagnóstico foi para v4.18.
+//   o banner do diagnóstico foi para v4.18. A 2ª execução (12:21) ainda estourou:
+//   o custo real era abrir a MESMA planilha 3-4 vezes por escrita (sessão,
+//   usuário, aba e LOG). Entrou o cache por execução do handle (`_ssSigas`,
+//   chaveado pelo ID — o isolamento C48 segue valendo) em uteis, mdlicitados,
+//   mdusuarios, mdFornecedores, testeSistema e testesRunner (77 chamadas);
+//   `_esquecerSsSigas()` é chamado após insertSheet.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //

@@ -20,7 +20,7 @@ function _fornStr(v) { return v == null ? '' : String(v); }
 function listarFornecedores(token) {
 try {
 if (!exigirLeitura(token).ok) return [];
-var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDFORNECEDORES);
+var sh = _ssSigas().getSheetByName(ABA_BDFORNECEDORES);
 if (!sh) return [];
 var d = sh.getDataRange().getValues();
 var out = [];
@@ -72,7 +72,7 @@ function salvarFornecedor(dados, token) {
   var ator = sessao.email;
   try {
     if (!dados || !_fornStr(dados.nome).trim()) return { sucesso: false, mensagem: 'Nome do fornecedor é obrigatório.' };
-    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDFORNECEDORES);
+    var sh = _ssSigas().getSheetByName(ABA_BDFORNECEDORES);
     if (!sh) return { sucesso: false, mensagem: 'Aba BDFornecedores não encontrada.' };
     var d = sh.getDataRange().getValues();
     var linha = -1;
@@ -130,7 +130,7 @@ var sessao = exigirSessao(token, PERMISSAO_COLAB);
 if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
 var ator = sessao.email;
 try {
-var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDFORNECEDORES);
+var sh = _ssSigas().getSheetByName(ABA_BDFORNECEDORES);
 if (!sh) return { sucesso: false, mensagem: 'Aba BDFornecedores não encontrada.' };
 var d = sh.getDataRange().getValues();
 for (var i = 1; i < d.length; i++) {

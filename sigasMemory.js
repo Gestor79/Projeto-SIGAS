@@ -53,7 +53,12 @@
 // > invalidado só quando o CODLIC é propagado), leitura restrita às colunas
 // > ID/CODLIC/NPROCESSO/QTD e reaproveitamento da matriz já lida para o próximo ID.
 // > Também entrou `recalcularSaldosAtas` na lista de manutenções do `fn_orfas` e o
-// > banner do diagnóstico foi para **v4.18**.
+// > banner do diagnóstico foi para **v4.18**. A 2ª execução (12:21) ainda estourou:
+// > o custo real era abrir a MESMA planilha 3–4 vezes por escrita (sessão, usuário,
+// > aba e LOG). Entrou o cache **por execução** do handle (`_ssSigas`, chaveado pelo
+// > ID — o isolamento C48 continua funcionando) em `uteis`, `mdlicitados`,
+// > `mdusuarios`, `mdFornecedores`, `testeSistema` e `testesRunner` (77 chamadas);
+// > `_esquecerSsSigas()` é chamado após `insertSheet`.
 // >
 // > **Estado anterior (27/10/2026):** a suíte real foi **restaurada** (o commit
 // > `ffca2c0` a havia substituído por um stub de 2 casos) e a **v1.18 está VERDE**:

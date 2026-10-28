@@ -12,7 +12,7 @@
 function listarUsuarios(token) {
 try {
 if (!exigirLeitura(token).ok) return [];
-const d = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN).getDataRange().getValues();
+const d = _ssSigas().getSheetByName(ABA_LOGIN).getDataRange().getValues();
 const l = [];
 for (let i = 1; i < d.length; i++) {
 l.push({
@@ -31,7 +31,7 @@ throw new Error('Falha ao listar');
 function buscarUsuarioPorId(id, token) {
 try {
 if (!exigirLeitura(token).ok) return null;
-const d = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN).getDataRange().getValues();
+const d = _ssSigas().getSheetByName(ABA_LOGIN).getDataRange().getValues();
 for (let i = 1; i < d.length; i++) {
 if (String(d[i][COL_LOGIN_ID]) === String(id)) {
 return {
@@ -64,7 +64,7 @@ function _salvarUsuarioSemLock(id, nome, email, senha, perm, token, fotoBase64, 
   if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
   const ator = sessao.email;
   try {
-    const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
+    const sh = _ssSigas().getSheetByName(ABA_LOGIN);
     const d = sh.getDataRange().getValues();
     let linha = -1;
     if (id && id !== '') {
@@ -130,7 +130,7 @@ const sessao = exigirSessao(token, PERMISSAO_COLAB);
 if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
 const ator = sessao.email;
 try {
-const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
+const sh = _ssSigas().getSheetByName(ABA_LOGIN);
 const d = sh.getDataRange().getValues();
 for (let i = 1; i < d.length; i++) {
 if (String(d[i][COL_LOGIN_ID]) === String(id)) {
@@ -154,7 +154,7 @@ const sessao = exigirSessao(token, PERMISSAO_COLAB);
 if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
 const ator = sessao.email;
 try {
-const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
+const sh = _ssSigas().getSheetByName(ABA_LOGIN);
 const d = sh.getDataRange().getValues();
 for (let i = 1; i < d.length; i++) {
 if (String(d[i][COL_LOGIN_ID]) === String(id)) {
@@ -173,7 +173,7 @@ return { sucesso: false, mensagem: 'Erro ao resetar senha.' };
 function listarLogs(token) {
 try {
 if (!exigirLeitura(token).ok) return [];
-const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGS);
+const sh = _ssSigas().getSheetByName(ABA_LOGS);
 if (!sh) return [];
 const d = sh.getDataRange().getValues();
 if (d.length <= 1) return [];
@@ -217,7 +217,7 @@ return null;
 function getLogOptions(token) {
 try {
 if (!exigirLeitura(token).ok) return { usuarios: [], acoes: [] };
-const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGS);
+const sh = _ssSigas().getSheetByName(ABA_LOGS);
 if (!sh) return { usuarios: [], acoes: [] };
 const d = sh.getDataRange().getValues();
 if (d.length <= 1) return { usuarios: [], acoes: [] };

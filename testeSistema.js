@@ -657,7 +657,7 @@ function testarRunnerFatiadoF2(rel) {
         _assert(!!ini && ini.copiaReutilizada === true && String(ini.copiaId) === String(SPREADSHEET_ID),
           'C48: na suíte o run deve REUTILIZAR a cópia temporária vigente', mod, rel);
         var nomeVigente = '';
-        try { nomeVigente = String(SpreadsheetApp.openById(SPREADSHEET_ID).getName()); } catch (eNome) { }
+        try { nomeVigente = String(_ssSigas().getName()); } catch (eNome) { }
         _assert(/^SIGAS_TESTE_/.test(nomeVigente),
           'C48: a planilha vigente do run deve ser uma cópia SIGAS_TESTE_* (tem "' + nomeVigente + '")', mod, rel);
       } else {
@@ -679,7 +679,7 @@ function testarRunnerFatiadoF2(rel) {
         _assert(!!fim && fim.copiaReutilizada === true && fim.copiaDescartada === false,
           'C48: na suíte o finalizar NÃO pode descartar a cópia vigente (ela é do wrapper)', mod, rel);
         var copiaViva = false;
-        try { SpreadsheetApp.openById(SPREADSHEET_ID); copiaViva = true; } catch (eViva) { }
+        try { _ssSigas(); copiaViva = true; } catch (eViva) { }
         _assert(copiaViva, 'C48: a cópia temporária da suíte deve continuar acessível depois do run', mod, rel);
       } else {
         _assert(!!fim && fim.copiaDescartada === true, 'C48: testesFinalizar deve descartar a cópia', mod, rel);
@@ -1097,7 +1097,7 @@ function testarAutorizacaoServidor(rel) {
   try {
     _tokenStale = 'TESTE_STALE_' + new Date().getTime();
     _registrarSessao('teste_stale@sigas.local', _tokenStale, 'Teste Regressao');
-    var _shStale = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+    var _shStale = _ssSigas().getSheetByName(ABA_SESSOES);
     var _dStale = _shStale.getDataRange().getValues();
     var _linhaStale = -1;
     for (var _i = 1; _i < _dStale.length; _i++) {
@@ -1117,7 +1117,7 @@ function testarAutorizacaoServidor(rel) {
   } finally {
     try {
       if (_tokenStale) {
-        var _shLimpa = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+        var _shLimpa = _ssSigas().getSheetByName(ABA_SESSOES);
         var _dLimpa = _shLimpa.getDataRange().getValues();
         for (var _l = _dLimpa.length - 1; _l >= 1; _l--) {
           if (String(_dLimpa[_l][COL_SESSAO_TOKEN] || '') === _tokenStale) { _shLimpa.deleteRow(_l + 1); break; }
@@ -1607,8 +1607,8 @@ function _obterTokenTesteParaCrud() {
     return { token: '', criadoParaTeste: false, erro: 'Testes de CRUD restritos ao proprietário/ADMIN. No editor, rode _configurarEmailProprietario() uma vez.' };
   }
   try {
-    var shSess = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
-    var shLogin = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_LOGIN);
+    var shSess = _ssSigas().getSheetByName(ABA_SESSOES);
+    var shLogin = _ssSigas().getSheetByName(ABA_LOGIN);
     if (!shSess || !shLogin) return { token: '', criadoParaTeste: false, erro: 'Abas SESSOES/LOGIN ausentes.' };
 
     // 1. Sessão ativa que ainda passa pelo guard (token + usuário + permissão).
@@ -1641,7 +1641,7 @@ function _obterTokenTesteParaCrud() {
     var guardCriado = exigirSessao(tokenTeste, PERMISSAO_COLAB);
     if (!guardCriado || !guardCriado.ok) {
       try {
-        var shLimpa = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+        var shLimpa = _ssSigas().getSheetByName(ABA_SESSOES);
         var dLimpa = shLimpa.getDataRange().getValues();
         for (var l = dLimpa.length - 1; l >= 1; l--) {
           if (String(dLimpa[l][COL_SESSAO_TOKEN] || '') === tokenTeste) { shLimpa.deleteRow(l + 1); break; }
@@ -1662,7 +1662,7 @@ function _obterTokenTesteParaCrud() {
 function _limparSessaoTeste(sessao) {
   if (!sessao || !sessao.criadoParaTeste || !sessao.token) return;
   try {
-    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_SESSOES);
+    var sh = _ssSigas().getSheetByName(ABA_SESSOES);
     if (!sh) return;
     var d = sh.getDataRange().getValues();
     for (var i = d.length - 1; i >= 1; i--) {
@@ -2394,7 +2394,7 @@ function testarCicloLicitadoAdm(rel) {
   var codTeste = 'TESTE_AUTO_COD_' + ts;
   var excluido = false;
   try {
-    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDCAD_REC);
+    var sh = _ssSigas().getSheetByName(ABA_BDCAD_REC);
     _assertNaoNulo(sh, 'aba BDCAD-REC deve existir na cópia temporária', mod, rel);
     if (!sh) return;
     // 1. Linha de teste (14 colunas na ordem do contrato C40)
