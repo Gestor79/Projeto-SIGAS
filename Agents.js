@@ -38,7 +38,7 @@
 //   CONVIDADO é somente leitura. A aba passou a ser a **ativa por padrão** no
 //   moduloLicitados (antes era Recebidos). Servidor em mdlicitados **v3.2**
 //   (BLOCO 8), config **v1.14**, diagnosticos **v4.18** e suíte **v1.19**
-//   (LICIT-01..03; previsão 458/458).
+//   (LICIT-01..03; previsão 459/459).
 //   5.30 (histórico) - TESTES DO NAVEGADOR LIGADOS (27/10/2026).
 //   `testesNavegador.html` virou PARTIAL (sem DOCTYPE/html/head/body) e o
 //   include em `telaTestes.html` (v1.2) está ATIVO — antes comentado, o botão
@@ -507,7 +507,7 @@
 // | moduloFornecedores.html| v1.3 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). |
 // | AGENTS.GS              | documento (v5.31)        | Somente comentários de linha; não usar /* ... */. |
 // | sigasMemory.md         | memória viva (v7)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
-// | TESTESISTEMA.GS        | v1.19                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de **34 casos** (cobertura **92/92** com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS com 19 códigos) e regressão por bug (R14). v1.16: restauração da suíte real (a versão em produção no commit ffca2c0 era um stub de 2 casos) + RUN-01. v1.17: RUN-01 corrigido após a 1ª execução real (419/408/11) - cobre os dois caminhos de isolamento e prova que a cópia da suíte sobrevive ao run. v1.18: 2ª execução real (421/410/11, todas no RUN-01) mostrou typo do TESTE no filtro por módulo; o módulo agora vem do catálogo (PARSER-01). Executada em 27/10/2026: **422/422, RUN-01 79/79**. v1.19: casos **LICIT-01..03** (CRUD da ata em lote, prorrogação e opções/guard); previsão de **458/458** até a próxima execução real. |
+// | TESTESISTEMA.GS        | v1.19                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de **34 casos** (cobertura **92/92** com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS com 19 códigos) e regressão por bug (R14). v1.16: restauração da suíte real (a versão em produção no commit ffca2c0 era um stub de 2 casos) + RUN-01. v1.17: RUN-01 corrigido após a 1ª execução real (419/408/11) - cobre os dois caminhos de isolamento e prova que a cópia da suíte sobrevive ao run. v1.18: 2ª execução real (421/410/11, todas no RUN-01) mostrou typo do TESTE no filtro por módulo; o módulo agora vem do catálogo (PARSER-01). Executada em 27/10/2026: **422/422, RUN-01 79/79**. v1.19: casos **LICIT-01..03** (CRUD da ata em lote, prorrogação e opções/guard); previsão de **459/459** até a próxima execução real. |
 // | TESTESRUNNER.GS        | v1.2                     | Fase 2 — runner FATIADO do Ambiente de Testes: `testarAmbiente` (boot real: versão, usuário/permissão, planilha, abas do contrato + TESTES/TESTES_DETALHES, estado ativo, catálogo + cobertura, mapa de erros, histórico, detalhes por runId, fontes do frontend), `testesIniciar` (cópia isolada C48 + estado; v1.2: dentro da suíte REUTILIZA a cópia temporária), `testesStatus`, `testesExecutarProximo` (1 caso por fatia), `testesFinalizar` (histórico + lixeira, exceto cópia reutilizada), `testesForcarLimpeza` e `testesRegistrarResultadosNavegador`. 6 escritas exigem ADMIN (C02); o boot exige leitura (C04). Estado em Script Properties (9KB/valor) e evidência em TESTES_DETALHES. |
 // | telaTestes.html        | v1.2                     | Tela ?page=testes (ADMIN): boot, cobertura, mapa de erros (filtro/JSON/CSV), histórico com detalhes por runId, execução fatiada (rápido/completo), retomar e forçar limpeza. v1.1: CSS `.hidden`, cobertura ligada em `catalogo.cobertura`, versão sem 'vv', progresso com índice inicial, botão manual com token e painéis que voltaram a aparecer. v1.2: include de testesNavegador ATIVO, tabela de resultados do navegador, `window.__TT_FONTES` e auxiliares `_tt*` (render + CSV do mapa + NAV-08). |
 // | testesNavegador.html   | v1.1                     | PARTIAL (include de telaTestes): helpers puros espelhando moduloLicitados (esc, escJs, parseNumero, formatarMoedaBR, verificarPendEntregue, formatarDataDisplay), 8 casos NAV e `testesExecutarNavegador()` — 80 asserções; NAV-07 compara de verdade com o source extraído do servidor. v1.1: deixou de ser página (sem DOCTYPE/html) e a fixture XSS não fecha mais o bloco de script. |
@@ -922,9 +922,18 @@
 //   (COL_LIC_LINK_ATA=20 e LISTA ITEMS), moduloLicitados v2.8 (tela, workspace,
 //   modais, PDF e loader_licitacoes; aba ativa por padrão) e diagnosticos v4.18
 //   (contrato de 21 colunas, LISTA ITEMS, grupo `licitacoes`, 65 IDs novos de
-//   UI). Suíte v1.19 com LICIT-01..03 (34 casos, cobertura 92/92). Nenhum dado
-//   da planilha foi alterado pelos testes até a execução real; `node --check`
+//   UI). Suíte v1.19 com LICIT-01..03 (34 casos, cobertura 92/92). `node --check`
 //   OK nos 4 arquivos .js e nos 5 blocos <script> do HTML.
+// - 28/10 (1ª execução real, editor): a suíte estourou o tempo máximo (6 min) e
+//   mostrou 2 defeitos de teste: F1 ainda travava o contrato em 82 funções (agora
+//   92) e LICIT-03 cobrava fail-closed com token vazio, mas no editor o bypass
+//   C03 do proprietário aceita qualquer token — o caso passou a conferir o guard
+//   no source e a pular o runtime (regra do C02). O tempo vinha do BLOCO 8, que
+//   relia a BDPROCESSOS inteira (59 colunas) em quase toda operação: entrou cache
+//   por execução (`_mapaProcessosPorCodLic`, invalidado na propagação de CODLIC),
+//   leitura só de ID/CODLIC/NPROCESSO/QTD e próximo ID a partir da matriz já
+//   lida. `recalcularSaldosAtas` entrou na lista de manutenções do `fn_orfas` e
+//   o banner do diagnóstico foi para v4.18.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //

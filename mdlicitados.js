@@ -1606,20 +1606,57 @@ function _gerarCodigoLicitacao(ata, loteItem, id, prorrogada) {
   return prorrogada ? (base + String(id == null ? '' : id).trim()) : base;
 }
 
-/** Mapa CODLIC (maiúsculo) → soma de QTD em BDPROCESSOS. */
-function _somaProcessosPorCodLic() {
+/**
+ * Cache POR EXECUÇÃO da BDPROCESSOS. A aba tem 59 colunas e quase toda operação
+ * da Licitações precisa da soma/lista de processos por CODLIC; sem cache, um
+ * único request (ex.: o ciclo da suíte) fazia ~20 leituras completas da aba e
+ * estourava o tempo máximo do Apps Script (6 min). Qualquer escrita que altere
+ * BDPROCESSOS.CODLIC precisa chamar _invalidarCacheProcessosLicitacao().
+ */
+var _LIC_CACHE_PROCESSOS = null;
+
+/** Mapa CODLIC (maiúsculo) → { soma, linhas:[{linha,id,processo}] } — 1 leitura. */
+function _mapaProcessosPorCodLic() {
+  if (_LIC_CACHE_PROCESSOS) return _LIC_CACHE_PROCESSOS;
   var mapa = {};
   try {
     var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDPROCESSOS);
     if (!sh) return mapa;
-    var d = sh.getDataRange().getValues();
-    for (var i = 1; i < d.length; i++) {
+    var ultima = sh.getLastRow();
+    if (ultima < 2) return mapa;
+    // Lê só o bloco necessário (ID..QTD): a aba tem 59 colunas e a leitura
+    // completa é o gargalo. Só estas 4 colunas importam para o saldo/vínculo.
+    var largura = Math.max(COL_PA_ID, COL_PA_CODLIC, COL_PA_NPROCESSO, COL_PA_QTD) + 1;
+    var d = sh.getRange(2, 1, ultima - 1, largura).getValues();
+    for (var i = 0; i < d.length; i++) {
       var cod = _str(d[i][COL_PA_CODLIC]).trim().toUpperCase();
       if (!cod) continue;
-      mapa[cod] = (mapa[cod] || 0) + _numBR(d[i][COL_PA_QTD]);
+      if (!mapa[cod]) mapa[cod] = { soma: 0, linhas: [] };
+      mapa[cod].soma += _numBR(d[i][COL_PA_QTD]);
+      mapa[cod].linhas.push({ linha: i + 2, id: _str(d[i][COL_PA_ID]), processo: _str(d[i][COL_PA_NPROCESSO]) });
     }
-  } catch (e) { Logger.log('_somaProcessosPorCodLic: ' + e.message); }
+  } catch (e) {
+    // Falha de leitura não fica cacheada: a próxima chamada tenta de novo.
+    Logger.log('_mapaProcessosPorCodLic: ' + e.message);
+    return mapa;
+  }
+  _LIC_CACHE_PROCESSOS = mapa;
   return mapa;
+}
+
+/** Descarta o cache de processos (após escrita que altere BDPROCESSOS.CODLIC). */
+function _invalidarCacheProcessosLicitacao() {
+  _LIC_CACHE_PROCESSOS = null;
+}
+
+/** Mapa CODLIC (maiúsculo) → soma de QTD em BDPROCESSOS. */
+function _somaProcessosPorCodLic() {
+  var mapa = _mapaProcessosPorCodLic();
+  var out = {};
+  for (var k in mapa) {
+    if (Object.prototype.hasOwnProperty.call(mapa, k)) out[k] = mapa[k].soma;
+  }
+  return out;
 }
 
 /** SALDODEATA = QTDLICITADA − soma dos processos (4 casas). */
@@ -1630,20 +1667,11 @@ function _calcSaldoAta(qtdLicitada, somaProcessos) {
 
 /** Linhas de BDPROCESSOS vinculadas a um CODLIC. */
 function _processosDoCodLic(codigo) {
-  var out = [];
   var alvo = String(codigo == null ? '' : codigo).trim().toUpperCase();
-  if (!alvo) return out;
-  try {
-    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDPROCESSOS);
-    if (!sh) return out;
-    var d = sh.getDataRange().getValues();
-    for (var i = 1; i < d.length; i++) {
-      if (_str(d[i][COL_PA_CODLIC]).trim().toUpperCase() === alvo) {
-        out.push({ linha: i + 1, id: _str(d[i][COL_PA_ID]), processo: _str(d[i][COL_PA_NPROCESSO]) });
-      }
-    }
-  } catch (e) { Logger.log('_processosDoCodLic: ' + e.message); }
-  return out;
+  if (!alvo) return [];
+  var mapa = _mapaProcessosPorCodLic();
+  var item = mapa[alvo];
+  return (item && item.linhas) ? item.linhas.slice() : [];
 }
 
 /** Valida os campos de um item da ata. Retorna '' quando ok. */
@@ -1653,6 +1681,16 @@ function _validarItemLicitacao(it) {
   if (_numBR(it.qtdLicitada) <= 0) return 'QTD LICITADA deve ser maior que zero.';
   if (_numBR(it.valorUnitario) < 0) return 'VALOR UNITÁRIO inválido.';
   return '';
+}
+
+/** Próximo ID a partir de uma matriz já lida (evita reler a aba). */
+function _proximoIdDeValores(d, colIndex) {
+  var maxId = 0;
+  for (var i = 1; i < d.length; i++) {
+    var id = Number(d[i][colIndex]);
+    if (!isNaN(id) && id > maxId) maxId = id;
+  }
+  return maxId + 1;
 }
 
 /** Monta a linha (21 colunas) da BDLICITAÇÕES. */
@@ -1901,6 +1939,11 @@ function _salvarLicitacaoLoteSemLock(dadosAta, itens, token) {
     if (!link.ok) return { sucesso: false, mensagem: link.mensagem };
     var lista = itens || [];
     if (!lista.length) return { sucesso: false, mensagem: 'Adicione ao menos 1 item à ata.' };
+    // Valida antes de abrir as abas: entrada inválida não paga leitura de planilha.
+    for (var v = 0; v < lista.length; v++) {
+      var erroV = _validarItemLicitacao(lista[v] || {});
+      if (erroV) return { sucesso: false, mensagem: 'Item ' + (v + 1) + ': ' + erroV };
+    }
 
     var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDLICITACOES);
     if (!sh) return { sucesso: false, mensagem: 'Aba BDLICITAÇÕES não encontrada.' };
@@ -1911,7 +1954,7 @@ function _salvarLicitacaoLoteSemLock(dadosAta, itens, token) {
       if (cod) existentes[cod] = true;
     }
 
-    var proximo = _gerarProximoId(sh, COL_LIC_ID);
+    var proximo = _proximoIdDeValores(d, COL_LIC_ID);
     var somas = _somaProcessosPorCodLic();
     var usados = {};
     var linhas = [];
@@ -1920,8 +1963,6 @@ function _salvarLicitacaoLoteSemLock(dadosAta, itens, token) {
 
     for (var k = 0; k < lista.length; k++) {
       var it = lista[k] || {};
-      var erro = _validarItemLicitacao(it);
-      if (erro) return { sucesso: false, mensagem: 'Item ' + (k + 1) + ': ' + erro };
       var lote = _str(it.loteItem).trim();
       var novoId = proximo + k;
       var codigo = _gerarCodigoLicitacao(ata, lote, novoId, false);
@@ -2004,7 +2045,7 @@ function _salvarLicitacaoSemLock(dados, token) {
       if (linha === -1) return { sucesso: false, mensagem: 'Item de licitação não encontrado para edição.' };
     }
 
-    var idFinal = ehNovo ? _gerarProximoId(sh, COL_LIC_ID) : id;
+    var idFinal = ehNovo ? _proximoIdDeValores(d, COL_LIC_ID) : id;
     var eraProrrogada = _normLic(situacaoAntiga) === 'VALIDA(P)';
     var situacaoNova = _str(dados.situacao).trim() || (eraProrrogada ? LIC_SITUACAO_PRORROGADA : LIC_SITUACAO_VALIDA);
     var ehProrrogada = eraProrrogada || _normLic(situacaoNova) === 'VALIDA(P)';
@@ -2030,6 +2071,8 @@ function _salvarLicitacaoSemLock(dados, token) {
           shProc.getRange(procs[p].linha, COL_PA_CODLIC + 1).setValue(codNovo);
           processosCorrigidos.push(procs[p].processo || procs[p].id);
         }
+        // BDPROCESSOS mudou: o cache por execução não vale mais.
+        _invalidarCacheProcessosLicitacao();
       }
     }
 
@@ -2171,7 +2214,7 @@ function _prorrogarAtaSemLock(ata, novaValidade, token) {
     }
     if (!origens.length) return { sucesso: false, mensagem: 'A ATA ' + ata + ' não possui itens válidos para prorrogar.' };
 
-    var proximo = _gerarProximoId(sh, COL_LIC_ID);
+    var proximo = _proximoIdDeValores(d, COL_LIC_ID);
     var somas = _somaProcessosPorCodLic();
     var linhas = [], codigos = [];
     for (var k = 0; k < origens.length; k++) {
@@ -2224,6 +2267,9 @@ function _recalcularSaldosAtasSemLock(token) {
     var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(ABA_BDLICITACOES);
     if (!sh) return { sucesso: false, mensagem: 'Aba BDLICITAÇÕES não encontrada.' };
     var d = sh.getDataRange().getValues();
+    // Operação de manutenção: grava saldo em toda a aba, então lê a BDPROCESSOS
+    // fresca (descarta o cache por execução).
+    _invalidarCacheProcessosLicitacao();
     var somas = _somaProcessosPorCodLic();
     var alterados = 0;
     for (var i = 1; i < d.length; i++) {

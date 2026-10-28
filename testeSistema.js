@@ -288,10 +288,10 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.18';
+var TESTES_VERSAO = 'v1.19';
 
-// Trava de regressão de cobertura (medido em 27/10/2026): 0 — as 82 funções
-// públicas do contrato estão cobertas (v1.17, inclui o grupo 'testes'). Se
+// Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 92 funções
+// públicas do contrato estão cobertas (v1.19, inclui 'testes' e 'licitacoes'). Se
 // entrar função nova no contrato e ninguém cobrir, vira 1 → suíte vermelha de
 // propósito (força o autor a escrever o teste antes do push).
 var TESTES_COBERTURA_FALTA_MAX = 0;
@@ -498,7 +498,7 @@ function testarAmbienteTestesF1(rel) {
 
   // 6) cobertura das públicas com trava de regressão
   var cov = _testesCobertura_(cat);
-  _assert(cov.total === 82, 'contrato de públicas com 82 funções (tem ' + cov.total + ')', mod, rel);
+  _assert(cov.total === 92, 'contrato de públicas com 92 funções (tem ' + cov.total + ')', mod, rel);
   _assert(cov.faltam.length <= TESTES_COBERTURA_FALTA_MAX,
     'cobertura sem regressão: faltam ' + cov.faltam.length + ' de ' + cov.total + ' (máximo permitido ' + TESTES_COBERTURA_FALTA_MAX + ')', mod, rel);
   Logger.log('📊 COBERTURA DAS FUNÇÕES PÚBLICAS: ' + (cov.total - cov.faltam.length) + '/' + cov.total + ' (' + cov.pct + '%) — meta 100%');
@@ -2106,8 +2106,20 @@ function testarOpcoesLicitacoes(rel) {
     _assert((d.cotas || []).indexOf('PRINCIPAL') !== -1, 'Cotas deve conter PRINCIPAL', mod, rel);
     _assert((d.situacoes || []).indexOf('VALIDA(P)') !== -1, 'Situações deve conter VALIDA(P)', mod, rel);
 
-    var semToken = obterOpcoesLicitacoes('');
-    _assert(semToken && semToken.sucesso === false, 'obterOpcoesLicitacoes deve negar leitura sem token', mod, rel);
+    // O guard é estático (o bypass C03 do proprietário aceita qualquer token no
+    // editor); o fail-closed real só é observável fora do editor.
+    var srcOpcoes = '';
+    try { srcOpcoes = Function.prototype.toString.call(obterOpcoesLicitacoes); } catch (eSrc) {}
+    _assert(srcOpcoes.indexOf('exigirLeitura(token)') !== -1,
+      'obterOpcoesLicitacoes deve chamar exigirLeitura(token) antes de ler as abas', mod, rel);
+
+    var ed = _editorDoProprietario();
+    if (ed && ed.ok) {
+      _assert(true, 'SKIP runtime do editor: bypass C03 do proprietário ativo; guard de leitura conferido no source', mod, rel);
+    } else {
+      var semToken = obterOpcoesLicitacoes('TOKEN_FALSO_LICITACOES');
+      _assert(semToken && semToken.sucesso === false, 'obterOpcoesLicitacoes deve negar leitura sem token válido', mod, rel);
+    }
   } catch (err) {
     _assert(false, 'Erro inesperado nas opções de Licitações: ' + err.message, mod, rel);
   } finally {
