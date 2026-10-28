@@ -3,7 +3,7 @@
 **Versão:** v9 · **Criada em:** 20/10/2026 · **Atualizada em:** 28/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 **Fonte canônica:** `sigasMemory.md`
 **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-**HEAD do repositório:** `134bcff` (cache `_ssSigas`; este ciclo entra no commit seguinte) · **Deploy em produção:** `AKfycbw00MZ...` = **`@492` "v1.19 aba Licitações ativa + cache _ssSigas"** (promovido em 28/10/2026 12:33; a aba Licitações só aparece no navegador após o deploy — `clasp push` sozinho não troca o que o Web App serve)
+**HEAD do repositório:** `cd53869` (docs do deploy; o código é `134bcff`) · **Deploy em produção:** `AKfycbw00MZ...` = **`@492` "v1.19 aba Licitações ativa + cache _ssSigas"** (promovido em 28/10/2026 12:33; a aba Licitações só aparece no navegador após o deploy — `clasp push` sozinho não troca o que o Web App serve)
 
 > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -45,6 +45,55 @@
 > ID — o isolamento C48 continua funcionando) em `uteis`, `mdlicitados`,
 > `mdusuarios`, `mdFornecedores`, `testeSistema` e `testesRunner` (77 chamadas);
 > `_esquecerSsSigas()` é chamado após `insertSheet`.
+>
+> **PONTO DE PARADA — retomar aqui (28/10/2026, 12:35):**
+>
+> **Pronto:** aba Licitações implementada e publicada (commit `02ccb0d` +
+> correções `3f04348`/`134bcff`/`cd53869`), `clasp push` OK e **deploy `@492`**
+> no deployment `AKfycbw00MZ...` (URL inalterada). O que **não** aconteceu:
+> nenhuma execução da suíte terminou verde no editor — as duas tentativas
+> estouraram os 6 min. A última rodada (`12:21`, já com o cache da BDPROCESSOS)
+> mostrou **cobertura 92/92**, `F1` OK e **nenhuma linha `❌` nos casos LICIT**;
+> o que faltou foi tempo. Tempos medidos naquela rodada (sem `_ssSigas`):
+> LICIT-01 **67s**, LICIT-02 **139s**, LICIT-03 **11s** — a próxima execução
+> deve mostrar esses três bem menores; se LICIT-02 continuar acima de ~60s, o
+> gargalo está em `prorrogarAta`/`excluirAtaLicitacao`.
+>
+> **Testes de amanhã, nesta ordem:**
+>
+> 1. **Pré-requisito de dados:** conferir na planilha a aba **`LISTA ITEMS`**
+>    (4 colunas: CÓDIGO BR, ITEM/DESCRIÇÃO, CLASSIFICAÇÃO, PADRONIZAÇÃO) e
+>    **BDLICITAÇÕES com 21 colunas** (A..U, `U = LINK_LIC_ATA`). Sem `LISTA
+>    ITEMS` o `infra_abas` falha e o Select2 de descrição fica vazio.
+> 2. **Suíte completa (editor):** `testarSistemaCompleto()` → esperado
+>    **459/459**, 0 falhas, **< 6 min** (agora com `_ssSigas`). Anotar o total e
+>    o tempo reais (R14: só a execução real é prova) e atualizar esta memória e
+>    a tabela do `Agents.js` com o número medido.
+> 3. **Se estourar de novo:** rodar por módulo e anotar o tempo de cada um —
+>    `testarSistemaCompleto({modulo: 'CRUD_LICITACOES'})`,
+>    `'PRORROGACAO_LICITACOES'`, `'OPCOES_LICITACOES'`, `'AMBIENTE_TESTES_F1'` —
+>    e mandar os tempos para isolarmos o módulo caro.
+> 4. **Teardown:** confirmar que não sobrou nenhuma ATA `TESTE_AUTO_*` /
+>    `TESTE_PROR_*` em BDLICITAÇÕES nem sessão `SES-...` órfã.
+> 5. **Diagnóstico:** `diagnosticarSistema()` → banner **v4.18**, 0 falhas,
+>    `fn_orfas` **sem** `recalcularSaldosAtas` (os 3 avisos de cabeçalho da
+>    BDPROCESSOS e os 3 órfãos do BDCAD-REC são anteriores a este ciclo).
+> 6. **Navegador (`?page=licitados`, Ctrl+F5):** aba Licitações **aberta por
+>    padrão** e título "(Licitações)"; cards 3m/6m **exclusivos, sem vencidos,
+>    clicáveis** (2º clique limpa); filtros ao digitar (Ata, Pregão, Fornecedor,
+>    Descrição, Cota, Classificação, Consumidor); **"Exibir vencidos"** oculto
+>    por padrão; `DIASVENCER` numérico e **"VENCIDO"** quando `<= 0`; link da ata
+>    com `fa-file-contract` abrindo em nova aba; PDF da lista.
+> 7. **Fluxo de escrita (COLAB):** "Nova Ata" com 2 itens → `CODIGO = ATA +
+>    LOTEITEM`; valor unitário com 4 casas; prazo normalizado "N dias"; editar
+>    `LOTEITEM` → `CODIGO` recalculado e `BDPROCESSOS.CODLIC` propagado (log com
+>    a lista de processos); excluir item; excluir ATA (bloqueia com processo
+>    vinculado); **prorrogar** → código com sufixo do ID, `SITUACAO = VALIDA(P)`,
+>    originais seguem `VÁLIDA`, mesmo número de ATA; **CONVIDADO** só lê.
+>
+> **Critério de conclusão:** suíte com 0 falhas e total anotado + diagnóstico 0
+> falhas + itens 6 e 7 conferidos no navegador. Só então registrar a versão
+> final no `Agents.js` e encerrar o ciclo.
 >
 > **Estado anterior (27/10/2026):** a suíte real foi **restaurada** (o commit
 > `ffca2c0` a havia substituído por um stub de 2 casos) e a **v1.18 está VERDE**:
