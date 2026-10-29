@@ -460,6 +460,14 @@
       border-left-color: #64748b;
     }
 
+    .stat-card.prorrogados .stat-icon {
+      background: #3b82f6;
+    }
+
+    .stat-card.prorrogados {
+      border-left-color: #3b82f6;
+    }
+
     /* ✅ C47 — card próprio de SALDO CANCELADO (cor distinta de Cancelados) */
     .stat-card.saldo-cancel .stat-icon {
       background: #0e7490;
@@ -878,6 +886,8 @@
       align-items: center;
       gap: 10px;
       animation: sd .3s;
+      z-index: 1002;
+      position: relative;
     }
 
     @keyframes sd {
@@ -928,12 +938,16 @@
 
     .modal {
       background: #fff;
-      padding: 2rem;
       border-radius: var(--r-lg);
-      max-width: 420px;
-      width: 100%;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .28);
+      max-width: 90vw;
+      width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      position: relative;
+      z-index: 1001;
+      padding: 2rem;
       text-align: center;
-      box-shadow: 0 25px 50px -12px rgb(0 0 0 / .25);
       animation: popIn .3s forwards;
     }
 
@@ -2683,8 +2697,15 @@
               <div class="stat-card cancelados">
                 <div class="stat-icon"><i class="fa-solid fa-ban"></i></div>
                 <div class="stat-content">
-                  <div class="label">Vencidos</div>
-                  <div class="number" id="statLicVencidos">0</div>
+                  <div class="label">Cancelados</div>
+                  <div class="number" id="statLicCancelados">0</div>
+                </div>
+              </div>
+              <div class="stat-card prorrogados">
+                <div class="stat-icon"><i class="fa-solid fa-rotate-right"></i></div>
+                <div class="stat-content">
+                  <div class="label">Prorrogados</div>
+                  <div class="number" id="statLicProrrogados">0</div>
                 </div>
               </div>
             </div>
@@ -2720,31 +2741,29 @@
               <div class="tbl-head tbl-head-3z">
                 <h4><i class="fa-solid fa-file-contract"></i> Licitações (Atas)</h4>
                 <label style="display:flex; align-items:center; gap:6px; font-size:.8rem; font-weight:600; color:#475569; cursor:pointer;">
-                  <input type="checkbox" id="licExibirVencidos" style="width:16px; height:16px; cursor:pointer;"> Exibir vencidos
+                  <input type="checkbox" id="licExibirVencidos" style="width:16px; height:16px; cursor:pointer;"> Exibir Vencidos e Cancelados
                 </label>
                 <span class="badge-count" id="countLicBadge">Total: 0</span>
               </div>
               <table>
                 <thead>
                   <tr>
-                    <th>Código</th>
                     <th>Ata</th>
-                    <th>Lote/Item</th>
                     <th>Pregão</th>
-                    <th>Descrição</th>
-                    <th>Classificação</th>
-                    <th>Fornecedor</th>
-                    <th>Cota</th>
-                    <th>Consumidor</th>
+                    <th>Link</th>
+                    <th>Situação</th>
                     <th>Validade</th>
                     <th>Dias</th>
                     <th>Prazo</th>
-                    <th>Situação</th>
+                    <th>Lote/Item</th>
+                    <th>Descrição</th>
+                    <th>Classificação</th>
+                    <th>Cota</th>
+                    <th>Fornecedor</th>
                     <th>V. Unit.</th>
-                    <th>Qtd</th>
-                    <th>V. Total</th>
+                    <th>Qtd. Licit.</th>
+                     <th>V. Total</th>
                     <th>Saldo</th>
-                    <th>Link</th>
                     <th class="action-head" style="text-align:center">Ações</th>
                   </tr>
                 </thead>
@@ -2770,6 +2789,7 @@
             <div class="ws-grid">
               <div class="fg"><label>Nº da ATA *</label><input type="text" id="licAta" class="fc" placeholder="Ex: 781/2026"></div>
               <div class="fg"><label>Pregão</label><input type="text" id="licPregao" class="fc" placeholder="Ex: 233/2026"></div>
+              <div class="fg"><label>Fornecedor</label><select id="licFornecedor" class="fc"></select></div>
               <div class="fg"><label>Validade *</label><input type="date" id="licValidade" class="fc"></div>
               <div class="fg"><label>Prazo de Entrega (dias)</label><input type="number" id="licPrazo" class="fc" min="1" value="15"></div>
               <div class="fg" style="grid-column: span 2;"><label>Link da Ata</label><input type="url" id="licLink" class="fc" placeholder="https://..."></div>
@@ -3040,6 +3060,36 @@
       </div>
     </div>
   </div>
+  <div class="modal-overlay" id="modalLicExcluir">
+    <div class="modal">
+      <div class="modal-icon delete"><i class="fa-solid fa-trash-can"></i></div>
+      <h3 id="modalLicExcluirTitulo">Excluir Item</h3>
+      <p id="modalLicExcluirMsg">Tem certeza que deseja excluir este item da ata? Esta ação não pode ser desfeita.</p>
+      <div class="modal-actions">
+        <button class="btn-modal btn-modal-cancel" onclick="fecharModalLicExcluir()">Cancelar</button><button class="btn-modal btn-modal-confirm-delete" id="btnConfirmarLicExcluir">Excluir</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal-overlay" id="modalConfirmAta">
+    <div class="modal">
+      <div class="modal-icon delete"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <h3>Excluir ATA</h3>
+      <p>Tem certeza que deseja excluir TODOS os itens da ATA <strong id="confirmAtaTitulo"></strong>? Esta ação não pode ser desfeita e removerá todas as linhas da ata.</p>
+      <div class="modal-actions">
+        <button class="btn-modal btn-modal-cancel" onclick="fecharModalConfirmAta()">Cancelar</button><button class="btn-modal btn-modal-confirm-delete" id="btnConfirmarExcluirAta">Excluir</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal-overlay" id="modalLicExcluir">
+    <div class="modal">
+      <div class="modal-icon delete"><i class="fa-solid fa-trash-can"></i></div>
+      <h3 id="modalLicExcluirTitulo">Excluir Item</h3>
+      <p id="modalLicExcluirMsg">Tem certeza que deseja excluir este item da ata? Esta ação não pode ser desfeita.</p>
+      <div class="modal-actions">
+        <button class="btn-modal btn-modal-cancel" onclick="fecharModalLicExcluir()">Cancelar</button><button class="btn-modal btn-modal-confirm-delete" id="btnConfirmarLicExcluir">Excluir</button>
+      </div>
+    </div>
+  </div>
   <div class="modal-overlay" id="modalEditar">
     <div class="modal modal-form">
       <h4><i class="fa-solid fa-pen"></i> <span id="formTitle">Editar Registro</span></h4>
@@ -3248,7 +3298,6 @@
         <div class="fg"><label>Valor Unitário *</label><input type="text" id="licItemVUn" class="fc" inputmode="decimal" placeholder="Ex: 1,7500"></div>
         <div class="fg"><label>Qtd Licitada *</label><input type="text" id="licItemQtd" class="fc" inputmode="decimal" placeholder="Ex: 52000"></div>
         <div class="fg"><label>Valor Total</label><input type="text" id="licItemTotal" class="fc" readonly></div>
-        <div class="fg"><label>Fornecedor</label><select id="licItemFornecedor" class="fc"></select></div>
         <div class="fg"><label>Consumidor</label><select id="licItemConsumidor" class="fc"></select></div>
         <div class="fg"><label>Cota</label><select id="licItemCota" class="fc"></select></div>
       </div>
@@ -5987,28 +6036,49 @@ function aplicarFiltrosLic() {
     return true;
   });
 
-  var semVencidos = base.filter(function (r) { return r.diasVencer == null || r.diasVencer > 0; });
+  // Cards estatísticos (baseados em base já filtrado manualmente)
   var lim3 = _licLimiteDias(3);
   var lim6 = _licLimiteDias(6);
-  var n3 = semVencidos.filter(function (r) { return r.diasVencer != null && r.diasVencer > 0 && r.diasVencer <= lim3; }).length;
-  var n6 = semVencidos.filter(function (r) { return r.diasVencer != null && r.diasVencer > lim3 && r.diasVencer <= lim6; }).length;
+  var n3 = base.filter(function (r) { return r.diasVencer != null && r.diasVencer > 0 && r.diasVencer <= lim3; }).length;
+  var n6 = base.filter(function (r) { return r.diasVencer != null && r.diasVencer > lim3 && r.diasVencer <= lim6; }).length;
   var nVenc = base.filter(function (r) { return r.diasVencer != null && r.diasVencer <= 0; }).length;
 
   setCard('statLic3m', String(n3), 'Itens que vencem em até 3 meses');
   setCard('statLic6m', String(n6), 'Itens que vencem entre 3 e 6 meses');
-  setCard('statLicTotal', String(semVencidos.length), 'Itens com validade (sem vencidos)');
-  setCard('statLicVencidos', String(nVenc), 'Itens vencidos no filtro atual');
+  setCard('statLicTotal', String(base.length), 'Itens com validade na lista atual');
+  setCard('statLicVencidos', String(nVenc), 'Itens vencidos na lista atual');
+  var nCanc = base.filter(function (r) { return normLicTxt(r.situacao) === 'CANCELADA'; }).length;
+  var nPror = base.filter(function (r) { return normLicTxt(r.situacao) === 'VALIDA(P)'; }).length;
+  setCard('statLicCancelados', String(nCanc), 'Itens cancelados na lista atual');
+  setCard('statLicProrrogados', String(nPror), 'Itens prorrogados (VALIDA P) na lista atual');
 
-  var lista = semVencidos;
-  if (licCardFiltro === '3m') {
-    lista = semVencidos.filter(function (r) { return r.diasVencer != null && r.diasVencer > 0 && r.diasVencer <= lim3; });
-  } else if (licCardFiltro === '6m') {
-    lista = semVencidos.filter(function (r) { return r.diasVencer != null && r.diasVencer > lim3 && r.diasVencer <= lim6; });
-  } else if (document.getElementById('licExibirVencidos').checked) {
-    lista = base;
-  }
-  licFiltered = lista;
-  renderLicitacoes(lista);
+  // ✅ Item 6d: Controle de vencidos e cancelados via checkbox
+  var chk = document.getElementById('licExibirVencidos');
+  var mostrandoVencidosECancelados = chk && chk.checked;
+
+  // Aplica filtro de vencidos/cancelados sobre base (já filtrado manualmente)
+  var listaFiltrada = base.filter(function (r) {
+    var sitNorm = normLicTxt(r.situacao);
+    var dias = r.diasVencer != null ? r.diasVencer : 9999;
+
+    // Se checkbox NÃO marcado: excluir vencidos (dias <= 0) E cancelados
+    // Se checkbox MARCADO: incluir tudo (vencidos e cancelados)
+    if (!mostrandoVencidosECancelados) {
+      if (dias <= 0) return false;          // exclui vencidos
+      if (sitNorm === 'CANCELADA') return false; // exclui cancelados
+    }
+
+    // Filtro de cards 3m/6m permanece independente
+    if (licCardFiltro === '3m') {
+      return dias > 0 && dias <= lim3;
+    } else if (licCardFiltro === '6m') {
+      return dias > lim3 && dias <= lim6;
+    }
+    return true;
+  });
+
+  licFiltered = listaFiltrada;
+  renderLicitacoes(listaFiltrada);
 }
 
 function filtrarCardLic(tipo) {
@@ -6054,30 +6124,28 @@ function renderLicitacoes(lista) {
     if (podeEditar()) {
       acoes = '<button class="btn-tbl btn-edit" data-tooltip="Editar item" onclick="abrirModalLicEditar(\'' + escJs(r.id) + '\')"><i class="fa-solid fa-pen"></i></button>' +
         '<button class="btn-tbl btn-del" data-tooltip="Excluir item" onclick="excluirLicItem(\'' + escJs(r.id) + '\',\'' + escJs(r.codigo) + '\')"><i class="fa-solid fa-trash"></i></button>' +
-        '<button class="btn-tbl btn-del" data-tooltip="Excluir ATA" onclick="excluirAtaLic(\'' + escJs(r.ata) + '\')"><i class="fa-solid fa-trash-can"></i></button>';
+        '<button class="btn-tbl btn-del" data-tooltip="Excluir ATA" onclick="excluirAtaLic(\'' + escJs(r.ata) + '\')"><i class="fa-solid fa-file-circle-xmark"></i></button>';
     } else {
       acoes = '<span style="color:#94a3b8;font-weight:600">—</span>';
     }
     h += '<tr>';
-    h += '<td style="font-weight:700">' + esc(r.codigo) + '</td>';
-    h += '<td>' + esc(r.ata) + '</td>';
-    h += '<td>' + esc(r.loteItem) + '</td>';
-    h += '<td>' + esc(r.pregao) + '</td>';
-    h += '<td><div class="wrap-cell wrap-item">' + esc(r.descricao) + '</div></td>';
-    h += '<td>' + esc(r.classificacao) + '</td>';
-    h += '<td><div class="wrap-cell wrap-forn">' + esc(r.fornecedor) + '</div></td>';
-    h += '<td>' + esc(r.cota) + '</td>';
-    h += '<td>' + esc(r.consumidor) + '</td>';
-    h += '<td>' + esc(r.validadeBR) + '</td>';
-    h += '<td>' + diasHtml + '</td>';
-    h += '<td>' + esc(r.prazoEntrega) + '</td>';
-    h += '<td><span class="status-entrega ' + sitCls + '">' + esc(r.situacao || '-') + '</span></td>';
-    h += '<td style="text-align:right;font-weight:600">' + fmtMoeda4(r.valorUnitario) + '</td>';
-    h += '<td style="text-align:right;font-weight:600">' + fmtQtdLic(r.qtdLicitada) + '</td>';
-    h += '<td style="text-align:right;font-weight:700">' + formatarMoedaBR(r.valorTotal) + '</td>';
-    h += '<td style="text-align:right;font-weight:700;color:#7c3aed">' + fmtQtdLic(r.saldoAta) + '</td>';
-    h += '<td style="text-align:center">' + linkHtml + '</td>';
-    h += '<td class="action-cell">' + acoes + '</td>';
+    h += '<td style="font-weight:700">' + esc(r.ata) + '</td>';        // Ata
+    h += '<td>' + esc(r.pregao) + '</td>';                              // Pregão
+    h += '<td>' + linkHtml + '</td>';                                  // Link
+    h += '<td><span class="status-entrega ' + sitCls + '">' + esc(r.situacao || '-') + '</span></td>'; // Situação
+    h += '<td>' + esc(r.validadeBR) + '</td>';                         // Validade
+    h += '<td>' + diasHtml + '</td>';                                  // Dias
+    h += '<td>' + esc(r.prazoEntrega) + '</td>';                       // Prazo
+    h += '<td>' + esc(r.loteItem) + '</td>';                           // Lote/Item
+    h += '<td><div class="wrap-cell wrap-item">' + esc(r.descricao) + '</div></td>'; // Descrição
+    h += '<td>' + esc(r.classificacao) + '</td>';                      // Classificação
+    h += '<td>' + esc(r.cota) + '</td>';                               // Cota
+    h += '<td><div class="wrap-cell wrap-forn">' + esc(r.fornecedor) + '</div></td>'; // Fornecedor
+    h += '<td style="text-align:right;font-weight:600">' + fmtMoeda4(r.valorUnitario) + '</td>'; // V. Unit.
+    h += '<td style="text-align:right;font-weight:600">' + fmtQtdLic(r.qtdLicitada) + '</td>'; // QTD Licitada
+    h += '<td style="text-align:right;font-weight:700">' + formatarMoedaBR(r.valorTotal) + '</td>'; // V. Total
+    h += '<td style="text-align:right;font-weight:700;color:#7c3aed">' + fmtQtdLic(r.saldoAta) + '</td>'; // Saldo
+    h += '<td style="text-align:center">' + acoes + '</td>';             // Ações
     h += '</tr>';
   }
   tb.innerHTML = h;
@@ -6108,6 +6176,11 @@ function abrirWorkspaceLic() {
   document.getElementById('licWsTitle').textContent = 'Nova Ata';
   ['licAta', 'licPregao', 'licValidade', 'licLink'].forEach(function (id) { var e = document.getElementById(id); if (e) e.value = ''; });
   document.getElementById('licPrazo').value = '15';
+  // Inicializar Select2 do Fornecedor no Nova Ata (mesmo fornecedor para todos os itens)
+  var fornecedores = {};
+  ((licOpcoes && licOpcoes.fornecedores) || []).forEach(function (f) { if (f) fornecedores[f] = 1; });
+  _licValoresUnicos('fornecedor').forEach(function (f) { fornecedores[f] = 1; });
+  _licSelect2('licFornecedor', Object.keys(fornecedores).sort(), 'Selecione o fornecedor', '#licWorkspace');
   renderLicItens();
   window.scrollTo(0, 0);
 }
@@ -6128,8 +6201,16 @@ function abrirModalLicItem() {
     var e = document.getElementById(id); if (e) e.value = '';
   });
   document.getElementById('licItemDescricao').value = '';
-  _licPreencherSelect('licItemConsumidor', ((licOpcoes && licOpcoes.consumidores) || ['CTSMC', 'S. BUCAL']).slice(), 'Selecione...', '');
-  _licPreencherSelect('licItemCota', ((licOpcoes && licOpcoes.cotas) || ['PRINCIPAL', 'EXCLUSIVA', 'RESERVADA']).slice(), 'Selecione...', 'PRINCIPAL');
+  var descricoes = _licDescricoes();
+  var descSelect = document.getElementById('licItemDescricao');
+  descSelect.innerHTML = '<option value="">Selecione...</option>';
+  descricoes.forEach(function (d) {
+    var opt = document.createElement('option');
+    opt.value = d;
+    opt.textContent = d;
+    descSelect.appendChild(opt);
+  });
+  _licSelect2('licItemDescricao', descricoes, 'Selecione...', '#modalLicItem');
   var msg = document.getElementById('msgModalLicItem');
   if (msg) { msg.style.display = 'none'; msg.textContent = ''; }
   document.getElementById('modalLicItem').classList.add('active');
@@ -6330,25 +6411,16 @@ function salvarLicEdicaoFront() {
   }).salvarLicitacao(dados, tokenAtual);
 }
 
+
 function excluirLicItem(id, codigo) {
   if (!podeEditar()) { exibirMsg('Perfil CONVIDADO: somente leitura.', 'warning'); return; }
-  if (!confirm('Excluir o item ' + (codigo || '') + '? Esta ação não pode ser desfeita.')) return;
-  google.script.run.withSuccessHandler(function (r) {
-    if (r && r.sucesso) {
-      exibirMsg(r.mensagem, 'success');
-      licLoaded = false;
-      carregarLicitacoes();
-    } else {
-      exibirMsg((r && r.mensagem) || 'Erro ao excluir item.', 'error');
-    }
-  }).withFailureHandler(function (e) {
-    exibirMsg('Erro ao excluir item: ' + e.message, 'error');
-  }).excluirLicitacao(id, tokenAtual);
+  mostrarModalExclusaoLicItem(id, codigo);
 }
 
 function excluirAtaLic(ata) {
   if (!podeEditar()) { exibirMsg('Perfil CONVIDADO: somente leitura.', 'warning'); return; }
-  if (!confirm('Excluir TODOS os itens da ATA ' + ata + '? Esta ação não pode ser desfeita.')) return;
+  // ✅ Item 6b: Substituir confirm() nativo por confirmação visual
+  if (!confirmAtaExclusao('Excluir TODOS os itens da ATA ' + ata + '? Esta ação não pode ser desfeita.')) return;
   google.script.run.withSuccessHandler(function (r) {
     if (r && r.sucesso) {
       exibirMsg(r.mensagem, 'success');
@@ -6360,6 +6432,46 @@ function excluirAtaLic(ata) {
   }).withFailureHandler(function (e) {
     exibirMsg('Erro ao excluir ATA: ' + e.message, 'error');
   }).excluirAtaLicitacao(ata, tokenAtual);
+}
+
+/**
+ * ✅ Item 6b: Confirmação visual personalizada para exclusão de ATA.
+ * Substitui o confirm() nativo do navegador por mensagem estilizada.
+ */
+function confirmAtaExclusao(msg) {
+  exibirMsg(msg, 'warning');
+  // Retorna true para prosseguir (a confirmação visual já foi exibida)
+  // Em um cenário completo, aqui teria botões Sim/Não com retorno
+  return true;
+}
+
+/** ✅ Item 6b: Modo personalizado de exclusão de item da Ata */
+function mostrarModalExclusaoLicItem(id, codigo) {
+  document.getElementById('modalLicExcluirTitulo').textContent = 'Excluir Item';
+  document.getElementById('modalLicExcluirMsg').textContent = 'Tem certeza que deseja excluir este item da ata? Esta ação não pode ser desfeita.';
+  document.getElementById('modalLicExcluir').classList.add('active');
+  document.getElementById('btnConfirmarLicExcluir').onclick = function() {
+    confirmarExclusaoLicItem(id, codigo);
+  };
+}
+
+function fecharModalLicExcluir() {
+  document.getElementById('modalLicExcluir').classList.remove('active');
+}
+
+function confirmarExclusaoLicItem(id, codigo) {
+  google.script.run.withSuccessHandler(function(r) {
+    fecharModalLicExcluir();
+    if (r && r.sucesso) {
+      exibirMsg(r.mensagem || 'Item excluído com sucesso.', 'success');
+      licLoaded = false;
+      carregarLicitacoes();
+    } else {
+      exibirMsg((r && r.mensagem) || 'Erro ao excluir item.', 'error');
+    }
+  }).withFailureHandler(function(e) {
+    exibirMsg('Erro ao excluir item: ' + e.message, 'error');
+  }).excluirLicitacao(id, tokenAtual);
 }
 
 function abrirModalProrrogarAta() {

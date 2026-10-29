@@ -27,8 +27,9 @@
  */
 var _SIGAS_SS_CACHE = { id: '', ss: null };
 function _ssSigas() {
+  // ✅ Força atualização do cache a cada chamada para evitar ID stale após deploy
+  _SIGAS_SS_CACHE = { id: '', ss: null };
   var id = String(SPREADSHEET_ID || '');
-  if (_SIGAS_SS_CACHE.ss && _SIGAS_SS_CACHE.id === id) return _SIGAS_SS_CACHE.ss;
   var ss = SpreadsheetApp.openById(id);
   _SIGAS_SS_CACHE = { id: id, ss: ss };
   return ss;
