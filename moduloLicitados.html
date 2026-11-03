@@ -2425,11 +2425,13 @@
     }
 
     #modalLicItem .modal {
+      width: 65%;
       max-width: 1100px;
       text-align: left;
     }
 
     #modalLicEditar .modal {
+      width: 65%;
       max-width: 1100px;
       text-align: left;
     }
@@ -6505,7 +6507,7 @@ function confirmarExclusaoLicItem(id, codigo) {
 function abrirModalProrrogarAta() {
   if (!podeEditar()) { exibirMsg('Perfil CONVIDADO: somente leitura.', 'warning'); return; }
   document.getElementById('licProrrogarValidade').value = '';
-  document.getElementById('licProrrogarInfo').textContent = 'Carregando atas...';
+  document.getElementById('licProrrogarInfo').innerHTML = '<div class="dots-row"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dots-label">Carregando atas...</span></div>';
   document.getElementById('modalProrrogarAta').classList.add('active');
   google.script.run.withSuccessHandler(function (r) {
     if (!r || !r.sucesso) {
