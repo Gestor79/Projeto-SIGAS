@@ -6289,7 +6289,7 @@ function renderLicItens() {
   }
   var h = '<div class="rec-itens-table-wrap"><table class="rec-itens-table"><thead><tr>' +
     '<th>Lote/Item</th><th>Descrição</th><th>Classificação</th><th>ANVISA</th><th>Marca</th>' +
-    '<th>V. Unit.</th><th>Qtd</th><th>V. Total</th><th>Fornecedor</th><th>Consumidor</th><th>Cota</th><th>Ações</th>' +
+    '<th>V. Unit.</th><th>Qtd</th><th>V. Total</th><th>Consumidor</th><th>Cota</th><th>Ações</th>' +
     '</tr></thead><tbody>';
   licItens.forEach(function (it, idx) {
     h += '<tr>' +
@@ -6301,7 +6301,6 @@ function renderLicItens() {
       '<td class="cell-num">' + fmtMoeda4(it.valorUnitario) + '</td>' +
       '<td class="cell-num">' + fmtQtdLic(it.qtdLicitada) + '</td>' +
       '<td class="cell-num">' + formatarMoedaBR(it.valorTotal) + '</td>' +
-      '<td>' + esc(it.fornecedor) + '</td>' +
       '<td>' + esc(it.consumidor) + '</td>' +
       '<td>' + esc(it.cota) + '</td>' +
       '<td><button type="button" class="btn-rem-item" title="Remover item" onclick="removerLicItem(' + idx + ')"><i class="fa-solid fa-trash"></i></button></td>' +
