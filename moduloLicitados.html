@@ -6330,6 +6330,13 @@ function confirmarAtaFront() {
   if (link && !/^https?:\/\//i.test(link)) { exibirMsg('O link da ata deve começar com http:// ou https://.', 'warning'); return; }
 
   var dadosAta = { ata: ata, validade: validade, pregao: pregao, prazoEntrega: prazo, link: link };
+
+  // ✅ Aplica o fornecedor selecionado no workspace a todos os itens que não
+  // tenham fornecedor definido (o modal de item pode deixar o campo vazio).
+  var fornWs = jQuery('#licFornecedor').val();
+  if (fornWs) {
+    licItens.forEach(function (it) { if (!it.fornecedor) it.fornecedor = fornWs; });
+  }
   var b = document.getElementById('btnConfirmarAta'), orig = b.innerHTML;
   b.disabled = true; b.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Salvando...';
   google.script.run.withSuccessHandler(function (r) {
