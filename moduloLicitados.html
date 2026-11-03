@@ -1312,7 +1312,7 @@
     }
 
     .status-entrega.cancelado {
-      background: linear-gradient(135deg, #64748b, #475569);
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
       color: #fff;
     }
 
@@ -2189,18 +2189,12 @@
     }
 
     @media (min-width: 1200px) {
-      .stat-card.financeiro {
-        grid-column: span 2;
-      }
+      /* CARDS 3M E 6M MESMO TAMANHO: financeiro (6m) não ocupa 2 colunas */
     }
 
     @media (max-width: 600px) {
       .stats-grid {
         grid-template-columns: 1fr 1fr;
-      }
-
-      .stat-card.financeiro {
-        grid-column: span 2;
       }
     }
 
@@ -2430,10 +2424,25 @@
       font-weight: 700;
     }
 
-    #modalLicItem .modal,
-    #modalLicEditar .modal {
-      max-width: 940px;
+    #modalLicItem .modal {
+      max-width: 1100px;
       text-align: left;
+    }
+
+    #modalLicEditar .modal {
+      max-width: 1100px;
+      text-align: left;
+    }
+
+    /* Modais de confirmação (exclusão) - tamanho reduzido */
+    #modalConfirmAta .modal {
+      max-width: 480px;
+      text-align: center;
+    }
+
+    #modalLicExcluir .modal {
+      max-width: 480px;
+      text-align: center;
     }
 
     #modalLicItem .form-grid,
@@ -2445,6 +2454,20 @@
     #modalLicItem .fg.full,
     #modalLicEditar .fg.full {
       grid-column: 1 / -1;
+    }
+
+    /* Ocultar coluna Validade (já temos a coluna DIAS) */
+    #viewLicitacoes table th:nth-child(5),
+    #viewLicitacoes table td:nth-child(5) {
+      display: none;
+    }
+
+    /* Centralizar todo conteúdo da tabela de Licitações, exceto DESCRIÇÃO */
+    #viewLicitacoes table th { text-align: center; }
+    #viewLicitacoes table td { text-align: center; }
+    #viewLicitacoes table th:nth-child(9),
+    #viewLicitacoes table td:nth-child(9) {
+      text-align: left;
     }
   </style>
   <!-- ############################################################ -->
@@ -2690,7 +2713,7 @@
               <div class="stat-card total">
                 <div class="stat-icon"><i class="fa-solid fa-file-contract"></i></div>
                 <div class="stat-content">
-                  <div class="label">Itens na tela</div>
+                  <div class="label">Itens Válidos</div>
                   <div class="number" id="statLicTotal">0</div>
                 </div>
               </div>
@@ -6045,7 +6068,8 @@ function aplicarFiltrosLic() {
 
   setCard('statLic3m', String(n3), 'Itens que vencem em até 3 meses');
   setCard('statLic6m', String(n6), 'Itens que vencem entre 3 e 6 meses');
-  setCard('statLicTotal', String(base.length), 'Itens com validade na lista atual');
+  var nVal = base.filter(function (r) { return normLicTxt(r.situacao) === 'VALIDA'; }).length;
+  setCard('statLicTotal', String(nVal), 'Itens Válidos na lista atual (VÁLIDA)');
   setCard('statLicVencidos', String(nVenc), 'Itens vencidos na lista atual');
   var nCanc = base.filter(function (r) { return normLicTxt(r.situacao) === 'CANCELADA'; }).length;
   var nPror = base.filter(function (r) { return normLicTxt(r.situacao) === 'VALIDA(P)'; }).length;
@@ -6141,10 +6165,10 @@ function renderLicitacoes(lista) {
     h += '<td>' + esc(r.classificacao) + '</td>';                      // Classificação
     h += '<td>' + esc(r.cota) + '</td>';                               // Cota
     h += '<td><div class="wrap-cell wrap-forn">' + esc(r.fornecedor) + '</div></td>'; // Fornecedor
-    h += '<td style="text-align:right;font-weight:600">' + fmtMoeda4(r.valorUnitario) + '</td>'; // V. Unit.
-    h += '<td style="text-align:right;font-weight:600">' + fmtQtdLic(r.qtdLicitada) + '</td>'; // QTD Licitada
-    h += '<td style="text-align:right;font-weight:700">' + formatarMoedaBR(r.valorTotal) + '</td>'; // V. Total
-    h += '<td style="text-align:right;font-weight:700;color:#7c3aed">' + fmtQtdLic(r.saldoAta) + '</td>'; // Saldo
+    h += '<td style="font-weight:600">' + fmtMoeda4(r.valorUnitario) + '</td>'; // V. Unit.
+    h += '<td style="font-weight:600">' + fmtQtdLic(r.qtdLicitada) + '</td>'; // QTD Licitada
+    h += '<td style="font-weight:700">' + formatarMoedaBR(r.valorTotal) + '</td>'; // V. Total
+    h += '<td style="font-weight:700;color:#7c3aed">' + fmtQtdLic(r.saldoAta) + '</td>'; // Saldo
     h += '<td style="text-align:center">' + acoes + '</td>';             // Ações
     h += '</tr>';
   }
@@ -6419,33 +6443,37 @@ function excluirLicItem(id, codigo) {
 
 function excluirAtaLic(ata) {
   if (!podeEditar()) { exibirMsg('Perfil CONVIDADO: somente leitura.', 'warning'); return; }
-  // ✅ Item 6b: Substituir confirm() nativo por confirmação visual
-  if (!confirmAtaExclusao('Excluir TODOS os itens da ATA ' + ata + '? Esta ação não pode ser desfeita.')) return;
-  google.script.run.withSuccessHandler(function (r) {
-    if (r && r.sucesso) {
-      exibirMsg(r.mensagem, 'success');
-      licLoaded = false;
-      carregarLicitacoes();
-    } else {
-      exibirMsg((r && r.mensagem) || 'Erro ao excluir ATA.', 'error');
-    }
-  }).withFailureHandler(function (e) {
-    exibirMsg('Erro ao excluir ATA: ' + e.message, 'error');
-  }).excluirAtaLicitacao(ata, tokenAtual);
+  abrirModalConfirmarExcluirAta(ata);
 }
 
 /**
- * ✅ Item 6b: Confirmação visual personalizada para exclusão de ATA.
- * Substitui o confirm() nativo do navegador por mensagem estilizada.
+ * Modal de confirmação real para exclusão de ATA (substitui o confirm() nativo).
+ * Abre o modal modalConfirmAta e configura o botão de confirmação.
  */
-function confirmAtaExclusao(msg) {
-  exibirMsg(msg, 'warning');
-  // Retorna true para prosseguir (a confirmação visual já foi exibida)
-  // Em um cenário completo, aqui teria botões Sim/Não com retorno
-  return true;
+function abrirModalConfirmarExcluirAta(ata) {
+  document.getElementById('confirmAtaTitulo').textContent = ata;
+  document.getElementById('modalConfirmAta').classList.add('active');
+  document.getElementById('btnConfirmarExcluirAta').onclick = function() {
+    fecharModalConfirmAta();
+    google.script.run.withSuccessHandler(function (r) {
+      if (r && r.sucesso) {
+        exibirMsg(r.mensagem, 'success');
+        licLoaded = false;
+        carregarLicitacoes();
+      } else {
+        exibirMsg((r && r.mensagem) || 'Erro ao excluir ATA.', 'error');
+      }
+    }).withFailureHandler(function (e) {
+      exibirMsg('Erro ao excluir ATA: ' + e.message, 'error');
+    }).excluirAtaLicitacao(ata, tokenAtual);
+  };
 }
 
-/** ✅ Item 6b: Modo personalizado de exclusão de item da Ata */
+function fecharModalConfirmAta() {
+  document.getElementById('modalConfirmAta').classList.remove('active');
+}
+
+/** ✅ Modo personalizado de exclusão de item da Ata */
 function mostrarModalExclusaoLicItem(id, codigo) {
   document.getElementById('modalLicExcluirTitulo').textContent = 'Excluir Item';
   document.getElementById('modalLicExcluirMsg').textContent = 'Tem certeza que deseja excluir este item da ata? Esta ação não pode ser desfeita.';

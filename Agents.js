@@ -21,7 +21,16 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.31 - ABA LICITAÇÕES ENTREGUE (28/10/2026).
+// - Versão do documento: 5.32 - AJUSTES DE UI NA ABA LICITAÇÕES (28/10/2026).
+//   Ajustes aplicados em `moduloLicitados.html` (v2.8 mantida): (1) cards 3m/6m
+//   com mesmo tamanho (removido grid-column: span 2 do financeiro); (2) situação
+//   CANCELADA em vermelho (era cinza); (3) card "Itens Válidos" conta apenas
+//   situação VÁLIDA (label alterado de "Itens na tela"); (4) coluna Validade
+//   ocultada (já existe a coluna DIAS); (5) centralização de todas as colunas
+//   exceto DESCRIÇÃO (9ª coluna à esquerda); (6) exclusão de ATA com confirmação
+//   real via modal `modalConfirmAta` (substitui o confirm() nativo); (7) modais
+//   com tamanhos diferenciados: Adicionar/Editar Item = 1100px, Excluir ATA/Item
+//   = 480px.
 //   A aba **Licitações** (BDLICITAÇÕES) saiu do placeholder e virou tela completa,
 //   no padrão das demais: cards 3m/6m (exclusivos, sem vencidos, clicáveis),
 //   filtros ao digitar (Ata, Pregão, Fornecedor, Descrição, Cota, Classificação,
@@ -503,7 +512,7 @@
 // | index.html             | v1.6                     | Login, modal de sessão, senhas, anti-loop, successState e navegação com ?t=token (C21). |
 // | menuPrincipal.html     | v2.8                     | Menu por papel, watchdog v2.6, avatar Data URL, card Fornecedores e navegação com ?t=token + strip (C21). v2.8: card **Ambiente de Testes** removido do menu — a entrada é o botão da engrenagem (moduloUsuarios, ADMIN). |
 // | moduloUsuarios.html    | v3.6 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B) e navegação com ?t=token + strip (C21). v3.6: dialog da engrenagem ganhou o botão **Ambiente de Testes** (`btnAbrirTestes`, ADMIN, abre ?page=testes em nova aba). |
-// | moduloLicitados.html   | v2.8 / w2.6              | Seis abas (Licitações ativa por padrão), Recebimento restaurado, PDFs (6 cards: + Saldo Cancelado, EXCEDENTE em Entregues), loader guard, restore idempotente, watchdog e navegação com ?t=token + strip (C21). v2.8: aba **Licitações** completa (cards 3m/6m, filtros ao digitar, checkbox "Exibir vencidos", workspace "Nova Ata" + modal de item, edição individual, prorrogação, exclusão por item/ATA, link da ata e PDF). |
+// | moduloLicitados.html   | v2.8 / w2.6              | Seis abas (Licitações ativa por padrão), Recebimento restaurado, PDFs (6 cards: + Saldo Cancelado, EXCEDENTE em Entregues), loader guard, restore idempotente, watchdog e navegação com ?t=token + strip (C21). v2.8: aba **Licitações** completa (cards 3m/6m, filtros ao digitar, checkbox "Exibir vencidos", workspace "Nova Ata" + modal de item, edição individual, prorrogação, exclusão por item/ATA, link da ata e PDF). Ajustes de UI (28/10/2026): cards 3m/6m mesmo tamanho, CANCELADA em vermelho, card "Itens Válidos" (apenas VÁLIDA), coluna Validade ocultada, colunas centralizadas (exceto DESCRIÇÃO), confirmação real na exclusão de ATA, modais com tamanhos diferenciados. |
 // | moduloFornecedores.html| v1.3 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). |
 // | AGENTS.GS              | documento (v5.31)        | Somente comentários de linha; não usar /* ... */. |
 // | sigasMemory.md         | memória viva (v7)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
