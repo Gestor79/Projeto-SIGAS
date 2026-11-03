@@ -21,16 +21,12 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.32 - AJUSTES DE UI NA ABA LICITAÇÕES (28/10/2026).
-//   Ajustes aplicados em `moduloLicitados.html` (v2.8 mantida): (1) cards 3m/6m
-//   com mesmo tamanho (removido grid-column: span 2 do financeiro); (2) situação
-//   CANCELADA em vermelho (era cinza); (3) card "Itens Válidos" conta apenas
-//   situação VÁLIDA (label alterado de "Itens na tela"); (4) coluna Validade
-//   ocultada (já existe a coluna DIAS); (5) centralização de todas as colunas
-//   exceto DESCRIÇÃO (9ª coluna à esquerda); (6) exclusão de ATA com confirmação
-//   real via modal `modalConfirmAta` (substitui o confirm() nativo); (7) modais
-//   com tamanhos diferenciados: Adicionar/Editar Item = 1100px, Excluir ATA/Item
-//   = 480px.
+// - Versão do documento: 5.33 - AJUSTES DE UI NA ABA LICITAÇÕES (28/10/2026, itens 8 e 9).
+//   Ajustes aplicados em `moduloLicitados.html` (v2.8 mantida): (8) fornecedor do workspace
+//   aplicado aos itens sem fornecedor ao salvar Lote da nova ATA; (9) coluna MARCA na tabela
+//   "Itens da Ata" com largura fixa (table-layout: fixed, width: 12%, min-width: 100px, !important)
+//   para garantir visibilidade; coluna FORNECEDOR removida da tabela (já no cabeçalho do workspace).
+//   Pendente: validação visual da coluna MARCA no deploy.
 //   A aba **Licitações** (BDLICITAÇÕES) saiu do placeholder e virou tela completa,
 //   no padrão das demais: cards 3m/6m (exclusivos, sem vencidos, clicáveis),
 //   filtros ao digitar (Ata, Pregão, Fornecedor, Descrição, Cota, Classificação,
