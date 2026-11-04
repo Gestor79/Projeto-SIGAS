@@ -1,4 +1,4 @@
-<!-- ===MODULOLICITADOS.HTML | v2.8 - C15/C16/C21 + aba Licitações (21 colunas, LISTA ITEMS, prorrogação) - INICIO === -->
+<!-- ===MODULOLICITADOS.HTML | v2.9 - fix UI-MARCA: overflow-x + larguras 100% + min-width:0 no #licItensWrap (04/11/2026) - INICIO === -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 
@@ -1624,7 +1624,7 @@
       width: 100%;
       border-collapse: collapse;
       font-size: .78rem;
-      min-width: 1600px;
+      min-width: 0 !important;
       table-layout: fixed;
     }
 
@@ -1652,27 +1652,27 @@
     }
 
     .rec-itens-table thead th:nth-child(1),
-    .rec-itens-table tbody td:nth-child(1) { min-width: 70px !important; }   /* Lote/Item */
+    .rec-itens-table tbody td:nth-child(1) { width: 5% !important; }   /* Lote/Item */
     .rec-itens-table thead th:nth-child(2),
-    .rec-itens-table tbody td:nth-child(2) { min-width: 250px !important; }  /* Descrição */
+    .rec-itens-table tbody td:nth-child(2) { width: 20% !important; }  /* Descrição */
     .rec-itens-table thead th:nth-child(3),
-    .rec-itens-table tbody td:nth-child(3) { min-width: 80px !important; }  /* Classificação */
+    .rec-itens-table tbody td:nth-child(3) { width: 7% !important; }  /* Classificação */
     .rec-itens-table thead th:nth-child(4),
-    .rec-itens-table tbody td:nth-child(4) { min-width: 60px !important; }   /* ANVISA */
+    .rec-itens-table tbody td:nth-child(4) { width: 5% !important; }   /* ANVISA */
     .rec-itens-table thead th:nth-child(5),
-    .rec-itens-table tbody td:nth-child(5) { min-width: 200px !important; }  /* Marca */
+    .rec-itens-table tbody td:nth-child(5) { width: 23% !important; }  /* Marca */
     .rec-itens-table thead th:nth-child(6),
-    .rec-itens-table tbody td:nth-child(6) { min-width: 90px !important; }  /* V. Unit. */
+    .rec-itens-table tbody td:nth-child(6) { width: 9% !important; }  /* V. Unit. */
     .rec-itens-table thead th:nth-child(7),
-    .rec-itens-table tbody td:nth-child(7) { min-width: 60px !important; }   /* Qtd */
+    .rec-itens-table tbody td:nth-child(7) { width: 6% !important; }   /* Qtd */
     .rec-itens-table thead th:nth-child(8),
-    .rec-itens-table tbody td:nth-child(8) { min-width: 90px !important; }  /* V. Total */
+    .rec-itens-table tbody td:nth-child(8) { width: 9% !important; }  /* V. Total */
     .rec-itens-table thead th:nth-child(9),
-    .rec-itens-table tbody td:nth-child(9) { min-width: 80px !important; }  /* Consumidor */
+    .rec-itens-table tbody td:nth-child(9) { width: 7% !important; }  /* Consumidor */
     .rec-itens-table thead th:nth-child(10),
-    .rec-itens-table tbody td:nth-child(10) { min-width: 60px !important; }  /* Cota */
+    .rec-itens-table tbody td:nth-child(10) { width: 5% !important; }  /* Cota */
     .rec-itens-table thead th:nth-child(11),
-    .rec-itens-table tbody td:nth-child(11) { min-width: 80px !important; } /* Ações */
+    .rec-itens-table tbody td:nth-child(11) { width: 4% !important; } /* Ações */
 
     .rec-itens-table .cell-num {
       text-align: right;
@@ -2466,11 +2466,16 @@
       text-align: left;
     }
 
-    /* Tabela Itens da Ata (workspace Nova Ata) — larguras fixas para a coluna Marca aparecer */
+    /* ✅ FIX UI-MARCA (04/11/2026) — Correção 1/3: soma de larguras ajustada para 100%
+       Correção 2/3: overflow-x no container pai #licItensWrap
+       Correção 3/3: min-width: 0 para não conflitar com table-layout: fixed */
+    #licItensWrap {
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+    }
     #licItensWrap .rec-itens-table {
       table-layout: fixed !important;
       width: 100% !important;
-      min-width: auto !important;
       border-collapse: collapse !important;
     }
     #licItensWrap .rec-itens-table thead th {
@@ -2479,32 +2484,35 @@
     }
     #licItensWrap .rec-itens-table th,
     #licItensWrap .rec-itens-table td {
+      min-width: 0 !important;
       white-space: normal !important;
       word-break: break-word !important;
       overflow-wrap: break-word !important;
+      overflow: hidden !important;
     }
+    /* Soma exata = 5+20+7+5+23+9+6+9+7+5+4 = 100% ✅ */
     #licItensWrap .rec-itens-table th:nth-child(1),
-    #licItensWrap .rec-itens-table td:nth-child(1) { width: 5% !important; min-width: 60px !important; }   /* Lote/Item */
+    #licItensWrap .rec-itens-table td:nth-child(1)  { width:  5% !important; }  /* Lote/Item */
     #licItensWrap .rec-itens-table th:nth-child(2),
-    #licItensWrap .rec-itens-table td:nth-child(2) { width: 22% !important; min-width: 200px !important; }  /* Descrição */
+    #licItensWrap .rec-itens-table td:nth-child(2)  { width: 20% !important; }  /* Descrição  (era 22%) */
     #licItensWrap .rec-itens-table th:nth-child(3),
-    #licItensWrap .rec-itens-table td:nth-child(3) { width: 7% !important; min-width: 80px !important; }  /* Classificação */
+    #licItensWrap .rec-itens-table td:nth-child(3)  { width:  7% !important; }  /* Classificação */
     #licItensWrap .rec-itens-table th:nth-child(4),
-    #licItensWrap .rec-itens-table td:nth-child(4) { width: 5% !important; min-width: 60px !important; }   /* ANVISA */
+    #licItensWrap .rec-itens-table td:nth-child(4)  { width:  5% !important; }  /* ANVISA */
     #licItensWrap .rec-itens-table th:nth-child(5),
-    #licItensWrap .rec-itens-table td:nth-child(5) { width: 30% !important; min-width: 250px !important; }  /* Marca */
+    #licItensWrap .rec-itens-table td:nth-child(5)  { width: 23% !important; }  /* Marca (era 30%) */
     #licItensWrap .rec-itens-table th:nth-child(6),
-    #licItensWrap .rec-itens-table td:nth-child(6) { width: 9% !important; min-width: 80px !important; }  /* V. Unit. */
+    #licItensWrap .rec-itens-table td:nth-child(6)  { width:  9% !important; }  /* V. Unit. */
     #licItensWrap .rec-itens-table th:nth-child(7),
-    #licItensWrap .rec-itens-table td:nth-child(7) { width: 6% !important; min-width: 60px !important; }   /* Qtd */
+    #licItensWrap .rec-itens-table td:nth-child(7)  { width:  6% !important; }  /* Qtd */
     #licItensWrap .rec-itens-table th:nth-child(8),
-    #licItensWrap .rec-itens-table td:nth-child(8) { width: 9% !important; min-width: 80px !important; }  /* V. Total */
+    #licItensWrap .rec-itens-table td:nth-child(8)  { width:  9% !important; }  /* V. Total */
     #licItensWrap .rec-itens-table th:nth-child(9),
-    #licItensWrap .rec-itens-table td:nth-child(9) { width: 7% !important; min-width: 80px !important; }  /* Consumidor */
+    #licItensWrap .rec-itens-table td:nth-child(9)  { width:  7% !important; }  /* Consumidor */
     #licItensWrap .rec-itens-table th:nth-child(10),
-    #licItensWrap .rec-itens-table td:nth-child(10) { width: 5% !important; min-width: 60px !important; }  /* Cota */
+    #licItensWrap .rec-itens-table td:nth-child(10) { width:  5% !important; }  /* Cota */
     #licItensWrap .rec-itens-table th:nth-child(11),
-    #licItensWrap .rec-itens-table td:nth-child(11) { width: 7% !important; min-width: 80px !important; } /* Ações */
+    #licItensWrap .rec-itens-table td:nth-child(11) { width:  4% !important; }  /* Ações (era 7%) */
   </style>
   <!-- ############################################################ -->
   <!-- ############ BLOCO: LICITAÇÕES - CSS - FINAL ################ -->

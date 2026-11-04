@@ -333,10 +333,21 @@
 //    `testarSistemaCompleto()` (v1.18, verde 422/422) e `diagnosticarSistema()`
 //    (v4.17, tem checagens novas do include do navegador) + fumaça do fluxo
 //    alterado (login; engrenagem; tela de testes; Testes do Navegador).
+// 6. **Pós-deploy (§3.3 do `Agents.js`)** — rodar no editor:
+//     `testarSistemaCompleto()` (v1.18, verde 422/422) e `diagnosticarSistema()`
+//     (v4.17, tem checagens novas do include do navegador) + fumaça do fluxo
+//     alterado (login; engrenagem; tela de testes; Testes do Navegador).
 // 6. Depois do ciclo: decidir **C32/C35/C41** (higiene), **C19 residual**
 //    (`testarCiclo*` chamados direto no editor ainda gravam na produção) e o
 //    **Lote D** (performance). A troca para `USER_DEPLOYING` permanece no backlog
 //    (decisão de 21/10/2026).
+// + 7. **[~] UI pendente - Coluna MARCA na tabela Itens da Ata** *(04/11/2026)*:
+//    problema de CSS: soma de larguras era **112%** (excesso 12%) + sem `overflow-x`
+//    no `#licItensWrap` pai. Corrigido em `moduloLicitados.html` **v2.9**:
+//    ① `#licItensWrap { overflow-x: auto }` ② larguras ajustadas para soma 100%
+//    (Descrição 22%→20%, Marca 30%→23%, Ações 7%→4%) ③ `min-width: 0 !important`
+//    no `.rec-itens-table` para não conflitar com `min-width: 1600px` da classe base.
+//    **Aguarda validação visual no navegador** após `clasp push` + deploy.
 //
 // ### P0/P1 já fechados (evidência no editor)
 //
