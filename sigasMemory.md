@@ -319,10 +319,21 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
    `testarSistemaCompleto()` (v1.18, verde 422/422) e `diagnosticarSistema()`
    (v4.17, tem checagens novas do include do navegador) + fumaça do fluxo
    alterado (login; engrenagem; tela de testes; Testes do Navegador).
+6. **Pós-deploy (§3.3 do `Agents.js`)** — rodar no editor:
+    `testarSistemaCompleto()` (v1.18, verde 422/422) e `diagnosticarSistema()`
+    (v4.17, tem checagens novas do include do navegador) + fumaça do fluxo
+    alterado (login; engrenagem; tela de testes; Testes do Navegador).
 6. Depois do ciclo: decidir **C32/C35/C41** (higiene), **C19 residual**
    (`testarCiclo*` chamados direto no editor ainda gravam na produção) e o
    **Lote D** (performance). A troca para `USER_DEPLOYING` permanece no backlog
    (decisão de 21/10/2026).
++ 7. **UI pendente - Coluna MARCA na tabela Itens da Ata**: problema visual/CSS
+   onde a coluna MARCA está presente no HTML e gerada pelo JavaScript, mas não
+   aparece na tela de navegar após o deploy. Diversos ajustes de `table-layout`,
+   porcentagens e min-width em px foram aplicados (deployes @510 a @518) sem
+   sucesso confirmado. HTML e JS estão corretos; problema parece ser de container
+   pai ou renderização do HTML Service do Apps Script. Requer investigação
+   visual no navegador e possível ajustes de container/parent elementos.
 
 ### P0/P1 já fechados (evidência no editor)
 

@@ -1624,7 +1624,15 @@
       width: 100%;
       border-collapse: collapse;
       font-size: .78rem;
-      min-width: 1400px;
+      min-width: 1600px;
+      table-layout: fixed;
+    }
+
+    .rec-itens-table thead th,
+    .rec-itens-table tbody td {
+      white-space: normal !important;
+      word-break: break-word !important;
+      overflow-wrap: break-word !important;
     }
 
     .rec-itens-table thead th {
@@ -1636,49 +1644,35 @@
       letter-spacing: .3px;
       font-weight: 600;
       text-align: left;
-      white-space: nowrap;
     }
 
     .rec-itens-table tbody td {
       padding: 6px 8px;
       border-bottom: 1px solid #e2e8f0;
-      vertical-align: middle;
     }
 
-    .rec-itens-table tbody tr:nth-child(even) {
-      background: #f8fafc;
-    }
-
-    .rec-itens-table tbody tr:hover {
-      background: #dbeafe;
-    }
-
-    .rec-itens-table .fc {
-      width: 100%;
-      padding: 4px 8px;
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      font-family: 'Poppins', sans-serif;
-      font-size: .78rem;
-      background: #fff;
-    }
-
-    .rec-itens-table .fc:focus {
-      border-color: var(--brand);
-      outline: none;
-    }
-
-    .rec-itens-table .fc[readonly] {
-      background: #f1f5f9;
-      color: #475569;
-      border-color: transparent;
-    }
-
-    .rec-itens-table .cell-desc {
-      max-width: 280px;
-      white-space: normal;
-      word-break: break-word;
-    }
+    .rec-itens-table thead th:nth-child(1),
+    .rec-itens-table tbody td:nth-child(1) { min-width: 70px !important; }   /* Lote/Item */
+    .rec-itens-table thead th:nth-child(2),
+    .rec-itens-table tbody td:nth-child(2) { min-width: 250px !important; }  /* Descrição */
+    .rec-itens-table thead th:nth-child(3),
+    .rec-itens-table tbody td:nth-child(3) { min-width: 80px !important; }  /* Classificação */
+    .rec-itens-table thead th:nth-child(4),
+    .rec-itens-table tbody td:nth-child(4) { min-width: 60px !important; }   /* ANVISA */
+    .rec-itens-table thead th:nth-child(5),
+    .rec-itens-table tbody td:nth-child(5) { min-width: 200px !important; }  /* Marca */
+    .rec-itens-table thead th:nth-child(6),
+    .rec-itens-table tbody td:nth-child(6) { min-width: 90px !important; }  /* V. Unit. */
+    .rec-itens-table thead th:nth-child(7),
+    .rec-itens-table tbody td:nth-child(7) { min-width: 60px !important; }   /* Qtd */
+    .rec-itens-table thead th:nth-child(8),
+    .rec-itens-table tbody td:nth-child(8) { min-width: 90px !important; }  /* V. Total */
+    .rec-itens-table thead th:nth-child(9),
+    .rec-itens-table tbody td:nth-child(9) { min-width: 80px !important; }  /* Consumidor */
+    .rec-itens-table thead th:nth-child(10),
+    .rec-itens-table tbody td:nth-child(10) { min-width: 60px !important; }  /* Cota */
+    .rec-itens-table thead th:nth-child(11),
+    .rec-itens-table tbody td:nth-child(11) { min-width: 80px !important; } /* Ações */
 
     .rec-itens-table .cell-num {
       text-align: right;
@@ -2485,34 +2479,32 @@
     }
     #licItensWrap .rec-itens-table th,
     #licItensWrap .rec-itens-table td {
-      overflow: hidden !important;
-      text-overflow: ellipsis !important;
       white-space: normal !important;
       word-break: break-word !important;
       overflow-wrap: break-word !important;
     }
     #licItensWrap .rec-itens-table th:nth-child(1),
-    #licItensWrap .rec-itens-table td:nth-child(1) { width: 8% !important; min-width: 60px !important; }   /* Lote/Item */
+    #licItensWrap .rec-itens-table td:nth-child(1) { width: 5% !important; min-width: 60px !important; }   /* Lote/Item */
     #licItensWrap .rec-itens-table th:nth-child(2),
-    #licItensWrap .rec-itens-table td:nth-child(2) { width: 30% !important; min-width: 200px !important; }  /* Descrição */
+    #licItensWrap .rec-itens-table td:nth-child(2) { width: 22% !important; min-width: 200px !important; }  /* Descrição */
     #licItensWrap .rec-itens-table th:nth-child(3),
-    #licItensWrap .rec-itens-table td:nth-child(3) { width: 10% !important; min-width: 80px !important; }  /* Classificação */
+    #licItensWrap .rec-itens-table td:nth-child(3) { width: 7% !important; min-width: 80px !important; }  /* Classificação */
     #licItensWrap .rec-itens-table th:nth-child(4),
-    #licItensWrap .rec-itens-table td:nth-child(4) { width: 8% !important; min-width: 60px !important; }   /* ANVISA */
+    #licItensWrap .rec-itens-table td:nth-child(4) { width: 5% !important; min-width: 60px !important; }   /* ANVISA */
     #licItensWrap .rec-itens-table th:nth-child(5),
-    #licItensWrap .rec-itens-table td:nth-child(5) { width: 12% !important; min-width: 100px !important; }  /* Marca */
+    #licItensWrap .rec-itens-table td:nth-child(5) { width: 30% !important; min-width: 250px !important; }  /* Marca */
     #licItensWrap .rec-itens-table th:nth-child(6),
-    #licItensWrap .rec-itens-table td:nth-child(6) { width: 10% !important; min-width: 80px !important; }  /* V. Unit. */
+    #licItensWrap .rec-itens-table td:nth-child(6) { width: 9% !important; min-width: 80px !important; }  /* V. Unit. */
     #licItensWrap .rec-itens-table th:nth-child(7),
-    #licItensWrap .rec-itens-table td:nth-child(7) { width: 8% !important; min-width: 60px !important; }   /* Qtd */
+    #licItensWrap .rec-itens-table td:nth-child(7) { width: 6% !important; min-width: 60px !important; }   /* Qtd */
     #licItensWrap .rec-itens-table th:nth-child(8),
-    #licItensWrap .rec-itens-table td:nth-child(8) { width: 10% !important; min-width: 80px !important; }  /* V. Total */
+    #licItensWrap .rec-itens-table td:nth-child(8) { width: 9% !important; min-width: 80px !important; }  /* V. Total */
     #licItensWrap .rec-itens-table th:nth-child(9),
-    #licItensWrap .rec-itens-table td:nth-child(9) { width: 10% !important; min-width: 80px !important; }  /* Consumidor */
+    #licItensWrap .rec-itens-table td:nth-child(9) { width: 7% !important; min-width: 80px !important; }  /* Consumidor */
     #licItensWrap .rec-itens-table th:nth-child(10),
-    #licItensWrap .rec-itens-table td:nth-child(10) { width: 8% !important; min-width: 60px !important; }  /* Cota */
+    #licItensWrap .rec-itens-table td:nth-child(10) { width: 5% !important; min-width: 60px !important; }  /* Cota */
     #licItensWrap .rec-itens-table th:nth-child(11),
-    #licItensWrap .rec-itens-table td:nth-child(11) { width: 10% !important; min-width: 80px !important; } /* Ações */
+    #licItensWrap .rec-itens-table td:nth-child(11) { width: 7% !important; min-width: 80px !important; } /* Ações */
   </style>
   <!-- ############################################################ -->
   <!-- ############ BLOCO: LICITAÇÕES - CSS - FINAL ################ -->
