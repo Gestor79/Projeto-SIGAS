@@ -1624,7 +1624,6 @@
       width: 100%;
       border-collapse: collapse;
       font-size: .78rem;
-      min-width: 0 !important;
       table-layout: fixed;
     }
 
@@ -2452,7 +2451,7 @@
       grid-column: 1 / -1;
     }
 
-    /* Ocultar coluna Validade (já temos a coluna DIAS) */
+    /* Bloqueio removido antigamente ocultava Validade */
     #viewLicitacoes table th:nth-child(5),
     #viewLicitacoes table td:nth-child(5) {
       display: none;
@@ -2490,23 +2489,24 @@
       overflow-wrap: break-word !important;
       overflow: hidden !important;
     }
-    /* Soma exata = 5+20+7+5+23+9+6+9+7+5+4 = 100% ✅ */
+    /* Larguras fixas para garantir coluna Marca visível (como na versão anterior) */
+    /* Soma: 5+20+7+5+12+9+6+9+7+5+4 = 84 - coluna Marca 12% fixo */
     #licItensWrap .rec-itens-table th:nth-child(1),
-    #licItensWrap .rec-itens-table td:nth-child(1)  { width:  5% !important; }  /* Lote/Item */
+    #licItensWrap .rec-itens-table td:nth-child(1)  { width:  5% !important; min-width: 30px !important; }  /* Lote/Item */
     #licItensWrap .rec-itens-table th:nth-child(2),
-    #licItensWrap .rec-itens-table td:nth-child(2)  { width: 20% !important; }  /* Descrição  (era 22%) */
+    #licItensWrap .rec-itens-table td:nth-child(2)  { width:  20% !important; min-width: 80px !important; }  /* Descrição  (era 22%) */
     #licItensWrap .rec-itens-table th:nth-child(3),
-    #licItensWrap .rec-itens-table td:nth-child(3)  { width:  7% !important; }  /* Classificação */
+    #licItensWrap .rec-itens-table td:nth-child(3)  { width:  7% !important; min-width: 50px !important; }  /* Classificação */
     #licItensWrap .rec-itens-table th:nth-child(4),
-    #licItensWrap .rec-itens-table td:nth-child(4)  { width:  5% !important; }  /* ANVISA */
+    #licItensWrap .rec-itens-table td:nth-child(4)  { width:  5% !important; min-width: 40px !important; }  /* ANVISA */
     #licItensWrap .rec-itens-table th:nth-child(5),
-    #licItensWrap .rec-itens-table td:nth-child(5)  { width: 23% !important; }  /* Marca (era 30%) */
+    #licItensWrap .rec-itens-table td:nth-child(5)  { width:  12% !important; min-width: 100px !important; }  /* Marca (era 30%) */
     #licItensWrap .rec-itens-table th:nth-child(6),
-    #licItensWrap .rec-itens-table td:nth-child(6)  { width:  9% !important; }  /* V. Unit. */
+    #licItensWrap .rec-itens-table td:nth-child(6)  { width:  9% !important; min-width: 50px !important; }  /* V. Unit. */
     #licItensWrap .rec-itens-table th:nth-child(7),
-    #licItensWrap .rec-itens-table td:nth-child(7)  { width:  6% !important; }  /* Qtd */
+    #licItensWrap .rec-itens-table td:nth-child(7)  { width:  6% !important; min-width: 40px !important; }  /* Qtd */
     #licItensWrap .rec-itens-table th:nth-child(8),
-    #licItensWrap .rec-itens-table td:nth-child(8)  { width:  9% !important; }  /* V. Total */
+    #licItensWrap .rec-itens-table td:nth-child(8)  { width:  9% !important; min-width: 50px !important; }  /* V. Total */
     #licItensWrap .rec-itens-table th:nth-child(9),
     #licItensWrap .rec-itens-table td:nth-child(9)  { width:  7% !important; }  /* Consumidor */
     #licItensWrap .rec-itens-table th:nth-child(10),
