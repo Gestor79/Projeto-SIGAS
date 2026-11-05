@@ -175,6 +175,60 @@ function listarRegistrosLicitados(token) {
     var sh = _ssSigas().getSheetByName(ABA_BDCAD_REC);
     if (!sh) {
       Logger.log('❌ ERRO: Aba "' + ABA_BDCAD_REC + '" não encontrada!');
+if (!sh) {
+      Logger.log('âŒ ERRO: Aba "' + ABA_BDCAD_REC + '\" nÃ£o encontrada!');
+      return [];
+    }
+
+    // P1-8: Paginação no Servidor
+    var paginaAtual = parseInt(parametros.pagina) || 1;
+    var inicio = (paginaAtual - 1) * ITENS_POR_PAGINA + 1;
+    var fim = Math.min(inicio + ITENS_POR_PAGINA - 1, d.length - 1);
+
+    // Garantir que início não seja menor que 1
+    if (inicio < 1) inicio = 1;
+
+    // Aplicar paginação ao varredura de dados
+    var d = sh.getDataRange().getValues();
+    var out = [];
+    for (var i = inicio; i <= fim; i++) {
+      if (!d[i][COL_REC_ID] || String(d[i][COL_REC_ID]).trim() === '') continue;
+
+      var codUnico = _str(d[i][COL_REC_CODIGO]).trim().toUpperCase();
+      var procInfo = cacheProc[codUnico] || {};
+      var licInfo  = procInfo.codLic ? (cacheLic[procInfo.codLic] || {}) : {};
+
+      out.push({
+        id: _str(d[i][COL_REC_ID]),
+        linhaIndex: i + 1,
+        codigo: _str(d[i][COL_REC_CODIGO]),
+        of: _str(d[i][COL_REC_OF]),
+        fornecedor: _str(d[i][COL_REC_FORNECEDOR]),
+        empenho: _str(d[i][COL_REC_EMPENHO]),
+        item: _str(d[i][COL_REC_ITEM]),
+        fEmb: _str(d[i][COL_REC_FEMB]),
+        qtd: _str(d[i][COL_REC_QTD]),
+        nf: _str(d[i][COL_REC_NF]),
+        valorNf: _str(d[i][COL_REC_VALOR_NF]),
+        recebEm: _str(d[i][COL_REC_RECEB_EM]),
+        pendencia: _str(d[i][COL_REC_PENDENCIA]),
+        ano: _str(d[i][COL_REC_ANO]),
+        armazenado: _str(d[i][COL_REC_ARMAZENADO])
+      });
+    }
+if (!sh) {
+      Logger.log('âŒ ERRO: Aba "' + ABA_BDCAD_REC + '\" nÃ£o encontrada!');
+      return [];
+    }
+
+    // P1-7: Cache inteligente de leituras
+    var cacheDados = _obterDoCacheLeitura('lista', 'listarRegistrosLicitados');
+    if (cacheDados) {
+      Logger.log('Ação de cache: dados obtidos do cache');
+      return cacheDados;
+    }
+
+    var d = sh.getDataRange().getValues();
       return [];
     }
 

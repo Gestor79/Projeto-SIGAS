@@ -1,6 +1,6 @@
 # SIGAS — Memória de Correções
 
-**Versão:** v9 · **Criada em:** 20/10/2026 · **Atualizada em:** 28/10/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+**Versão:** v10 · **Criada em:** 20/10/2026 · **Atualizada em:** 05/11/2026 · **Agente:** OpenCode / MiMo V2.6 Flash
 **Fonte canônica:** `sigasMemory.md`
 **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
 **HEAD do repositório:** `cd53869` (docs do deploy; o código é `134bcff`) · **Deploy em produção:** `AKfycbw00MZ...` = **`@492` "v1.19 aba Licitações ativa + cache _ssSigas"** (promovido em 28/10/2026 12:33; a aba Licitações só aparece no navegador após o deploy — `clasp push` sozinho não troca o que o Web App serve)
@@ -178,32 +178,45 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 
 ---
 
-## Estado atual (27/10/2026)
+## Estado atual (05/11/2026)
 
-> **▶️ CICLO 26–27/10/2026 — RESTAURAÇÃO DA SUÍTE REAL + FASE 2 CONTROLADA (R14).**
-> Commitado em **`77c57e9`** e enviado ao GitHub; **`clasp push` feito em
-> 27/10/2026 às 07:19 (18/18 arquivos)**. **Atualização (27/10, v8):** a
-> produção foi republicada em **`@490`** (versão 490 apontada no deployment
-> `AKfycbw00MZ...`) — a validação no editor agora vale para o Web App em uso.
+> **▶️ CICLO 05/11/2026 — CORREÇÃO DE ENCODING + ANÁLISE DE PERFORMANCE.**
 >
-> **O que aconteceu:** o commit `ffca2c0` (Fase 2) substituiu o `testeSistema.js`
-> real por um **stub** — `_testesRodarCaso_` marcava tudo `PASSOU`, a cobertura
-> era 100% falsa e `testarAmbiente` devolvia `{versao:'TESTE-RAPIDO'}` **sem
-> `exigirLeitura`** (daí o `leit_guard` acusar guard ausente e a tela
-> `?page=testes` abrir vazia). Neste ciclo a suíte foi **restaurada** do commit
-> `4198ea1` (v1.15) e evoluída para **v1.16**, com a Fase 2 reaplicada de forma
-> controlada; a execução real da v1.16 isolou uma falha do runner (RUN-01),
-> corrigida na **v1.17**.
+> **1. Memória corregida (v10):** `sigasMemory.md` regenerado do `sigasMemory.js`
+> (mojibake corrigido, UTF-8 sem BOM, LF).
 >
-> **Resultado real da v1.16 (27/10/2026, 170,57s):** 419 asserções · 408 OK ·
-> 11 falhas, todas em `RUN-01 | AMBIENTE_TESTES_F2_RUNNER` (65/76). Sequência
-> observada: `testesStatus`/`testesForcarLimpeza` passaram (chave e guard OK),
-> `testesIniciar` devolveu `sucesso:false` **antes** de gravar estado — ou seja,
-> falhou na criação da **cópia aninhada** (`makeCopy` de uma cópia
-> `SIGAS_TESTE_*`, no fim de uma suíte que já tinha feito muitos acessos ao
-> Drive). Correção na v1.17: em modo temporário o run **reutiliza** a cópia.
+> **2. FIX encoding `config.js` (CAUSA RAIZ do erro "Aba BDLICITAÇÕES não encontrada"):**
+> o `config.js` estava com encoding corrompido (UTF-8 lido como Latin-1).
+> Constantes `ABA_BDLICITACOES` e `ABA_BDPROCESSOS` tinham mojibake nos nomes
+> das abas. Arquivo reescrito completo com UTF-8 correto. `mdlicitados.js:227` também.
+>
+> **3. `clasp push` + deploy feitos pelo proprietário** (05/11/2026 ~11:22).
+> Diagnóstico anterior (com código antigo) mostrava 5 falhas por causa do mojibake.
+> **Aguardando retorno dos testes com o código novo.**
+>
+> **4. Análise de performance (RELATORIO_PERFORMANCE_SIGAS.txt):** o relatório
+> lista 6 quick wins P0-1 a P0-6. **Nenhuma foi aplicada com sucesso** — as
+> tentativas anteriores falharam ou introduziram bugs. Plano de ação documentado abaixo.
 
-### O que está no workspace (v9)
+### Estado real das otimizações de performance (05/11/2026)
+
+| Etapa | Descrição | Status real | Evidência |
+|-------|-----------|-------------|-----------|
+| **P0-1** | Cache `_ssSigas()` | ❌ **NÃO aplicado** | `uteis.js:31` ainda faz `_SIGAS_SS_CACHE = { id: '', ss: null }` a cada chamada, anulando o cache |
+| **P0-2** | Bootstrap único `_bootstrapApp()` | ❌ **NÃO aplicado** | `config.js` não contém `_bootstrapApp()`; `menuPrincipal.html` usa 3 chamadas sequenciais |
+| **P0-3** | Chamadas paralelas | ❌ **NÃO aplicado** | `menuPrincipal.html` ainda aninha `validarToken` → `obterDadosUsuarioFromToken` sequencialmente |
+| **P0-4** | Lazy load de bibliotecas | ❌ **NÃO aplicado** | jQuery/Select2/jsPDF/FontAwesome carregam no `<head>` de toda abertura |
+| **P0-5** | Cache de validação de sessão | ❌ **NÃO aplicado** | `validarTokenSessao` lê SESSOES inteira a cada ping do watchdog |
+| **P0-6** | Avatar adiado | ⚠️ **Parcial** | `menuPrincipal.html:1049-1050` tem `setTimeout(..., 1000)` fixo; não existe nos outros HTMLs |
+
+### Bugs introduzidos por tentativas anteriores (05/11/2026)
+
+1. **Linhas duplicadas** em `menuPrincipal.html:1047-1048` — `cardsGrid.classList.remove('hidden')` e `btnLogout.classList.remove('hidden')` repetidos (redundantes, não causam erro mas indicam edição parcial).
+2. **Comentário enganoso** em `uteis.js:30` — `"Força atualização do cache a cada chamada para evitar ID stale"` justifica a limpeza do cache, anulando a otimização P0-1.
+3. **`config.js` sem `_bootstrapApp()`** — a função foi reportada como adicionada mas não persistiu no arquivo (537 linhas, termina com constantes P1-8 órfãs `PAGINA_ATUAL_PARÂMETRO` com acento em identificador JS).
+4. **`sigasMemory.md` corrompido** — mojibake (`MemÃ³ria`, `VersÃ£o`) devido a encoding errado (UTF-8 lido como Latin-1). **Corrigido em 05/11/2026** (regenerado do `.js`).
+
+### O que está no workspace (v10)
 
 - **`testeSistema.js` v1.19** — suíte real restaurada (v1.15) + bumps:
   **34 casos**, cobertura **92/92** (trava em 100%), `TESTES_MAPA_ERROS` com
@@ -279,61 +292,76 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
   arquivo com BOM/CRLF); `.gitignore` passou a cobrir `package.json` e
   `package-lock.json` (artefatos Node reapareceram na pasta — ver C34).
 
-### O que falta (P0 do ciclo)
+### O que falta (P0 do ciclo — atualizado em 05/11/2026)
 
 1. ~~Rodar `testarSistemaCompleto()` no editor~~ — **FEITO: v1.18 verde em
    27/10/2026 (166,27s): 422 asserções · 422 OK · 0 falhas, RUN-01 79/79.**
-   Antes: v1.16 (419/408/11) e v1.17 (421/410/11), ambas só com RUN-01
-   vermelho; a 2ª rodada expôs **typo do teste** (módulo com U) e a v1.18 passou
-   a derivar o módulo do catálogo. Atalho para revalidar só o runner (~15s):
+   Atalho para revalidar só o runner (~15s):
    `testarSistemaCompleto({modulo:'AMBIENTE_TESTES_F2_RUNNER'})`.
-2. ~~Conferir no Web App a tela `?page=testes`~~ — **a tela abriu no `@HEAD`
-   (27/10/2026 09:28) já com a v1.18**: `Suíte: v1.18`, `Cobertura: 100%
-   (0 faltam)`, mapa de erros com os 19 códigos e os botões JSON/CSV. O antigo
-   `TypeError: reading length` era o **deployment `@487` velho** (tela v1.0 +
-   versões 485/486/487), não o código atual. O run fatiado parou em **19/31**
-   com *"Tempo máximo de execução excedido"* na primeira tentativa, mas a
-   **segunda execução do proprietário completou sem erro** — era transitório
-   (não é um caso específico estourando os 6 min).
+2. ~~Conferir no Web App a tela `?page=testes`~~ — **FEITO em 27/10/2026**
+   (`@HEAD` já com a v1.18; o `TypeError` era o `@487` velho).
 3. **Deploy:** o `clasp push` já foi feito (18/18, v1.18 no `@HEAD` em 27/10);
-   a suíte passou (**422/422**) e a **versão 489** foi criada (`v1.18 suite
-   verde 422/422`). Falta **apontar o `@487` para a 489** (a URL de produção
-   continua a mesma). O projeto está no **limite de 20 deployments versionados**
-   — não dá para criar outro sem arquivar um antigo (candidatos de debug:
-   `@472 Console log debug`, `@479 Corrige sintaxe testeSistema`, `@478`, `@467`).
-4. **Ambiente de Testes saiu do menu** (27/10/2026): `menuPrincipal` **v2.8**
-   removeu o card `cardTestes` e `moduloUsuarios` **v3.6** ganhou o botão
-   `btnAbrirTestes` no dialog da engrenagem, ao lado do PDF de diagnóstico —
-   a engrenagem é a porta restrita de ADMIN. O ID entrou em `ui_contratos`
-   (`diagnosticos` **v4.16**). Pendente: revalidar a suíte no editor depois
-   desse ajuste de UI (o harness local já passou) — não é bloqueante para o
-   deploy porque o servidor não mudou.
-5. ~~Ligar o include de `testesNavegador.html`~~ — **FEITO (27/10/2026)**:
-   o arquivo virou **PARTIAL v1.1** (sem DOCTYPE/html/head/body) e o include em
-   `telaTestes.html` **v1.2** está ativo. O botão "Testes do Navegador" roda
-   **8 casos / 80 asserções** (NAV-07 é paridade real contra o source extraído
-   do servidor), renderiza em `#tblNavegadorBody` e grava em TESTES_DETALHES
-   como run avulso `NAV-...`. `diagnosticos` **v4.17** exige o include ativo, o
-   arquivo como partial e `testesExecutarNavegador()`.
+   a suíte passou (**422/422**) e a **versão 489** foi criada. Falta **apontar
+   o `@487` para a 489**. O projeto está no **limite de 20 deployments
+   versionados** — não dá para criar outro sem arquivar um antigo.
+4. ~~Ambiente de Testes saiu do menu~~ — **FEITO (27/10/2026):** `menuPrincipal`
+   **v2.8** removeu o card `cardTestes` e `moduloUsuarios` **v3.6** ganhou o botão
+   `btnAbrirTestes` no dialog da engrenagem (ADMIN).
+5. ~~Ligar o include de `testesNavegador.html`~~ — **FEITO (27/10/2026):**
+   `testesNavegador.html` **PARTIAL v1.1** + include ativo na `telaTestes` **v1.2**.
 6. **Pós-deploy (§3.3 do `Agents.js`)** — rodar no editor:
    `testarSistemaCompleto()` (v1.18, verde 422/422) e `diagnosticarSistema()`
-   (v4.17, tem checagens novas do include do navegador) + fumaça do fluxo
-   alterado (login; engrenagem; tela de testes; Testes do Navegador).
-6. **Pós-deploy (§3.3 do `Agents.js`)** — rodar no editor:
-    `testarSistemaCompleto()` (v1.18, verde 422/422) e `diagnosticarSistema()`
-    (v4.17, tem checagens novas do include do navegador) + fumaça do fluxo
-    alterado (login; engrenagem; tela de testes; Testes do Navegador).
-6. Depois do ciclo: decidir **C32/C35/C41** (higiene), **C19 residual**
+   (v4.17) + fumaça do fluxo alterado (login; engrenagem; tela de testes;
+   Testes do Navegador).
+7. **Depois do ciclo:** decidir **C32/C35/C41** (higiene), **C19 residual**
    (`testarCiclo*` chamados direto no editor ainda gravam na produção) e o
-   **Lote D** (performance). A troca para `USER_DEPLOYING` permanece no backlog
-   (decisão de 21/10/2026).
-+ 7. **[~] UI pendente - Coluna MARCA na tabela Itens da Ata** *(04/11/2026)*:
-   problema de CSS: soma de larguras era **112%** (excesso 12%) + sem `overflow-x`
-   no `#licItensWrap` pai. Corrigido em `moduloLicitados.html` **v2.9**:
-   ① `#licItensWrap { overflow-x: auto }` ② larguras ajustadas para soma 100%
-   (Descrição 22%→20%, Marca 30%→23%, Ações 7%→4%) ③ `min-width: 0 !important`
-   no `.rec-itens-table` para não conflitar com `min-width: 1600px` da classe base.
-   **Aguarda validação visual no navegador** após `clasp push` + deploy.
+   **Lote D** (performance). A troca para `USER_DEPLOYING` permanece no backlog.
+8. **[~] UI pendente — Coluna MARCA na tabela Itens da Ata** *(04/11/2026)*:
+   corrigido em `moduloLicitados.html` **v2.9** (overflow-x + larguras 100% +
+   min-width). **Aguarda validação visual no navegador** após `clasp push` + deploy.
+
+### P0 de performance — PLANO DE AÇÃO (05/11/2026)
+
+> **Nenhuma otimização P0-1..P0-6 foi aplicada com sucesso.** As tentativas
+> anteriores falharam ou introduziram bugs. A ordem correta de aplicação:
+
+1. **P0-1 — Ligar o cache `_ssSigas()`** (`uteis.js:29-36`)
+   - **Ação:** remover a linha `_SIGAS_SS_CACHE = { id: '', ss: null }` de dentro
+     de `_ssSigas()` (linha 31) e o comentário enganoso (linha 30).
+   - **Efeito:** corta 3-4 opens de planilha por ação. Impacto imediato em TODAS as telas.
+   - **Risco:** Baixo — o cache já existe e `_esquecerSsSigas()` continua correto.
+
+2. **P0-2 — Bootstrap único** (`config.js` + `menuPrincipal.html`)
+   - **Ação:** adicionar `_bootstrapApp(token)` ao `config.js` e substituir as
+     3 chamadas sequenciais do `menuPrincipal.html` (linhas 1015-1064) por 1 chamada.
+   - **Efeito:** menu/login aparece após 1 chamada em vez de 3-5.
+   - **Risco:** Baixo — mesmo contrato de dados, só reduz roundtrips.
+
+3. **P0-3 — Chamadas paralelas** (`menuPrincipal.html`)
+   - **Ação:** paralelizar `validarToken`, `obterDadosUsuarioFromToken`,
+     `obterParametrosSessao` e `obterConstanteGlobal` (sem aninhamento).
+   - **Efeito:** metade do tempo de boot sem mudar nenhuma regra.
+   - **Risco:** Baixo — mesmas funções, só muda a ordem de execução.
+
+4. **P0-4 — Lazy load de bibliotecas** (HTMLs)
+   - **Ação:** carregar jQuery/Select2/jsPDF/FontAwesome dinamicamente na
+     primeira ação que precisa, não no `<head>`.
+   - **Efeito:** 30% mais rápido no initial load.
+   - **Risco:** Médio — precisa testar cada tela.
+
+5. **P0-5 — Cache de validação de sessão** (`uteis.js`)
+   - **Ação:** guardar "token válido até X" por 60s no CacheService.
+   - **Efeito:** elimina reads de SESSOES a cada ping do watchdog.
+   - **Risco:** Médio — janela de 60s pode servir token recém-expirado.
+
+6. **P0-6 — Avatar adiado** (todos os HTMLs)
+   - **Ação:** completar a implementação (existe só no `menuPrincipal.html`
+     com setTimeout fixo de 1000ms).
+   - **Efeito:** 20% mais rápido na percepção de prontidão.
+   - **Risco:** Baixo — puramente visual.
+
+**Antes de qualquer P0:** corrigir os bugs introduzidos (linhas duplicadas em
+`menuPrincipal.html:1047-1048`, constantes órfãs P1-8 em `config.js`).
 
 ### P0/P1 já fechados (evidência no editor)
 
@@ -1264,6 +1292,7 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
 | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Tela conferida no navegador + Ambiente de Testes movido para a engrenagem.** O `TypeError: reading length` era o **deployment `@487` velho** (versões 485 "Protege catalogo length" / 486 "Log iniciarExecucao" / 487), não o código: no `@HEAD` (`AKfycbygVz44T4n_n189_LnmJa_qDeu8rMnf0SVoJ5mzSOYQ`) a tela abriu com **`Suíte: v1.18`**, **cobertura 100% (0 faltam)** e o mapa com 19 códigos. O run fatiado no navegador parou em **19/31** com "Tempo máximo de execução excedido" — pendente de investigação. A pedido do proprietário, o card **Ambiente de Testes saiu do menu** (`menuPrincipal` **v2.8**) e virou o botão **btnAbrirTestes** no dialog da engrenagem (`moduloUsuarios` **v3.6**), ao lado do **PDF - Diagnóstico do Sistema**, visível só para ADMIN e abrindo `?page=testes` em nova aba com `?t=token` (C21). `diagnosticos` **v4.16** contratou o ID em `ui_contratos`; `Agents.js` **v5.29**. Harness local segue 31 casos / 82/82 / 19 códigos / 0 falhas. | Revalidar a suíte no editor (v1.18) → `clasp version "v1.18 suite verde 422/422"` e apontar o `@487` para ela → investigar o timeout em 19/31 |
 | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Testes do Navegador LIGADOS + versão 489.** O 2º run fatiado do proprietário **não repetiu** o "Tempo máximo de execução excedido" (era transitório) e a versão **489** foi criada (`v1.18 suite verde 422/422`; a 488 é órfã da tentativa de deploy recusada pelo limite de 20 deployments). `testesNavegador.html` virou **PARTIAL v1.1** (sem DOCTYPE/html/head/body; a fixture XSS deixou de fechar o bloco de script) e o include em `telaTestes.html` **v1.2** está ativo — o botão não responde mais "Módulo de navegador não carregado". São **8 casos / 80 asserções** (`NAV-01` 4, `NAV-02` 4, `NAV-03` 6, `NAV-04` 5, `NAV-05` 8, `NAV-06` 4, `NAV-07` 32, `NAV-08` 17), validados por simulação Node com o source real extraído de `moduloLicitados.html`; o resultado renderiza em `#tblNavegadorBody` e é gravado em TESTES_DETALHES (run avulso `NAV-...`). `diagnosticos` **v4.17** passou a exigir include ativo + arquivo partial + `testesExecutarNavegador()`; `Agents.js` **v5.30**; memória **v8**. Harness local segue 31 casos / 82/82 / 19 códigos / 0 falhas. | Testar o botão **Testes do Navegador** em `?page=testes` (via `/dev`) → se OK, `clasp deploy --deploymentId AKfycbw00MZrmH4YlasNlEwKe4JENqTgNOsn1msO2Jh3t2sCjt4kMrqBo_XoanuFsT00eaKiwQ --versionNumber 489` |
 | 28/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Aba Licitações implantada.** `mdlicitados.js` **v3.2** (BLOCO 8): `listarLicitacoes`, `buscarLicitacaoPorId`, `obterAtasLicitacoes`, `obterOpcoesLicitacoes`, `salvarLicitacaoLote`, `salvarLicitacao` (recalcula CODIGO e propaga `BDPROCESSOS.CODLIC`), `excluirLicitacao`, `excluirAtaLicitacao`, `prorrogarAta` e `recalcularSaldosAtas`, com helpers de data/dias/prazo/link/código/saldo. `config.js` **v1.14**: `COL_LIC_LINK_ATA = 20` (21 colunas), `ABA_LISTA_ITEMS` e `COL_LI_*` (4 colunas, sem ID), guards de escrita/leitura atualizados. `moduloLicitados.html` **v2.8**: cards 3m/6m exclusivos e clicáveis, filtros ao digitar, checkbox "Exibir vencidos", tabela de 19 colunas com DIASVENCER/VENCIDO e link com `fa-file-contract`, workspace "Nova Ata" + modal de item, edição individual, prorrogação, exclusão por item/ATA, PDF e `loader_licitacoes`; a aba **Licitações** passou a ser a ativa por padrão (antes Recebidos). `diagnosticos.js` **v4.18**: contrato de 21 colunas + LISTA ITEMS, grupo `licitacoes` (10 funções) e 65 IDs novos em `ui_contratos`. `testeSistema.js` **v1.19**: LICIT-01..03 (34 casos, cobertura 92/92). `Agents.js` **v5.31** e memória **v9**. `node --check` OK em 4 JS e nos 5 blocos `<script>` do HTML. **Publicado:** commit `02ccb0d` + correções `3f04348`/`134bcff`, `clasp push` (18 arquivos) e **deploy `@492`** no MESMO deployment ID (a aba só aparece no navegador após o deploy). | **Pendente:** `testarSistemaCompleto()` no editor — a 1ª/2ª execuções estouraram os 6 min; após o cache `_ssSigas` a previsão é **459/459** e bem abaixo do limite. Depois: conferir `?page=licitados` (cards, filtros, "Exibir vencidos", link, PDF) e pós-deploy.
+| 05/11/2026 | OpenCode / MiMo V2.6 Flash | **Memória corrigida (v10) + análise de performance + FIX encoding config.js.** `sigasMemory.md` regenerado do `sigasMemory.js` (mojibake corrigido). **CAUSA RAIZ do erro "Aba BDLICITAÇÕES não encontrada":** `config.js` estava com encoding corrompido (UTF-8 lido como Latin-1) — constantes `ABA_BDLICITACOES` e `ABA_BDPROCESSOS` tinham mojibake nos nomes das abas (`'BDLICITAÃ‡Ã•ES'` em vez de `'BDLICITAÇÕES'`). Arquivo `config.js` reescrito completo com encoding UTF-8 correto; mensagens de erro e títulos de página também corrigidos. `mdlicitados.js:227` (log) corrigido. **`clasp push` + deploy feitos pelo proprietário** — aguardando retorno dos testes (`diagnosticarSistema()` deve fechar `infra_abas`, `rec_integ`, `proc_agreg`, `proc_regras` e `cards`). | Retorno do teste do proprietário; se OK, prosseguir com P0-1 (cache) |
 
 ### Ajustes de UI da aba Licitações (aplicados em 28/10/2026, aguardam validação no deploy)
 

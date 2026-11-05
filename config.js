@@ -256,11 +256,11 @@ const COL_LI_CLASSIFICACAO = 2;
 const COL_LI_PADRONIZACAO = 3;
 
 // === SESSÃO (v2.1 — D1/D2/D4) ===
-const TIMEOUT_INATIVIDADE_MINUTOS = 20;      // ✅ D1 (para testar, mude aqui; o cliente lê este valor)
+const TIMEOUT_INATIVIDADE_MINUTOS = 20;      // D1 (para testar, mude aqui; o cliente lê este valor)
 const VALIDADE_MAXIMA_SESSAO_HORAS = 24;
-const AVISO_EXPIRACAO_SEGUNDOS = 20;         // ✅ D2: janela do modal "Permanecer"
-const RETENCAO_SESSOES_MORTAS_DIAS = 7;      // ✅ D4: purge só de EXPIRADA/ENCERRADA
-const LIMPEZA_SESSOES_HORA = 5;              // ✅ D4: trigger diário na janela 05h–06h
+const AVISO_EXPIRACAO_SEGUNDOS = 20;         // D2: janela do modal "Permanecer"
+const RETENCAO_SESSOES_MORTAS_DIAS = 7;      // D4: purge só de EXPIRADA/ENCERRADA
+const LIMPEZA_SESSOES_HORA = 5;              // D4: trigger diário na janela 05h–06h
 
 // === PERMISSÕES ===
 const PERMISSAO_ADMIN = 'ADMIN';
@@ -386,7 +386,7 @@ function getScriptUrl() {
 return ScriptApp.getService().getUrl();
 }
 /**
-* ✅ C21 — Página-padrão (login) servida quando uma rota protegida é pedida
+* C21 — Página-padrão (login) servida quando uma rota protegida é pedida
 *   sem sessão válida (fail-closed).
 */
 function _paginaLoginPadrao() {
@@ -397,10 +397,10 @@ return HtmlService.createTemplateFromFile('index').evaluate()
 }
 /**
 * PONTO DE ENTRADA DO WEB APP - ROTEAMENTO
-* ✅ v1.8: rota fornecedores (módulo Gestão de Fornecedores).
-* ✅ C18 (23/10/2026): a rota LEGACY ?page=foto&id= foi REMOVIDA — a exibição
+* v1.8: rota fornecedores (módulo Gestão de Fornecedores).
+* C18 (23/10/2026): a rota LEGACY ?page=foto&id= foi REMOVIDA — a exibição
 *    de fotos é via Data URL (obterMinhaFotoDataUrl / obterFotosDataUrls).
-* ✅ C21 (23/10/2026): páginas internas (PAGINAS_PROTEGIDAS) exigem
+* C21 (23/10/2026): páginas internas (PAGINAS_PROTEGIDAS) exigem
 *    ?t=<token> válido contra SESSOES; sem sessão => login (fail-closed).
 *    A validação é somente leitura (_tokenRotaValido, sem ping de atividade).
 */
@@ -447,7 +447,7 @@ return HtmlService.createTemplateFromFile('index').evaluate()
 }
 
 /**
-* ✅ Fase 2 (spec §7) — menu da planilha com o atalho "Ambiente de Testes".
+* Fase 2 (spec §7) — menu da planilha com o atalho "Ambiente de Testes".
 * onOpen é entry point de PLATAFORMA (gatilho do editor, como doGet): não
 * recebe token e por isso fica fora do contrato de funções (não é chamado
 * pelo google.script.run). Sem UI (execução por trigger/API) => silencioso.
@@ -463,7 +463,7 @@ Logger.log('onOpen (sem UI neste contexto): ' + e.message);
 }
 }
 /**
-* ✅ Fase 2 — abre a tela ?page=testes em nova aba. Se o navegador já tem
+* Fase 2 — abre a tela ?page=testes em nova aba. Se o navegador já tem
 * sessão ativa (o caso comum: o Web App está logado), o token é reaproveitado
 * pelo gate C21; sem sessão, o link cai no login (fail-closed). A abertura é
 * por link/click (não window.open direto) porque o Apps Script bloqueia
@@ -527,3 +527,9 @@ function abrirTelaTesteDireto() {
   }
 }
 
+
+// === P1-8: Paginação no Servidor ===
+// Controle de itens por página para evitar carregamento de milhares de linhas
+const ITENS_POR_PAGINA = 100;
+const MAX_ITENS_POR_PAGINA = 500;
+const PAGINA_ATUAL_PARAMETRO = 'pagina';
