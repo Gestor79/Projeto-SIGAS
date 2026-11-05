@@ -468,6 +468,15 @@
       border-left-color: #3b82f6;
     }
 
+    /* Card próprio de ITENS VENCIDOS (restaurado — contrato ui_contratos) */
+    .stat-card.vencidos .stat-icon {
+      background: #e11d48;
+    }
+
+    .stat-card.vencidos {
+      border-left-color: #e11d48;
+    }
+
     /* ✅ C47 — card próprio de SALDO CANCELADO (cor distinta de Cancelados) */
     .stat-card.saldo-cancel .stat-icon {
       background: #0e7490;
@@ -2761,6 +2770,13 @@
                   <div class="number" id="statLicTotal">0</div>
                 </div>
               </div>
+              <div class="stat-card vencidos">
+                <div class="stat-icon"><i class="fa-solid fa-calendar-xmark"></i></div>
+                <div class="stat-content">
+                  <div class="label">Vencidos</div>
+                  <div class="number" id="statLicVencidos">0</div>
+                </div>
+              </div>
               <div class="stat-card cancelados">
                 <div class="stat-icon"><i class="fa-solid fa-ban"></i></div>
                 <div class="stat-content">
@@ -3365,6 +3381,7 @@
         <div class="fg"><label>Valor Unitário *</label><input type="text" id="licItemVUn" class="fc" inputmode="decimal" placeholder="Ex: 1,7500"></div>
         <div class="fg"><label>Qtd Licitada *</label><input type="text" id="licItemQtd" class="fc" inputmode="decimal" placeholder="Ex: 52000"></div>
         <div class="fg"><label>Valor Total</label><input type="text" id="licItemTotal" class="fc" readonly></div>
+        <div class="fg"><label>Fornecedor</label><select id="licItemFornecedor" class="fc"></select></div>
         <div class="fg"><label>Consumidor</label><select id="licItemConsumidor" class="fc"></select></div>
         <div class="fg"><label>Cota</label><select id="licItemCota" class="fc"></select></div>
       </div>
@@ -6279,6 +6296,7 @@ function abrirModalLicItem() {
     descSelect.appendChild(opt);
   });
   _licSelect2('licItemDescricao', descricoes, 'Selecione...', '#modalLicItem');
+  jQuery('#licItemFornecedor').val('').trigger('change');
   var msg = document.getElementById('msgModalLicItem');
   if (msg) { msg.style.display = 'none'; msg.textContent = ''; }
   document.getElementById('modalLicItem').classList.add('active');
