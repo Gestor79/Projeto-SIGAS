@@ -204,11 +204,30 @@
 // > Constantes `ABA_BDLICITACOES` e `ABA_BDPROCESSOS` tinham mojibake nos nomes
 // > das abas. Arquivo reescrito completo com UTF-8 correto. `mdlicitados.js:227` também.
 // >
-// > **3. `clasp push` + deploy feitos pelo proprietário** (05/11/2026 ~11:22).
-// > Diagnóstico anterior (com código antigo) mostrava 5 falhas por causa do mojibake.
-// > **Aguardando retorno dos testes com o código novo.**
+// > **3. `clasp push` + deploy feitos** (05/11/2026 ~11:22).
 // >
-// > **4. Análise de performance (RELATORIO_PERFORMANCE_SIGAS.txt):** o relatório
+// > **4. DIAGNÓSTICO PÓS-FIX (05/11/2026 11:48) — SUCESSO:**
+// > - **Antes:** 18 ok / 2 avisos / **5 falhas**
+// > - **Depois:** 20 ok / 4 avisos / **1 falha** (-4 falhas)
+// >
+// > | Teste | Antes | Depois |
+// > |-------|-------|--------|
+// > | `infra_abas` | ❌ AUSENTE | ⚠️ Abas presentes (headers fora do contrato) |
+// > | `rec_integ` | ❌ AUSENTE | ✅ BDCAD-REC íntegro |
+// > | `proc_agreg` | ❌ AUSENTE | ✅ 100% coerentes |
+// > | `proc_regras` | ❌ AUSENTE | ⚠️ 2 pontos de atenção (dados) |
+// > | `cards` | ❌ AUSENTE | ✅ Auditoria completa |
+// >
+// > **Única falha restante (❌):** `ui_contratos` — 2 IDs ausentes no
+// > `moduloLicitados.html` (`#statLicVencidos` e `#licItemFornecedor`).
+// >
+// > **Avisos (⚠️) — são de DADOS, não de código:**
+// > - `infra_abas`: 3 headers de coluna fora do padrão (CÓDIGO UNICO vs CODUNICO, etc.)
+// > - `forn_integ`: 3 referências duplicadas de fornecedores
+// > - `proc_regras`: 8 linhas STATUS=CANCELADO sem STATUS EMPENHO=CANCELADO
+// > - `fn_orfas`: 2 funções sem chamador (`obterEmailSessao`, `testesFinalizar`)
+// >
+// > **5. Análise de performance (RELATORIO_PERFORMANCE_SIGAS.txt):** o relatório
 // > lista 6 quick wins P0-1 a P0-6. **Nenhuma foi aplicada com sucesso** — as
 // > tentativas anteriores falharam ou introduziram bugs. Plano de ação documentado abaixo.
 //
@@ -1306,7 +1325,7 @@
 // | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Tela conferida no navegador + Ambiente de Testes movido para a engrenagem.** O `TypeError: reading length` era o **deployment `@487` velho** (versões 485 "Protege catalogo length" / 486 "Log iniciarExecucao" / 487), não o código: no `@HEAD` (`AKfycbygVz44T4n_n189_LnmJa_qDeu8rMnf0SVoJ5mzSOYQ`) a tela abriu com **`Suíte: v1.18`**, **cobertura 100% (0 faltam)** e o mapa com 19 códigos. O run fatiado no navegador parou em **19/31** com "Tempo máximo de execução excedido" — pendente de investigação. A pedido do proprietário, o card **Ambiente de Testes saiu do menu** (`menuPrincipal` **v2.8**) e virou o botão **btnAbrirTestes** no dialog da engrenagem (`moduloUsuarios` **v3.6**), ao lado do **PDF - Diagnóstico do Sistema**, visível só para ADMIN e abrindo `?page=testes` em nova aba com `?t=token` (C21). `diagnosticos` **v4.16** contratou o ID em `ui_contratos`; `Agents.js` **v5.29**. Harness local segue 31 casos / 82/82 / 19 códigos / 0 falhas. | Revalidar a suíte no editor (v1.18) → `clasp version "v1.18 suite verde 422/422"` e apontar o `@487` para ela → investigar o timeout em 19/31 |
 // | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Testes do Navegador LIGADOS + versão 489.** O 2º run fatiado do proprietário **não repetiu** o "Tempo máximo de execução excedido" (era transitório) e a versão **489** foi criada (`v1.18 suite verde 422/422`; a 488 é órfã da tentativa de deploy recusada pelo limite de 20 deployments). `testesNavegador.html` virou **PARTIAL v1.1** (sem DOCTYPE/html/head/body; a fixture XSS deixou de fechar o bloco de script) e o include em `telaTestes.html` **v1.2** está ativo — o botão não responde mais "Módulo de navegador não carregado". São **8 casos / 80 asserções** (`NAV-01` 4, `NAV-02` 4, `NAV-03` 6, `NAV-04` 5, `NAV-05` 8, `NAV-06` 4, `NAV-07` 32, `NAV-08` 17), validados por simulação Node com o source real extraído de `moduloLicitados.html`; o resultado renderiza em `#tblNavegadorBody` e é gravado em TESTES_DETALHES (run avulso `NAV-...`). `diagnosticos` **v4.17** passou a exigir include ativo + arquivo partial + `testesExecutarNavegador()`; `Agents.js` **v5.30**; memória **v8**. Harness local segue 31 casos / 82/82 / 19 códigos / 0 falhas. | Testar o botão **Testes do Navegador** em `?page=testes` (via `/dev`) → se OK, `clasp deploy --deploymentId AKfycbw00MZrmH4YlasNlEwKe4JENqTgNOsn1msO2Jh3t2sCjt4kMrqBo_XoanuFsT00eaKiwQ --versionNumber 489` |
 // | 28/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Aba Licitações implantada.** `mdlicitados.js` **v3.2** (BLOCO 8): `listarLicitacoes`, `buscarLicitacaoPorId`, `obterAtasLicitacoes`, `obterOpcoesLicitacoes`, `salvarLicitacaoLote`, `salvarLicitacao` (recalcula CODIGO e propaga `BDPROCESSOS.CODLIC`), `excluirLicitacao`, `excluirAtaLicitacao`, `prorrogarAta` e `recalcularSaldosAtas`, com helpers de data/dias/prazo/link/código/saldo. `config.js` **v1.14**: `COL_LIC_LINK_ATA = 20` (21 colunas), `ABA_LISTA_ITEMS` e `COL_LI_*` (4 colunas, sem ID), guards de escrita/leitura atualizados. `moduloLicitados.html` **v2.8**: cards 3m/6m exclusivos e clicáveis, filtros ao digitar, checkbox "Exibir vencidos", tabela de 19 colunas com DIASVENCER/VENCIDO e link com `fa-file-contract`, workspace "Nova Ata" + modal de item, edição individual, prorrogação, exclusão por item/ATA, PDF e `loader_licitacoes`; a aba **Licitações** passou a ser a ativa por padrão (antes Recebidos). `diagnosticos.js` **v4.18**: contrato de 21 colunas + LISTA ITEMS, grupo `licitacoes` (10 funções) e 65 IDs novos em `ui_contratos`. `testeSistema.js` **v1.19**: LICIT-01..03 (34 casos, cobertura 92/92). `Agents.js` **v5.31** e memória **v9**. `node --check` OK em 4 JS e nos 5 blocos `<script>` do HTML. **Publicado:** commit `02ccb0d` + correções `3f04348`/`134bcff`, `clasp push` (18 arquivos) e **deploy `@492`** no MESMO deployment ID (a aba só aparece no navegador após o deploy). | **Pendente:** `testarSistemaCompleto()` no editor — a 1ª/2ª execuções estouraram os 6 min; após o cache `_ssSigas` a previsão é **459/459** e bem abaixo do limite. Depois: conferir `?page=licitados` (cards, filtros, "Exibir vencidos", link, PDF) e pós-deploy.
-// | 05/11/2026 | OpenCode / MiMo V2.6 Flash | **Memória corrigida (v10) + análise de performance + FIX encoding config.js.** `sigasMemory.md` regenerado do `sigasMemory.js` (mojibake corrigido). **CAUSA RAIZ do erro "Aba BDLICITAÇÕES não encontrada":** `config.js` estava com encoding corrompido (UTF-8 lido como Latin-1) — constantes `ABA_BDLICITACOES` e `ABA_BDPROCESSOS` tinham mojibake nos nomes das abas (`'BDLICITAÃ‡Ã•ES'` em vez de `'BDLICITAÇÕES'`). Arquivo `config.js` reescrito completo com encoding UTF-8 correto; mensagens de erro e títulos de página também corrigidos. `mdlicitados.js:227` (log) corrigido. **`clasp push` + deploy feitos pelo proprietário** — aguardando retorno dos testes (`diagnosticarSistema()` deve fechar `infra_abas`, `rec_integ`, `proc_agreg`, `proc_regras` e `cards`). | Retorno do teste do proprietário; se OK, prosseguir com P0-1 (cache) |
+// | 05/11/2026 | OpenCode / MiMo V2.6 Flash | **Memória corrigida (v10) + análise de performance + FIX encoding config.js.** `sigasMemory.md` regenerado do `sigasMemory.js` (mojibake corrigido). **CAUSA RAIZ do erro "Aba BDLICITAÇÕES não encontrada":** `config.js` estava com encoding corrompido (UTF-8 lido como Latin-1) — constantes `ABA_BDLICITACOES` e `ABA_BDPROCESSOS` tinham mojibake nos nomes das abas (`'BDLICITAÃ‡Ã•ES'` em vez de `'BDLICITAÇÕES'`). Arquivo `config.js` reescrito completo com encoding UTF-8 correto; mensagens de erro e títulos de página também corrigidos. `mdlicitados.js:227` (log) corrigido. **`clasp push` + deploy feitos pelo proprietário.** **DIAGNÓSTICO PÓS-FIX (05/11 11:48): 20 ok / 4 avisos / 1 falha** (antes 18/2/5) — `infra_abas` ⚠️, `rec_integ` ✅, `proc_agreg` ✅, `proc_regras` ⚠️, `cards` ✅. **Única falha: `ui_contratos`** — 2 IDs ausentes no `moduloLicitados.html` (`#statLicVencidos`, `#licItemFornecedor`). Avisos restantes são de dados (3 headers fora do contrato C40, 3 refs duplicadas em BDFORNECEDORES, 8 linhas STATUS=CANCELADO sem EMPENHO=CANCELADO, 2 funções órfãs `obterEmailSessao`/`testesFinalizar`). | Corrigir `ui_contratos` (restaurar IDs ou atualizar contrato); depois aplicar P0-1 (cache) |
 //
 // ### Ajustes de UI da aba Licitações (aplicados em 28/10/2026, aguardam validação no deploy)
 //
