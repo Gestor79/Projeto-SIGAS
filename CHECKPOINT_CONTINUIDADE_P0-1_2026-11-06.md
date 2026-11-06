@@ -6,6 +6,7 @@
 ## Estado do repositório
 
 - `HEAD` no início deste checkpoint: `ebd1b84` (`docs: adicionar relatorios de problemas e plano controlado`).
+- Este checkpoint foi commitado em `8458c04` (`docs: registrar checkpoint de continuidade do P0-1`).
 - Existem alterações locais não commitadas nos arquivos:
   - `uteis.js`
   - `testeSistema.js`
