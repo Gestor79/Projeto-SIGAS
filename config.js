@@ -6,6 +6,9 @@
 *           no gate C21, guards das 7 funções públicas do runner (6 escritas
 *           com exigirSessao ADMIN + testarAmbiente com exigirLeitura) e o
 *           menu da planilha (onOpen → abrirTestes).
+* P0-2 (09/11/2026): _bootstrapApp(token) — a tela inicial passa a fazer UMA
+*           chamada (sessão + usuário + versão) em vez de três. A versão
+*           exibida (VERSAO_SISTEMA) não mudou: V.1.13.0.
 * v1.11.0 - C11: SPREADSHEET_ID resolvido por Script Property com fallback
 *           validado (não depende mais de planilha ativa no load).
 * v1.10.0 - C21: páginas internas do doGet exigem sessão (gate _tokenRotaValido).
@@ -374,6 +377,54 @@ const MSG_LEITURA_NEGADA = 'Leitura não autorizada. Faça login novamente.';
 const VERSAO_SISTEMA = '<i class="fa-solid fa-cubes"></i> SIGAS V.1.13.0';
 function obterConstanteGlobal() {
 return VERSAO_SISTEMA;
+}
+
+/**
+ * P0-2 (09/11/2026) — BOOTSTRAP ÚNICO DA TELA INICIAL (menuPrincipal.html).
+ * Uma única viagem ao servidor devolve, na mesma resposta: validade da sessão,
+ * dados do usuário e a versão do sistema. Antes a tela fazia 3 chamadas em
+ * sequência (obterConstanteGlobal → validarToken → obterDadosUsuarioFromToken)
+ * e lia a aba SESSOES inteira DUAS vezes, porque validarToken e
+ * obterDadosUsuarioFromToken chamavam validarTokenSessao cada um.
+ *
+ * Contrato da resposta:
+ *   { valida, sucesso, versao, usuario: {nome,email,permissao,foto} | null }
+ * - valida=false → token vazio, inexistente ou expirado (a tela volta ao login).
+ * - valida=true e sucesso=false → sessão válida, mas o e-mail não existe mais no
+ *   LOGIN; a tela trata como sessão inválida (mesmo comportamento anterior).
+ * - `versao` vai SEMPRE na resposta (a tela remove as tags HTML, como antes).
+ * C44: o token já foi validado aqui; a busca usa a versão interna
+ * (_buscarUsuarioPorEmail) para não entrar em recursão com o guard de leitura.
+ */
+function _bootstrapApp(token) {
+var versao = String(VERSAO_SISTEMA || '');
+try {
+const tok = String(token || '').trim();
+if (!tok) return { valida: false, sucesso: false, versao: versao, usuario: null };
+const sessao = validarTokenSessao(tok);
+if (!sessao) return { valida: false, sucesso: false, versao: versao, usuario: null };
+const usuario = _buscarUsuarioPorEmail(sessao.email);
+if (!usuario) return { valida: true, sucesso: false, versao: versao, usuario: null };
+return {
+valida: true,
+sucesso: true,
+versao: versao,
+usuario: {
+nome: usuario.usuario,
+email: usuario.email,
+permissao: usuario.permissao,
+foto: usuario.foto || ''
+}
+};
+} catch (erro) {
+return {
+valida: false,
+sucesso: false,
+versao: versao,
+usuario: null,
+erro: (erro && erro.message) ? erro.message : 'falha no bootstrap'
+};
+}
 }
 
 // === SENHA PADRÃO (RESET) ===

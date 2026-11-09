@@ -188,6 +188,38 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
 - **P0-1: CONCLUÍDO.** Próximo item: **P0-2** (`_bootstrapApp()` em `config.js`
   + 1 chamada em `menuPrincipal.html`), ainda não iniciado.
 
+## P0-2 — bootstrap único (implementado em 09/11/2026, em validação)
+
+- **Commit exclusivo do P0-1:** `5d65260` (8 arquivos: `diagnosticos.js` v4.19,
+  `testeSistema.js` v1.20, `moduloLicitados.html`, `uteis.js`, `Agents.js`,
+  memória v13, espelho e este checkpoint). Nada do P0-2 entrou nele.
+- **`config.js`:** `_bootstrapApp(token)` devolve, numa única resposta,
+  `{ valida, sucesso, versao, usuario:{nome,email,permissao,foto} }`.
+  Usa `validarTokenSessao` (1 leitura de SESSOES) + `_buscarUsuarioPorEmail`
+  (C44, sem recursão). Sem token/expirado → `valida:false`; sessão válida sem
+  usuário no LOGIN → `valida:true, sucesso:false` (mesmo efeito de antes).
+- **`menuPrincipal.html` v2.9:** o `DOMContentLoaded` troca
+  `obterConstanteGlobal` + `validarToken` + `obterDadosUsuarioFromToken` por uma
+  única `._bootstrapApp(token)`. Preservados: `sigasSessaoExpirada`,
+  `redirecionarComAviso('login','expired=1')`, remoção do token, card ADMIN,
+  loader e a versão sem tags HTML.
+- **`diagnosticos.js` v4.20:** `_bootstrapApp` no grupo `core/auth` do contrato —
+  **93 funções públicas**.
+- **`testeSistema.js` v1.21:** 11 asserções novas no caso CONS-01 (fail-closed
+  com token vazio/inexistente + caminho feliz com token real, permissão e
+  versão idêntica a `obterConstanteGlobal()`); `cobre` inclui `_bootstrapApp`.
+  Catálogo continua em 35 casos; **previsão 485 asserções** (474 + 11).
+- **Push:** `clasp push --force` em 09/11/2026 08:36 — 18 arquivos, **sem
+  deploy** (produção segue em `@492`).
+- **Pendente de confirmação real:** `testarSistemaCompleto()` (esperado 485/485,
+  0 falhas, cobertura 93/93) e `diagnosticarSistema()` (esperado banner
+  **v4.20**, 0 falhas, `infra_funcoes` com 93 funções).
+- **Observação (fora do escopo do P0-2):** o watchdog de `menuPrincipal.html`
+  ainda faz uma **segunda** validação de sessão no load (`validarToken(t0)`,
+  linha ~947) e uma chamada de `obterParametrosSessao`; o avatar ainda consulta
+  a foto 1s depois. Ou seja, o load continua com 2 leituras de SESSOES — a
+  fusão dessa segunda validação com o bootstrap é candidata natural a P0-3/P0-5.
+
 ### Passo 6 aplicado — contrato `ui_contratos` (09/11/2026)
 
 - `diagnosticos.js` **v4.19**: removido `'licItemFornecedor'` de

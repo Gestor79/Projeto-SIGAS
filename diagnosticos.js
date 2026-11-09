@@ -1,7 +1,13 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE - v4.19 (09/11/2026) - SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE - v4.20 (09/11/2026) - SOMENTE LEITURA (não grava nas abas)
  * ARQUIVO ÚNICO: este conteúdo NÃO pode existir em outro .gs (busca global antes de colar).
+ *
+ * v4.20 - 09/11/2026: `_bootstrapApp(token)` entra no grupo `core/auth` do
+ *        contrato de funções (P0-2). A tela inicial passou a fazer UMA chamada
+ *        (sessão + usuário + versão) em vez de três. Total do contrato: 93
+ *        funções. Coberto pelo caso CONS-01 da suíte (testeSistema v1.21, 11
+ *        asserções novas). Nada mais mudou: 25 testes, mesmos contratos.
  *
  * v4.19 - 09/11/2026: `ui_contratos` deixa de exigir `#licItemFornecedor` em
  *        moduloLicitados.html. O campo foi removido do modal "Adicionar Item"
@@ -260,7 +266,7 @@ function _dgCabecalhoConfere(valor, termos) {
 }
 function _dgContratoFuncoes() {
   return {
-    'core/auth': ['getScriptUrl', 'obterConstanteGlobal', 'processarLogin', 'processarLoginForcado', 'validarToken', 'obterDadosUsuarioFromToken', 'exigirSessao', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', '_configurarEmailProprietario', '_tokenRotaValido', '_resolverSpreadsheetId', 'alterarSenhaUsuario', 'encerrarSessao', 'obterEmailSessao'],
+    'core/auth': ['getScriptUrl', 'obterConstanteGlobal', '_bootstrapApp', 'processarLogin', 'processarLoginForcado', 'validarToken', 'obterDadosUsuarioFromToken', 'exigirSessao', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', '_configurarEmailProprietario', '_tokenRotaValido', '_resolverSpreadsheetId', 'alterarSenhaUsuario', 'encerrarSessao', 'obterEmailSessao'],
     'sessoes': ['obterParametrosSessao', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'avaliarSessaoLinha', 'validarTokenSessao', '_verificarSessaoAtiva'],
     'fotos': ['_extrairIdDriveDeUrl', '_fotoUrlServivel', '_uploadFotoParaDrive', '_deletarFotoAntigaDoDrive', '_fotoSniffMime', '_fotoBlobParaDataUrl', '_fotoBlobDoDrive', 'obterMinhaFotoDataUrl', 'obterFotoDataUrlPorId', 'obterFotosDataUrls', 'repararFotosUrl'],
     'usuarios': ['listarUsuarios', 'buscarUsuario', 'buscarUsuarioPorId', 'salvarUsuario', 'excluirUsuario', 'resetarSenhaUsuario', 'listarLogs', 'getLogOptions'],
@@ -991,7 +997,7 @@ function diagnosticarSistema(categoria, token) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.19 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' - SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.20 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' - SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');

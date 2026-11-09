@@ -1014,22 +1014,22 @@ if (l) l.classList.add('hidden');
 }
 document.addEventListener('DOMContentLoaded', function () {
 try {
-google.script.run.withSuccessHandler(function (v) {
-var versionEl = document.getElementById('systemVersionDisplay');
-if (versionEl) versionEl.textContent = String(v || '').replace(/<[^>]*>/g, '');
-}).obterConstanteGlobal();
 var token = localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao');
 if (!token) { redirecionarPara('login'); return; }
+// P0-2: uma única chamada devolve sessão + usuário + versão (antes eram 3).
 google.script.run
-.withSuccessHandler(function (r) {
-if (!r.valida) {
+.withSuccessHandler(function (b) {
+try {
+var versionEl = document.getElementById('systemVersionDisplay');
+if (versionEl) versionEl.textContent = String((b && b.versao) || '').replace(/<[^>]*>/g, '');
+if (!b || !b.valida) {
 localStorage.removeItem('token_sessao'); sessionStorage.removeItem('token_sessao');
 if (window.sigasSessaoExpirada) { window.sigasSessaoExpirada('Sua sessão expirou. Faça login novamente.'); return; }
 redirecionarComAviso('login', 'expired=1');
 return;
 }
-google.script.run.withSuccessHandler(function (d) {
-if (d && d.sucesso) {
+var d = b.usuario || null;
+if (b.sucesso && d) {
 document.getElementById('userNameDisplay').textContent = d.nome || 'Usuário';
 document.getElementById('userRoleDisplay').textContent =
 (d.permissao === 'ADMIN') ? 'Administrador(a)' :
@@ -1048,14 +1048,12 @@ document.getElementById('btnLogout').style.animation = 'fadeIn 0.5s ease-out for
 localStorage.removeItem('token_sessao'); sessionStorage.removeItem('token_sessao');
 redirecionarComAviso('login', 'expired=1');
 }
-}).withFailureHandler(function (err) {
-showFatalError("Erro ao carregar usuário: " + err.message);
-}).obterDadosUsuarioFromToken(token);
+} catch (eSucesso) { showFatalError(eSucesso.message || 'Erro ao montar o menu.'); }
 })
 .withFailureHandler(function (err) {
-showFatalError("Erro na validação da sessão: " + err.message);
+showFatalError("Erro ao carregar o sistema: " + err.message);
 })
-.validarToken(token);
+._bootstrapApp(token);
 } catch (e) { showFatalError(e.message || "Erro init."); }
 });
 function abrirModalEmBreve(nomeModulo) {
