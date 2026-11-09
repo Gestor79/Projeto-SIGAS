@@ -1,4 +1,4 @@
-//===CONFIG.GS - INICIO =======================================================================================//
+//====CONFIG.GS - INICIO =======================================================================================//
 /**
 * CONFIGURAÇÕES GLOBAIS DO SISTEMA SIGAS
 * v1.13.0 - Fase 2 do Ambiente de Testes: abas de histórico TESTES e
