@@ -10,10 +10,10 @@ também fica dentro de `#viewLicitacoes`, a regra ocultava sua coluna
 **Validade** da tabela principal de Licitações. Não alterar os seletores
 `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
 
-**Versão:** v13 · **Criada em:** 20/10/2026 · **Atualizada em:** 09/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+**Versão:** v14 · **Criada em:** 20/10/2026 · **Atualizada em:** 09/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 **Fonte canônica:** `sigasMemory.md`
 **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-**HEAD do repositório:** `ebd1b84` (docs; alterações de estabilização P0-1 ainda no working tree, não commitadas) · **Deploy em produção:** `AKfycbw00MZ...` = **`@492` "v1.19 aba Licitações ativa + cache _ssSigas"** (promovido em 28/10/2026 12:33; a aba Licitações só aparece no navegador após o deploy — `clasp push` sozinho não troca o que o Web App serve)
+**HEAD do repositório:** `6698d68` (P0-2 bootstrap único; P0-1 no `5d65260`) · **Deploy em produção:** `AKfycbw00MZ...` = **`@550`** (promovido anteriormente; a suíte v1.21 e o diagnóstico v4.20 validam no editor, mas o deploy ainda não promoveu o HEAD atual)
 
 > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -237,14 +237,16 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 > **5. Análise de performance (RELATORIO_PERFORMANCE_SIGAS.txt):** o relatório
 > lista 6 quick wins P0-1 a P0-6. **P0-1 está aplicado, testado e fechado**
 > (cache `_ssSigas()`, validado em 09/11/2026; sem ganho de tempo comprovado).
-> **P0-2..P0-6 continuam não aplicados.** Plano de ação documentado abaixo.
+> **P0-2 aplicado e fechado (09/11/2026)** — `_bootstrapApp(token)` substitui as 3
+> chamadas iniciais do menu por 1 (sessão + usuário + versão em uma resposta).
+> **P0-3..P0-6 continuam não aplicados.** Plano de ação documentado abaixo.
 
 ### Estado real das otimizações de performance (05/11/2026, revisto em 06/11/2026)
 
 | Etapa | Descrição | Status real | Evidência |
 |-------|-----------|-------------|-----------|
 | **P0-1** | Cache `_ssSigas()` | ✅ **Validado e fechado (09/11/2026)** | `uteis.js` — cache por ID ativo. `CACHE-01` 5/5 em duas execuções da v1.20 (474/474, 0 falhas, `diagnosticarSistema()` 0 falhas na v4.19). Tempos: 328,45s (sem cache) / 339,58s / 197,23s (com cache) — variação entre execuções >> efeito do cache, logo **sem evidência de ganho de tempo** |
-| **P0-2** | Bootstrap único `_bootstrapApp()` | ❌ **NÃO aplicado** | `config.js` não contém `_bootstrapApp()`; `menuPrincipal.html` usa 3 chamadas sequenciais |
+| **P0-2** | Bootstrap único `_bootstrapApp()` | ✅ **Aplicado e fechado (09/11/2026)** | `config.js` com `_bootstrapApp(token)`; `menuPrincipal.html` v2.9 usa 1 chamada. Suíte v1.21: 485/485, 0 falhas, 323,10s; `CONS-01` 38/38. Diagnóstico v4.20: 20 ok / 5 avisos / 0 falhas, 93 funções. | |
 | **P0-3** | Chamadas paralelas | ❌ **NÃO aplicado** | `menuPrincipal.html` ainda aninha `validarToken` → `obterDadosUsuarioFromToken` sequencialmente |
 | **P0-4** | Lazy load de bibliotecas | ❌ **NÃO aplicado** | jQuery/Select2/jsPDF/FontAwesome carregam no `<head>` de toda abertura |
 | **P0-5** | Cache de validação de sessão | ❌ **NÃO aplicado** | `validarTokenSessao` lê SESSOES inteira a cada ping do watchdog |
@@ -384,8 +386,7 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 
 ### P0 de performance — PLANO DE AÇÃO (05/11/2026)
 
-> **P0-1 aplicado em código; P0-2..P0-6 não aplicados.** A validação real do
-> P0-1 (`testarSistemaCompleto()`/`diagnosticarSistema()`) segue pendente. A
+> **P0-1 aplicado e fechado; P0-2 aplicado e fechado (09/11/2026). P0-3..P0-6 não aplicados.** A validação real do P0-1 e P0-2 está concluída (`testarSistemaCompleto()` 485/485; `diagnosticarSistema()` v4.20 com 0 falhas).
 > ordem correta de aplicação dos demais:
 
 1. ✅ **P0-1 — Cache `_ssSigas()`** (`uteis.js:28-44`) — **APLICADO em 06/11/2026**;
@@ -396,9 +397,9 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
    - **Risco:** Baixo — o cache é chaveado por ID e `_esquecerSsSigas()` continua correto.
 
 2. **P0-2 — Bootstrap único** (`config.js` + `menuPrincipal.html`)
-   - **Ação:** adicionar `_bootstrapApp(token)` ao `config.js` e substituir as
-     3 chamadas sequenciais do `menuPrincipal.html` (linhas 1015-1064) por 1 chamada.
-   - **Efeito:** menu/login aparece após 1 chamada em vez de 3-5.
+   - **Status:** ✅ **APLICADO E FECHADO em 09/11/2026.** `_bootstrapApp(token)` adicionado ao `config.js`; `menuPrincipal.html` v2.9 substitui as 3 chamadas sequenciais por 1 chamada `._bootstrapApp(token)`.
+   - **Efeito:** menu/login aparece após 1 chamada em vez de 3-5. Mesmo contrato de dados, só reduz roundtrips.
+   - **Validação:** suíte v1.21: 485/485, 0 falhas, 323,10s; `CONS-01` 38/38 valida fail-closed e caminho feliz. Diagnóstico v4.20: 93 funções, 0 falhas.
    - **Risco:** Baixo — mesmo contrato de dados, só reduz roundtrips.
 
 3. **P0-3 — Chamadas paralelas** (`menuPrincipal.html`)

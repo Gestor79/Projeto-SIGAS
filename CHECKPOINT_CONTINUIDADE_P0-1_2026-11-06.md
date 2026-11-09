@@ -209,16 +209,28 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
   com token vazio/inexistente + caminho feliz com token real, permissão e
   versão idêntica a `obterConstanteGlobal()`); `cobre` inclui `_bootstrapApp`.
   Catálogo continua em 35 casos; **previsão 485 asserções** (474 + 11).
-- **Push:** `clasp push --force` em 09/11/2026 08:36 — 18 arquivos, **sem
-  deploy** (produção segue em `@492`).
-- **Pendente de confirmação real:** `testarSistemaCompleto()` (esperado 485/485,
-  0 falhas, cobertura 93/93) e `diagnosticarSistema()` (esperado banner
-  **v4.20**, 0 falhas, `infra_funcoes` com 93 funções).
-- **Observação (fora do escopo do P0-2):** o watchdog de `menuPrincipal.html`
-  ainda faz uma **segunda** validação de sessão no load (`validarToken(t0)`,
-  linha ~947) e uma chamada de `obterParametrosSessao`; o avatar ainda consulta
-  a foto 1s depois. Ou seja, o load continua com 2 leituras de SESSOES — a
-  fusão dessa segunda validação com o bootstrap é candidata natural a P0-3/P0-5.
+- **Push:** `clasp push --force` em 09/11/2026 08:36 e 09:05 — 18 arquivos, **sem
+  deploy** (produção segue em `@550`).
+- **Confirmado no editor (09:07-09:13):** `testarSistemaCompleto()` **485/485,
+  35 casos, 0 falhas, 323,10s**, cobertura **93/93 (100%)**. `AMB-01` 18/18 (o
+  hardcoded 92→93 foi corrigido no commit `dedeaf5`). `CONS-01` 38/38 — o
+  `_bootstrapApp` funciona: fail-closed com token vazio/inexistente, caminho
+  feliz com token real (usuário da própria sessão, permissão, versão idêntica a
+  `obterConstanteGlobal()`).
+- **Confirmado no editor (09:00):** `diagnosticarSistema()` banner **v4.20**,
+  **20 ok / 5 avisos / 0 falhas** (25 testes). `infra_funcoes` → 93 funções.
+  `ui_contratos` → UI íntegra (6 HTMLs). Os 5 avisos são de DADOS
+  (`infra_abas`, `forn_integ`, `proc_regras`, `sess_saude`, `fn_orfas`).
+
+## P0-2 — FECHADO (09/11/2026)
+
+- **`config.js`:** `_bootstrapApp(token)` devolve `{ valida, sucesso, versao, usuario:{nome,email,permissao,foto} }` numa única resposta. Usa `validarTokenSessao` + `_buscarUsuarioPorEmail` (C44, sem recursão).
+- **`menuPrincipal.html` v2.9:** uma única `._bootstrapApp(token)` substitui as 3 chamadas iniciais. Preservados: `sigasSessaoExpirada`, `redirecionarComAviso('login','expired=1')`, remoção do token, card ADMIN, loader, versão sem tags HTML.
+- **`diagnosticos.js` v4.20:** `_bootstrapApp` no grupo `core/auth` — contrato de **93 funções públicas**.
+- **`testeSistema.js` v1.21:** 11 asserções novas no `CONS-01`; cobertura segue 100%.
+- **Git:** P0-1 no commit `5d65260`; P0-2 nos commits `dedeaf5` (fix 92→93) e `6698d68` (bootstrap).
+- **Pendente:** deploy de produção para promover o HEAD atual para `@550` (o usuário informa que o deployment real já é `@550`; promover quando autorizado).
+- **Observação (fora do escopo do P0-2):** o watchdog ainda faz uma segunda validação de sessão no load (`validarToken(t0)`, linha ~947) e o avatar consulta a foto 1s depois. Candidato natural a P0-3/P0-5.
 
 ### Passo 6 aplicado — contrato `ui_contratos` (09/11/2026)
 
@@ -232,7 +244,7 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
   0 falhas**. Os 4 avisos restantes são de DADOS (`infra_abas`, `forn_integ`,
   `proc_regras`, `fn_orfas`), não falhas.
 - **`clasp push --force` executado em 09/11/2026 08:02 — 18 arquivos, sem
-  deploy.** Produção permanece em `@492`.
+  deploy.** Produção permanece em `@550`.
 - **`clasp push` executado em 09/11/2026 07:17 e 07:18 — 18 arquivos, sem deploy.**
-  O Web App de produção segue no deployment `@492` até promoção explícita.
+  O Web App de produção segue no deployment `@550` até promoção explícita.
   A execução de 07:30 validou a v1.20 (474/474).
