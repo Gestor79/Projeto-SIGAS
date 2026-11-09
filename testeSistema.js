@@ -152,8 +152,16 @@
  *        depender da identidade do objeto devolvido por openById; em seguida
  *        o caso confirma a reabertura e o repovoamento do cache. O finally de
  *        _executarComPlanilhaTemporaria() também chama _esquecerSsSigas().
- *        ⚠️ v1.20 AINDA NÃO FOI EXECUTADA no editor: rodar testarSistemaCompleto
- *        e registrar o total real antes de publicar novo deploy.
+ *        ✅ v1.20 executada em 09/11/2026: 474/474, 35 casos, 0 falhas,
+ *        339,58s e 197,23s (duas execuções); CACHE-01 5/5 em ambas.
+ * v1.21 - 09/11/2026: P0-2 — _bootstrapApp(token) em config.js substitui as
+ *        3 chamadas iniciais de menuPrincipal.html (obterConstanteGlobal,
+ *        validarToken, obterDadosUsuarioFromToken). O caso CONS-01 cobre a
+ *        função nova: fail-closed com token vazio/inexistente, e com token real
+ *        valida/sucesso/usuário da própria sessão/permissão/versão idêntica a
+ *        obterConstanteGlobal(). Catálogo continua com 35 casos; asserções
+ *        sobem de 474 para 485 (11 novas). Contrato de funções passa de 92
+ *        para 93 públicas (cobertura segue 100%).
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -295,17 +303,17 @@ function _imprimirRelatorioTestes(relatorio) {
 //      (falha conhecida que parou de falhar) | IGNORADO.
 //   3. Todo caso aponta um código do TESTES_MAPA_ERROS (causa → correção →
 //      arquivo); a falha imprime a orientação na hora.
-//   4. Cobertura das funções públicas (_dgContratoFuncoes, 82) é medida a cada
+//   4. Cobertura das funções públicas (_dgContratoFuncoes, 93) é medida a cada
 //      execução; TESTES_COBERTURA_FALTA_MAX trava contra REGRESSÃO (não pode
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.20';
+var TESTES_VERSAO = 'v1.21';
 
-// Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 92 funções
-// públicas do contrato estão cobertas (v1.19, inclui 'testes' e 'licitacoes'). Se
-// entrar função nova no contrato e ninguém cobrir, vira 1 → suíte vermelha de
-// propósito (força o autor a escrever o teste antes do push).
+// Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
+// públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
+// '_bootstrapApp'). Se entrar função nova no contrato e ninguém cobrir, vira 1
+// → suíte vermelha de propósito (força o autor a escrever o teste antes do push).
 var TESTES_COBERTURA_FALTA_MAX = 0;
 
 /** Mapa de erros (Fase 1): código → causa provável → correção → arquivo. */
@@ -371,7 +379,7 @@ function testesCatalogo_() {
     { id: 'GUARD-01', modulo: 'GUARDS_C03_C04', nome: 'Guards das leituras (fail-closed) e das manutenções destrutivas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js', cobre: ['exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'listarUsuarios', 'buscarUsuario', 'listarLogs', 'listarRegistrosLicitados', 'listarRecebimentos', 'listarFornecedores', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2'], correcao: 'Adicionar exigirLeitura/exigirAdminManutencao antes de ler/escrever.', executar: testarGuardLeituraEManutencao },
     { id: 'DIAG-01', modulo: 'DIAGNOSTICOS_C46', nome: 'Diagnósticos públicos com guard antes de ler dados (C46)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_DIAG', arquivo: 'diagnosticos.js', cobre: ['diagnosticarSistema', 'obterRelatorioDiagnostico', 'diagnosticarCardsRecebimento', 'diagPing', '_diagnosticarCardsRecebimentoImpl', '_dtFnOrfas', '_dgHashLoginValido'], correcao: 'exigirLeitura(token) antes de ler; delegar para a impl interna após o guard.', executar: testarDiagnosticosPublicos },
     { id: 'LOGIN-01', modulo: 'LOGIN_FORCA_BRUTA_C20', nome: 'Força bruta: contador por e-mail e bloqueio temporário', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_FORCA_BRUTA', arquivo: 'mdusuarios.js (_registrarFalhaLogin)', cobre: ['processarLogin', 'processarLoginForcado', 'alterarSenhaUsuario'], correcao: 'Manter o contador no CacheService e o bloqueio nos 3 pontos de senha.', executar: testarProtecaoForcaBrutaLogin },
-    { id: 'CONS-01', modulo: 'CONSULTAS_LEITURAS', nome: 'Listagens/leituras com token: anos, OFs, itens, logs e fornecedores', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js', cobre: ['getScriptUrl', 'obterConstanteGlobal', '_tokenRotaValido', 'listarLogs', 'getLogOptions', 'listarRegistrosLicitados', 'listarRecebimentos', 'listarItensBR', 'listarBDBRList', 'listarFornecedores'], correcao: 'Conferir a leitura apontada e o repasse do token.', executar: testarConsultasELeituras },
+    { id: 'CONS-01', modulo: 'CONSULTAS_LEITURAS', nome: 'Listagens/leituras com token: anos, OFs, itens, logs e fornecedores', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js', cobre: ['getScriptUrl', 'obterConstanteGlobal', '_tokenRotaValido', 'listarLogs', 'getLogOptions', 'listarRegistrosLicitados', 'listarRecebimentos', 'listarItensBR', 'listarBDBRList', 'listarFornecedores', '_bootstrapApp'], correcao: 'Conferir a leitura apontada e o repasse do token.', executar: testarConsultasELeituras },
     { id: 'CFG-01', modulo: 'CONFIG_C11', nome: 'SPREADSHEET_ID por Script Property + fallback (sem planilha ativa)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONFIG', arquivo: 'config.js / uteis.js (_resolverSpreadsheetId)', cobre: ['_resolverSpreadsheetId'], correcao: 'Usar o resolvedor único; sem getActiveSpreadsheet no load.', executar: testarConfiguracaoPlanilhaC11 },
     { id: 'CRUD-F-01', modulo: 'CRUD_FORNECEDOR', nome: 'Ciclo completo de Fornecedor (criar → ler → editar → excluir) com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdFornecedores.js', cobre: ['listarFornecedores', 'buscarFornecedorPorId', 'salvarFornecedor', 'excluirFornecedor'], correcao: 'Conferir a função apontada e o teardown (nenhum dado de teste pode sobrar).', executar: testarCicloFornecedor },
     { id: 'CRUD-I-01', modulo: 'CRUD_ITENS_BR', nome: 'Ciclo completo de Item BDBR com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdlicitados.js (itens BR)', cobre: ['buscarItemBRPorId', 'salvarItemBR', 'excluirItemBR'], correcao: 'Conferir a função apontada e o teardown.', executar: testarCicloItensBR },
@@ -511,7 +519,7 @@ function testarAmbienteTestesF1(rel) {
 
   // 6) cobertura das públicas com trava de regressão
   var cov = _testesCobertura_(cat);
-  _assert(cov.total === 92, 'contrato de públicas com 92 funções (tem ' + cov.total + ')', mod, rel);
+  _assert(cov.total === 93, 'contrato de públicas com 93 funções (tem ' + cov.total + ')', mod, rel);
   _assert(cov.faltam.length <= TESTES_COBERTURA_FALTA_MAX,
     'cobertura sem regressão: faltam ' + cov.faltam.length + ' de ' + cov.total + ' (máximo permitido ' + TESTES_COBERTURA_FALTA_MAX + ')', mod, rel);
   Logger.log('📊 COBERTURA DAS FUNÇÕES PÚBLICAS: ' + (cov.total - cov.faltam.length) + '/' + cov.total + ' (' + cov.pct + '%) — meta 100%');
@@ -1526,6 +1534,16 @@ function testarConsultasELeituras(rel) {
   var urlApp = getScriptUrl();
   _assertNaoNulo(urlApp, 'getScriptUrl deve retornar a URL do serviço Web App', mod, rel);
 
+  // 1b. P0-2 — _bootstrapApp: fail-closed e versão sempre presente.
+  var bootVazio = _bootstrapApp('');
+  _assert(bootVazio && bootVazio.valida === false, '_bootstrapApp("") deve retornar valida: false (fail-closed)', mod, rel);
+  _assert(bootVazio && bootVazio.sucesso === false, '_bootstrapApp("") não pode devolver sucesso', mod, rel);
+  _assert(bootVazio && typeof bootVazio.versao === 'string' && bootVazio.versao.length > 0,
+    '_bootstrapApp deve devolver a versão mesmo sem sessão válida', mod, rel);
+  var bootFalso = _bootstrapApp('TOKEN_FALSO_BOOTSTRAP_123456');
+  _assert(bootFalso && bootFalso.valida === false, '_bootstrapApp(token inexistente) deve retornar valida: false', mod, rel);
+  _assert(bootFalso && bootFalso.usuario === null, '_bootstrapApp(token inexistente) não pode devolver usuário', mod, rel);
+
   // ✅ C04: as leituras agora exigem sessão. Sem token válido => vazio (fail-closed).
   var sessao = _obterTokenTesteParaCrud();
   if (!sessao.token) {
@@ -1616,6 +1634,23 @@ function testarConsultasELeituras(rel) {
       _assert(srcDoGet.indexOf('_fotoBlobVazio') === -1, 'doGet não deve referenciar o fallback _fotoBlobVazio (removido no C18)', mod, rel);
     } catch (eDoGet) {
       _assert(false, 'doGet lançou exceção em teste de roteamento: ' + eDoGet.message, mod, rel);
+    }
+
+    // 8. P0-2 — bootstrap único: sessão + usuário + versão numa só resposta.
+    try {
+      var boot = _bootstrapApp(token);
+      _assert(boot && boot.valida === true, '_bootstrapApp(token válido) deve retornar valida: true', mod, rel);
+      _assert(boot && boot.sucesso === true, '_bootstrapApp(token válido) deve retornar sucesso: true', mod, rel);
+      _assert(boot && boot.usuario && String(boot.usuario.email || '').toLowerCase() === String(sessao.email || '').toLowerCase(),
+        '_bootstrapApp deve devolver o usuário da própria sessão', mod, rel);
+      _assert(boot && boot.usuario && typeof boot.usuario.nome === 'string' && boot.usuario.nome.length > 0,
+        '_bootstrapApp deve devolver o nome do usuário', mod, rel);
+      _assert(boot && boot.usuario && ['ADMIN', 'COLAB', 'CONVIDADO'].indexOf(boot.usuario.permissao) !== -1,
+        '_bootstrapApp deve devolver permissão conhecida', mod, rel);
+      _assert(boot && boot.versao === obterConstanteGlobal(),
+        '_bootstrapApp deve devolver a mesma versão de obterConstanteGlobal()', mod, rel);
+    } catch (eBoot) {
+      _assert(false, '_bootstrapApp lançou exceção com token válido: ' + eBoot.message, mod, rel);
     }
   } finally {
     _limparSessaoTeste(sessao);
