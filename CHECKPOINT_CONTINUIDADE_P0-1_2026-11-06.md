@@ -228,6 +228,7 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
 - **`menuPrincipal.html` v2.9:** uma única `._bootstrapApp(token)` substitui as 3 chamadas iniciais. Preservados: `sigasSessaoExpirada`, `redirecionarComAviso('login','expired=1')`, remoção do token, card ADMIN, loader, versão sem tags HTML.
 - **`diagnosticos.js` v4.20:** `_bootstrapApp` no grupo `core/auth` — contrato de **93 funções públicas**.
 - **`testeSistema.js` v1.21:** 11 asserções novas no `CONS-01`; cobertura segue 100%.
+- **Confirmado no navegador `/dev` (09/11/2026, após push 09:19):** execução do snippet no console do menu retornou `{frame: '(sem nome)', url: 'https://n-6trzge5yxen2nqt4kucghkqgjeqvmt5y37wyqbi-…ntent.com/userCodeAppPanel?createOAuthDialog=true', menu: true, bootstrap: true}`. Isso confirma: frame correto, menu carregado (`menu: true`), `menuPrincipal.html` servido com `_bootstrapApp` presente (`bootstrap: true`), sessão válida (menu não redirecionou para login). Token inválido anteriormente já foi rejeitado pelo fail-closed do `_bootstrapApp`.
 - **Git:** P0-1 no commit `5d65260`; P0-2 nos commits `dedeaf5` (fix 92→93) e `6698d68` (bootstrap).
 - **Pendente:** deploy de produção para promover o HEAD atual para `@550` (o usuário informa que o deployment real já é `@550`; promover quando autorizado).
 - **Observação (fora do escopo do P0-2):** o watchdog ainda faz uma segunda validação de sessão no load (`validarToken(t0)`, linha ~947) e o avatar consulta a foto 1s depois. Candidato natural a P0-3/P0-5.

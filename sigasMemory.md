@@ -10,7 +10,7 @@ também fica dentro de `#viewLicitacoes`, a regra ocultava sua coluna
 **Validade** da tabela principal de Licitações. Não alterar os seletores
 `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
 
-**Versão:** v14 · **Criada em:** 20/10/2026 · **Atualizada em:** 09/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+**Versão:** v15 · **Criada em:** 20/10/2026 · **Atualizada em:** 09/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 **Fonte canônica:** `sigasMemory.md`
 **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
 **HEAD do repositório:** `6698d68` (P0-2 bootstrap único; P0-1 no `5d65260`) · **Deploy em produção:** `AKfycbw00MZ...` = **`@550`** (promovido anteriormente; a suíte v1.21 e o diagnóstico v4.20 validam no editor, mas o deploy ainda não promoveu o HEAD atual)
@@ -246,8 +246,8 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 | Etapa | Descrição | Status real | Evidência |
 |-------|-----------|-------------|-----------|
 | **P0-1** | Cache `_ssSigas()` | ✅ **Validado e fechado (09/11/2026)** | `uteis.js` — cache por ID ativo. `CACHE-01` 5/5 em duas execuções da v1.20 (474/474, 0 falhas, `diagnosticarSistema()` 0 falhas na v4.19). Tempos: 328,45s (sem cache) / 339,58s / 197,23s (com cache) — variação entre execuções >> efeito do cache, logo **sem evidência de ganho de tempo** |
-| **P0-2** | Bootstrap único `_bootstrapApp()` | ✅ **Aplicado e fechado (09/11/2026)** | `config.js` com `_bootstrapApp(token)`; `menuPrincipal.html` v2.9 usa 1 chamada. Suíte v1.21: 485/485, 0 falhas, 323,10s; `CONS-01` 38/38. Diagnóstico v4.20: 20 ok / 5 avisos / 0 falhas, 93 funções. | |
-| **P0-3** | Chamadas paralelas | ❌ **NÃO aplicado** | `menuPrincipal.html` ainda aninha `validarToken` → `obterDadosUsuarioFromToken` sequencialmente |
+| **P0-2** | Bootstrap único `_bootstrapApp()` | ✅ **Aplicado, fechado e validado no navegador (09/11/2026)** | `config.js` com `_bootstrapApp(token)`; `menuPrincipal.html` v2.9 usa 1 chamada. Suíte v1.21: 485/485, 0 falhas, 323,10s; `CONS-01` 38/38. Diagnóstico v4.20: 20 ok / 5 avisos / 0 falhas, 93 funções. `/dev`: `menu: true`, `bootstrap: true`, sessão válida, sem redirecionamento para login. | |
+| **P0-3** | Chamadas paralelas | ❌ **NÃO aplicado** | O boot agora é único (`_bootstrapApp`), mas o watchdog ainda faz uma segunda validação `validarToken(t0)` no load e `obterParametrosSessao` separadamente. O avatar consulta a foto 1s depois. Candidato a P0-3/P0-5: fundir a segunda validação no bootstrap. | |
 | **P0-4** | Lazy load de bibliotecas | ❌ **NÃO aplicado** | jQuery/Select2/jsPDF/FontAwesome carregam no `<head>` de toda abertura |
 | **P0-5** | Cache de validação de sessão | ❌ **NÃO aplicado** | `validarTokenSessao` lê SESSOES inteira a cada ping do watchdog |
 | **P0-6** | Avatar adiado | ⚠️ **Parcial** | `menuPrincipal.html:1049-1050` tem `setTimeout(..., 1000)` fixo; não existe nos outros HTMLs |
@@ -386,7 +386,7 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 
 ### P0 de performance — PLANO DE AÇÃO (05/11/2026)
 
-> **P0-1 aplicado e fechado; P0-2 aplicado e fechado (09/11/2026). P0-3..P0-6 não aplicados.** A validação real do P0-1 e P0-2 está concluída (`testarSistemaCompleto()` 485/485; `diagnosticarSistema()` v4.20 com 0 falhas).
+> **P0-1 aplicado e fechado; P0-2 aplicado, fechado e validado no navegador (09/11/2026). P0-3..P0-6 não aplicados.** A validação real do P0-1 e P0-2 está concluída (`testarSistemaCompleto()` 485/485; `diagnosticarSistema()` v4.20 com 0 falhas; `/dev` com `menu: true` e `bootstrap: true`).
 > ordem correta de aplicação dos demais:
 
 1. ✅ **P0-1 — Cache `_ssSigas()`** (`uteis.js:28-44`) — **APLICADO em 06/11/2026**;
@@ -397,9 +397,9 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
    - **Risco:** Baixo — o cache é chaveado por ID e `_esquecerSsSigas()` continua correto.
 
 2. **P0-2 — Bootstrap único** (`config.js` + `menuPrincipal.html`)
-   - **Status:** ✅ **APLICADO E FECHADO em 09/11/2026.** `_bootstrapApp(token)` adicionado ao `config.js`; `menuPrincipal.html` v2.9 substitui as 3 chamadas sequenciais por 1 chamada `._bootstrapApp(token)`.
+   - **Status:** ✅ **APLICADO E FECHADO em 09/11/2026; validado no navegador.** `_bootstrapApp(token)` adicionado ao `config.js`; `menuPrincipal.html` v2.9 substitui as 3 chamadas sequenciais por 1 chamada `._bootstrapApp(token)`.
    - **Efeito:** menu/login aparece após 1 chamada em vez de 3-5. Mesmo contrato de dados, só reduz roundtrips.
-   - **Validação:** suíte v1.21: 485/485, 0 falhas, 323,10s; `CONS-01` 38/38 valida fail-closed e caminho feliz. Diagnóstico v4.20: 93 funções, 0 falhas.
+   - **Validação:** suíte v1.21: 485/485, 0 falhas, 323,10s; `CONS-01` 38/38 valida fail-closed e caminho feliz. Diagnóstico v4.20: 93 funções, 0 falhas. `/dev`: `menu: true`, `bootstrap: true`, sessão válida.
    - **Risco:** Baixo — mesmo contrato de dados, só reduz roundtrips.
 
 3. **P0-3 — Chamadas paralelas** (`menuPrincipal.html`)
