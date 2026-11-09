@@ -142,6 +142,18 @@
  *          quebra mais o RUN-01 e o teste continua validando o filtro (R14);
  *        - mensagem da falha do iniciar passa a mostrar o módulo usado.
  *        Esperado na próxima execução: 422 asserções, 0 falhas (RUN-01 79/79).
+ * v1.20 - 06/11/2026: caso CACHE-01 (P0-1) — trava o cache por execução do
+ *        objeto Spreadsheet em uteis.js: _ssSigas() reutiliza o mesmo handle
+ *        para o mesmo ID e _esquecerSsSigas() força nova abertura. Removido o
+ *        bloco describe/it/expect que tinha ficado depois do marcador FINAL
+ *        (não é JS do Apps Script e chamava _ssSigas(id) com argumento
+ *        inexistente). Catálogo passa de 34 para 35 casos.
+ *        A invalidação é provada pelo cache vazio (id '' + handle nulo), sem
+ *        depender da identidade do objeto devolvido por openById; em seguida
+ *        o caso confirma a reabertura e o repovoamento do cache. O finally de
+ *        _executarComPlanilhaTemporaria() também chama _esquecerSsSigas().
+ *        ⚠️ v1.20 AINDA NÃO FOI EXECUTADA no editor: rodar testarSistemaCompleto
+ *        e registrar o total real antes de publicar novo deploy.
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -288,7 +300,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.19';
+var TESTES_VERSAO = 'v1.20';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 92 funções
 // públicas do contrato estão cobertas (v1.19, inclui 'testes' e 'licitacoes'). Se
@@ -352,6 +364,7 @@ function testesCatalogo_() {
     { id: 'ABAS-01', modulo: 'INFRA_ABAS_C40', nome: 'Contrato de abas/colunas/cabeçalhos (C40)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'config.js / diagnosticos.js (_dgContratoAbas)', cobre: ['_dgContratoAbas'], correcao: 'Atualizar o contrato ou corrigir o deslocamento de coluna apontado.', executar: testarInfraAbasC40 },
     { id: 'ORFAS-01', modulo: 'FUNCOES_ORFAS_C37', nome: 'Funções contratadas sem chamador (lixo) — C37', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'diagnosticos.js (_dtFnOrfas)', cobre: ['_dtFnOrfas'], correcao: 'Remover a função órfã ou contratá-la corretamente; nunca ignorar o teste.', executar: testarFuncoesOrfasC37 },
     { id: 'ISO-01', modulo: 'ISOLAMENTO_C48', nome: 'Suíte isolada em cópia temporária (makeCopy + lixeira + finally)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_C48', arquivo: 'testeSistema.js (_executarComPlanilhaTemporaria)', cobre: ['_executarComPlanilhaTemporaria', 'testarSistemaCompleto', 'validarCRUDFornecedor'], correcao: 'Restaurar o isolamento: cópia, setTrashed e restauração do SPREADSHEET_ID no finally.', executar: testarIsolamentoC48 },
+    { id: 'CACHE-01', modulo: 'CACHE_SSSIGAS_P0', nome: 'P0-1: cache por execução do objeto Spreadsheet (reuso e invalidação)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONFIG', arquivo: 'uteis.js (_ssSigas/_esquecerSsSigas)', cobre: [], correcao: 'Manter o cache chaveado por ID dentro da execução e invalidar com _esquecerSsSigas() após criar/remover abas.', executar: testarCacheSsSigasP0 },
     { id: 'AMB-01', modulo: 'AMBIENTE_TESTES_F1', nome: 'Auto-teste do catálogo: invariantes, mapa de erros, cobertura e XFAIL/XPASSO/IGNORADO', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CATALOGO', arquivo: 'testeSistema.js (testesCatalogo_)', cobre: ['testesCatalogo_', '_testesCobertura_', '_testesRodarCaso_', '_testesFuncoesPublicas'], correcao: 'Corrigir o catálogo; toda função pública nova precisa de cobertura antes do push.', executar: testarAmbienteTestesF1 },
     { id: 'AUT-01', modulo: 'AUTENTICACAO_SESSAO', nome: 'Ciclo de autenticação: login → sessão → token → dados do usuário (C44)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_AUT', arquivo: 'mdusuarios.js / uteis.js', cobre: ['processarLogin', 'validarToken', 'obterParametrosSessao', 'obterEmailSessao'], correcao: 'Conferir o ciclo completo de autenticação e a expiração.', executar: testarAutenticacaoESessoes },
     { id: 'SEGU-01', modulo: 'AUTORIZACAO_C02', nome: 'Guard server-side das escritas: exigirSessao em toda escrita (C02)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_SESSAO_GUARD', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js', cobre: ['obterDadosUsuarioFromToken', 'exigirSessao', '_configurarEmailProprietario', 'alterarSenhaUsuario', 'listarFornecedores', 'salvarFornecedor', 'excluirFornecedor'], correcao: 'Adicionar exigirSessao(token) na escrita apontada (via lock delegado).', executar: testarAutorizacaoServidor },
@@ -989,6 +1002,26 @@ function testarIsolamentoC48(rel) {
     'C48: ID original deve ser restaurado no finally', mod, rel);
   _assert(srcCrud.indexOf('_executarComPlanilhaTemporaria') !== -1,
     'C48: testes CRUD publicos tambem devem isolar a planilha', mod, rel);
+}
+
+function testarCacheSsSigasP0(rel) {
+  var mod = 'CACHE_SSSIGAS_P0';
+  var ss1 = null, ss2 = null, ss3 = null;
+  _esquecerSsSigas();
+  try { ss1 = _ssSigas(); ss2 = _ssSigas(); } catch (e) { }
+  _assert(!!ss1 && !!ss2, 'P0-1: _ssSigas() deve abrir a planilha configurada', mod, rel);
+  _assert(ss1 === ss2,
+    'P0-1: _ssSigas() deve reutilizar o mesmo objeto Spreadsheet na mesma execução', mod, rel);
+  // Invalidação: o contrato observável é o cache vazio (id '' e handle nulo).
+  // Não depende de SpreadsheetApp.openById devolver um objeto novo a cada
+  // chamada, que é detalhe de runtime — por isso a identidade ss3 !== ss1 saiu.
+  _esquecerSsSigas();
+  _assert(_SIGAS_SS_CACHE && _SIGAS_SS_CACHE.id === '' && _SIGAS_SS_CACHE.ss === null,
+    'P0-1: _esquecerSsSigas() deve limpar o cache (id vazio e handle nulo)', mod, rel);
+  try { ss3 = _ssSigas(); } catch (e) { }
+  _assert(!!ss3, 'P0-1: _ssSigas() deve abrir novamente a planilha depois de _esquecerSsSigas()', mod, rel);
+  _assert(!!_SIGAS_SS_CACHE && _SIGAS_SS_CACHE.id === String(SPREADSHEET_ID || '') && _SIGAS_SS_CACHE.ss === ss3,
+    'P0-1: a nova abertura deve repovoar o cache com o ID corrente', mod, rel);
 }
 
 function testarRegressoesLoteA(rel) {
@@ -2590,6 +2623,10 @@ function _executarComPlanilhaTemporaria(fn) {
   } finally {
     _MODO_PLANILHA_TEMPORARIA = false;
     SPREADSHEET_ID = original;
+    // P0-1: o handle da cópia não pode sobreviver ao fim da suíte. A chave do
+    // cache já muda ao restaurar o ID, mas limpar aqui garante que nenhum
+    // caminho posterior reutilize o objeto da cópia enviada para a lixeira.
+    _esquecerSsSigas();
     if (copia) {
       try { copia.setTrashed(true); } catch (e2) { Logger.log('C48: falha ao enviar copia para a lixeira: ' + e2.message); }
     }

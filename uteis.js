@@ -27,9 +27,15 @@
  */
 var _SIGAS_SS_CACHE = { id: '', ss: null };
 function _ssSigas() {
-  // ✅ Força atualização do cache a cada chamada para evitar ID stale após deploy
-  _SIGAS_SS_CACHE = { id: '', ss: null };
+  // P0-1: Cache por execução ativo. Reutiliza o objeto Spreadsheet da
+  // chamada anterior na mesma execução se o ID da planilha for o mesmo;
+  // senão, abre uma nova instância. Isso evita abrir a mesma planilha
+  // 3-4 vezes por escrita (sessão, usuário, aba e LOG), que travava a
+  // suíte em 6 min.
   var id = String(SPREADSHEET_ID || '');
+  if (_SIGAS_SS_CACHE.id === id && _SIGAS_SS_CACHE.ss) {
+    return _SIGAS_SS_CACHE.ss;
+  }
   var ss = SpreadsheetApp.openById(id);
   _SIGAS_SS_CACHE = { id: id, ss: ss };
   return ss;

@@ -1,7 +1,15 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE - v4.18 (28/10/2026) - SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE - v4.19 (09/11/2026) - SOMENTE LEITURA (não grava nas abas)
  * ARQUIVO ÚNICO: este conteúdo NÃO pode existir em outro .gs (busca global antes de colar).
+ *
+ * v4.19 - 09/11/2026: `ui_contratos` deixa de exigir `#licItemFornecedor` em
+ *        moduloLicitados.html. O campo foi removido do modal "Adicionar Item"
+ *        por decisão funcional: o fornecedor do workspace da ATA é aplicado por
+ *        `confirmarAtaFront` aos itens que ainda não têm fornecedor. Manter o ID
+ *        no contrato acusava uma falha permanente que não representava defeito.
+ *        Com isso o contrato fica em 68/68 IDs presentes. Nada mais mudou:
+ *        25 testes, mesmos contratos.
  *
  * v4.17 - 27/10/2026: o include de testesNavegador.html em telaTestes.html passou
  *        a ser CONTRATO do infra_rotas: o diagnóstico exige o include ATIVO
@@ -983,7 +991,7 @@ function diagnosticarSistema(categoria, token) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.18 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' - SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.19 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' - SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');
@@ -1313,7 +1321,7 @@ function _dgFonteHtml(nomeArquivo) {
 function _dgContratoUi() {
   return {
     moduloLicitados: ['viewRecebimento', 'recListWrap', 'recWorkspace', 'recWsTitle', 'recItensWrap', 'tblRecBody', 'countRecBadge', 'btnReceberNovo', 'btnAddItem', 'btnConfirmarRecebimento', 'btnFiltrarRec', 'btnLimparRec', 'btnPdfRecebimento', 'fROf', 'fRCodUnico', 'fREmpenho', 'fRFornecedor', 'fRDescricao', 'fRConsumidor', 'fRStatusEntrega', 'fRAno', 'rOf', 'rEmpresa', 'rProcesso', 'rEmpenho', 'rPe', 'rArp', 'rNf', 'rVTotal', 'statRecOfs', 'statRecEntregues', 'statRecPendentes', 'statRecCancelados', 'statRecSaldoCancel', 'statRecFornecedores', 'modalAddItem', 'msgModalAddItem', 'addItemNo', 'addRecebido', 'addFEmb', 'addTotal', 'addPendencia', 'addRegValido', 'addVendProib', 'addManipulado', 'addFabricacao', 'addValidade', 'addIndeterminada', 'addStatusValidade', 'btnConfirmarAddItem', 'modalArmazenar', 'btnConfirmarArmazenar', 'modalEditar', 'btnSalvar', 'eId', 'eNf', 'eRecebEm',
-      'viewLicitacoes', 'licListWrap', 'licWorkspace', 'licWsTitle', 'licItensWrap', 'tblLicBody', 'countLicBadge', 'btnNovaAta', 'btnProrrogarAta', 'btnAddLicItem', 'btnConfirmarAta', 'btnFiltrarLic', 'btnLimparLic', 'btnPdfLic', 'fLicAta', 'fLicPregao', 'fLicFornecedor', 'fLicDescricao', 'fLicCota', 'fLicClassificacao', 'fLicConsumidor', 'licExibirVencidos', 'statLic3m', 'statLic6m', 'statLicTotal', 'statLicVencidos', 'licAta', 'licPregao', 'licValidade', 'licPrazo', 'licLink', 'modalLicItem', 'licItemLote', 'licItemDescricao', 'licItemClassificacao', 'licItemAnvisa', 'licItemMarca', 'licItemVUn', 'licItemQtd', 'licItemTotal', 'licItemFornecedor', 'licItemConsumidor', 'licItemCota', 'btnAddLicItemConfirm', 'modalLicEditar', 'licEditId', 'licEditAta', 'licEditLote', 'licEditValidade', 'licEditPregao', 'licEditPrazo', 'licEditSituacao', 'licEditDescricao', 'licEditClassificacao', 'licEditAnvisa', 'licEditMarca', 'licEditVUn', 'licEditQtd', 'licEditTotal', 'licEditFornecedor', 'licEditConsumidor', 'licEditCota', 'licEditLink', 'btnSalvarLicEdicao', 'modalProrrogarAta', 'licProrrogarAta', 'licProrrogarValidade', 'licProrrogarInfo', 'btnConfirmarProrrogacao'],
+      'viewLicitacoes', 'licListWrap', 'licWorkspace', 'licWsTitle', 'licItensWrap', 'tblLicBody', 'countLicBadge', 'btnNovaAta', 'btnProrrogarAta', 'btnAddLicItem', 'btnConfirmarAta', 'btnFiltrarLic', 'btnLimparLic', 'btnPdfLic', 'fLicAta', 'fLicPregao', 'fLicFornecedor', 'fLicDescricao', 'fLicCota', 'fLicClassificacao', 'fLicConsumidor', 'licExibirVencidos', 'statLic3m', 'statLic6m', 'statLicTotal', 'statLicVencidos', 'licAta', 'licPregao', 'licValidade', 'licPrazo', 'licLink', 'modalLicItem', 'licItemLote', 'licItemDescricao', 'licItemClassificacao', 'licItemAnvisa', 'licItemMarca', 'licItemVUn', 'licItemQtd', 'licItemTotal', 'licItemConsumidor', 'licItemCota', 'btnAddLicItemConfirm', 'modalLicEditar', 'licEditId', 'licEditAta', 'licEditLote', 'licEditValidade', 'licEditPregao', 'licEditPrazo', 'licEditSituacao', 'licEditDescricao', 'licEditClassificacao', 'licEditAnvisa', 'licEditMarca', 'licEditVUn', 'licEditQtd', 'licEditTotal', 'licEditFornecedor', 'licEditConsumidor', 'licEditCota', 'licEditLink', 'btnSalvarLicEdicao', 'modalProrrogarAta', 'licProrrogarAta', 'licProrrogarValidade', 'licProrrogarInfo', 'btnConfirmarProrrogacao'],
     moduloUsuarios: ['tblBody', 'tblLogsBody', 'countBadge', 'countLogsBadge', 'filterNome', 'filterPermissao', 'btnFiltrar', 'btnLimparFiltros', 'logDataIni', 'logDataFim', 'logUsuario', 'logAcao', 'btnFiltrarLogs', 'btnLimparLogs', 'btnAtualizarLogs', 'btnGerarPdfLogs', 'btnGerarPdfDiagnostico', 'btnAbrirTestes', 'modalFormUsuario', 'uId', 'uNome', 'uEmail', 'uSenha', 'uPerm', 'fgSenha', 'fotoPreview', 'inputFotoUsuario', 'btnRemoverFoto', 'btnSalvar', 'modalResetSenha', 'btnConfirmarReset', 'modalExcluir', 'btnConfirmarExcluir', 'btnAbrirConfig', 'confgDiag', 'btnFecharConfig', 'diagConsoleWrap', 'diagConsole', 'diagConsoleClock'],
     moduloFornecedores: ['tblFornBody', 'countFornBadge', 'fFornNome', 'btnFiltrarForn', 'btnLimparForn', 'btnAddFornecedor', 'btnPdfFornecedores', 'modalFormFornecedor', 'fornFormTitle', 'foId', 'foNome', 'foReferencia', 'foEmail', 'foEmailAlt', 'foContato', 'foFone1', 'foContato2', 'foFone2', 'foSite', 'foObs', 'btnSalvarFornecedor', 'modalExcluirFornecedor', 'btnConfirmarExcluirFornecedor', 'modalDetalhesFornecedor', 'fornDetGrid'],
     menuPrincipal: ['loaderWrap', 'cardsGrid', 'cardAdmin', 'btnLogout'],

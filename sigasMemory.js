@@ -14,10 +14,20 @@
 //
 // # SIGAS — Memória de Correções
 //
-// **Versão:** v10 · **Criada em:** 20/10/2026 · **Atualizada em:** 05/11/2026 · **Agente:** OpenCode / MiMo V2.6 Flash
+// ### Correção 05/11/2026 — escopo do CSS da tabela de Licitações
+//
+// O seletor que ocultava a 5ª coluna estava definido como
+// `#viewLicitacoes table th/td:nth-child(5)`. Como a tabela **Itens da Ata**
+// também fica dentro de `#viewLicitacoes`, a regra ocultava sua coluna
+// **MARCA**. O seletor foi restringido para
+// `#licListWrap .tbl-wrap > table th/td:nth-child(5)`, atingindo somente
+// **Validade** da tabela principal de Licitações. Não alterar os seletores
+// `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
+//
+// **Versão:** v13 · **Criada em:** 20/10/2026 · **Atualizada em:** 09/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-// **HEAD do repositório:** `cd53869` (docs do deploy; o código é `134bcff`) · **Deploy em produção:** `AKfycbw00MZ...` = **`@492` "v1.19 aba Licitações ativa + cache _ssSigas"** (promovido em 28/10/2026 12:33; a aba Licitações só aparece no navegador após o deploy — `clasp push` sozinho não troca o que o Web App serve)
+// **HEAD do repositório:** `ebd1b84` (docs; alterações de estabilização P0-1 ainda no working tree, não commitadas) · **Deploy em produção:** `AKfycbw00MZ...` = **`@492` "v1.19 aba Licitações ativa + cache _ssSigas"** (promovido em 28/10/2026 12:33; a aba Licitações só aparece no navegador após o deploy — `clasp push` sozinho não troca o que o Web App serve)
 //
 // > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 // > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -40,7 +50,8 @@
 // > **ativa por padrão** no `moduloLicitados` (v2.8). Contrato novo: **21 colunas**
 // > (`COL_LIC_LINK_ATA = 20`) e aba separada **LISTA ITEMS** (4 colunas, sem ID).
 // > Backend `mdlicitados` **v3.2** (BLOCO 8), `config` **v1.14**, `diagnosticos`
-// > **v4.18** e suíte **v1.19** (LICIT-01..03; previsão 459/459).
+// > **v4.18** e suíte **v1.20** (catálogo com **35 casos**, inclui `CACHE-01`;
+// > execução real pendente).
 // >
 // > **1ª execução real (28/10/2026 12:00, editor):** a suíte **estourou o tempo
 // > máximo (6 min)** e revelou 2 defeitos reais: (a) `AMBIENTE_TESTES_F1` ainda
@@ -79,10 +90,14 @@
 // >    (4 colunas: CÓDIGO BR, ITEM/DESCRIÇÃO, CLASSIFICAÇÃO, PADRONIZAÇÃO) e
 // >    **BDLICITAÇÕES com 21 colunas** (A..U, `U = LINK_LIC_ATA`). Sem `LISTA
 // >    ITEMS` o `infra_abas` falha e o Select2 de descrição fica vazio.
-// > 2. **Suíte completa (editor):** `testarSistemaCompleto()` → esperado
-// >    **459/459**, 0 falhas, **< 6 min** (agora com `_ssSigas`). Anotar o total e
-// >    o tempo reais (R14: só a execução real é prova) e atualizar esta memória e
-// >    a tabela do `Agents.js` com o número medido.
+// > 2. **Suíte completa (editor):** `testarSistemaCompleto()` → previsão antiga
+// >    **459/459** (obsoleta). **v1.20 (09/11/2026): 474/474, 35 casos, 0
+// >    falhas.** Três execuções medidas: **328,45s** (v1.19, sem cache),
+// >    **339,58s** e **197,23s** (v1.20, com cache). A variação entre as duas
+// >    execuções da v1.20 (142s) é maior que qualquer efeito do cache: **o tempo
+// >    da suíte não serve como evidência de ganho do P0-1**. O limite de 360s não
+// >    foi ameaçado na última execução (197s), mas 339s mostra que pode chegar
+// >    perto.
 // > 3. **Se estourar de novo:** rodar por módulo e anotar o tempo de cada um —
 // >    `testarSistemaCompleto({modulo: 'CRUD_LICITACOES'})`,
 // >    `'PRORROGACAO_LICITACOES'`, `'OPCOES_LICITACOES'`, `'AMBIENTE_TESTES_F1'` —
@@ -218,14 +233,14 @@
 // > | `proc_regras` | ❌ AUSENTE | ⚠️ 2 pontos de atenção (dados) |
 // > | `cards` | ❌ AUSENTE | ✅ Auditoria completa |
 // >
-// > **Única falha restante (❌):** `ui_contratos` — 2 IDs ausentes no
-// > `moduloLicitados.html` (`#statLicVencidos` e `#licItemFornecedor`).
-// > **CORRIGIDO (05/11):** commit `5d4610c` havia repurposado o card "Vencidos"
-// > em "Cancelados" e removido o select do modal, mantendo JS + contrato.
-// > Restaurados: card `.stat-card.vencidos` (CSS `#e11d48`, ícone
-// > `fa-calendar-xmark`), select `#licItemFornecedor` no `modalLicItem` e reset
-// > do select na abertura do modal. 69/69 IDs do contrato presentes; 5 blocos
-// > `<script>` sem erro de sintaxe.
+// > **`ui_contratos` — corrigido e CONFIRMADO em 09/11/2026 (v4.19):** o select
+// > `#licItemFornecedor` foi removido de propósito do `modalLicItem` (o fornecedor
+// > do workspace é aplicado por `confirmarAtaFront` aos itens sem fornecedor). O
+// > contrato em `diagnosticos.js` deixou de exigir esse ID: **68/68 IDs
+// > presentes**. A execução de 09/11 08:06 (banner **v4.19**) fechou em
+// > **21 ok / 4 avisos / 0 falhas** — `UI íntegra: 6 HTML(s) com todos os IDs
+// > contratados presentes`.
+// > `#statLicVencidos` continua restaurado (card "Vencidos" + CSS `#e11d48`).
 // >
 // > **Avisos (⚠️) — são de DADOS, não de código:**
 // > - `infra_abas`: 3 headers de coluna fora do padrão (CÓDIGO UNICO vs CODUNICO, etc.)
@@ -234,14 +249,15 @@
 // > - `fn_orfas`: 2 funções sem chamador (`obterEmailSessao`, `testesFinalizar`)
 // >
 // > **5. Análise de performance (RELATORIO_PERFORMANCE_SIGAS.txt):** o relatório
-// > lista 6 quick wins P0-1 a P0-6. **Nenhuma foi aplicada com sucesso** — as
-// > tentativas anteriores falharam ou introduziram bugs. Plano de ação documentado abaixo.
+// > lista 6 quick wins P0-1 a P0-6. **P0-1 está aplicado, testado e fechado**
+// > (cache `_ssSigas()`, validado em 09/11/2026; sem ganho de tempo comprovado).
+// > **P0-2..P0-6 continuam não aplicados.** Plano de ação documentado abaixo.
 //
-// ### Estado real das otimizações de performance (05/11/2026)
+// ### Estado real das otimizações de performance (05/11/2026, revisto em 06/11/2026)
 //
 // | Etapa | Descrição | Status real | Evidência |
 // |-------|-----------|-------------|-----------|
-// | **P0-1** | Cache `_ssSigas()` | ❌ **NÃO aplicado** | `uteis.js:31` ainda faz `_SIGAS_SS_CACHE = { id: '', ss: null }` a cada chamada, anulando o cache |
+// | **P0-1** | Cache `_ssSigas()` | ✅ **Validado e fechado (09/11/2026)** | `uteis.js` — cache por ID ativo. `CACHE-01` 5/5 em duas execuções da v1.20 (474/474, 0 falhas, `diagnosticarSistema()` 0 falhas na v4.19). Tempos: 328,45s (sem cache) / 339,58s / 197,23s (com cache) — variação entre execuções >> efeito do cache, logo **sem evidência de ganho de tempo** |
 // | **P0-2** | Bootstrap único `_bootstrapApp()` | ❌ **NÃO aplicado** | `config.js` não contém `_bootstrapApp()`; `menuPrincipal.html` usa 3 chamadas sequenciais |
 // | **P0-3** | Chamadas paralelas | ❌ **NÃO aplicado** | `menuPrincipal.html` ainda aninha `validarToken` → `obterDadosUsuarioFromToken` sequencialmente |
 // | **P0-4** | Lazy load de bibliotecas | ❌ **NÃO aplicado** | jQuery/Select2/jsPDF/FontAwesome carregam no `<head>` de toda abertura |
@@ -251,14 +267,14 @@
 // ### Bugs introduzidos por tentativas anteriores (05/11/2026)
 //
 // 1. **Linhas duplicadas** em `menuPrincipal.html:1047-1048` — `cardsGrid.classList.remove('hidden')` e `btnLogout.classList.remove('hidden')` repetidos (redundantes, não causam erro mas indicam edição parcial).
-// 2. **Comentário enganoso** em `uteis.js:30` — `"Força atualização do cache a cada chamada para evitar ID stale"` justifica a limpeza do cache, anulando a otimização P0-1.
+// 2. ~~**Comentário enganoso** em `uteis.js:30` — `"Força atualização do cache a cada chamada para evitar ID stale"` justifica a limpeza do cache, anulando a otimização P0-1.~~ **CORRIGIDO em 06/11/2026:** o comentário agora descreve o cache real e a limpeza a cada chamada não existe mais.
 // 3. **`config.js` sem `_bootstrapApp()`** — a função foi reportada como adicionada mas não persistiu no arquivo (537 linhas, termina com constantes P1-8 órfãs `PAGINA_ATUAL_PARÂMETRO` com acento em identificador JS).
 // 4. **`sigasMemory.md` corrompido** — mojibake (`MemÃ³ria`, `VersÃ£o`) devido a encoding errado (UTF-8 lido como Latin-1). **Corrigido em 05/11/2026** (regenerado do `.js`).
 //
-// ### O que está no workspace (v10)
+// ### O que está no workspace (v11)
 //
-// - **`testeSistema.js` v1.19** — suíte real restaurada (v1.15) + bumps:
-//   **34 casos**, cobertura **92/92** (trava em 100%), `TESTES_MAPA_ERROS` com
+// - **`testeSistema.js` v1.20** — suíte real restaurada (v1.15) + bumps:
+//   **35 casos**, cobertura **92/92** (trava em 100%), `TESTES_MAPA_ERROS` com
 //   **19 códigos** e caso **`RUN-01`** (`testarRunnerFatiadoF2`): contrato das
 //   7 funções públicas do runner, guards ADMIN no *source* (via
 //   `Function.prototype.toString`), fail-closed real dos 6 pontos de escrita com
@@ -274,8 +290,25 @@
 //   **Na v1.19** entraram **LICIT-01** (CRUD da ata em lote + edição com recálculo
 //   do CODIGO + saldo + exclusão por item/ATA), **LICIT-02** (prorrogação copiando
 //   só itens válidos, sufixo do ID e `VALIDA(P)`) e **LICIT-03** (opções da aba
-//   `LISTA ITEMS` + guard sem token); previsão **459 asserções** até a execução
-//   real.
+//   `LISTA ITEMS` + guard sem token); **459 asserções era apenas previsão**.
+//   **Medido em 09/11/2026 (v1.19, pré-push): 469 asserções, 34 casos, 0 falhas,
+//   328,45s.** **v1.20, duas execuções medidas: 474 asserções, 35 casos, 0
+//   falhas, 339,58s e 197,23s; `CACHE-01` 5/5 em ambas (10,5s / 10,6s).**
+//   Resultado coerente com o previsto (469+5), agora comprovado. O erro
+//   `lerRangeAba` desapareceu, confirmando que o push substituiu o snapshot
+//   experimental do P1-1. **Efeito do cache no tempo da suíte: inconclusivo** —
+//   a diferença entre as duas execuções da v1.20 (142s) é maior que o custo do
+//   próprio `CACHE-01`, então nenhuma comparação de tempo aqui sustenta ganho.
+//   **Na v1.20** entrou **CACHE-01** (`testarCacheSsSigasP0`): prova que
+//   `_ssSigas()` reutiliza o mesmo handle para o mesmo ID e que
+//   `_esquecerSsSigas()` limpa o cache (id vazio + handle nulo). A asserção de
+//   identidade `ss3 !== ss1` saiu: ela dependia de `openById` devolver um objeto
+//   novo a cada chamada, detalhe de runtime. No lugar, o caso confirma a
+//   reabertura e o repovoamento do cache com o ID corrente. O `finally` de
+//   `_executarComPlanilhaTemporaria()` também chama `_esquecerSsSigas()` para não
+//   reter o handle da cópia enviada à lixeira. O bloco `describe/it/expect` que
+//   tinha ficado depois do marcador FINAL foi removido (não é JS do Apps Script
+//   e chamava `_ssSigas(id)` com argumento inexistente).
 // - **`testesRunner.js` v1.2** — `testarAmbiente(filtros, token)` **real**: guard
 //   `exigirLeitura`, versão do runner, usuário/permissão, planilha `{id,nome}`,
 //   abas do contrato + TESTES/TESTES_DETALHES, estado ativo, catálogo + cobertura,
@@ -287,7 +320,7 @@
 //   `testesFinalizar` nem `testesForcarLimpeza` mandam essa cópia para a lixeira
 //   (ela é do wrapper da suíte). Em produção a cópia isolada por `makeCopy`
 //   continua sendo criada — C48 intacto.
-// - **`diagnosticos.js` v4.18** — grupo `testes` no contrato (7 funções),
+// - **`diagnosticos.js` v4.19** — grupo `testes` no contrato (7 funções),
 //   `ui_contratos` da `telaTestes` com **21 IDs** (antes `[]`), `infra_rotas`
 //   exigindo `testesNavegador`, o ID `btnAbrirTestes` em `moduloUsuarios`
 //   (v4.16) e, desde a v4.17, o **include de `testesNavegador` ATIVO** em
@@ -297,7 +330,9 @@
 //   CODIGO/DESCRICAO/SALDO/LINK), contrato da aba **LISTA ITEMS** (4 colunas,
 //   sem ID), grupo `licitacoes` com as 10 funções e **65 IDs** novos da aba
 //   Licitações em `ui_contratos` (tabela, cards, filtros, workspace, modais,
-//   prorrogação).
+//   prorrogação). **v4.19:** removido `#licItemFornecedor` do contrato de
+//   `moduloLicitados` — **68/68 IDs**; o fornecedor do item vem do workspace por
+//   `confirmarAtaFront`. 25 testes, mesmos contratos.
 // - **`telaTestes.html` v1.2** — CSS `.hidden`, `estadoTela.cobertura` ligada,
 //   versão sem `vv`, progresso `indice:0`, painéis de histórico/mapa/navegador/
 //   export visíveis, botão manual com token, overlay não fecha antes do boot.
@@ -320,7 +355,7 @@
 //   v5.31**.
 // - **Contratos conferidos:** **19 escritas / 19 leituras / 9 manutenções**;
 //   **92 funções públicas** no total (grupos `testes` = 7 e `licitacoes` = 10).
-//   Harness local (VM Node com `_dgContratoFuncoes` real): 34 casos, ids únicos,
+//   Harness local (VM Node com `_dgContratoFuncoes` real): 35 casos, ids únicos,
 //   92/92 cobertas, 0 funções fantasma, 19 códigos mapeados; os 30 IDs da
 //   `telaTestes` batem.
 // - **Verificações locais:** `node --check` OK em `testeSistema.js`,
@@ -335,6 +370,7 @@
 //
 // 1. ~~Rodar `testarSistemaCompleto()` no editor~~ — **FEITO: v1.18 verde em
 //    27/10/2026 (166,27s): 422 asserções · 422 OK · 0 falhas, RUN-01 79/79.**
+//    As versões **v1.19 e v1.20 ainda não foram executadas** no editor.
 //    Atalho para revalidar só o runner (~15s):
 //    `testarSistemaCompleto({modulo:'AMBIENTE_TESTES_F2_RUNNER'})`.
 // 2. ~~Conferir no Web App a tela `?page=testes`~~ — **FEITO em 27/10/2026**
@@ -349,8 +385,9 @@
 // 5. ~~Ligar o include de `testesNavegador.html`~~ — **FEITO (27/10/2026):**
 //    `testesNavegador.html` **PARTIAL v1.1** + include ativo na `telaTestes` **v1.2**.
 // 6. **Pós-deploy (§3.3 do `Agents.js`)** — rodar no editor:
-//    `testarSistemaCompleto()` (v1.18, verde 422/422) e `diagnosticarSistema()`
-//    (v4.17) + fumaça do fluxo alterado (login; engrenagem; tela de testes;
+//    `testarSistemaCompleto()` (**v1.20, ainda não executada**) e
+//    `diagnosticarSistema()` (v4.18; deve acusar a pendência de `ui_contratos`)
+//    + fumaça do fluxo alterado (login; engrenagem; tela de testes;
 //    Testes do Navegador).
 // 7. **Depois do ciclo:** decidir **C32/C35/C41** (higiene), **C19 residual**
 //    (`testarCiclo*` chamados direto no editor ainda gravam na produção) e o
@@ -361,14 +398,16 @@
 //
 // ### P0 de performance — PLANO DE AÇÃO (05/11/2026)
 //
-// > **Nenhuma otimização P0-1..P0-6 foi aplicada com sucesso.** As tentativas
-// > anteriores falharam ou introduziram bugs. A ordem correta de aplicação:
+// > **P0-1 aplicado em código; P0-2..P0-6 não aplicados.** A validação real do
+// > P0-1 (`testarSistemaCompleto()`/`diagnosticarSistema()`) segue pendente. A
+// > ordem correta de aplicação dos demais:
 //
-// 1. **P0-1 — Ligar o cache `_ssSigas()`** (`uteis.js:29-36`)
-//    - **Ação:** remover a linha `_SIGAS_SS_CACHE = { id: '', ss: null }` de dentro
-//      de `_ssSigas()` (linha 31) e o comentário enganoso (linha 30).
+// 1. ✅ **P0-1 — Cache `_ssSigas()`** (`uteis.js:28-44`) — **APLICADO em 06/11/2026**;
+//    falta apenas a validação real no editor.
+//    - **Ação executada:** `_ssSigas()` devolve o handle cacheado quando o ID é o
+//      mesmo; o comentário enganoso foi corrigido e a limpeza por chamada não existe mais.
 //    - **Efeito:** corta 3-4 opens de planilha por ação. Impacto imediato em TODAS as telas.
-//    - **Risco:** Baixo — o cache já existe e `_esquecerSsSigas()` continua correto.
+//    - **Risco:** Baixo — o cache é chaveado por ID e `_esquecerSsSigas()` continua correto.
 //
 // 2. **P0-2 — Bootstrap único** (`config.js` + `menuPrincipal.html`)
 //    - **Ação:** adicionar `_bootstrapApp(token)` ao `config.js` e substituir as
@@ -399,8 +438,9 @@
 //    - **Efeito:** 20% mais rápido na percepção de prontidão.
 //    - **Risco:** Baixo — puramente visual.
 //
-// **Antes de qualquer P0:** corrigir os bugs introduzidos (linhas duplicadas em
-// `menuPrincipal.html:1047-1048`, constantes órfãs P1-8 em `config.js`).
+// **Antes de aplicar P0-2..P0-6:** corrigir os bugs introduzidos (linhas duplicadas
+// em `menuPrincipal.html:1047-1048`, constantes órfãs P1-8 em `config.js`) e
+// atualizar o contrato `ui_contratos` para remover `#licItemFornecedor`.
 //
 // ### P0/P1 já fechados (evidência no editor)
 //
@@ -1332,6 +1372,9 @@
 // | 27/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Testes do Navegador LIGADOS + versão 489.** O 2º run fatiado do proprietário **não repetiu** o "Tempo máximo de execução excedido" (era transitório) e a versão **489** foi criada (`v1.18 suite verde 422/422`; a 488 é órfã da tentativa de deploy recusada pelo limite de 20 deployments). `testesNavegador.html` virou **PARTIAL v1.1** (sem DOCTYPE/html/head/body; a fixture XSS deixou de fechar o bloco de script) e o include em `telaTestes.html` **v1.2** está ativo — o botão não responde mais "Módulo de navegador não carregado". São **8 casos / 80 asserções** (`NAV-01` 4, `NAV-02` 4, `NAV-03` 6, `NAV-04` 5, `NAV-05` 8, `NAV-06` 4, `NAV-07` 32, `NAV-08` 17), validados por simulação Node com o source real extraído de `moduloLicitados.html`; o resultado renderiza em `#tblNavegadorBody` e é gravado em TESTES_DETALHES (run avulso `NAV-...`). `diagnosticos` **v4.17** passou a exigir include ativo + arquivo partial + `testesExecutarNavegador()`; `Agents.js` **v5.30**; memória **v8**. Harness local segue 31 casos / 82/82 / 19 códigos / 0 falhas. | Testar o botão **Testes do Navegador** em `?page=testes` (via `/dev`) → se OK, `clasp deploy --deploymentId AKfycbw00MZrmH4YlasNlEwKe4JENqTgNOsn1msO2Jh3t2sCjt4kMrqBo_XoanuFsT00eaKiwQ --versionNumber 489` |
 // | 28/10/2026 | OpenCode / DeepSeek V4.1 Flash | **Aba Licitações implantada.** `mdlicitados.js` **v3.2** (BLOCO 8): `listarLicitacoes`, `buscarLicitacaoPorId`, `obterAtasLicitacoes`, `obterOpcoesLicitacoes`, `salvarLicitacaoLote`, `salvarLicitacao` (recalcula CODIGO e propaga `BDPROCESSOS.CODLIC`), `excluirLicitacao`, `excluirAtaLicitacao`, `prorrogarAta` e `recalcularSaldosAtas`, com helpers de data/dias/prazo/link/código/saldo. `config.js` **v1.14**: `COL_LIC_LINK_ATA = 20` (21 colunas), `ABA_LISTA_ITEMS` e `COL_LI_*` (4 colunas, sem ID), guards de escrita/leitura atualizados. `moduloLicitados.html` **v2.8**: cards 3m/6m exclusivos e clicáveis, filtros ao digitar, checkbox "Exibir vencidos", tabela de 19 colunas com DIASVENCER/VENCIDO e link com `fa-file-contract`, workspace "Nova Ata" + modal de item, edição individual, prorrogação, exclusão por item/ATA, PDF e `loader_licitacoes`; a aba **Licitações** passou a ser a ativa por padrão (antes Recebidos). `diagnosticos.js` **v4.18**: contrato de 21 colunas + LISTA ITEMS, grupo `licitacoes` (10 funções) e 65 IDs novos em `ui_contratos`. `testeSistema.js` **v1.19**: LICIT-01..03 (34 casos, cobertura 92/92). `Agents.js` **v5.31** e memória **v9**. `node --check` OK em 4 JS e nos 5 blocos `<script>` do HTML. **Publicado:** commit `02ccb0d` + correções `3f04348`/`134bcff`, `clasp push` (18 arquivos) e **deploy `@492`** no MESMO deployment ID (a aba só aparece no navegador após o deploy). | **Pendente:** `testarSistemaCompleto()` no editor — a 1ª/2ª execuções estouraram os 6 min; após o cache `_ssSigas` a previsão é **459/459** e bem abaixo do limite. Depois: conferir `?page=licitados` (cards, filtros, "Exibir vencidos", link, PDF) e pós-deploy.
 // | 05/11/2026 | OpenCode / MiMo V2.6 Flash | **Memória corrigida (v10) + análise de performance + FIX encoding config.js.** `sigasMemory.md` regenerado do `sigasMemory.js` (mojibake corrigido). **CAUSA RAIZ do erro "Aba BDLICITAÇÕES não encontrada":** `config.js` estava com encoding corrompido (UTF-8 lido como Latin-1) — constantes `ABA_BDLICITACOES` e `ABA_BDPROCESSOS` tinham mojibake nos nomes das abas (`'BDLICITAÃ‡Ã•ES'` em vez de `'BDLICITAÇÕES'`). Arquivo `config.js` reescrito completo com encoding UTF-8 correto; mensagens de erro e títulos de página também corrigidos. `mdlicitados.js:227` (log) corrigido. **`clasp push` + deploy feitos pelo proprietário.** **DIAGNÓSTICO PÓS-FIX (05/11 11:48): 20 ok / 4 avisos / 1 falha** (antes 18/2/5) — `infra_abas` ⚠️, `rec_integ` ✅, `proc_agreg` ✅, `proc_regras` ⚠️, `cards` ✅. **Única falha: `ui_contratos`** — 2 IDs ausentes no `moduloLicitados.html` (`#statLicVencidos`, `#licItemFornecedor`). Avisos restantes são de dados (3 headers fora do contrato C40, 3 refs duplicadas em BDFORNECEDORES, 8 linhas STATUS=CANCELADO sem EMPENHO=CANCELADO, 2 funções órfãs `obterEmailSessao`/`testesFinalizar`). **`ui_contratos` CORRIGIDO:** commit `5d4610c` havia removido `#statLicVencidos` (card virou "Cancelados") e `#licItemFornecedor` (select do modal) mantendo JS + contrato — restaurados os 2 elementos + CSS do card + reset do select na abertura do modal (69/69 IDs, 5 blocos script OK). | `clasp push` + deploy → `diagnosticarSistema()` deve fechar com **0 falhas**; depois aplicar P0-1 (cache) |
+// | 06/11/2026 | OpenCode / DeepSeek V4.1 Flash | **Estabilização do P0-1 + CACHE-01.** `uteis.js`: `_ssSigas()` mantém o cache por ID dentro da execução (comentário corrigido). `mdlicitados.js`: os 3 hunks P1-1 (`lerRangeAba` inexistente e índices errados) foram revertidos ao `getDataRange().getValues()` do HEAD (arquivo voltou a ficar igual ao HEAD). `moduloLicitados.html`: removidos o `.form-actions` duplicado e o `</div>` extra do `modalLicItem`; Consumidor/Cota voltaram para o `.form-grid`. O campo Fornecedor permanece removido — `confirmarAtaFront` (6397-6402) aplica o fornecedor do workspace aos itens sem fornecedor. `testeSistema.js` **v1.20**: bloco `describe/it/expect` inválido removido e caso **CACHE-01** criado (catálogo **34→35**). Memória **v11** e espelho regenerado. | **Validação real pendente:** `testarSistemaCompleto()` (v1.20) e `diagnosticarSistema()` no editor/`/dev`; `ui_contratos` deve acusar **1 falha** (`#licItemFornecedor`) até o contrato ser atualizado em ciclo autorizado |
+// | 09/11/2026 | OpenCode / DeepSeek V4.1 Flash | **Higiene do cache + CACHE-01 robusto (ainda v1.20, não publicada).** `testeSistema.js`: `_executarComPlanilhaTemporaria()` passou a chamar `_esquecerSsSigas()` no `finally` (depois de restaurar `SPREADSHEET_ID` e antes de mandar a cópia para a lixeira); `testarCacheSsSigasP0` trocou a identidade `ss3 !== ss1` por duas verificações determinísticas — cache vazio (`id === ''` e `ss === null`) logo após `_esquecerSsSigas()` e repovoamento com `id === SPREADSHEET_ID` e `ss === ss3` na reabertura. A verificação de que uma nova abertura funciona (`!!ss3`) foi mantida. `uteis.js`, `moduloLicitados.html` e `diagnosticos.js` **não foram tocados** neste ciclo. | **Nada foi commitado, enviado (`clasp push`) ou deployado.** Validação real continua pendente no editor; o total de casos/asserções da v1.20 só vale depois do número real. A remoção de `#licItemFornecedor` do contrato `ui_contratos` continua bloqueada até o runtime validar o código atual. **Execução de 09/11 07:06 (editor): catálogo v1.19, 34 casos, 469/469, 0 falhas, 328,45s.** Banner v1.19 + ausência de `CACHE-01` provam que o editor ainda roda o snapshot anterior ao push: **essa execução não valida o P0-1**. Diagnóstico 07:13: **20 ok / 4 avisos / 1 falha** (`ui_contratos` → `#licItemFornecedor`), coerente com o estado pré-mudança. O log trouxe `lerRangeAba: erro O número de colunas...`; essa função não existe no working tree — o snapshot remoto ainda contém o P1-1 revertido; confirmar a divergência depois do push. **`clasp push` executado em 09/11/2026 07:17 e 07:18 (18 arquivos, sem deploy).** **Validação real da v1.20 (editor, 07:30): 474/474, 35 casos, 0 falhas, 339,58s; `CACHE-01` 5/5 em 10,5s; `lerRangeAba` não apareceu mais.** Diagnóstico (07:29): **19 ok / 5 avisos / 1 falha** — a falha segue sendo `ui_contratos` (`#licItemFornecedor`); o 5º aviso é `sess_saude` (1 sessão ATIVA vencida aguardando auto-cura, dado transitório). P0-1 validado tecnicamente; validação `/dev` liberada pelo proprietário. **Passo 6 aplicado:** `diagnosticos.js` **v4.19** remove `#licItemFornecedor` de `ui_contratos` (**68/68 IDs**), `Agents.js` registra a mudança. **`clasp push --force` executado em 09/11/2026 08:02 (18 arquivos, sem deploy; produção segue em `@492`).** **Confirmado no editor (08:06): banner v4.19, 21 ok / 4 avisos / 0 falhas; suíte 474/474 em 197,23s.** |
+// | 09/11/2026 08:06-08:11 | OpenCode / DeepSeek V4.1 Flash | **P0-1 FECHADO.** `diagnosticos.js` v4.19 (contrato `ui_contratos` sem `licItemFornecedor`) enviado com `clasp push --force` às 08:02 (18 arquivos, sem deploy). Diagnóstico real: banner **v4.19**, **21 ok / 4 avisos / 0 falhas** — `ui_contratos` → "UI íntegra: 6 HTML(s) com todos os IDs contratados presentes"; `sess_saude` voltou a ✅ (auto-cura). Suíte repetida: **474/474, 35 casos, 0 falhas, 197,23s**, `CACHE-01` 5/5 (10,6s). | **P0-1 concluído e verificado.** Nenhuma falha na suíte nem no diagnóstico; restam 4 avisos de DADOS (`infra_abas`, `forn_integ`, `proc_regras`, `fn_orfas`). Produção segue em `@492`; nada commitado no Git. **Tempos: 328,45s sem cache / 339,58s e 197,23s com cache — variação entre execuções (142s) maior que o efeito do cache, logo sem evidência de ganho de performance.** Próximo: P0-2 (`_bootstrapApp()`) |
 //
 // ### Ajustes de UI da aba Licitações (aplicados em 28/10/2026, aguardam validação no deploy)
 //

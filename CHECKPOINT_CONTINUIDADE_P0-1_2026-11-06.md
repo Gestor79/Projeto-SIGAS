@@ -104,3 +104,103 @@ Próximo ciclo autorizado:
 O P0-1 permanece **PENDENTE**, apesar de a implementação local estar presente, até que a suíte v1.20, o diagnóstico e `/dev` sejam executados com resultados reais registrados.
 
 O status só pode mudar para concluído após validação real, sem falhas, e atualização coerente da memória e dos contratos.
+
+## Adendo 09/11/2026 — ordem de execução corrigida
+
+O P0-1 continua **PENDENTE** e o código atual **ainda não subiu** (`clasp push`
+nem colagem manual). Portanto `/dev` também não reflete as alterações: a
+validação de interface só é possível depois do push.
+
+Antes do push, foi feita apenas a higiene local em `testeSistema.js`:
+
+- `_executarComPlanilhaTemporaria()` chama `_esquecerSsSigas()` no `finally`;
+- `CACHE-01` prova a invalidação pelo cache vazio (id `''` + handle nulo) e o
+  repovoamento na reabertura, sem depender da identidade do objeto devolvido por
+  `openById`. O caso passou de **3 para 5 asserções**: abrir, reutilizar o
+  handle, cache limpo, reabrir e repovoar com o ID corrente.
+
+Ordem aprovada para o restante do ciclo:
+
+1. `node --check` e validações locais (feitas);
+2. `clasp push`/colagem no Apps Script (autorização do proprietário);
+3. `testarSistemaCompleto()` e `diagnosticarSistema()` no editor — registrar o
+   total real de casos e asserções, substituindo as previsões;
+4. validação visual em `/dev`;
+5. somente então remover `#licItemFornecedor` de `ui_contratos`, subir
+   `diagnosticos.js` (v4.19), `Agents.js` e memória para **68/68 IDs
+   presentes**;
+6. repetir testes, esperando **0 falhas** (a confirmar, não presumir);
+7. iniciar P0-2 apenas depois disso.
+
+Nenhum item acima dispensa a validação real; previsão de casos/asserções não é
+evidência.
+
+### Execução de 09/11/2026 07:06 — não valida o P0-1
+
+O editor executou **catálogo v1.19**: 34 casos, **469 asserções**, 0 falhas,
+328,45s. O banner `v1.19`, o JSON `"suite": "SIGAS v1.19"` e a **ausência do
+caso `CACHE-01`** provam que o snapshot em execução é anterior ao push. Logo,
+esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
+
+- Diagnóstico às 07:13: **20 ok / 4 avisos / 1 falha** — a falha é
+  `ui_contratos` (`#licItemFornecedor`), como esperado antes do ajuste de
+  contrato.
+- O log registrou `lerRangeAba: erro O número de colunas no intervalo precisa
+  ser pelo menos 1`; **`lerRangeAba` não existe no working tree**. O snapshot
+  remoto ainda contém o experimento P1-1 que foi revertido — confirmar que o
+  erro desaparece após o push.
+- Expectativa derivada para a v1.20 após o push: **35 casos / 474 asserções**
+  (469 + 5 do CACHE-01). Continua sendo expectativa até a execução real.
+
+### Validação real da v1.20 — 09/11/2026 07:30
+
+- **Suíte: 474 asserções, 35 casos, 0 falhas, 339,58s.** `CACHE-01` 5/5 em
+  10,5s. `lerRangeAba` não apareceu mais — o push substituiu o snapshot com o
+  P1-1 revertido. Expectativa (474/35) **confirmada**.
+- **Diagnóstico (07:29): 19 ok / 5 avisos / 1 falha.** A falha continua sendo
+  `ui_contratos` (`#licItemFornecedor`), que só sai no passo 6. O 5º aviso é
+  `sess_saude` (1 sessão ATIVA vencida aguardando auto-cura) — dado
+  transitório, não regressão de código.
+- **Performance:** o tempo total ficou ~11s acima do baseline sem cache; o
+  acréscimo corresponde ao próprio `CACHE-01` (10,5s). **Não há evidência de
+  ganho de tempo da suíte com o P0-1** — o contrato funcional está validado, o
+  ganho de performance não.
+- **P0-1:** validação técnica concluída. Falta apenas a conferência visual em
+  `/dev` (modal “Adicionar Item” e coluna MARCA) antes de mexer no contrato.
+
+### Fechamento real do P0-1 — 09/11/2026 08:06 / 08:11
+
+- **Diagnóstico (08:06, banner v4.19): 21 ok / 4 avisos / 0 falhas**, 25 testes.
+  `ui_contratos` → "UI íntegra: 6 HTML(s) com todos os IDs contratados
+  presentes". `sess_saude` voltou a ✅ ("SESSOES saudável: 43 linhas, trigger da
+  faxina instalado") — era dado transitório.
+- **Suíte repetida (08:08-08:11): 474 asserções, 35 casos, 0 falhas, 197,23s**;
+  `CACHE-01` 5/5 em 10,6s. 34 dos 35 casos verdes, nenhum teardown residual no
+  log.
+- **Performance — leitura corrigida:** três medições (328,45s sem cache;
+  339,58s e 197,23s com cache). A diferença entre duas execuções com o MESMO
+  código (142s) é maior que o custo do `CACHE-01`, então **a suíte não serve
+  para medir o efeito do cache**. Fica registrado: sem evidência de ganho; sem
+  evidência de regressão.
+- **Restam apenas avisos de DADOS:** `infra_abas` (headers), `forn_integ` (3
+  referências duplicadas), `proc_regras` (CANCELADO × empenho) e `fn_orfas`
+  (`obterEmailSessao`, `testesFinalizar`). Nenhum é falha de código.
+- **P0-1: CONCLUÍDO.** Próximo item: **P0-2** (`_bootstrapApp()` em `config.js`
+  + 1 chamada em `menuPrincipal.html`), ainda não iniciado.
+
+### Passo 6 aplicado — contrato `ui_contratos` (09/11/2026)
+
+- `diagnosticos.js` **v4.19**: removido `'licItemFornecedor'` de
+  `_dgContratoUi()` (moduloLicitados). Contrato em **68/68 IDs**; 25 testes
+  inalterados.
+- `Agents.js`: linha `DIAGNOSTICOS.GS` para v4.19 e nota da decisão funcional
+  (fornecedor do item vem do workspace por `confirmarAtaFront`).
+- `sigasMemory.md` v13 e espelho regenerado.
+- **Confirmado no editor (08:06):** banner **v4.19**, **21 ok / 4 avisos /
+  0 falhas**. Os 4 avisos restantes são de DADOS (`infra_abas`, `forn_integ`,
+  `proc_regras`, `fn_orfas`), não falhas.
+- **`clasp push --force` executado em 09/11/2026 08:02 — 18 arquivos, sem
+  deploy.** Produção permanece em `@492`.
+- **`clasp push` executado em 09/11/2026 07:17 e 07:18 — 18 arquivos, sem deploy.**
+  O Web App de produção segue no deployment `@492` até promoção explícita.
+  A execução de 07:30 validou a v1.20 (474/474).

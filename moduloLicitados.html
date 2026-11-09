@@ -2461,8 +2461,12 @@
     }
 
     /* Bloqueio removido antigamente ocultava Validade */
-    #viewLicitacoes table th:nth-child(5),
-    #viewLicitacoes table td:nth-child(5) {
+    /* A validade pertence somente à tabela principal de Licitações.
+       O workspace de Itens da Ata também fica dentro de #viewLicitacoes;
+       escopar pelo #licListWrap evita ocultar a 5ª coluna (MARCA) da tabela
+       .rec-itens-table. */
+    #licListWrap .tbl-wrap > table th:nth-child(5),
+    #licListWrap .tbl-wrap > table td:nth-child(5) {
       display: none;
     }
 
@@ -3381,7 +3385,6 @@
         <div class="fg"><label>Valor Unitário *</label><input type="text" id="licItemVUn" class="fc" inputmode="decimal" placeholder="Ex: 1,7500"></div>
         <div class="fg"><label>Qtd Licitada *</label><input type="text" id="licItemQtd" class="fc" inputmode="decimal" placeholder="Ex: 52000"></div>
         <div class="fg"><label>Valor Total</label><input type="text" id="licItemTotal" class="fc" readonly></div>
-        <div class="fg"><label>Fornecedor</label><select id="licItemFornecedor" class="fc"></select></div>
         <div class="fg"><label>Consumidor</label><select id="licItemConsumidor" class="fc"></select></div>
         <div class="fg"><label>Cota</label><select id="licItemCota" class="fc"></select></div>
       </div>
@@ -6084,7 +6087,7 @@ function popularSelectsLic() {
   _licPreencherSelect('licEditDescricao', descricoes, 'Selecione...', '');
 
   var forn = Object.keys(fornecedores).sort();
-  _licSelect2('licItemFornecedor', forn, 'Selecione o fornecedor', '#modalLicItem');
+
   _licSelect2('licEditFornecedor', forn, 'Selecione o fornecedor', '#modalLicEditar');
 
   var cons = Object.keys(consumidores).sort();
@@ -6296,7 +6299,6 @@ function abrirModalLicItem() {
     descSelect.appendChild(opt);
   });
   _licSelect2('licItemDescricao', descricoes, 'Selecione...', '#modalLicItem');
-  jQuery('#licItemFornecedor').val('').trigger('change');
   var msg = document.getElementById('msgModalLicItem');
   if (msg) { msg.style.display = 'none'; msg.textContent = ''; }
   document.getElementById('modalLicItem').classList.add('active');
@@ -6332,7 +6334,6 @@ function confirmarLicItem() {
     valorUnitario: vu,
     qtdLicitada: qtd,
     valorTotal: vu * qtd,
-    fornecedor: jQuery('#licItemFornecedor').val() || '',
     consumidor: val('licItemConsumidor'),
     cota: val('licItemCota') || 'PRINCIPAL'
   });
