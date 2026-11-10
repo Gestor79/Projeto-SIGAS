@@ -10,10 +10,10 @@ também fica dentro de `#viewLicitacoes`, a regra ocultava sua coluna
 **Validade** da tabela principal de Licitações. Não alterar os seletores
 `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
 
-**Versão:** v22 · **Criada em:** 20/10/2026 · **Atualizada em:** 10/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+**Versão:** v23 · **Criada em:** 20/10/2026 · **Atualizada em:** 10/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 **Fonte canônica:** `sigasMemory.md`
 **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-**HEAD do repositório:** `369c8ce` (P0-1 + P0-2 validados; P0-3 commitado e **enviado ao Apps Script em 10/11**, aguardando probe no `/dev`) · **Deploy em produção:** `AKfycbw00MZ...` = **`@550`** (o deployment existe, mas ainda não promoveu o HEAD atual)
+**HEAD do repositório:** `369c8ce` (P0-1 + P0-2 + P0-3 commitados; **P0-3 validado no `/dev` e FECHADO em 10/11/2026**) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@553`** (o proprietário implantou a Versão 553 em 10/11/2026 — a produção `/exec` passou a servir o código atual; antes disso estava em `@550`, Versão 550 de 09/11 08:06, que **não tinha nem o P0-2**)
 
 > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -239,8 +239,8 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 > (cache `_ssSigas()`, validado em 09/11/2026; sem ganho de tempo comprovado).
 > **P0-2 aplicado e fechado (09/11/2026)** — `_bootstrapApp(token)` substitui as 3
 > chamadas iniciais do menu por 1 (sessão + usuário + versão em uma resposta).
-> **P0-3 está corrigido no código, mas aguarda validação real no `/dev`; P0-4,
-> P0-5 e P0-6 continuam não aplicados.** Plano de ação documentado abaixo.
+> **P0-3 aplicado, validado no navegador e FECHADO (10/11/2026).**
+> P0-4, P0-5 e P0-6 continuam não aplicados. Plano de ação documentado abaixo.
 
 ### Estado real das otimizações de performance (05/11/2026, revisto em 06/11/2026)
 
@@ -248,7 +248,7 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 |-------|-----------|-------------|-----------|
 | **P0-1** | Cache `_ssSigas()` | ✅ **Validado e fechado (09/11/2026)** | `uteis.js` — cache por ID ativo. `CACHE-01` 5/5 em duas execuções da v1.20 (474/474, 0 falhas, `diagnosticarSistema()` 0 falhas na v4.19). Tempos: 328,45s (sem cache) / 339,58s / 197,23s (com cache) — variação entre execuções >> efeito do cache, logo **sem evidência de ganho de tempo** |
 | **P0-2** | Bootstrap único `_bootstrapApp()` | ✅ **Aplicado, fechado e validado no navegador (09/11/2026)** | `config.js` com `_bootstrapApp(token)`; `menuPrincipal.html` v2.9 usa 1 chamada. Suíte v1.21: 485/485, 0 falhas, 323,10s; `CONS-01` 38/38. Diagnóstico v4.20: 20 ok / 5 avisos / 0 falhas, 93 funções. `/dev`: `menu: true`, `bootstrap: true`, sessão válida, sem redirecionamento para login. | |
-| **P0-3** | Chamadas paralelas | ✅ **Código corrigido; validação de runtime pendente (09/11/2026)** | `WD` inicia com `{timeoutMin: 20, avisoSeg: 20}`; `obterParametrosSessao()` possui validação (`timeoutMin > 0`, `avisoSeg >= 0` e `avisoSeg < timeoutMin*60`), `withFailureHandler` e fallback síncrono para 20/20. `validarToken(t0)` inicial foi removida porque `_bootstrapApp(token)` valida a sessão. Falta validar no `/dev` e registrar evidência real; não commitado, enviado ou deployado. | |
+| **P0-3** | Chamadas paralelas | ✅ **FECHADO (10/11/2026)** | `WD` nasce `{timeoutMin: 20, avisoSeg: 20}`; `obterParametrosSessao()` com validação (`timeoutMin > 0`, `avisoSeg >= 0`, `avisoSeg < timeoutMin*60`), `withFailureHandler` e fallback 20/20 em todos os ramos; `validarToken(t0)` inicial removida porque `_bootstrapApp(token)` valida a sessão. **Validado no `/dev` (10/11):** marcadores `pred_cruto: true`, `t0_antigo: false`, `fallback_NOVO_2020: true`, `trechoWatchdog` literal com o predicado; `params servidor: {"avisoSeg":20,"validadeHoras":24,"timeoutMin":20}`; token inválido → fail-closed ("Nenhum token encontrado. Aguardando login manual", sem card ADMIN); predicado lógico → 6 ramos inválidos caem em `{20,20}`. | |
 | **P0-4** | Lazy load de bibliotecas | ❌ **NÃO aplicado** | jQuery/Select2/jsPDF/FontAwesome carregam no `<head>` de toda abertura |
 | **P0-5** | Cache de validação de sessão | ❌ **NÃO aplicado** | `validarTokenSessao` lê SESSOES inteira a cada ping do watchdog |
 | **P0-6** | Avatar adiado | ⚠️ **Parcial** | `menuPrincipal.html:1049-1050` tem `setTimeout(..., 1000)` fixo; não existe nos outros HTMLs |
@@ -392,7 +392,7 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 
 ### P0 de performance — PLANO DE AÇÃO (05/11/2026)
 
-> **P0-1 e P0-2 estão fechados; P0-3 está corrigido no código e aguarda validação no navegador.** A validação real do P0-1 e P0-2 está concluída (`testarSistemaCompleto()` 485/485; `diagnosticarSistema()` v4.20 com 0 falhas; `/dev` com `menu: true` e `bootstrap: true`). O próximo passo é validar o P0-3 no `/dev`; depois, seguir para P0-4.
+> **P0-1, P0-2 e P0-3 estão FECHADOS.** P0-1 e P0-2 validados em 09/11 (`testarSistemaCompleto()` 485/485; `diagnosticarSistema()` v4.20 com 0 falhas; `/dev` com `menu: true` e `bootstrap: true`). **P0-3 validado no `/dev` em 10/11/2026** (código servido comprovado, params do servidor 20/20, fail-closed com token inválido, predicado lógico em todos os ramos). **O próximo passo é P0-4.**
 > ordem correta de aplicação dos demais:
 
 1. ✅ **P0-1 — Cache `_ssSigas()`** (`uteis.js:28-44`) — **APLICADO, validado e fechado em 09/11/2026**.
@@ -407,16 +407,23 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
    - **Validação:** suíte v1.21: 485/485, 0 falhas, 323,10s; `CONS-01` 38/38 valida fail-closed e caminho feliz. Diagnóstico v4.20: 93 funções, 0 falhas. `/dev`: `menu: true`, `bootstrap: true`, sessão válida.
    - **Risco:** Baixo — mesmo contrato de dados, só reduz roundtrips.
 
-3. **P0-3 — Remoção da validação inicial redundante** (`menuPrincipal.html`)
-   - **Estado:** correção parcial; `validarToken(t0)` foi removida porque
-     `_bootstrapApp(token)` já valida a sessão no boot principal. A chamada de
+3. ✅ **P0-3 — Remoção da validação inicial redundante** (`menuPrincipal.html`)
+   - **Status:** ✅ **APLICADO, VALIDADO E FECHADO em 10/11/2026.**
+   - **Ação executada:** `validarToken(t0)` inicial removida porque
+     `_bootstrapApp(token)` já valida a sessão no boot principal; `WD` nasce com
+     20/20; `obterParametrosSessao()` ganhou validação semântica,
+     `withFailureHandler` e fallback 20/20 em todos os ramos. A chamada de
      `obterParametrosSessao()` permanece necessária enquanto `_bootstrapApp()`
      não carregar `parametrosSessao`.
-   - **Pendência:** testar no `/dev` os caminhos de sucesso, resposta inválida,
-     falha assíncrona e token inválido, registrando evidência real.
-   - **Efeito esperado:** elimina uma validação inicial duplicada sem alterar o
-     timeout do watchdog.
-   - **Risco:** Baixo após a validação do fallback; atualmente ainda pendente.
+   - **Efeito:** elimina uma validação inicial duplicada sem alterar o timeout
+     do watchdog (20 min em todos os ramos).
+   - **Validação (10/11/2026, `/dev`):** código servido comprovado por
+     marcadores (`pred_cruto`, `t0_antigo:false`, `fallback_NOVO_2020`,
+     `trechoWatchdog` literal); `params servidor: {"avisoSeg":20,...}`; token
+     inválido → fail-closed no login; predicado lógico → 6 ramos inválidos em
+     `{20,20}`. **Ramo "falha assíncrona" não é forçável em runtime sem alterar
+     código** — coberto pelo `withFailureHandler` + `catch` idênticos no fonte.
+   - **Risco:** Baixo — fechado com evidência.
 
 4. **P0-4 — Lazy load de bibliotecas** (HTMLs)
    - **Ação:** carregar jQuery/Select2/jsPDF/FontAwesome dinamicamente na
@@ -1427,15 +1434,51 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   contexto em `top` (`script.google.com/macros/...`) ou na página de **login**
   (que não tem watchdog) `__sigasWd` não existe. O probe deve se identificar
   antes de medir (`frame`, `pagina`, `wdDefinido`, `codigoNovoP03`).
-- **Ainda PENDENTE (próximo passo):** no `/dev`, recarregar com DevTools aberto,
-  selecionar o frame `userCodeAppPanel` e confirmar `codigoNovoP03: true`,
-  `pagina: 'MENU'`, `wdDefinido: true` e `params` 20/20 (log
-  `params servidor: {...}`); depois o caminho de token inválido (fail-closed) e,
-  opcionalmente, o consumidor ao vivo do intervalo. **Sem isso o P0-3 continua
-  PENDENTE.**
+- ~~**Ainda PENDENTE (próximo passo)**~~ → **RESOLVIDO em 10/11/2026:** a
+  validação foi feita no frame **`UserHtmlFrame(UserCodeAppPanel)`** (ver seção
+  **P0-3 — FECHADO** abaixo). A causa dos probes anteriores era medir o shell do
+  Google (`top`) e o harnês do OAuth (2 KB) em vez da página do app.
 - **Fora do escopo (registrar, não aplicar agora):** `moduloLicitados.html:3616`,
   `moduloUsuarios.html:1943` e `moduloFornecedores.html:807` ainda nascem com
   `timeoutMin: 15` — mesma classe do problema do P0-3, candidato a lote próprio.
+
+### P0-3 — FECHADO (10/11/2026)
+
+- **4 caminhos validados no `/dev`:**
+
+  | Caminho | Evidência real |
+  |---|---|
+  | Código servido | `pred_cruto: true`, `t0_antigo: false`, `validacaoInicial: false`, `fallback_NOVO_2020: true`, `fallback_ANTIGO_1520: false` e `trechoWatchdog` literal com `p.avisoSeg < p.timeoutMin * 60` + `defaults 20/20` |
+  | Sucesso (params do servidor) | `[SIGAS WD v2.6] params servidor: {"avisoSeg":20,"validadeHoras":24,"timeoutMin":20}` e `WD.params` = `20/20/24` |
+  | Token inválido (fail-closed) | `localStorage` com token inválido → reload → `ℹ️ [SIGAS] Nenhum token encontrado. Aguardando login manual.`, **sem** menu e **sem** card ADMIN |
+  | Resposta inválida / falha assíncrona | predicado lógico no console: `timeout_zero`, `aviso_negativo`, `janela_maior`, `tipos_incorretos`, `nulo`, `indefinido` → **todos** `{timeoutMin:20, avisoSeg:20}`; `servidor_real` passa. O ramo de falha assíncrona não é forçável em runtime sem alterar código — coberto por `withFailureHandler` + `catch` idênticos no fonte |
+
+- **Lição de depuração (guardar):** a página do app **não** está no frame que o
+  seletor do Console mostra primeiro. Estrutura real em `/dev`:
+  1. **`top`** = shell de sandbox do Google (`script.google.com/macros/s/.../dev`),
+     59 KB, com `goog.script.init` + `sandboxFrame` e a lista `functionNames`
+     escapada com `\x22` — é esse shell que devolve `_bootstrapApp: true` sem
+     `#cardsGrid` e sem executar nenhum script nosso;
+  2. **`userCodeAppPanel?createOAuthDialog=true`** (2 KB, filho `/blank`) = harnês
+     do diálogo do Google, **não** é o app;
+  3. **`UserHtmlFrame(UserCodeAppPanel)`** = **o app** (`#cardsGrid`, `__sigasWd`,
+     bloco do watchdog com 5330 bytes).
+  Depois de qualquer reload o seletor volta a listar os dois com nome parecido —
+  **sempre reconfirmar com `wd: true` e `pagina: "MENU"` antes de medir.**
+  `location.reload()` **dentro** do frame do app dá tela branca (ele não tem
+  `?page=menu`): recarregar a **aba inteira** (F5).
+- **Deploy:** o proprietário implantou a **Versão 553** no `Teste4` em 10/11/2026
+  → a **produção `/exec` passou a servir o código atual** (P0-1 + P0-2 + P0-3).
+  Antes disso, `@550` era a **Versão 550 de 09/11 08:06**, criada **entre** o
+  push do P0-1 (08:02) e o do P0-2 (08:36) — por isso todo probe anterior ali
+  mostrava `bootstrap: false` e `var t0 = tok()`. **Nenhuma função pública nova
+  foi criada** (o P0-3 só mexe em cliente): suíte v1.21 (485/485) e
+  `diagnosticarSistema()` v4.20 continuam válidos sem nova execução.
+- **Escopo:** `menuPrincipal.html` + documentação (`Agents.js` v5.41, memória
+  v23, checkpoint). `node --check`, `git diff --check` e escopo clasp 18/18 OK.
+- **Próximo lote:** **P0-4** (lazy load de jQuery/Select2/jsPDF/FontAwesome).
+  P0-5 e P0-6 continuam pendentes; a validação visual da coluna MARCA no deploy
+  também.
 
 ### Ajustes de UI da aba Licitações (aplicados em 28/10/2026, aguardam validação no deploy)
 

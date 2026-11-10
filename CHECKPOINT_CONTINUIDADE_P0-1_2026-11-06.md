@@ -335,11 +335,50 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
   `moduloUsuarios.html:1943` e `moduloFornecedores.html:807` ainda nascem com
   `timeoutMin: 15` — mesma classe do problema, lote próprio.
 - **Limpeza OBRIGATÓRIA no fechamento do P0-3 (junto com a evidência do probe):**
-  a linha da tabela **P0-3** em `sigasMemory.md:251` (e o espelho
+  ~~a linha da tabela **P0-3** em `sigasMemory.md:251` (e o espelho
   `sigasMemory.js:265`, gerado do .md) ainda diz *"não commitado, enviado ou
-  deployado"* — falso desde o `369c8ce`. Nesse mesmo commit: trocar o status da
-  coluna para **concluído** (ou mantê-lo PENDENTE, conforme o probe), atualizar o
-  item **3** do "PLANO DE AÇÃO" ("correção parcial" / "falta testar no /dev") e
-  o cabeçalho (Versão/HEAD). **Não editar antes do probe.** Não tocar nas
-  entradas datadas de histórico (`Agents.js:963,969` e "Registro do estado
-  atual — 09/11/2026"), que são verdadeiras para a data em que foram escritas.
+  deployado"*~~ → **FEITO em 10/11/2026:** linha da tabela, item **3** do
+  "PLANO DE AÇÃO" e cabeçalho (v23/HEAD) atualizados no commit de fechamento.
+  As entradas datadas de histórico (`Agents.js:963,969` e "Registro do estado
+  atual — 09/11/2026") **não foram reescritas** — são verdadeiras para a data
+  em que foram escritas.
+
+## P0-3 — CONCLUÍDO (10/11/2026)
+
+> Este bloco **supera** o "Próximo passo" acima: o P0-3 foi validado e fechado.
+
+- **4 caminhos validados no `/dev` (deployment Head):**
+
+  | Caminho | Evidência real |
+  |---|---|
+  | Código servido = P0-3 | `pred_cruto: true` · `t0_antigo: false` · `validacaoInicial: false` · `fallback_NOVO_2020: true` · `fallback_ANTIGO_1520: false` · `trechoWatchdog` literal com `p.avisoSeg < p.timeoutMin * 60` e `defaults 20/20` |
+  | Sucesso | `[SIGAS WD v2.6] params servidor: {"avisoSeg":20,"validadeHoras":24,"timeoutMin":20}`; `WD.params` = `20/20/24` |
+  | Token inválido | token inválido em `localStorage` → reload → `ℹ️ [SIGAS] Nenhum token encontrado. Aguardando login manual.`, sem menu, sem card ADMIN |
+  | Resposta inválida | predicado: `timeout_zero`, `aviso_negativo`, `janela_maior`, `tipos_incorretos`, `nulo`, `indefinido` → **todos** `{20,20}`; `servidor_real` passa |
+  | Falha assíncrona | não forçável em runtime sem alterar código — coberto por `withFailureHandler` + `catch` com fallback idêntico no fonte (limitação registrada, não presumida) |
+
+- **Causa de todos os probes anteriores falharem (guardar):** a página do app
+  está em **`UserHtmlFrame(UserCodeAppPanel)`**, não em `top` nem no frame de
+  2 KB. `top` é o **shell de sandbox do Google** (`goog.script.init` +
+  `sandboxFrame`, lista `functionNames` com `\x22`) — por isso devolvia
+  `_bootstrapApp: true` sem `#cardsGrid`; e `userCodeAppPanel?createOAuthDialog=true`
+  (2 KB, filho `/blank`) é o **harnês do OAuth**. Depois de reload o seletor
+  lista os dois com nome parecido: **reconfirmar sempre com `wd: true` +
+  `pagina: "MENU"`**. `location.reload()` dentro do frame do app dá tela
+  branca (sem `?page=menu`) — recarregar a **aba inteira** (F5).
+- **Deploy:** o proprietário implantou a **Versão 553** no `Teste4` (10/11) →
+  **produção `/exec` promovida para o código atual** (P0-1 + P0-2 + P0-3).
+  O `@550` anterior era a Versão 550 de 09/11 **08:06**, criada entre o push do
+  P0-1 (08:02) e o do P0-2 (08:36) — por isso não tinha `_bootstrapApp`.
+- **Contratos:** nenhuma função pública nova → suíte v1.21 (485/485) e
+  `diagnosticarSistema()` v4.20 seguem válidos sem nova execução.
+- **Limpeza aplicada:** linha da tabela **P0-3** em `sigasMemory.md` (o "não
+  commitado, enviado ou deployado"), item **3** do PLANO DE AÇÃO, cabeçalho
+  (memória **v23**) e `Agents.js` **v5.41**. Entradas datadas de histórico
+  preservadas como estão.
+- **Escopo:** `menuPrincipal.html` + documentação. `node --check`,
+  `git diff --check` e escopo clasp **18/18** OK. Espelho regenerado pelo
+  script (nunca editado à mão).
+- **Próximo lote seguro:** **P0-4** (lazy load de jQuery/Select2/jsPDF/
+  FontAwesome). P0-5 e P0-6 pendentes; validação visual da coluna MARCA no
+  deploy pendente.
