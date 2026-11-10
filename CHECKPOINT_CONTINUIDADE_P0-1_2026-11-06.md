@@ -383,10 +383,14 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
   FontAwesome). P0-5 e P0-6 pendentes; validação visual da coluna MARCA no
   deploy pendente.
 
-## P0-4 — APLICADO (10/11/2026), validação pendente
+## P0-4 — APLICADO (10-11/11/2026), validação pendente
 
-> Commit **`bebb441`** (5 HTMLs). **Não validado no navegador e não enviado ao
-> Apps Script** — não marcar fechado antes do probe (mesma régua do P0-3).
+> Commits **`bebb441`** (código), `2463e79` + `dc3d323` (documentação).
+> **Enviado ao Apps Script** (`clasp push --force`, 18 arquivos, 11/11/2026
+> 11:28:57) e publicado na implantação de teste **`@556 - P0-4 validacao`**
+> (`AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA`).
+> **Produção intocada em `@553 - Teste4.1`.** Ainda **não validado no
+> navegador** — não marcar fechado antes do probe (mesma régua do P0-3).
 
 - **Mudanças:** helper inline `window.sigasLazy` nos 3 módulos (carregamento
   memoizado + predicado de prontidão: só resolve com `jQuery.fn.select2` e
@@ -409,9 +413,16 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
   os 4 filtros em select2 + PDF no clique; Usuários — aba Logs com select2,
   "Limpar", PDF dos logs e PDF de Diagnóstico; Fornecedores — **zero** request
   para jquery/select2 no Network + PDF; login/menu — ícones FontAwesome
-  aparecendo; console sem `Uncaught`/`TypeError` em nenhuma tela.
+  aparecendo; console sem `Uncaught`/`TypeError` em nenhuma tela; **fallback
+  nativo** (bloquear `code.jquery.com`/`cdn.jsdelivr.net` → a tela não pode
+  quebrar).
+- **Onde validar:** URL da `@556` =
+  `https://script.google.com/macros/s/AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA/exec`.
+  O `/exec` da `@553` **não** tem o P0-4 (`p04: false`). O probe tem de rodar no
+  frame `UserHtmlFrame(UserCodeAppPanel)` (o app), não no shell `top`.
 - **Contratos:** sem função pública nova → suíte v1.21 (485/485) e
   `diagnosticarSistema()` v4.20 seguem válidos sem nova execução.
-- **Depois da validação:** subir com `clasp push --force` (18 arquivos), marcar
-  P0-4 como FECHADO na tabela/plano/cabeçalho da memória e seguir para
-  **P0-5** (cache de validação de sessão, `uteis.js`).
+- **Depois da validação:** marcar P0-4 como FECHADO na tabela/plano/cabeçalho
+  da memória (→ v25) e no `Agents.js` (→ v5.43), criar novo deployment
+  promovendo o HEAD e seguir para **P0-5** (cache de validação de sessão,
+  `uteis.js`).

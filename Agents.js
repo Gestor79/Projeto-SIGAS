@@ -21,7 +21,7 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.42 - **P0-4 aplicado** (commit `bebb441`, 10/11/2026): lazy load de jQuery/Select2/jsPDF/FontAwesome nos 5 HTMLs com helper `sigasLazy` (memoizado + predicado de prontidão), libs mortas removidas de Fornecedores e fallbacks nativos no boot; **validação de runtime PENDENTE** (não marcar fechado antes do probe). P0-1/P0-2/P0-3 seguem fechados; P0-5 e P0-6 pendentes.
+// - Versão do documento: 5.42 - **P0-4 aplicado** (commit `bebb441`, 10/11/2026): lazy load de jQuery/Select2/jsPDF/FontAwesome nos 5 HTMLs com helper `sigasLazy` (memoizado + predicado de prontidão), libs mortas removidas de Fornecedores e fallbacks nativos no boot; **enviado ao Apps Script** em 11/11/2026 (`clasp push --force` 11:28:57) e publicado na implantação de teste **`@556 - P0-4 validacao`** (produção `@553` intocada); **validação de runtime PENDENTE** (não marcar fechado antes do probe). P0-1/P0-2/P0-3 seguem fechados; P0-5 e P0-6 pendentes.
 //   Ajustes aplicados em `moduloLicitados.html` (v2.8 mantida): (8) fornecedor do workspace
 //   aplicado aos itens sem fornecedor ao salvar Lote da nova ATA; (9) coluna MARCA na tabela
 //   "Itens da Ata" com largura fixa (table-layout: fixed, width: 12%, min-width: 100px, !important)
@@ -1049,9 +1049,13 @@
 //   paint; ícones podem "piscar", aceito). Validação local: 18 blocos `<script>`
 //   inline com `node --check` (0 falhas), teste do `sigasLazy` com DOM/CDN
 //   simulados (22 asserts) e dos fallbacks sem jQuery (7 asserts) — todos
-//   verdes; `git diff --check` limpo; escopo clasp 18/18. **Ainda NÃO enviado
-//   ao Apps Script e NÃO validado no navegador** — checklist de probe registrado
-//   em `sigasMemory.md` (seção "P0-4 — APLICADO, VALIDAÇÃO PENDENTE"). Sem
+//   verdes; `git diff --check` limpo; escopo clasp 18/18. **Enviado ao Apps
+//   Script** em 11/11/2026 (`clasp push --force`, 18 arquivos, 11:28:57) e
+//   publicado na implantação de teste **`@556 - P0-4 validacao`**
+//   (`AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA`);
+//   **produção intocada em `@553 - Teste4.1`**. **AINDA NÃO validado no
+//   navegador** — checklist de probe registrado em `sigasMemory.md` (seção
+//   "P0-4 — APLICADO, VALIDAÇÃO PENDENTE"). Sem
 //   função pública nova: suíte v1.21 (485/485) e `diagnosticarSistema()` v4.20
 //   seguem válidos. P0-5 e P0-6 continuam pendentes.
 //

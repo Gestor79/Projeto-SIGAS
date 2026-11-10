@@ -24,10 +24,10 @@
 // **Validade** da tabela principal de Licitações. Não alterar os seletores
 // `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
 //
-// **Versão:** v24 · **Criada em:** 20/10/2026 · **Atualizada em:** 10/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+// **Versão:** v24 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-// **HEAD do repositório:** `bebb441` (**P0-4 aplicado** — lazy load de jQuery/Select2/jsPDF/FontAwesome nos 5 HTMLs; **validação de runtime pendente**) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@553`** (o proprietário implantou a Versão 553 em 10/11/2026 — a produção `/exec` serve o código do P0-1+P0-2+P0-3; **o P0-4 ainda não foi enviado ao Apps Script**)
+// **HEAD do repositório:** `dc3d323` (**P0-4 aplicado** — lazy load de jQuery/Select2/jsPDF/FontAwesome nos 5 HTMLs; **enviado ao Apps Script** em 11/11/2026 11:28:57; **validação de runtime pendente**) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@553`** (produção serve o código do P0-1+P0-2+P0-3; **sem o P0-4**) · **Implantação de teste do P0-4:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`**
 //
 // > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 // > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -265,7 +265,7 @@
 // | **P0-1** | Cache `_ssSigas()` | ✅ **Validado e fechado (09/11/2026)** | `uteis.js` — cache por ID ativo. `CACHE-01` 5/5 em duas execuções da v1.20 (474/474, 0 falhas, `diagnosticarSistema()` 0 falhas na v4.19). Tempos: 328,45s (sem cache) / 339,58s / 197,23s (com cache) — variação entre execuções >> efeito do cache, logo **sem evidência de ganho de tempo** |
 // | **P0-2** | Bootstrap único `_bootstrapApp()` | ✅ **Aplicado, fechado e validado no navegador (09/11/2026)** | `config.js` com `_bootstrapApp(token)`; `menuPrincipal.html` v2.9 usa 1 chamada. Suíte v1.21: 485/485, 0 falhas, 323,10s; `CONS-01` 38/38. Diagnóstico v4.20: 20 ok / 5 avisos / 0 falhas, 93 funções. `/dev`: `menu: true`, `bootstrap: true`, sessão válida, sem redirecionamento para login. | |
 // | **P0-3** | Chamadas paralelas | ✅ **FECHADO (10/11/2026)** | `WD` nasce `{timeoutMin: 20, avisoSeg: 20}`; `obterParametrosSessao()` com validação (`timeoutMin > 0`, `avisoSeg >= 0`, `avisoSeg < timeoutMin*60`), `withFailureHandler` e fallback 20/20 em todos os ramos; `validarToken(t0)` inicial removida porque `_bootstrapApp(token)` valida a sessão. **Validado no `/dev` (10/11):** marcadores `pred_cruto: true`, `t0_antigo: false`, `fallback_NOVO_2020: true`, `trechoWatchdog` literal com o predicado; `params servidor: {"avisoSeg":20,"validadeHoras":24,"timeoutMin":20}`; token inválido → fail-closed ("Nenhum token encontrado. Aguardando login manual", sem card ADMIN); predicado lógico → 6 ramos inválidos caem em `{20,20}`. | |
-// | **P0-4** | Lazy load de bibliotecas | 🟡 **Aplicado (10/11/2026); validação de runtime pendente** | Helper `sigasLazy` (carregamento memoizado + predicado de prontidão) nos 3 módulos: jsPDF/autoTable só no clique do botão PDF; jQuery/Select2 pré-carregados em background em Licitados (boot os usa) e só na aba Logs em Usuários; **removidos** de Fornecedores (nunca usados); FontAwesome vira CSS não bloqueante (`media="print"` + `onload`) nos 5 HTMLs. Fallbacks nativos (`<select>` sem select2) no boot. Commit `bebb441` — **ainda não enviado ao Apps Script** |
+// | **P0-4** | Lazy load de bibliotecas | 🟡 **Aplicado (10/11/2026); validação de runtime pendente** | Helper `sigasLazy` (carregamento memoizado + predicado de prontidão) nos 3 módulos: jsPDF/autoTable só no clique do botão PDF; jQuery/Select2 pré-carregados em background em Licitados (boot os usa) e só na aba Logs em Usuários; **removidos** de Fornecedores (nunca usados); FontAwesome vira CSS não bloqueante (`media="print"` + `onload`) nos 5 HTMLs. Fallbacks nativos (`<select>` sem select2) no boot. Commit `bebb441` — **enviado ao Apps Script** (`clasp push --force`, 18 arquivos, 11/11/2026 11:28:57); implantação de teste `@556 - P0-4 validacao`; **produção segue em `@553`** |
 // | **P0-5** | Cache de validação de sessão | ❌ **NÃO aplicado** | `validarTokenSessao` lê SESSOES inteira a cada ping do watchdog |
 // | **P0-6** | Avatar adiado | ⚠️ **Parcial** | `menuPrincipal.html:1049-1050` tem `setTimeout(..., 1000)` fixo; não existe nos outros HTMLs |
 //
@@ -1497,10 +1497,14 @@
 //   P0-5 e P0-6 continuam pendentes; a validação visual da coluna MARCA no deploy
 //   também.
 //
-// ### P0-4 — APLICADO, VALIDAÇÃO PENDENTE (10/11/2026)
+// ### P0-4 — APLICADO, VALIDAÇÃO PENDENTE (10-11/11/2026)
 //
-// > Commit `bebb441` (5 HTMLs). **Ainda não validado no navegador e não enviado
-// > ao Apps Script** — não marcar como fechado antes do probe, como no P0-3.
+// > Commits `bebb441` (código) + `2463e79`/`dc3d323` (documentação). **Enviado ao
+// > Apps Script** (`clasp push --force`, 18 arquivos, 11/11/2026 11:28:57) e
+// > publicado na implantação de teste **`@556 - P0-4 validacao`**
+// > (`AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA`).
+// > **Produção intocada em `@553 - Teste4.1`.** Ainda **não validado no
+// > navegador** — não marcar como fechado antes do probe, como no P0-3.
 //
 // **O que mudou**
 //
@@ -1539,6 +1543,17 @@
 // 4. **Login e Menu:** ícones FontAwesome aparecem (podem "piscar" — aceito);
 //    nenhum erro de console.
 // 5. Console: sem `Uncaught ReferenceError`/`TypeError` em nenhuma tela.
+// 6. **Fallback nativo quando a CDN falhar:** bloquear `code.jquery.com` /
+//    `cdn.jsdelivr.net` no DevTools (Network → *Block request URL*) e recarregar
+//    → a tela **não pode quebrar**; os filtros caem para `<select>` nativo
+//    (aceito: sem select2) e a tabela continua renderizando.
+//
+// **Onde validar (11/11/2026):** a URL que serve o código do P0-4 é a da
+// implantação **`@556 - P0-4 validacao`**:
+// `https://script.google.com/macros/s/AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA/exec`.
+// O `/exec` de `@553` (produção) **não** tem o P0-4 — é por isso que ele devolve
+// `p04: false`. No DevTools, o probe tem de rodar no frame
+// `UserHtmlFrame(UserCodeAppPanel)` (o app), não no shell `top`.
 //
 // **Riscos conhecidos:** se a CDN cair no meio, os fallbacks nativos mantêm a
 // tela funcional (pior caso: filtros sem select2) — **melhor do que antes**, quando
