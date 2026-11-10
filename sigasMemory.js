@@ -24,10 +24,10 @@
 // **Validade** da tabela principal de Licitações. Não alterar os seletores
 // `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
 //
-// **Versão:** v23 · **Criada em:** 20/10/2026 · **Atualizada em:** 10/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+// **Versão:** v24 · **Criada em:** 20/10/2026 · **Atualizada em:** 10/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-// **HEAD do repositório:** `369c8ce` (P0-1 + P0-2 + P0-3 commitados; **P0-3 validado no `/dev` e FECHADO em 10/11/2026**) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@553`** (o proprietário implantou a Versão 553 em 10/11/2026 — a produção `/exec` passou a servir o código atual; antes disso estava em `@550`, Versão 550 de 09/11 08:06, que **não tinha nem o P0-2**)
+// **HEAD do repositório:** `bebb441` (**P0-4 aplicado** — lazy load de jQuery/Select2/jsPDF/FontAwesome nos 5 HTMLs; **validação de runtime pendente**) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@553`** (o proprietário implantou a Versão 553 em 10/11/2026 — a produção `/exec` serve o código do P0-1+P0-2+P0-3; **o P0-4 ainda não foi enviado ao Apps Script**)
 //
 // > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 // > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -254,7 +254,9 @@
 // > **P0-2 aplicado e fechado (09/11/2026)** — `_bootstrapApp(token)` substitui as 3
 // > chamadas iniciais do menu por 1 (sessão + usuário + versão em uma resposta).
 // > **P0-3 aplicado, validado no navegador e FECHADO (10/11/2026).**
-// > P0-4, P0-5 e P0-6 continuam não aplicados. Plano de ação documentado abaixo.
+// > **P0-4 aplicado em 10/11/2026 (commit `bebb441`), validação de runtime pendente**
+// > — ver seção **P0-4 — APLICADO, VALIDAÇÃO PENDENTE** abaixo. P0-5 e P0-6
+// > continuam não aplicados. Plano de ação documentado abaixo.
 //
 // ### Estado real das otimizações de performance (05/11/2026, revisto em 06/11/2026)
 //
@@ -263,7 +265,7 @@
 // | **P0-1** | Cache `_ssSigas()` | ✅ **Validado e fechado (09/11/2026)** | `uteis.js` — cache por ID ativo. `CACHE-01` 5/5 em duas execuções da v1.20 (474/474, 0 falhas, `diagnosticarSistema()` 0 falhas na v4.19). Tempos: 328,45s (sem cache) / 339,58s / 197,23s (com cache) — variação entre execuções >> efeito do cache, logo **sem evidência de ganho de tempo** |
 // | **P0-2** | Bootstrap único `_bootstrapApp()` | ✅ **Aplicado, fechado e validado no navegador (09/11/2026)** | `config.js` com `_bootstrapApp(token)`; `menuPrincipal.html` v2.9 usa 1 chamada. Suíte v1.21: 485/485, 0 falhas, 323,10s; `CONS-01` 38/38. Diagnóstico v4.20: 20 ok / 5 avisos / 0 falhas, 93 funções. `/dev`: `menu: true`, `bootstrap: true`, sessão válida, sem redirecionamento para login. | |
 // | **P0-3** | Chamadas paralelas | ✅ **FECHADO (10/11/2026)** | `WD` nasce `{timeoutMin: 20, avisoSeg: 20}`; `obterParametrosSessao()` com validação (`timeoutMin > 0`, `avisoSeg >= 0`, `avisoSeg < timeoutMin*60`), `withFailureHandler` e fallback 20/20 em todos os ramos; `validarToken(t0)` inicial removida porque `_bootstrapApp(token)` valida a sessão. **Validado no `/dev` (10/11):** marcadores `pred_cruto: true`, `t0_antigo: false`, `fallback_NOVO_2020: true`, `trechoWatchdog` literal com o predicado; `params servidor: {"avisoSeg":20,"validadeHoras":24,"timeoutMin":20}`; token inválido → fail-closed ("Nenhum token encontrado. Aguardando login manual", sem card ADMIN); predicado lógico → 6 ramos inválidos caem em `{20,20}`. | |
-// | **P0-4** | Lazy load de bibliotecas | ❌ **NÃO aplicado** | jQuery/Select2/jsPDF/FontAwesome carregam no `<head>` de toda abertura |
+// | **P0-4** | Lazy load de bibliotecas | 🟡 **Aplicado (10/11/2026); validação de runtime pendente** | Helper `sigasLazy` (carregamento memoizado + predicado de prontidão) nos 3 módulos: jsPDF/autoTable só no clique do botão PDF; jQuery/Select2 pré-carregados em background em Licitados (boot os usa) e só na aba Logs em Usuários; **removidos** de Fornecedores (nunca usados); FontAwesome vira CSS não bloqueante (`media="print"` + `onload`) nos 5 HTMLs. Fallbacks nativos (`<select>` sem select2) no boot. Commit `bebb441` — **ainda não enviado ao Apps Script** |
 // | **P0-5** | Cache de validação de sessão | ❌ **NÃO aplicado** | `validarTokenSessao` lê SESSOES inteira a cada ping do watchdog |
 // | **P0-6** | Avatar adiado | ⚠️ **Parcial** | `menuPrincipal.html:1049-1050` tem `setTimeout(..., 1000)` fixo; não existe nos outros HTMLs |
 //
@@ -406,7 +408,7 @@
 //
 // ### P0 de performance — PLANO DE AÇÃO (05/11/2026)
 //
-// > **P0-1, P0-2 e P0-3 estão FECHADOS.** P0-1 e P0-2 validados em 09/11 (`testarSistemaCompleto()` 485/485; `diagnosticarSistema()` v4.20 com 0 falhas; `/dev` com `menu: true` e `bootstrap: true`). **P0-3 validado no `/dev` em 10/11/2026** (código servido comprovado, params do servidor 20/20, fail-closed com token inválido, predicado lógico em todos os ramos). **O próximo passo é P0-4.**
+// > **P0-1, P0-2 e P0-3 estão FECHADOS.** P0-1 e P0-2 validados em 09/11 (`testarSistemaCompleto()` 485/485; `diagnosticarSistema()` v4.20 com 0 falhas; `/dev` com `menu: true` e `bootstrap: true`). **P0-3 validado no `/dev` em 10/11/2026** (código servido comprovado, params do servidor 20/20, fail-closed com token inválido, predicado lógico em todos os ramos). **P0-4 aplicado em 10/11/2026 (`bebb441`), aguardando validação no navegador** (3 telas + login/menu); depois dele, P0-5 e P0-6.
 // > ordem correta de aplicação dos demais:
 //
 // 1. ✅ **P0-1 — Cache `_ssSigas()`** (`uteis.js:28-44`) — **APLICADO, validado e fechado em 09/11/2026**.
@@ -440,6 +442,8 @@
 //    - **Risco:** Baixo — fechado com evidência.
 //
 // 4. **P0-4 — Lazy load de bibliotecas** (HTMLs)
+//    - **Status:** 🟡 **APLICADO em 10/11/2026 (`bebb441`); validação de runtime
+//      PENDENTE** (ver seção própria abaixo).
 //    - **Ação:** carregar jQuery/Select2/jsPDF/FontAwesome dinamicamente na
 //      primeira ação que precisa, não no `<head>`.
 //    - **Efeito:** 30% mais rápido no initial load.
@@ -1493,6 +1497,54 @@
 // - **Próximo lote:** **P0-4** (lazy load de jQuery/Select2/jsPDF/FontAwesome).
 //   P0-5 e P0-6 continuam pendentes; a validação visual da coluna MARCA no deploy
 //   também.
+//
+// ### P0-4 — APLICADO, VALIDAÇÃO PENDENTE (10/11/2026)
+//
+// > Commit `bebb441` (5 HTMLs). **Ainda não validado no navegador e não enviado
+// > ao Apps Script** — não marcar como fechado antes do probe, como no P0-3.
+//
+// **O que mudou**
+//
+// | Arquivo | Mudança |
+// |---|---|
+// | `moduloFornecedores.html` | jQuery + Select2 (JS e CSS) **removidos** — nunca eram usados (0 ocorrências de `$`/`jQuery`/`select2`); jsPDF/autoTable sob demanda; FontAwesome não bloqueante |
+// | `moduloUsuarios.html` | jQuery/Select2 fora do fluxo de carga: pré-carregados **só quando ocioso** e aguardados na 1ª abertura da aba Logs; guarda `throw "jQuery não carregou"` virou `console.info`; `aplicarFiltrosLogs`/`btnLimparLogs`/leitura do PDF passaram a usar `_selVal`/`_selLimpar` (nativos); jsPDF sob demanda |
+// | `moduloLicitados.html` | jQuery/Select2 pré-carregados em **background** (o boot dos filtros usa); `popularSelectsRecebidos()` virou assíncrona e `aplicarFiltros()` só roda depois (ordem preservada); `fillSelect2`/`_licSelect2`/`_licSelect2Obj` têm **fallback nativo**; `limparFiltros`/`limparFiltrosLic` via `_selLimpar`; jsPDF sob demanda (4 botões) |
+// | `index.html`, `menuPrincipal.html` | FontAwesome com `media="print" onload="this.media='all'"` (não bloqueia o paint) |
+// | Os 3 módulos | Helper inline `window.sigasLazy`: `script(url, predicado)` memoizado (1 request por URL, remove do cache em erro para permitir retry), `jQuerySelect2()` e `libPdf()` — só resolve quando o global existe (`jQuery.fn.select2`, `jsPDF.API.autoTable`) |
+//
+// **Pontos de integração (7 botões PDF):** `gerarPdfRecebidos`,
+// `gerarPdfRecebimentoList`, `gerarPdfRegistroRecebimento(dados)`,
+// `gerarPdfLicitacoes`, `gerarPdfLogs`, `gerarPdfDiagnosticoCliente`,
+// `gerarPdfFornecedores` — todos com o padrão
+// `if (!window.jspdf…) { sigasLazy.libPdf().then(reexecuta).catch(exibirMsg); return; }`.
+//
+// **Validações executadas (local, 10/11/2026)**
+//
+// - 18 blocos `<script>` inline extraídos dos 5 HTMLs → `node --check` **0 falhas**;
+// - teste do `sigasLazy` extraído com DOM/CDN simulados → **22 asserts, 0 falhas**
+//   (ordem jspdf→autotable, resolução só com os globals, memoização);
+// - teste dos fallbacks sem jQuery (`fillSelect2`, `_selLimpar`,
+//   `popularSelectsLogs`, `_selVal`) → **7 asserts, 0 falhas**;
+// - `git diff --check` limpo; escopo clasp **18/18**.
+//
+// **Checklist de validação no navegador (PENDENTE)**
+//
+// 1. **Licitados:** boot com tabela + 4 filtros em select2 (não nativos);
+//    `Ctrl+R` → no Network os 4 CDN entram **async** (nenhum bloqueando o parse);
+//    botão de PDF baixa jsPDF no clique e gera o arquivo; "Limpar filtros".
+// 2. **Usuários:** boot sem depender de jQuery; aba Logs → select2 nos filtros;
+//    botões "Limpar" e "PDF dos logs"; Diagnóstico → PDF.
+// 3. **Fornecedores:** abre sem nenhum request para jquery/select2 no Network;
+//    botão PDF funciona.
+// 4. **Login e Menu:** ícones FontAwesome aparecem (podem "piscar" — aceito);
+//    nenhum erro de console.
+// 5. Console: sem `Uncaught ReferenceError`/`TypeError` em nenhuma tela.
+//
+// **Riscos conhecidos:** se a CDN cair no meio, os fallbacks nativos mantêm a
+// tela funcional (pior caso: filtros sem select2) — **melhor do que antes**, quando
+// a falha de CDN quebrava o boot. A ordem `aplicarFiltros` depois dos selects pode
+// atrasar a 1ª renderização da tabela em ~100-300 ms apenas na 1ª carga.
 //
 // ### Ajustes de UI da aba Licitações (aplicados em 28/10/2026, aguardam validação no deploy)
 //

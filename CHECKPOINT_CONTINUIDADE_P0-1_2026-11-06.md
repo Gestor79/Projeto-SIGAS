@@ -382,3 +382,36 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
 - **Próximo lote seguro:** **P0-4** (lazy load de jQuery/Select2/jsPDF/
   FontAwesome). P0-5 e P0-6 pendentes; validação visual da coluna MARCA no
   deploy pendente.
+
+## P0-4 — APLICADO (10/11/2026), validação pendente
+
+> Commit **`bebb441`** (5 HTMLs). **Não validado no navegador e não enviado ao
+> Apps Script** — não marcar fechado antes do probe (mesma régua do P0-3).
+
+- **Mudanças:** helper inline `window.sigasLazy` nos 3 módulos (carregamento
+  memoizado + predicado de prontidão: só resolve com `jQuery.fn.select2` e
+  `jsPDF.API.autoTable` prontos; sai do cache em erro para permitir retry);
+  jsPDF/autoTable **só no clique** dos 7 botões de PDF; jQuery/Select2 em
+  background no Licitados (boot os usa) e **só na aba Logs** no Usuários;
+  **removidos** do Fornecedores (nunca usados — 0 ocorrências de `$`/`jQuery`);
+  FontAwesome não bloqueante (`media="print" onload`) nos 5 HTMLs.
+- **Resiliência nova:** fallbacks para `<select>` nativo em `fillSelect2`,
+  `_licSelect2`, `_licSelect2Obj` e `popularSelectsLogs`, e helpers
+  `_selVal`/`_selLimpar` (leitura/gravação sem jQuery). Antes, uma falha de CDN
+  quebrava o boot do Licitados e derrubava a página do Usuários
+  (`throw "jQuery não carregou"`); agora a tela continua funcional.
+- **Validação local (10/11):** 18 blocos `<script>` inline → `node --check` 0
+  falhas; teste do `sigasLazy` extraído com DOM/CDN simulados → 22 asserts 0
+  falhas (ordem jspdf→autotable, resolução só com globals, memoização); teste
+  dos fallbacks sem jQuery → 7 asserts 0 falhas; `git diff --check` limpo;
+  escopo clasp 18/18.
+- **Checklist de probe (PENDENTE, ver `sigasMemory.md`):** Licitados — boot com
+  os 4 filtros em select2 + PDF no clique; Usuários — aba Logs com select2,
+  "Limpar", PDF dos logs e PDF de Diagnóstico; Fornecedores — **zero** request
+  para jquery/select2 no Network + PDF; login/menu — ícones FontAwesome
+  aparecendo; console sem `Uncaught`/`TypeError` em nenhuma tela.
+- **Contratos:** sem função pública nova → suíte v1.21 (485/485) e
+  `diagnosticarSistema()` v4.20 seguem válidos sem nova execução.
+- **Depois da validação:** subir com `clasp push --force` (18 arquivos), marcar
+  P0-4 como FECHADO na tabela/plano/cabeçalho da memória e seguir para
+  **P0-5** (cache de validação de sessão, `uteis.js`).

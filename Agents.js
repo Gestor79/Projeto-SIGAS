@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.41 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.42 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,7 +21,7 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.41 - P0-3 **validado no `/dev` e FECHADO** em 10/11/2026 (código servido comprovado, params 20/20 do servidor, fail-closed com token inválido, predicado lógico em todos os ramos); produção `/exec` promovida para a **Versão 553** (Teste4) pelo proprietário; P0-1/P0-2 seguem validados; P0-4 é o próximo lote.
+// - Versão do documento: 5.42 - **P0-4 aplicado** (commit `bebb441`, 10/11/2026): lazy load de jQuery/Select2/jsPDF/FontAwesome nos 5 HTMLs com helper `sigasLazy` (memoizado + predicado de prontidão), libs mortas removidas de Fornecedores e fallbacks nativos no boot; **validação de runtime PENDENTE** (não marcar fechado antes do probe). P0-1/P0-2/P0-3 seguem fechados; P0-5 e P0-6 pendentes.
 //   Ajustes aplicados em `moduloLicitados.html` (v2.8 mantida): (8) fornecedor do workspace
 //   aplicado aos itens sem fornecedor ao salvar Lote da nova ATA; (9) coluna MARCA na tabela
 //   "Itens da Ata" com largura fixa (table-layout: fixed, width: 12%, min-width: 100px, !important)
@@ -510,7 +510,7 @@
 // | moduloUsuarios.html    | v3.6 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B) e navegação com ?t=token + strip (C21). v3.6: dialog da engrenagem ganhou o botão **Ambiente de Testes** (`btnAbrirTestes`, ADMIN, abre ?page=testes em nova aba). |
 // | moduloLicitados.html   | v2.8 / w2.6              | Seis abas (Licitações ativa por padrão), Recebimento restaurado, PDFs (6 cards: + Saldo Cancelado, EXCEDENTE em Entregues), loader guard, restore idempotente, watchdog e navegação com ?t=token + strip (C21). v2.8: aba **Licitações** completa (cards 3m/6m, filtros ao digitar, checkbox "Exibir vencidos", workspace "Nova Ata" + modal de item, edição individual, prorrogação, exclusão por item/ATA, link da ata e PDF). Ajustes de UI (28/10/2026): cards 3m/6m mesmo tamanho, CANCELADA em vermelho, card "Itens Válidos" (apenas VÁLIDA), coluna Validade ocultada, colunas centralizadas (exceto DESCRIÇÃO), confirmação real na exclusão de ATA, modais com tamanhos diferenciados. |
 // | moduloFornecedores.html| v1.3 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). |
-// | AGENTS.GS              | documento (v5.41)        | Somente comentários de linha; não usar /* ... */. |
+// | AGENTS.GS              | documento (v5.42)        | Somente comentários de linha; não usar /* ... */. |
 // | sigasMemory.md         | memória viva (v22)       | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
 // | TESTESISTEMA.GS        | v1.21                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de **35 casos** (cobertura **93/93** com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS com 19 códigos) e regressão por bug (R14). v1.16: restauração da suíte real (a versão em produção no commit ffca2c0 era um stub de 2 casos) + RUN-01. v1.17: RUN-01 corrigido após a 1ª execução real (419/408/11) - cobre os dois caminhos de isolamento e prova que a cópia da suíte sobrevive ao run. v1.18: 2ª execução real (421/410/11, todas no RUN-01) mostrou typo do TESTE no filtro por módulo; o módulo agora vem do catálogo (PARSER-01). Executada em 27/10/2026: **422/422, RUN-01 79/79**. v1.19: casos **LICIT-01..03** (CRUD da ata em lote, prorrogação e opções/guard). v1.20: **CACHE-01** (P0-1) — executada em 09/11/2026 com **474/474, 35 casos, 0 falhas** (339,58s e 197,23s). v1.21 (P0-2): 11 asserções de `_bootstrapApp` no CONS-01; executada em 09/11/2026 com **485/485, 35 casos, 0 falhas, 323,10s**. |
 // | TESTESRUNNER.GS        | v1.2                     | Fase 2 — runner FATIADO do Ambiente de Testes: `testarAmbiente` (boot real: versão, usuário/permissão, planilha, abas do contrato + TESTES/TESTES_DETALHES, estado ativo, catálogo + cobertura, mapa de erros, histórico, detalhes por runId, fontes do frontend), `testesIniciar` (cópia isolada C48 + estado; v1.2: dentro da suíte REUTILIZA a cópia temporária), `testesStatus`, `testesExecutarProximo` (1 caso por fatia), `testesFinalizar` (histórico + lixeira, exceto cópia reutilizada), `testesForcarLimpeza` e `testesRegistrarResultadosNavegador`. 6 escritas exigem ADMIN (C02); o boot exige leitura (C04). Estado em Script Properties (9KB/valor) e evidência em TESTES_DETALHES. |
@@ -1027,6 +1027,33 @@
 //   Commits: `369c8ce` (código), `de368be` (docs), `120d1d2` (limpeza
 //   agendada no checkpoint). Próximo lote: **P0-4** (lazy load de
 //   jQuery/Select2/jsPDF/FontAwesome).
+// - 10/11 (P0-4 aplicado, validação pendente): commit `bebb441` — 5 HTMLs.
+//   Helper inline `window.sigasLazy` (nos 3 módulos): `script(url, predicado)`
+//   memoizado (1 request por URL; sai do cache em erro para permitir retry),
+//   `jQuerySelect2()` e `libPdf()` — só resolvem quando o global existe
+//   (`jQuery.fn.select2`, `jsPDF.API.autoTable`). jsPDF/autoTable saíram dos 3
+//   `<head>`/corpos e só carregam no clique dos **7 botões de PDF**
+//   (`gerarPdfRecebidos`, `gerarPdfRecebimentoList`,
+//   `gerarPdfRegistroRecebimento(dados)`, `gerarPdfLicitacoes`, `gerarPdfLogs`,
+//   `gerarPdfDiagnosticoCliente`, `gerarPdfFornecedores`), com o padrão
+//   `if (!window.jspdf…) { sigasLazy.libPdf().then(reexecuta).catch(msg); return; }`.
+//   Por arquivo: **Fornecedores** — jQuery/Select2 (JS+CSS) **removidos** (0
+//   ocorrências de uso); **Usuários** — jQuery/Select2 pré-carregados só quando
+//   ocioso, guarda `throw "jQuery não carregou"` virou `console.info`, filtros
+//   do Logs passaram a usar `_selVal`/`_selLimpar`; **Licitados** —
+//   jQuery/Select2 pré-carregados em background porque o boot dos filtros usa,
+//   `popularSelectsRecebidos()` virou assíncrona (a `aplicarFiltros()` só roda
+//   depois, preservando a ordem) e `fillSelect2`/`_licSelect2`/`_licSelect2Obj`
+//   ganharam fallback para `<select>` nativo; **login/menu + 3 módulos** —
+//   FontAwesome com `media="print" onload="this.media='all'"` (não bloqueia o
+//   paint; ícones podem "piscar", aceito). Validação local: 18 blocos `<script>`
+//   inline com `node --check` (0 falhas), teste do `sigasLazy` com DOM/CDN
+//   simulados (22 asserts) e dos fallbacks sem jQuery (7 asserts) — todos
+//   verdes; `git diff --check` limpo; escopo clasp 18/18. **Ainda NÃO enviado
+//   ao Apps Script e NÃO validado no navegador** — checklist de probe registrado
+//   em `sigasMemory.md` (seção "P0-4 — APLICADO, VALIDAÇÃO PENDENTE"). Sem
+//   função pública nova: suíte v1.21 (485/485) e `diagnosticarSistema()` v4.20
+//   seguem válidos. P0-5 e P0-6 continuam pendentes.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -1143,4 +1170,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.41 =============================================
+// === FIM DO AGENTS_SIGAS v5.42 =============================================
