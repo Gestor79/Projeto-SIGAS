@@ -7,8 +7,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,user-scalable=yes">
   <title>Usuários | SIGAS</title>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+  <!-- P0-4: FontAwesome sem bloqueio do primeiro paint (aplica quando carrega). -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
   <style>
     /* ############################################################ */
     /* ############ BLOCO FRAMEWORK BASE - INÍCIO ################### */
@@ -1382,6 +1382,64 @@
    /* ############ BLOCO: DIAG CONSOLE - CSS - FINAL ############# */
    /* ############################################################ */
   </style>
+  <!-- ############################################################ -->
+  <!-- ###### BLOCO: P0-4 - LAZY LOAD DE BIBLIOTECAS - INÍCIO ##### -->
+  <!-- ############################################################ -->
+  <script>
+  // P0-4 — carregamento sob demanda (não bloqueia parse/paint).
+  // jQuery/Select2 só são usados na aba Logs; jsPDF/autoTable só nos botões PDF.
+  window.sigasLazy = (function () {
+    var cache = {};
+    function script(url, test) {
+      if (typeof test === 'function' && test()) return Promise.resolve();
+      if (cache[url]) return cache[url];
+      cache[url] = new Promise(function (res, rej) {
+        var s = document.createElement('script');
+        s.src = url; s.async = true;
+        s.onload = function () {
+          if (typeof test !== 'function' || test()) { res(); }
+          else { delete cache[url]; rej(new Error('script sem efeito: ' + url)); }
+        };
+        s.onerror = function () { delete cache[url]; rej(new Error('falha ao carregar ' + url)); };
+        document.head.appendChild(s);
+      });
+      return cache[url];
+    }
+    function css(href) {
+      if (document.querySelector('link[href="' + href + '"]')) return;
+      var l = document.createElement('link');
+      l.rel = 'stylesheet'; l.href = href;
+      document.head.appendChild(l);
+    }
+    function jQuerySelect2() {
+      return script('https://code.jquery.com/jquery-3.7.1.min.js',
+        function () { return typeof window.jQuery === 'function'; })
+        .then(function () {
+          css('https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css');
+          return script('https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js',
+            function () { return !!(window.jQuery && window.jQuery.fn && window.jQuery.fn.select2); });
+        });
+    }
+    function libPdf() {
+      return script('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+        function () { return !!(window.jspdf && window.jspdf.jsPDF); })
+        .then(function () {
+          return script('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js',
+            function () { return !!(window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable); });
+        });
+    }
+    return { script: script, css: css, jQuerySelect2: jQuerySelect2, libPdf: libPdf };
+  })();
+  // Pré-carga em background só quando ocioso: o boot desta tela NÃO usa jQuery.
+  (window.requestIdleCallback || function (f) { return setTimeout(f, 2000); })(function () {
+    window.sigasLazy.jQuerySelect2().catch(function (e) {
+      console.warn('[SIGAS P0-4] pré-carga jQuery/Select2 falhou:', e && e.message);
+    });
+  });
+  </script>
+  <!-- ############################################################ -->
+  <!-- ###### BLOCO: P0-4 - LAZY LOAD DE BIBLIOTECAS - FINAL ###### -->
+  <!-- ############################################################ -->
 </head>
 
 <body>
@@ -1692,16 +1750,9 @@
   <!-- ############ BLOCO: MODAIS - FINAL ######################### -->
   <!-- ############################################################ -->
 
-  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-  <!-- ############################################################ -->
-  <!-- ############ BLOCO: PDF LIBS - INÍCIO ###################### -->
-  <!-- ############################################################ -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js"></script>
-  <!-- ############################################################ -->
-  <!-- ############ BLOCO: PDF LIBS - FINAL ####################### -->
-  <!-- ############################################################ -->
+  <!-- P0-4: jQuery/Select2 e jsPDF/autoTable passaram a carregar sob demanda
+       (ver bloco P0-4 no <head>); o boot desta tela não depende deles. -->
+
   <!-- ############################################################ -->
   <!-- ############ BLOCO: LOADING HELPERS - INÍCIO ############### -->
   <!-- ############################################################ -->
@@ -2019,7 +2070,9 @@ else aplicarAvatarTopo();
     document.addEventListener('DOMContentLoaded', function() {
       try {
         console.log("🚀 [SIGAS USUÁRIOS v3.3] Init...");
-        if (typeof jQuery === 'undefined') throw new Error("jQuery não carregou.");
+        // P0-4: jQuery carrega sob demanda (só a aba Logs o usa) — não é mais
+        // pré-requisito do boot. Se ainda não chegou, só avisa.
+        if (typeof jQuery === 'undefined') console.info('[SIGAS P0-4] jQuery em carregamento lazy (usado apenas na aba Logs).');
         var tabs = document.querySelectorAll('.sb-nav-tab');
         for (var i = 0; i < tabs.length; i++) {
           tabs[i].addEventListener('click', function() {
@@ -2332,18 +2385,38 @@ function togglePasswordVisibility(id) { var i = document.getElementById(id), ic 
 
 
 // ✅ v3.4 — loader DOTS padrão (BLOCO: LOADING HELPERS)
+// P0-4: leitura/gravação de <select> sem depender do jQuery. select2 mantém o
+// <select> original sincronizado, então .value funciona nos dois cenários; a
+// gravação usa jQuery apenas quando há instância select2 (para atualizar a UI).
+function _selVal(id) { var el = document.getElementById(id); return el ? el.value : ''; }
+function _selLimpar(id) {
+  var el = document.getElementById(id); if (!el) return;
+  if (window.jQuery && jQuery('#' + id).data('select2')) { jQuery('#' + id).val('').trigger('change'); }
+  else { el.value = ''; }
+}
 function carregarLogs() {
   document.getElementById('tblLogsBody').innerHTML = dotsRow(6);
-  google.script.run.withSuccessHandler(function(o) { logOptions = o || { usuarios: [], acoes: [] }; popularSelectsLogs(); }).getLogOptions(tokenAtual);
-  google.script.run.withSuccessHandler(function(d) { allLogs = d || []; logsInicializado = true; aplicarFiltrosLogs(); }).withFailureHandler(function(e) { showFatalError("Erro logs: " + e.message); }).listarLogs(tokenAtual);
+  // P0-4: jQuery/Select2 da aba Logs carregam sob demanda; os handlers de
+  // dados aguardam a promise (ou seguem sem select2 se a CDN falhar).
+  var jq = sigasLazy.jQuerySelect2();
+  google.script.run.withSuccessHandler(function(o) { logOptions = o || { usuarios: [], acoes: [] }; jq.then(popularSelectsLogs, popularSelectsLogs); }).getLogOptions(tokenAtual);
+  google.script.run.withSuccessHandler(function(d) { allLogs = d || []; logsInicializado = true; jq.then(aplicarFiltrosLogs, aplicarFiltrosLogs); }).withFailureHandler(function(e) { showFatalError("Erro logs: " + e.message); }).listarLogs(tokenAtual);
   document.getElementById('btnFiltrarLogs').onclick = aplicarFiltrosLogs;
-  document.getElementById('btnLimparLogs').onclick = function() { document.getElementById('logDataIni').value = ''; document.getElementById('logDataFim').value = ''; jQuery('#logUsuario').val('').trigger('change'); jQuery('#logAcao').val('').trigger('change'); filteredLogs = allLogs.slice(); renderLogs(filteredLogs); exibirMsg('Filtros limpos.', 'success'); };
+  document.getElementById('btnLimparLogs').onclick = function() { document.getElementById('logDataIni').value = ''; document.getElementById('logDataFim').value = ''; _selLimpar('logUsuario'); _selLimpar('logAcao'); filteredLogs = allLogs.slice(); renderLogs(filteredLogs); exibirMsg('Filtros limpos.', 'success'); };
   document.getElementById('btnAtualizarLogs').onclick = atualizarLogs;
   document.getElementById('btnGerarPdfLogs').onclick = gerarPdfLogs;
 }
 function atualizarLogs() { google.script.run.withSuccessHandler(function(d) { allLogs = d || []; aplicarFiltrosLogs(); }).listarLogs(tokenAtual); }
 function iniciarAutoRefreshLogs() { if (logsAutoRefresh) return; logsAutoRefresh = setInterval(function() { if (document.getElementById('viewLogs').classList.contains('active') && logsInicializado) atualizarLogs(); }, 60000); }
 function popularSelectsLogs() {
+  if (typeof window.jQuery === 'undefined' || !window.jQuery.fn || !window.jQuery.fn.select2) {
+    // P0-4: sem jQuery/Select2 (CDN falhou ou ainda carregando) — preenche o
+    // <select> nativo em vez de quebrar a aba.
+    var su0 = document.getElementById('logUsuario'), sa0 = document.getElementById('logAcao');
+    if (su0) { su0.innerHTML = ''; logOptions.usuarios.forEach(function (u) { var o = document.createElement('option'); o.value = u; o.textContent = u; su0.appendChild(o); }); }
+    if (sa0) { sa0.innerHTML = ''; logOptions.acoes.forEach(function (a) { var o = document.createElement('option'); o.value = a; o.textContent = a; sa0.appendChild(o); }); }
+    return;
+  }
   var su = jQuery('#logUsuario'), sa = jQuery('#logAcao');
   if (su.data('select2')) su.select2('destroy'); if (sa.data('select2')) sa.select2('destroy');
   su.empty().append('<option value="">Todos</option>'); for (var i = 0; i < logOptions.usuarios.length; i++) su.append('<option value="' + esc(logOptions.usuarios[i]) + '">' + esc(logOptions.usuarios[i]) + '</option>'); su.select2({ placeholder: 'Selecione...', allowClear: true, width: '100%' });
@@ -2351,7 +2424,7 @@ function popularSelectsLogs() {
 }
 function aplicarFiltrosLogs() {
   var di = document.getElementById('logDataIni').value, df = document.getElementById('logDataFim').value;
-  var u = jQuery('#logUsuario').val(), a = jQuery('#logAcao').val();
+  var u = _selVal('logUsuario'), a = _selVal('logAcao');
   filteredLogs = allLogs.filter(function(l) { var ok = true, dt = l.DATA_HORA || l.DATA__HORA; if (di && !inPeriod(dt, di, null)) ok = false; if (df && !inPeriod(dt, null, df)) ok = false; if (u && String(l.USUARIO || '').trim() !== u) ok = false; if (a && String(l.ACAO || '').trim().toUpperCase() !== a.toUpperCase()) ok = false; return ok; });
   renderLogs(filteredLogs);
 }
@@ -2410,7 +2483,7 @@ return t;
 }
 function gerarPdfLogs() {
 if (!filteredLogs.length) { exibirMsg('Nenhum log para exportar.', 'warning'); return; }
-if (!window.jspdf || !window.jspdf.jsPDF) { exibirMsg('Lib PDF não carregada. Verifique a conexão.', 'error'); return; }
+if (!window.jspdf || !window.jspdf.jsPDF) { sigasLazy.libPdf().then(function () { gerarPdfLogs(); }).catch(function (e) { exibirMsg('Lib PDF não carregada: ' + e.message, 'error'); }); return; }
 obterLogoSigasPNG(function (logoPng) {
 try {
 var jsPDF = window.jspdf.jsPDF;
@@ -2449,8 +2522,8 @@ doc.text('Emitido em: ' + emissao + '   |   Usuário: ' + usuario, M, 28);
 var filtros = [];
 var vDi = document.getElementById('logDataIni').value;
 var vDf = document.getElementById('logDataFim').value;
-var vU = jQuery('#logUsuario').val();
-var vA = jQuery('#logAcao').val();
+var vU = _selVal('logUsuario');
+var vA = _selVal('logAcao');
 if (vDi) filtros.push('Data Início: ' + vDi);
 if (vDf) filtros.push('Data Fim: ' + vDf);
 if (vU) filtros.push('Usuário: ' + vU);
@@ -2551,7 +2624,7 @@ __diagConCloseBound = true;
 // ✅ v3.12 — PDF Diagnóstico: layout v3.10/v3.11 INTACTO (paisagem, pesoOrd, didParseCell,
 // widths 287) + console OPÇÃO B (permanece até fechar o dialog).
 function gerarPdfDiagnosticoCliente() {
-if (!window.jspdf || !window.jspdf.jsPDF) { exibirMsg('Lib PDF não carregada. Verifique a conexão.', 'error'); return; }
+if (!window.jspdf || !window.jspdf.jsPDF) { sigasLazy.libPdf().then(function () { gerarPdfDiagnosticoCliente(); }).catch(function (e) { exibirMsg('Lib PDF não carregada: ' + e.message, 'error'); }); return; }
 var btn = document.getElementById('btnGerarPdfDiagnostico');
 var orig = btn ? btn.innerHTML : '';
 if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Gerando...'; }

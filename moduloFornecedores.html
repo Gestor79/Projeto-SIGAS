@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,user-scalable=yes">
 <title>Gestão de Fornecedores | SIGAS</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<!-- P0-4: FontAwesome sem bloqueio do primeiro paint (aplica quando carrega). -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
 <style>
 /* ############################################################ */
 /* ############ BLOCO FRAMEWORK BASE - INÍCIO ################### */
@@ -469,6 +469,46 @@ table { min-width: 560px; }
 /* ############ BLOCO FRAMEWORK BASE - FINAL ################## */
 /* ############################################################ */
 </style>
+<!-- ############################################################ -->
+<!-- ###### BLOCO: P0-4 - LAZY LOAD DE BIBLIOTECAS - INÍCIO ##### -->
+<!-- ############################################################ -->
+<script>
+// P0-4 — carregamento sob demanda (não bloqueia parse/paint).
+// sigasLazy.script(url, test) carrega uma única vez (memoizado) e só resolve
+// quando `test` confirma que o global da lib está utilizável.
+window.sigasLazy = (function () {
+  var cache = {};
+  function script(url, test) {
+    if (typeof test === 'function' && test()) return Promise.resolve();
+    if (cache[url]) return cache[url];
+    cache[url] = new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = url; s.async = true;
+      s.onload = function () {
+        if (typeof test !== 'function' || test()) { res(); }
+        else { delete cache[url]; rej(new Error('script sem efeito: ' + url)); }
+      };
+      s.onerror = function () { delete cache[url]; rej(new Error('falha ao carregar ' + url)); };
+      document.head.appendChild(s);
+    });
+    return cache[url];
+  }
+  function libPdf() {
+    return script('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+      function () { return !!(window.jspdf && window.jspdf.jsPDF); })
+      .then(function () {
+        return script('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js',
+          function () { return !!(window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable); });
+      });
+  }
+  return { script: script, libPdf: libPdf };
+})();
+// Neste módulo jQuery/Select2 foram REMOVIDOS no P0-4: nunca eram usados
+// (0 ocorrências de $/jQuery/select2 no arquivo).
+</script>
+<!-- ############################################################ -->
+<!-- ###### BLOCO: P0-4 - LAZY LOAD DE BIBLIOTECAS - FINAL ###### -->
+<!-- ############################################################ -->
 </head>
 <body>
 <!-- ############################################################ -->
@@ -697,16 +737,8 @@ table { min-width: 560px; }
 <!-- ############ BLOCO: MODAIS FORNECEDORES - FINAL ############ -->
 <!-- ############################################################ -->
 
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-<!-- ############################################################ -->
-<!-- ############ BLOCO: PDF LIBS - INÍCIO ###################### -->
-<!-- ############################################################ -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js"></script>
-<!-- ############################################################ -->
-<!-- ############ BLOCO: PDF LIBS - FINAL ####################### -->
-<!-- ############################################################ -->
+<!-- P0-4: jQuery/Select2 removidos deste módulo (nunca usados) e
+     jsPDF/autoTable passaram a carregar sob demanda (ver bloco P0-4 no <head>). -->
 
 <!-- ############################################################ -->
 <!-- ############ BLOCO: LOADING HELPERS - INÍCIO ############### -->
@@ -1188,7 +1220,7 @@ img.src = url;
 }
 function gerarPdfFornecedores() {
 if (!fornFiltrados.length) { exibirMsg('Nenhum fornecedor para exportar.', 'warning'); return; }
-if (!window.jspdf || !window.jspdf.jsPDF) { exibirMsg('Lib PDF não carregada. Verifique a conexão.', 'error'); return; }
+if (!window.jspdf || !window.jspdf.jsPDF) { sigasLazy.libPdf().then(function () { gerarPdfFornecedores(); }).catch(function (e) { exibirMsg('Lib PDF não carregada: ' + e.message, 'error'); }); return; }
 obterLogoSigasPNGForn(function (logoPng) {
 try {
 var jsPDF = window.jspdf.jsPDF;

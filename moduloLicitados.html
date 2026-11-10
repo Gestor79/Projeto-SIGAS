@@ -7,8 +7,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,user-scalable=yes">
   <title>Gestão de Licitados | SIGAS</title>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+  <!-- P0-4: FontAwesome sem bloqueio do primeiro paint (aplica quando carrega). -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
   
   <style>
     /* ############################################################ */
@@ -2531,6 +2531,65 @@
   <!-- ############ BLOCO: LICITAÇÕES - CSS - FINAL ################ -->
   <!-- ############################################################ -->
 
+  <!-- ############################################################ -->
+  <!-- ###### BLOCO: P0-4 - LAZY LOAD DE BIBLIOTECAS - INÍCIO ##### -->
+  <!-- ############################################################ -->
+  <script>
+  // P0-4 — carregamento sob demanda (não bloqueia parse/paint).
+  // jQuery/Select2: usados nos filtros desta tela → pré-carregados em
+  // background (a promise garante a ordem no boot). jsPDF/autoTable: só nos
+  // botões de PDF, carregados no primeiro clique.
+  window.sigasLazy = (function () {
+    var cache = {};
+    function script(url, test) {
+      if (typeof test === 'function' && test()) return Promise.resolve();
+      if (cache[url]) return cache[url];
+      cache[url] = new Promise(function (res, rej) {
+        var s = document.createElement('script');
+        s.src = url; s.async = true;
+        s.onload = function () {
+          if (typeof test !== 'function' || test()) { res(); }
+          else { delete cache[url]; rej(new Error('script sem efeito: ' + url)); }
+        };
+        s.onerror = function () { delete cache[url]; rej(new Error('falha ao carregar ' + url)); };
+        document.head.appendChild(s);
+      });
+      return cache[url];
+    }
+    function css(href) {
+      if (document.querySelector('link[href="' + href + '"]')) return;
+      var l = document.createElement('link');
+      l.rel = 'stylesheet'; l.href = href;
+      document.head.appendChild(l);
+    }
+    function jQuerySelect2() {
+      return script('https://code.jquery.com/jquery-3.7.1.min.js',
+        function () { return typeof window.jQuery === 'function'; })
+        .then(function () {
+          css('https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css');
+          return script('https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js',
+            function () { return !!(window.jQuery && window.jQuery.fn && window.jQuery.fn.select2); });
+        });
+    }
+    function libPdf() {
+      return script('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+        function () { return !!(window.jspdf && window.jspdf.jsPDF); })
+        .then(function () {
+          return script('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js',
+            function () { return !!(window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable); });
+        });
+    }
+    return { script: script, css: css, jQuerySelect2: jQuerySelect2, libPdf: libPdf };
+  })();
+  // Pré-carga em background: os filtros da aba Recebidos usam select2 no boot.
+  window.sigasLazy.jQuerySelect2().catch(function (e) {
+    console.warn('[SIGAS P0-4] pré-carga jQuery/Select2 falhou:', e && e.message);
+  });
+  </script>
+  <!-- ############################################################ -->
+  <!-- ###### BLOCO: P0-4 - LAZY LOAD DE BIBLIOTECAS - FINAL ###### -->
+  <!-- ############################################################ -->
+
 </head>
 
 <body>
@@ -3441,16 +3500,9 @@
   <!-- ############ BLOCO: MODAIS LICITAÇÕES - FINAL ############## -->
   <!-- ############################################################ -->
 
-  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-  <!-- ############################################################ -->
-  <!-- ############ BLOCO: PDF LIBS - INÍCIO ###################### -->
-  <!-- ############################################################ -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js"></script>
-  <!-- ############################################################ -->
-  <!-- ############ BLOCO: PDF LIBS - FINAL ####################### -->
-  <!-- ############################################################ -->
+  <!-- P0-4: jQuery/Select2 e jsPDF/autoTable passaram a carregar sob demanda
+       (ver bloco P0-4 no <head>); jQuery/Select2 é pré-carregado em background
+       porque os filtros da aba Recebidos usam select2 no boot. -->
 
   <!-- ############################################################ -->
   <!-- ############ BLOCO: SESSÃO WATCHDOG - INÍCIO ############### -->
@@ -3702,6 +3754,9 @@ function debounce(fn, ms) {
 }
 
 function val(id){ var e=document.getElementById(id); return e?e.value:''; }
+// P0-4: limpa um <select> com ou sem select2 (jQuery só é necessário quando há
+// instância select2 ativa para atualizar a UI).
+function _selLimpar(id) { var e = document.getElementById(id); if (!e) return; if (window.jQuery && jQuery('#' + id).data('select2')) { jQuery('#' + id).val('').trigger('change'); } else { e.value = ''; } }
 function setVal(id,v){ var e=document.getElementById(id); if(e) e.value=(v==null?'':v); }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 function escJs(s) { return String(s == null ? '' : s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'\\x22').replace(/\r?\n/g,'\\n'); }
@@ -3746,6 +3801,17 @@ function redirecionarComAviso(page, params) {
   google.script.run.withSuccessHandler(function(url) { window.top.location.href = _urlPagina(url, page, params); }).getScriptUrl();
 }
 function fillSelect2(sel, opts, todosLabel, parent) {
+  // P0-4: sem jQuery/Select2 (CDN falhou ou ainda carregando) preenche o
+  // <select> nativo em vez de quebrar o boot da aba.
+  if (typeof window.jQuery === 'undefined' || !window.jQuery.fn || !window.jQuery.fn.select2) {
+    var elNat = document.querySelector(sel);
+    if (elNat) {
+      elNat.innerHTML = '';
+      var oTodo = document.createElement('option'); oTodo.value = ''; oTodo.textContent = todosLabel; elNat.appendChild(oTodo);
+      (opts || []).forEach(function (o) { var op = document.createElement('option'); op.value = o; op.textContent = o; elNat.appendChild(op); });
+    }
+    return;
+  }
   var j = jQuery(sel);
   var cur = j.val();
   if (j.data('select2')) j.select2('destroy');
@@ -3890,8 +3956,11 @@ function carregarRegistros() {
 document.getElementById('tblBody').innerHTML = dotsRow(13, 'Carregando registros...');
 google.script.run.withSuccessHandler(function(d) {
 allRegistros = d || [];
-popularSelectsRecebidos();
-aplicarFiltros();
+// P0-4: popularSelectsRecebidos virou assíncrono (aguarda jQuery/Select2);
+// aplicarFiltros só roda depois, preservando a ordem original.
+var pSel = popularSelectsRecebidos();
+if (pSel && typeof pSel.then === 'function') pSel.then(aplicarFiltros, function (e) { console.error(e); aplicarFiltros(); });
+else aplicarFiltros();
 }).withFailureHandler(function(e) { showFatalError("Erro load: " + e.message); }).listarRegistrosLicitados(tokenAtual);
 }
 function popularSelectsRecebidos() {
@@ -3902,10 +3971,18 @@ if (r.item && r.item.trim()) item[r.item.trim()] = 1;
 if (r.consumidor && r.consumidor.trim()) cons[r.consumidor.trim()] = 1;
 if (r.classificacao && r.classificacao.trim()) classif[r.classificacao.trim()] = 1;
 });
+// P0-4: aguarda o jQuery/Select2 (pré-carregado em background). Se a falha
+// chegar aqui, fillSelect2 cai no <select> nativo — a tabela continua renderizando.
+return sigasLazy.jQuerySelect2()
+.catch(function (e) { console.warn('[SIGAS P0-4] jQuery/Select2 indisponível; usando <select> nativo.', e && e.message); })
+.then(function () {
+try {
 fillSelect2('#fFornecedor', Object.keys(forn).sort(), 'Todos os fornecedores', '#filterBarRecebidos');
 fillSelect2('#fItem', Object.keys(item).sort(), 'Todos os itens', '#filterBarRecebidos');
 fillSelect2('#fConsumidor', Object.keys(cons).sort(), 'Todos', '#filterBarRecebidos');
 fillSelect2('#fClassSecundaria', Object.keys(classif).sort(), 'Todas', '#filterBarRecebidos');
+} catch (e) { console.error('[SIGAS P0-4] erro ao popular os selects de filtro', e); }
+});
 }
 function parseNumero(v) {
 if (v == null) return NaN;
@@ -3990,10 +4067,10 @@ return r;
 }
 function limparFiltros() {
 ['fOf','fNf','fEmpenho','fDataIni','fDataFim'].forEach(function(id) { document.getElementById(id).value = ''; });
-jQuery('#fFornecedor').val('').trigger('change');
-jQuery('#fItem').val('').trigger('change');
-jQuery('#fConsumidor').val('').trigger('change');
-jQuery('#fClassSecundaria').val('').trigger('change');
+_selLimpar('fFornecedor');
+_selLimpar('fItem');
+_selLimpar('fConsumidor');
+_selLimpar('fClassSecundaria');
 document.getElementById('fAno').value = '';
 document.getElementById('fPendencia').value = '';
 document.getElementById('fArmazenado').value = '';
@@ -4204,7 +4281,7 @@ img.src = url;
 }
 function gerarPdfRecebidos() {
 if (!filteredRegistros.length) { exibirMsg('Nenhum registro para exportar.', 'warning'); return; }
-if (!window.jspdf || !window.jspdf.jsPDF) { exibirMsg('Lib PDF não carregada. Verifique a conexão.', 'error'); return; }
+if (!window.jspdf || !window.jspdf.jsPDF) { sigasLazy.libPdf().then(function () { gerarPdfRecebidos(); }).catch(function (e) { exibirMsg('Lib PDF não carregada: ' + e.message, 'error'); }); return; }
 obterLogoSigasPNG(function (logoPng) {
 try {
 var jsPDF = window.jspdf.jsPDF;
@@ -4324,7 +4401,7 @@ exibirMsg('Erro ao gerar PDF: ' + e.message, 'error');
 // ✅ v2.4: Relatório PDF da aba RECEBIMENTO
 function gerarPdfRecebimentoList() {
 if (!recFiltered.length) { exibirMsg('Nenhum registro para exportar.', 'warning'); return; }
-if (!window.jspdf || !window.jspdf.jsPDF) { exibirMsg('Lib PDF não carregada. Verifique a conexão.', 'error'); return; }
+if (!window.jspdf || !window.jspdf.jsPDF) { sigasLazy.libPdf().then(function () { gerarPdfRecebimentoList(); }).catch(function (e) { exibirMsg('Lib PDF não carregada: ' + e.message, 'error'); }); return; }
 obterLogoSigasPNG(function (logoPng) {
 try {
 var jsPDF = window.jspdf.jsPDF;
@@ -5134,7 +5211,7 @@ return null;
 }
 function gerarPdfRegistroRecebimento(dados) {
 console.log('🖨️ [PDF REGISTRO v2.2] badge colorido + bloco final atômico');
-if (!window.jspdf || !window.jspdf.jsPDF) { console.warn('PDF lib indisponível'); return; }
+if (!window.jspdf || !window.jspdf.jsPDF) { sigasLazy.libPdf().then(function () { gerarPdfRegistroRecebimento(dados); }).catch(function (e) { console.warn('PDF lib indisponível', e && e.message); }); return; }
 obterLogoSigasPNG(function (logoPng) {
 try {
 var jsPDF = window.jspdf.jsPDF;
@@ -5916,6 +5993,8 @@ function _licPreencherSelect(id, valores, placeholder, valorAtual) {
 }
 
 function _licSelect2(id, valores, placeholder, parent, valorAtual) {
+  // P0-4: fallback nativo quando jQuery/Select2 não estão disponíveis.
+  if (typeof window.jQuery === 'undefined' || !window.jQuery.fn || !window.jQuery.fn.select2) { _licPreencherSelect(id, valores, placeholder, valorAtual); return; }
   var j = jQuery('#' + id);
   if (!j.length) return;
   if (j.data('select2')) j.select2('destroy');
@@ -5928,6 +6007,8 @@ function _licSelect2(id, valores, placeholder, parent, valorAtual) {
 }
 
 function _licSelect2Obj(id, itens, placeholder, parent, valorAtual) {
+  // P0-4: fallback nativo quando jQuery/Select2 não estão disponíveis.
+  if (typeof window.jQuery === 'undefined' || !window.jQuery.fn || !window.jQuery.fn.select2) { _licPreencherSelect(id, (itens || []).map(function (o) { return o.value; }), placeholder, valorAtual); return; }
   var j = jQuery('#' + id);
   if (!j.length) return;
   if (j.data('select2')) j.select2('destroy');
@@ -6242,8 +6323,7 @@ function renderLicitacoes(lista) {
 function limparFiltrosLic() {
   ['fLicAta', 'fLicPregao', 'fLicDescricao'].forEach(function (id) { var e = document.getElementById(id); if (e) e.value = ''; });
   ['fLicCota', 'fLicClassificacao', 'fLicConsumidor'].forEach(function (id) { var e = document.getElementById(id); if (e) e.value = ''; });
-  var f = jQuery('#fLicFornecedor');
-  if (f.data('select2')) f.val('').trigger('change');
+  _selLimpar('fLicFornecedor');
   var chk = document.getElementById('licExibirVencidos');
   if (chk) chk.checked = false;
   licCardFiltro = null;
@@ -6638,7 +6718,7 @@ function confirmarProrrogacaoFront() {
 
 function gerarPdfLicitacoes() {
   if (!licFiltered.length) { exibirMsg('Nenhum registro para exportar.', 'warning'); return; }
-  if (!window.jspdf || !window.jspdf.jsPDF) { exibirMsg('Lib PDF não carregada. Verifique a conexão.', 'error'); return; }
+  if (!window.jspdf || !window.jspdf.jsPDF) { sigasLazy.libPdf().then(function () { gerarPdfLicitacoes(); }).catch(function (e) { exibirMsg('Lib PDF não carregada: ' + e.message, 'error'); }); return; }
   obterLogoSigasPNG(function (logoPng) {
     try {
       var jsPDF = window.jspdf.jsPDF;
