@@ -21,7 +21,7 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.43 - **P0-4 FECHADO** (11/11/2026): lazy load de jQuery/Select2/jsPDF/FontAwesome nos 5 HTMLs com helper `sigasLazy` (memoizado + predicado de prontidão), libs mortas removidas de Fornecedores e fallbacks nativos no boot; **validado em runtime no navegador** (implantação `@556 - P0-4 validacao`): 3 módulos + login/menu + fallback de CDN, 0 erros. **Produção segue em `@553 - Teste4.1`** (promoção do HEAD é passo separado, com autorização do proprietário). P0-1/P0-2/P0-3/P0-4 fechados; **próximo lote: P0-5** (cache de validação de sessão, `uteis.js`); P0-6 pendente.
+// - Versão do documento: 5.43 - **P0-4 FECHADO** (11/11/2026): lazy load de jQuery/Select2/jsPDF/FontAwesome nos 5 HTMLs com helper `sigasLazy` (memoizado + predicado de prontidão), libs mortas removidas de Fornecedores e fallbacks nativos no boot; **validado em runtime no navegador** (implantação `@556 - P0-4 validacao`): 3 módulos + login/menu + fallback de CDN, 0 erros. **Promovido para a produção** em 11/11/2026 (deployment `AKfycbwgfTogb7m-...` da `@553`, **mesma URL `/exec`**, versionNumber 553 → **557**; rollback = reverter para 553). P0-1/P0-2/P0-3/P0-4 fechados; **próximo lote: P0-5** (cache de validação de sessão, `uteis.js`) em **ciclo separado**, apenas em `/dev`; P0-6 pendente.
 //   Ajustes aplicados em `moduloLicitados.html` (v2.8 mantida): (8) fornecedor do workspace
 //   aplicado aos itens sem fornecedor ao salvar Lote da nova ATA; (9) coluna MARCA na tabela
 //   "Itens da Ata" com largura fixa (table-layout: fixed, width: 12%, min-width: 100px, !important)
@@ -1089,6 +1089,34 @@
 //   promoção do P0-4 para a produção é passo separado, com autorização do
 //   proprietário. **Próximo lote: P0-5** (cache de validação de sessão,
 //   `uteis.js`); P0-6 continua pendente.
+// - 11/11 (**promoção do P0-4 para a produção**): o deployment de produção
+//   `AKfycbwgfTogb7m-...` (o mesmo da `@553 - Teste4.1` — **mesma URL `/exec`**
+//   e mesma configuração `ANYONE` / `USER_ACCESSING`) foi **promovido da
+//   versão 553 para a 557** via `projects.deployments.update` (PUT na API do
+//   Apps Script; o `clasp` 3.4.1 **não** tem comando de promoção e o PATCH
+//   é `404` — o método correto é **PUT**). **A URL de produção não mudou**
+//   (nenhum link/bookmark quebra). **Rollback:** a versão 553 continua na
+//   lista de versões; basta reverter o `versionNumber` para 553.
+//   **Verificado por inspeção da versão 557** (`projects.getContent`):
+//   `sigasLazy` nos 3 módulos, `media="print" onload` nos 5 HTMLs, **zero**
+//   `<script src="https://…">` estático, `sigasLazy.libPdf()` = 4+2+1 = **7
+//   botões**. **O código promovido é byte-a-byte o validado no navegador** —
+//   entre as versões 556 (validada) e 557 só mudou a documentação.
+//   **P0-5 registrado como CICLO SEPARADO**, a ser desenvolvido **apenas em
+//   `/dev`** até ter validação real própria, com as restrições do
+//   proprietário: chave **por token** (nunca global); cachear **somente
+//   validações positivas**; armazenar **email, status, últimaActivity e o
+//   vencimento absoluto**; **conferir o vencimento absoluto localmente**
+//   antes de aceitar o cache; **TTL máximo de 60s**; **nunca transformar
+//   erro de cache em autorização**; **remover o cache no logout** e
+//   **invalidá-lo ao encerrar sessões**; `validarTokenSessao()` segue como
+//   **autoridade final**. **Ponto crítico:** sem invalidação explícita, um
+//   token encerrado continuaria válido por até 60s — se não houver garantia
+//   de invalidação distribuída, reduzir o TTL ou não aceitar cache para
+//   sessões encerradas. Testes exigidos: token válido em cache · token
+//   inexistente · token expirado · token encerrado · logout seguido de
+//   leitura · cache expirado · falha do CacheService · token recém-expirado
+//   não aceito apenas por estar no cache.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //

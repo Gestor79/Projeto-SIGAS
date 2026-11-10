@@ -27,7 +27,7 @@
 // **Versão:** v25 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-// **HEAD do repositório:** `92fb8b0` (**P0-4 FECHADO** — lazy load de jQuery/Select2/jsPDF/FontAwesome; validado em runtime no navegador) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@553`** (produção serve o código do P0-1+P0-2+P0-3; **o P0-4 ainda não foi promovido para a produção**) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`** · **Implantação do HEAD fechado:** `AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng` = **`@557 - P0-4 fechado`**
+// **HEAD do repositório:** `c86c1ff` (**P0-4 FECHADO** — lazy load de jQuery/Select2/jsPDF/FontAwesome; validado em runtime no navegador) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@553`** (mesmo deployment ID e mesma URL `/exec`, **promovido para a versão 557** em 11/11/2026 → **a produção agora serve o P0-4**) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`** · **Implantação do HEAD fechado:** `AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng` = **`@557 - P0-4 fechado`**
 //
 // > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 // > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -453,9 +453,36 @@
 //      e o fallback de CDN foi exercitado de verdade.
 //
 // 5. **P0-5 — Cache de validação de sessão** (`uteis.js`)
+//    - **Status:** ❌ **NÃO aplicado.** Próximo lote, em **ciclo separado**,
+//      desenvolvido **apenas em `/dev`** até ter validação real própria.
 //    - **Ação:** guardar "token válido até X" por 60s no CacheService.
 //    - **Efeito:** elimina reads de SESSOES a cada ping do watchdog.
 //    - **Risco:** Médio — janela de 60s pode servir token recém-expirado.
+//    - **Restrições definidas pelo proprietário (11/11/2026) — o CacheService
+//      NÃO pode ser um simples `get()` na frente de `validarTokenSessao()`:**
+//      - **chave por token**, nunca uma chave global;
+//      - armazenar **somente validações positivas** (nunca cachear um "não
+//        válido", nem um erro);
+//      - armazenar também **email, status, últimaActivity e o vencimento
+//        absoluto** da sessão;
+//      - **conferir localmente o vencimento absoluto** antes de aceitar o cache
+//        (o TTL do CacheService sozinho não basta);
+//      - **TTL máximo de 60 segundos**;
+//      - **nunca transformar erro de cache em autorização** — falha do
+//        CacheService ⇒ cai no caminho normal (autoridade final);
+//      - **remover o cache ao fazer logout**;
+//      - **remover/invalidate o cache ao encerrar sessões anteriores**;
+//      - manter `validarTokenSessao()` como **autoridade final** quando o cache
+//        não for válido.
+//    - **Ponto crítico (logout):** com cache ingênuo, um token **encerrado**
+//      pode continuar válido por até 60 segundos. Precisa ser explicitamente
+//      invalidado e **coberto por teste**. Se não houver garantia suficiente de
+//      invalidação distribuída, **reduzir o TTL** ou **não aceitar cache para
+//      sessões encerradas**.
+//    - **Testes exigidos:** token válido em cache · token inexistente · token
+//      expirado · token encerrado · logout seguido de leitura · cache expirado
+//      · falha do CacheService · token recém-expirado **não** aceito apenas por
+//      estar no cache.
 //
 // 6. **P0-6 — Avatar adiado** (todos os HTMLs)
 //    - **Ação:** completar a implementação (existe só no `menuPrincipal.html`
@@ -1475,12 +1502,16 @@
 //   arquivos). `clasp pull` confirma no servidor: `window.sigasLazy` nos 3 módulos,
 //   `media="print" onload` nos 5 HTMLs, **zero** `<script src="https://…">`
 //   estático nos 5 HTMLs, 7 chamadas de `sigasLazy.libPdf()` (4+2+1).
-// - **Produção segue em `@553 - Teste4.1`** (P0-1+P0-2+P0-3). A promoção do
-//   P0-4 para a produção é **passo separado**, autorizado pelo proprietário.
+// - **Produção:** o deployment `AKfycbwgfTogb7m-...` (o mesmo da `@553`, **mesma
+//   URL `/exec`**) foi **promovido da versão 553 → 557** em 11/11/2026 →
+//   **a produção agora serve o P0-4**. Rollback: reverter o `versionNumber`
+//   para 553 (a versão continua existindo).
 // - **Sem função pública nova** → suíte v1.21 (485/485) e `diagnosticarSistema()`
 //   v4.20 seguem válidos sem nova execução.
-// - **Próximo lote:** **P0-5** (cache de validação de sessão, `uteis.js`).
-//   P0-6 continua pendente; a validação visual da coluna MARCA no deploy também.
+// - **Próximo lote:** **P0-5** (cache de validação de sessão, `uteis.js`),
+//   em **ciclo separado** e desenvolvido apenas em `/dev` até ter validação real
+//   própria. P0-6 continua pendente; a validação visual da coluna MARCA no
+//   deploy também.
 //
 // ### P0-3 — FECHADO (10/11/2026)
 //
@@ -1527,8 +1558,19 @@
 // > arquivos, 11/11/2026 11:28:57 e 11:31:23) e validado em runtime na
 // > implantação **`@556 - P0-4 validacao`**
 // > (`AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA`).
-// > **Produção intocada em `@553 - Teste4.1`** (a promoção do HEAD para a
-// > produção é um passo separado, autorizado pelo proprietário).
+// > **Promoção para a produção (11/11/2026):** o deployment de produção
+// > `AKfycbwgfTogb7m-...` (o mesmo da `@553 - Teste4.1` — **mesma URL `/exec`**
+// > e mesma configuração `ANYONE` / `USER_ACCESSING`) foi **promovido da versão
+// > 553 para a versão 557** via `projects.deployments.update` (PUT na API do
+// > Apps Script). **A URL de produção não mudou** — nenhum link/bookmark quebra.
+// > **Rollback:** a versão 553 continua na lista de versões; basta reverter o
+// > `versionNumber` do deployment para 553.
+// > **Verificado por inspeção da versão 557** (`projects.getContent`): `sigasLazy`
+// > nos 3 módulos, `media="print" onload` nos 5 HTMLs, **zero** `<script
+// > src="https://…">` estático, `sigasLazy.libPdf()` = 4+2+1 = **7 botões**.
+// > **O código promovido é byte-a-byte o validado no navegador** — entre as
+// > versões 556 (validada) e 557 só mudou a documentação (`Agents.js`,
+// > `sigasMemory.md`/`.js`, checkpoint).
 // > **Implantação do HEAD fechado:** **`@557 - P0-4 fechado`**
 // > (`AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng`),
 // > criada em 11/11/2026 — para liberar a vaga no limite de 20 implantações

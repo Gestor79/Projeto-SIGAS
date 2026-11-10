@@ -474,12 +474,25 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
 - **Estado da documentação:** memória **v25** (P0-4 FECHADO na tabela, no
   plano e no cabeçalho) e `Agents.js` **v5.43** (versão do documento, tabela
   de arquivos com a nota do P0-4 em cada HTML, histórico e próximo lote).
-- **Próximo passo:** o HEAD fechado foi publicado na implantação
-  **`@557 - P0-4 fechado`**
-  (`AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng`,
-  criada em 11/11/2026). Para liberar a vaga no limite de 20 implantações
-  versionadas, a `@466 - Card Testes visível + telaTestes` foi removida
-  (autorização do proprietário; o card Testes já saiu do menu e vive no dialog
-  de Configuração do `moduloUsuarios`, ADMIN). **Produção segue em
-  `@553 - Teste4.1`** — a promoção para a produção é passo separado. Em seguida
-  iniciar o **P0-5** (cache de validação de sessão, `uteis.js`).
+- **Promoção para a produção (11/11/2026):** o deployment de produção
+  `AKfycbwgfTogb7m-...` (o mesmo da `@553 - Teste4.1` — **mesma URL `/exec`**,
+  mesma configuração `ANYONE` / `USER_ACCESSING`) foi **promovido da versão
+  553 → 557** via `projects.deployments.update` (**PUT** na API do Apps
+  Script; o `clasp` 3.4.1 não tem comando de promoção e o PATCH dá 404).
+  **A URL de produção não mudou** — nenhum link/bookmark quebra.
+  **Rollback:** a versão 553 continua na lista de versões; basta reverter o
+  `versionNumber` do deployment para 553.
+  **Verificado por inspeção da versão 557** (`projects.getContent`): `sigasLazy`
+  nos 3 módulos, `media="print" onload` nos 5 HTMLs, **zero** `<script
+  src="https://…">` estático, `sigasLazy.libPdf()` = 4+2+1 = **7 botões**.
+  **O código promovido é byte-a-byte o validado no navegador** — entre as
+  versões 556 (validada) e 557 só mudou a documentação.
+- **Próximo passo:** o **P0-5** (cache de validação de sessão, `uteis.js`) foi
+  registrado como **ciclo separado**, a ser desenvolvido **apenas em `/dev`**
+  até ter validação real própria, com as restrições definidas pelo
+  proprietário (chave por token · só validações positivas · email/status/
+  últimaActivity/vencimento absoluto · conferir o vencimento localmente ·
+  TTL máximo 60s · erro de cache nunca vira autorização · remover/invalidate
+  no logout e no encerramento de sessões · `validarTokenSessao()` como
+  autoridade final) e os 8 testes exigidos. **Ponto crítico:** sem
+  invalidação explícita, um token encerrado continuaria válido por até 60s.
