@@ -24,10 +24,10 @@
 // **Validade** da tabela principal de Licitações. Não alterar os seletores
 // `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
 //
-// **Versão:** v24 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+// **Versão:** v25 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-// **HEAD do repositório:** `dc3d323` (**P0-4 aplicado** — lazy load de jQuery/Select2/jsPDF/FontAwesome nos 5 HTMLs; **enviado ao Apps Script** em 11/11/2026 11:28:57; **validação de runtime pendente**) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@553`** (produção serve o código do P0-1+P0-2+P0-3; **sem o P0-4**) · **Implantação de teste do P0-4:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`**
+// **HEAD do repositório:** `bebb441` (código do **P0-4**) + commit de documentação do fechamento — **P0-4 FECHADO em 11/11/2026** (validado em runtime no navegador) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@553`** (produção serve o código do P0-1+P0-2+P0-3; **o P0-4 ainda não foi promovido para a produção**) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`**
 //
 // > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 // > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -254,9 +254,11 @@
 // > **P0-2 aplicado e fechado (09/11/2026)** — `_bootstrapApp(token)` substitui as 3
 // > chamadas iniciais do menu por 1 (sessão + usuário + versão em uma resposta).
 // > **P0-3 aplicado, validado no navegador e FECHADO (10/11/2026).**
-// > **P0-4 aplicado em 10/11/2026 (commit `bebb441`), validação de runtime pendente**
-// > — ver seção **P0-4 — APLICADO, VALIDAÇÃO PENDENTE** abaixo. P0-5 e P0-6
-// > continuam não aplicados. Plano de ação documentado abaixo.
+// > **P0-4 aplicado, validado no navegador e FECHADO (11/11/2026)** — lazy load
+// > de jQuery/Select2/jsPDF/FontAwesome; evidência real na implantação `@556`
+// > (3 telas + login/menu + fallback de CDN). Ver seção
+// > **P0-4 — FECHADO** abaixo. P0-5 e P0-6 continuam não aplicados. Plano de
+// > ação documentado abaixo.
 //
 // ### Estado real das otimizações de performance (05/11/2026, revisto em 06/11/2026)
 //
@@ -265,7 +267,7 @@
 // | **P0-1** | Cache `_ssSigas()` | ✅ **Validado e fechado (09/11/2026)** | `uteis.js` — cache por ID ativo. `CACHE-01` 5/5 em duas execuções da v1.20 (474/474, 0 falhas, `diagnosticarSistema()` 0 falhas na v4.19). Tempos: 328,45s (sem cache) / 339,58s / 197,23s (com cache) — variação entre execuções >> efeito do cache, logo **sem evidência de ganho de tempo** |
 // | **P0-2** | Bootstrap único `_bootstrapApp()` | ✅ **Aplicado, fechado e validado no navegador (09/11/2026)** | `config.js` com `_bootstrapApp(token)`; `menuPrincipal.html` v2.9 usa 1 chamada. Suíte v1.21: 485/485, 0 falhas, 323,10s; `CONS-01` 38/38. Diagnóstico v4.20: 20 ok / 5 avisos / 0 falhas, 93 funções. `/dev`: `menu: true`, `bootstrap: true`, sessão válida, sem redirecionamento para login. | |
 // | **P0-3** | Chamadas paralelas | ✅ **FECHADO (10/11/2026)** | `WD` nasce `{timeoutMin: 20, avisoSeg: 20}`; `obterParametrosSessao()` com validação (`timeoutMin > 0`, `avisoSeg >= 0`, `avisoSeg < timeoutMin*60`), `withFailureHandler` e fallback 20/20 em todos os ramos; `validarToken(t0)` inicial removida porque `_bootstrapApp(token)` valida a sessão. **Validado no `/dev` (10/11):** marcadores `pred_cruto: true`, `t0_antigo: false`, `fallback_NOVO_2020: true`, `trechoWatchdog` literal com o predicado; `params servidor: {"avisoSeg":20,"validadeHoras":24,"timeoutMin":20}`; token inválido → fail-closed ("Nenhum token encontrado. Aguardando login manual", sem card ADMIN); predicado lógico → 6 ramos inválidos caem em `{20,20}`. | |
-// | **P0-4** | Lazy load de bibliotecas | 🟡 **Aplicado (10/11/2026); validação de runtime pendente** | Helper `sigasLazy` (carregamento memoizado + predicado de prontidão) nos 3 módulos: jsPDF/autoTable só no clique do botão PDF; jQuery/Select2 pré-carregados em background em Licitados (boot os usa) e só na aba Logs em Usuários; **removidos** de Fornecedores (nunca usados); FontAwesome vira CSS não bloqueante (`media="print"` + `onload`) nos 5 HTMLs. Fallbacks nativos (`<select>` sem select2) no boot. Commit `bebb441` — **enviado ao Apps Script** (`clasp push --force`, 18 arquivos, 11/11/2026 11:28:57); implantação de teste `@556 - P0-4 validacao`; **produção segue em `@553`** |
+// | **P0-4** | Lazy load de bibliotecas | ✅ **FECHADO (11/11/2026)** | Helper `sigasLazy` (memoizado + predicado de prontidão) nos 3 módulos: jsPDF/autoTable só no clique do botão PDF; jQuery/Select2 pré-carregados em background em Licitados (boot os usa) e só na aba Logs em Usuários; **removidos** de Fornecedores (nunca usados); FontAwesome vira CSS não bloqueante (`media="print"` + `onload`) nos 5 HTMLs. Fallbacks nativos (`<select>` sem select2) no boot. **Validado em runtime no navegador (implantação `@556 - P0-4 validacao`)**: Licitados — 4 filtros em select2 (264/1024/4/9 opções), jsPDF ausente no boot e carregado no clique (1 request cada, 0 duplicados), 0 erros; Usuários — Logs com select2 (14/28 opções), 0 erros; Fornecedores — **zero** request de jQuery/Select2, PDF sob demanda; **fallback com a CDN bloqueada** → filtros viram `<select>` nativo populados, **tela não quebra**, 0 `Uncaught`/`TypeError` |
 // | **P0-5** | Cache de validação de sessão | ❌ **NÃO aplicado** | `validarTokenSessao` lê SESSOES inteira a cada ping do watchdog |
 // | **P0-6** | Avatar adiado | ⚠️ **Parcial** | `menuPrincipal.html:1049-1050` tem `setTimeout(..., 1000)` fixo; não existe nos outros HTMLs |
 //
@@ -408,7 +410,7 @@
 //
 // ### P0 de performance — PLANO DE AÇÃO (05/11/2026)
 //
-// > **P0-1, P0-2 e P0-3 estão FECHADOS.** P0-1 e P0-2 validados em 09/11 (`testarSistemaCompleto()` 485/485; `diagnosticarSistema()` v4.20 com 0 falhas; `/dev` com `menu: true` e `bootstrap: true`). **P0-3 validado no `/dev` em 10/11/2026** (código servido comprovado, params do servidor 20/20, fail-closed com token inválido, predicado lógico em todos os ramos). **P0-4 aplicado em 10/11/2026 (`bebb441`), aguardando validação no navegador** (3 telas + login/menu); depois dele, P0-5 e P0-6.
+// > **P0-1, P0-2, P0-3 e P0-4 estão FECHADOS.** P0-1 e P0-2 validados em 09/11 (`testarSistemaCompleto()` 485/485; `diagnosticarSistema()` v4.20 com 0 falhas; `/dev` com `menu: true` e `bootstrap: true`). **P0-3 validado no `/dev` em 10/11/2026** (código servido comprovado, params do servidor 20/20, fail-closed com token inválido, predicado lógico em todos os ramos). **P0-4 validado no navegador em 11/11/2026** (implantação `@556`): 3 módulos + login/menu + fallback de CDN, com 0 erros de runtime. **O próximo passo é P0-5.**
 // > ordem correta de aplicação dos demais:
 //
 // 1. ✅ **P0-1 — Cache `_ssSigas()`** (`uteis.js:28-44`) — **APLICADO, validado e fechado em 09/11/2026**.
@@ -441,13 +443,14 @@
 //      código** — coberto pelo `withFailureHandler` + `catch` idênticos no fonte.
 //    - **Risco:** Baixo — fechado com evidência.
 //
-// 4. **P0-4 — Lazy load de bibliotecas** (HTMLs)
-//    - **Status:** 🟡 **APLICADO em 10/11/2026 (`bebb441`); validação de runtime
-//      PENDENTE** (ver seção própria abaixo).
+// 4. ✅ **P0-4 — Lazy load de bibliotecas** (HTMLs) — **APLICADO, VALIDADO E FECHADO em 11/11/2026.**
+//    - **Status:** ✅ **FECHADO em 11/11/2026** (validação real no navegador na
+//      implantação `@556`; ver seção própria abaixo).
 //    - **Ação:** carregar jQuery/Select2/jsPDF/FontAwesome dinamicamente na
 //      primeira ação que precisa, não no `<head>`.
 //    - **Efeito:** 30% mais rápido no initial load.
-//    - **Risco:** Médio — precisa testar cada tela.
+//    - **Risco:** Médio — mitigado: cada tela foi testada (3 módulos + login/menu)
+//      e o fallback de CDN foi exercitado de verdade.
 //
 // 5. **P0-5 — Cache de validação de sessão** (`uteis.js`)
 //    - **Ação:** guardar "token válido até X" por 60s no CacheService.
@@ -1397,6 +1400,7 @@
 // | 06/11/2026 | OpenCode / DeepSeek V4.1 Flash | **Estabilização do P0-1 + CACHE-01.** `uteis.js`: `_ssSigas()` mantém o cache por ID dentro da execução (comentário corrigido). `mdlicitados.js`: os 3 hunks P1-1 (`lerRangeAba` inexistente e índices errados) foram revertidos ao `getDataRange().getValues()` do HEAD (arquivo voltou a ficar igual ao HEAD). `moduloLicitados.html`: removidos o `.form-actions` duplicado e o `</div>` extra do `modalLicItem`; Consumidor/Cota voltaram para o `.form-grid`. O campo Fornecedor permanece removido — `confirmarAtaFront` (6397-6402) aplica o fornecedor do workspace aos itens sem fornecedor. `testeSistema.js` **v1.20**: bloco `describe/it/expect` inválido removido e caso **CACHE-01** criado (catálogo **34→35**). Memória **v11** e espelho regenerado. | **Validação real pendente:** `testarSistemaCompleto()` (v1.20) e `diagnosticarSistema()` no editor/`/dev`; `ui_contratos` deve acusar **1 falha** (`#licItemFornecedor`) até o contrato ser atualizado em ciclo autorizado |
 // | 09/11/2026 | OpenCode / DeepSeek V4.1 Flash | **Higiene do cache + CACHE-01 robusto (ainda v1.20, não publicada).** `testeSistema.js`: `_executarComPlanilhaTemporaria()` passou a chamar `_esquecerSsSigas()` no `finally` (depois de restaurar `SPREADSHEET_ID` e antes de mandar a cópia para a lixeira); `testarCacheSsSigasP0` trocou a identidade `ss3 !== ss1` por duas verificações determinísticas — cache vazio (`id === ''` e `ss === null`) logo após `_esquecerSsSigas()` e repovoamento com `id === SPREADSHEET_ID` e `ss === ss3` na reabertura. A verificação de que uma nova abertura funciona (`!!ss3`) foi mantida. `uteis.js`, `moduloLicitados.html` e `diagnosticos.js` **não foram tocados** neste ciclo. | **Nada foi commitado, enviado (`clasp push`) ou deployado.** Validação real continua pendente no editor; o total de casos/asserções da v1.20 só vale depois do número real. A remoção de `#licItemFornecedor` do contrato `ui_contratos` continua bloqueada até o runtime validar o código atual. **Execução de 09/11 07:06 (editor): catálogo v1.19, 34 casos, 469/469, 0 falhas, 328,45s.** Banner v1.19 + ausência de `CACHE-01` provam que o editor ainda roda o snapshot anterior ao push: **essa execução não valida o P0-1**. Diagnóstico 07:13: **20 ok / 4 avisos / 1 falha** (`ui_contratos` → `#licItemFornecedor`), coerente com o estado pré-mudança. O log trouxe `lerRangeAba: erro O número de colunas...`; essa função não existe no working tree — o snapshot remoto ainda contém o P1-1 revertido; confirmar a divergência depois do push. **`clasp push` executado em 09/11/2026 07:17 e 07:18 (18 arquivos, sem deploy).** **Validação real da v1.20 (editor, 07:30): 474/474, 35 casos, 0 falhas, 339,58s; `CACHE-01` 5/5 em 10,5s; `lerRangeAba` não apareceu mais.** Diagnóstico (07:29): **19 ok / 5 avisos / 1 falha** — a falha segue sendo `ui_contratos` (`#licItemFornecedor`); o 5º aviso é `sess_saude` (1 sessão ATIVA vencida aguardando auto-cura, dado transitório). P0-1 validado tecnicamente; validação `/dev` liberada pelo proprietário. **Passo 6 aplicado:** `diagnosticos.js` **v4.19** remove `#licItemFornecedor` de `ui_contratos` (**68/68 IDs**), `Agents.js` registra a mudança. **`clasp push --force` executado em 09/11/2026 08:02 (18 arquivos, sem deploy; produção segue em `@492`).** **Confirmado no editor (08:06): banner v4.19, 21 ok / 4 avisos / 0 falhas; suíte 474/474 em 197,23s.** |
 // | 09/11/2026 08:06-08:11 | OpenCode / DeepSeek V4.1 Flash | **P0-1 FECHADO.** `diagnosticos.js` v4.19 (contrato `ui_contratos` sem `licItemFornecedor`) enviado com `clasp push --force` às 08:02 (18 arquivos, sem deploy). Diagnóstico real: banner **v4.19**, **21 ok / 4 avisos / 0 falhas** — `ui_contratos` → "UI íntegra: 6 HTML(s) com todos os IDs contratados presentes"; `sess_saude` voltou a ✅ (auto-cura). Suíte repetida: **474/474, 35 casos, 0 falhas, 197,23s**, `CACHE-01` 5/5 (10,6s). | **P0-1 concluído e verificado.** Nenhuma falha na suíte nem no diagnóstico; restam 4 avisos de DADOS (`infra_abas`, `forn_integ`, `proc_regras`, `fn_orfas`). Produção segue em `@492`; nada commitado no Git. **Tempos: 328,45s sem cache / 339,58s e 197,23s com cache — variação entre execuções (142s) maior que o efeito do cache, logo sem evidência de ganho de performance.** Próximo: P0-2 (`_bootstrapApp()`) |
+// | 11/11/2026 09:20-13:40 | OpenCode / DeepSeek V4.1 Flash | **P0-4 FECHADO (lazy load).** `bebb441` — 5 HTMLs: helper inline `window.sigasLazy` nos 3 módulos (carregamento memoizado + predicado de prontidão), jsPDF/autoTable **só no clique** dos 7 botões de PDF, jQuery/Select2 sob demanda (background no Licitados, só na aba Logs no Usuários, **removidos** do Fornecedores), FontAwesome `media="print" onload` nos 5 HTMLs, fallbacks nativos (`<select>`) no boot + helpers `_selVal`/`_selLimpar`. Docs: `2463e79`, `dc3d323`, `3e9e453`, `7e6bc77` + este. Memória **v25**. `clasp push --force` às 11:28:57 e 11:31:23 (18 arquivos). Implantação de teste **`@556 - P0-4 validacao`** criada (removendo a `@454` para liberar vaga no limite de 20 versionadas). | **Validação real na `@556`, toda verde:** Licitados — 4 filtros em select2 (264/1024/4/9 opções, `containersSelect2: 4`), tabela com 621 linhas, jsPDF ausente no boot e carregado no clique (1 request cada, `duplicados: []`); Usuários — Logs com select2 (14/28 opções) e PDFs OK; Fornecedores — **zero** request de jQuery/Select2, PDF sob demanda; FontAwesome com os woff2 dos ícones carregados; **0 erros** capturados em todas as telas. **Fallback de CDN exercitado** (jQuery+Select2 bloqueados): filtros viram `<select>` nativo **populado**, tela **não quebra**, `uncaught: 0`. **Produção intocada em `@553 - Teste4.1`** — a promoção do HEAD é passo seguinte, com autorização do proprietário. **Lições guardadas:** o probe tem de rodar no frame `UserHtmlFrame(UserCodeAppPanel)` (o shell `top` não serve); o `/exec` de uma implantação **versionada** serve o snapshot antigo (por isso `p04:false` na `@553`); `Invoke-WebRequest` nas URLs `/exec` devolve a página de login do Google (945 KB) — o HTML do app não é inspecionável por HTTP anônimo; o marcador do FA é `onload="this.media='all'"` (o `media="print"` some em runtime); e `select2` do Fornecedores foi **removido** por nunca ser usado (0 ocorrências de `$`/`jQuery`). **Próximo: P0-5** (cache de validação de sessão, `uteis.js`) |
 //
 // ### Registro do estado atual — 09/11/2026
 //
@@ -1460,6 +1464,24 @@
 //   `moduloUsuarios.html:1943` e `moduloFornecedores.html:807` ainda nascem com
 //   `timeoutMin: 15` — mesma classe do problema do P0-3, candidato a lote próprio.
 //
+// ### Registro do estado atual — 11/11/2026 (P0-4)
+//
+// - **P0-1, P0-2, P0-3 e P0-4 estão FECHADOS**, todos com validação real.
+// - **P0-4 (lazy load)** validado na implantação **`@556 - P0-4 validacao`**:
+//   3 módulos + login/menu + **fallback de CDN exercitado de verdade**
+//   (jQuery e Select2 bloqueados → telas não quebram, filtros viram `<select>`
+//   nativo populado), **0 erros** de runtime capturados.
+// - **Código publicado:** `clasp push --force` às 11:28:57 e 11:31:23 (18
+//   arquivos). `clasp pull` confirma no servidor: `window.sigasLazy` nos 3 módulos,
+//   `media="print" onload` nos 5 HTMLs, **zero** `<script src="https://…">`
+//   estático nos 5 HTMLs, 7 chamadas de `sigasLazy.libPdf()` (4+2+1).
+// - **Produção segue em `@553 - Teste4.1`** (P0-1+P0-2+P0-3). A promoção do
+//   P0-4 para a produção é **passo separado**, autorizado pelo proprietário.
+// - **Sem função pública nova** → suíte v1.21 (485/485) e `diagnosticarSistema()`
+//   v4.20 seguem válidos sem nova execução.
+// - **Próximo lote:** **P0-5** (cache de validação de sessão, `uteis.js`).
+//   P0-6 continua pendente; a validação visual da coluna MARCA no deploy também.
+//
 // ### P0-3 — FECHADO (10/11/2026)
 //
 // - **4 caminhos validados no `/dev`:**
@@ -1492,19 +1514,21 @@
 //   mostrava `bootstrap: false` e `var t0 = tok()`. **Nenhuma função pública nova
 //   foi criada** (o P0-3 só mexe em cliente): suíte v1.21 (485/485) e
 //   `diagnosticarSistema()` v4.20 continuam válidos sem nova execução.
-// - **Escopo:** `menuPrincipal.html` + documentação (`Agents.js` v5.42, sigasMemory.md v24, checkpoint). `node --check`, `git diff --check` e escopo clasp 18/18 OK.
+// - **Escopo:** `menuPrincipal.html` + documentação (`Agents.js` v5.41, memória
+//   v23, checkpoint). `node --check`, `git diff --check` e escopo clasp 18/18 OK.
 // - **Próximo lote:** **P0-4** (lazy load de jQuery/Select2/jsPDF/FontAwesome).
 //   P0-5 e P0-6 continuam pendentes; a validação visual da coluna MARCA no deploy
 //   também.
 //
-// ### P0-4 — APLICADO, VALIDAÇÃO PENDENTE (10-11/11/2026)
+// ### P0-4 — FECHADO (11/11/2026)
 //
-// > Commits `bebb441` (código) + `2463e79`/`dc3d323` (documentação). **Enviado ao
-// > Apps Script** (`clasp push --force`, 18 arquivos, 11/11/2026 11:28:57) e
-// > publicado na implantação de teste **`@556 - P0-4 validacao`**
+// > Commits `bebb441` (código) + `2463e79`/`dc3d323`/`3e9e453`/`7e6bc77`
+// > (documentação). **Enviado ao Apps Script** (`clasp push --force`, 18
+// > arquivos, 11/11/2026 11:28:57 e 11:31:23) e validado em runtime na
+// > implantação **`@556 - P0-4 validacao`**
 // > (`AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA`).
-// > **Produção intocada em `@553 - Teste4.1`.** Ainda **não validado no
-// > navegador** — não marcar como fechado antes do probe, como no P0-3.
+// > **Produção intocada em `@553 - Teste4.1`** (a promoção do HEAD para a
+// > produção é um passo separado, autorizado pelo proprietário).
 //
 // **O que mudou**
 //
@@ -1522,43 +1546,81 @@
 // `gerarPdfFornecedores` — todos com o padrão
 // `if (!window.jspdf…) { sigasLazy.libPdf().then(reexecuta).catch(exibirMsg); return; }`.
 //
-// **Validações executadas (local, 10/11/2026)**
+// **Validações executadas (local, 10-11/11/2026)**
 //
 // - 18 blocos `<script>` inline extraídos dos 5 HTMLs → `node --check` **0 falhas**;
 // - teste do `sigasLazy` extraído com DOM/CDN simulados → **22 asserts, 0 falhas**
 //   (ordem jspdf→autotable, resolução só com os globals, memoização);
 // - teste dos fallbacks sem jQuery (`fillSelect2`, `_selLimpar`,
 //   `popularSelectsLogs`, `_selVal`) → **7 asserts, 0 falhas**;
-// - `git diff --check` limpo; escopo clasp **18/18**.
+// - `git diff --check` limpo; escopo clasp **18/18**;
+// - `node --check` OK em `config.js`, `diagnosticos.js`, `testeSistema.js`,
+//   `uteis.js`, `Agents.js` e `sigasMemory.js`.
 //
-// **Checklist de validação no navegador (PENDENTE)**
+// **Validação real no navegador (11/11/2026, implantação `@556`) — TODA VERDE**
 //
-// 1. **Licitados:** boot com tabela + 4 filtros em select2 (não nativos);
-//    `Ctrl+R` → no Network os 4 CDN entram **async** (nenhum bloqueando o parse);
-//    botão de PDF baixa jsPDF no clique e gera o arquivo; "Limpar filtros".
-// 2. **Usuários:** boot sem depender de jQuery; aba Logs → select2 nos filtros;
-//    botões "Limpar" e "PDF dos logs"; Diagnóstico → PDF.
-// 3. **Fornecedores:** abre sem nenhum request para jquery/select2 no Network;
-//    botão PDF funciona.
-// 4. **Login e Menu:** ícones FontAwesome aparecem (podem "piscar" — aceito);
-//    nenhum erro de console.
-// 5. Console: sem `Uncaught ReferenceError`/`TypeError` em nenhuma tela.
-// 6. **Fallback nativo quando a CDN falhar:** bloquear `code.jquery.com` /
-//    `cdn.jsdelivr.net` no DevTools (Network → *Block request URL*) e recarregar
-//    → a tela **não pode quebrar**; os filtros caem para `<select>` nativo
-//    (aceito: sem select2) e a tabela continua renderizando.
+// Método: probe executado no frame do app (`UserHtmlFrame(UserCodeAppPanel)`),
+// coletando globals, marcadores no HTML servido, **requests de CDN pela
+// Performance API**, estado de cada `<select>` (opções + instância select2 +
+// container visual) e erros capturados por listener de `error`/
+// `unhandledrejection`.
 //
-// **Onde validar (11/11/2026):** a URL que serve o código do P0-4 é a da
+// | # | Tela | Verificação | Resultado |
+// |---|------|-------------|-----------|
+// | 1 | **Licitados** (aba Recebidos) | 4 filtros em select2 | `fFornecedor` 264 · `fItem` 1024 · `fConsumidor` 4 · `fClassSecundaria` 9 opções — todos com `data-select2-id` e `.select2-container` (`containersSelect2: 4`) |
+// | 2 | **Licitados** | jsPDF ausente no boot | `jspdf:false`, `autotable:false`; requests = `jquery` + `select2.min.css` + `select2.min.js` + FA — **nenhum jspdf** |
+// | 3 | **Licitados** | PDF no clique | `jspdf:true`, `autotable:true`; `jspdf.umd.min.js` **1×** e `jspdf.plugin.autotable.min.js` **1×**; `duplicados: []`; arquivo gerado |
+// | 4 | **Licitados** | tabela | `tblBody` com **621 linhas** (renderização normal) |
+// | 5 | **Usuários** | boot sem jQuery | `globais.jQuery` carregado **sob demanda**; guarda `throw "jQuery não carregou"` virou `console.info` (sem derrubar a página) |
+// | 6 | **Usuários** (aba Logs) | select2 nos filtros | `logUsuario` 14 opções · `logAcao` 28 opções — ambos `SELECT2` (`containersSelect2: 2`) |
+// | 7 | **Usuários** | PDFs | PDF dos logs e PDF de Diagnóstico → `jspdf:true`, `autotable:true`, 1 request cada, `duplicados: []` |
+// | 8 | **Fornecedores** | zero requests de jQuery/Select2 | `jQuery:"undefined"`, `select2:false`; requests = **só** `all.min.css` + 2 woff2 (+ jsPDF após o clique) — **nenhum jquery/select2** |
+// | 9 | **Fornecedores** | PDF no clique | `jspdf:true`, `autotable:true`, 1 request cada |
+// | 10 | **Login / Menu** | FontAwesome não bloqueante | `all.min.css` + `fa-solid-900.woff2` + `fa-regular-400.woff2` carregados; marcador `onload="this.media='all'"` presente no HTML servido (`faNonBloqueante: true`) — os ícones renderizam |
+// | 11 | **Todas** | console | coletor de erros: **`uncaught: 0`**, `total: 0` — nenhum `Uncaught`/`TypeError`/`PROMISE_REJECT` |
+// | 12 | **Fallback de CDN** | jQuery+Select2 bloqueados (`code.jquery.com` e `cdn.jsdelivr.net`) | `jQuery:"undefined"`, `select2:false`, `containersSelect2: 0`; os filtros caem para `<select>` **nativo e populado** (263/1023/3/8 opções); **a tela NÃO quebra**; `uncaught: 0` |
+//
+// **Observações honestas da validação**
+//
+// - **Contagem de opções 1 menor no fallback** (263 vs 264): no modo select2 o
+//   `fillSelect2` acrescenta um `<option></option>` vazio (o placeholder do
+//   select2); o fallback nativo popula só o `<option value="">Todos…</option>`.
+//   **Diferença cosmética** — o valor `''` significa "todos" nos dois caminhos.
+// - **jQuery requisitado 2× no cenário de CDN bloqueada**: é o **retry por
+//   design** — o cache memoizado do `sigasLazy` é apagado no erro
+//   (`delete cache[url]`) para permitir nova tentativa. As duas são
+//   **bloqueadas/falham** (0 bytes). Com a CDN no ar, o request foi **1×**
+//   (verificado nos testes 2 e 3).
+// - **`p04_fa_async: false` nos primeiros probes** era **falso negativo do
+//   marcador**: o `onload="this.media='all'"` troca o atributo `media` para
+//   `all` em runtime, então `media="print"` só existe no HTML original do
+//   servidor. O marcador correto (`onload="this.media='all'"`) retornou `true`.
+// - **`selectsComSelect2: []` num probe inicial** era o probe rodando **antes**
+//   do servidor responder — os filtros ainda estavam vazios (`opcoes: 0`). A
+//   medição correta (após a carga) mostrou os 4 em select2.
+// - **A URL `/exec` da `@553` não serve o P0-4** (é o snapshot versionado
+//   anterior): por isso os primeiros probes davam `p04: false`. A validação
+//   foi feita na `@556`.
+// - **`Invoke-WebRequest` nas URLs `/exec` devolve a página de login do
+//   Google** (945 KB): o web app exige sessão, então o HTML do app não pode
+//   ser inspecionado por HTTP anônimo — a prova do conteúdo servido veio do
+//   `clasp pull` (18 arquivos) + dos probes no navegador.
+//
+// **Onde foi validado (11/11/2026):** a URL que serviu o código do P0-4 é a da
 // implantação **`@556 - P0-4 validacao`**:
 // `https://script.google.com/macros/s/AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA/exec`.
-// O `/exec` de `@553` (produção) **não** tem o P0-4 — é por isso que ele devolve
-// `p04: false`. No DevTools, o probe tem de rodar no frame
-// `UserHtmlFrame(UserCodeAppPanel)` (o app), não no shell `top`.
+// No DevTools, o probe tem de rodar no frame `UserHtmlFrame(UserCodeAppPanel)`
+// (o app), não no shell `top` — reconfirmar após cada navegação.
 //
-// **Riscos conhecidos:** se a CDN cair no meio, os fallbacks nativos mantêm a
+// **Riscos remanescentes:** se a CDN cair no meio, os fallbacks nativos mantêm a
 // tela funcional (pior caso: filtros sem select2) — **melhor do que antes**, quando
-// a falha de CDN quebrava o boot. A ordem `aplicarFiltros` depois dos selects pode
-// atrasar a 1ª renderização da tabela em ~100-300 ms apenas na 1ª carga.
+// a falha de CDN quebrava o boot do Licitados e derrubava a página do Usuários.
+// A ordem `aplicarFiltros` depois dos selects pode atrasar a 1ª renderização da
+// tabela em ~100-300 ms apenas na 1ª carga. Os ícones do FontAwesome podem
+// "piscar" (comportamento aceito do `media="print"`).
+//
+// **Contratos:** nenhuma função pública nova → suíte v1.21 (485/485) e
+// `diagnosticarSistema()` v4.20 seguem válidos sem nova execução.
 //
 // ### Ajustes de UI da aba Licitações (aplicados em 28/10/2026, aguardam validação no deploy)
 //

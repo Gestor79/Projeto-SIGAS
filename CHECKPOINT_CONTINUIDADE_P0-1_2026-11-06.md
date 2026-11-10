@@ -383,14 +383,15 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
   FontAwesome). P0-5 e P0-6 pendentes; validação visual da coluna MARCA no
   deploy pendente.
 
-## P0-4 — APLICADO (10-11/11/2026), validação pendente
+## P0-4 — FECHADO (11/11/2026)
 
-> Commits **`bebb441`** (código), `2463e79` + `dc3d323` (documentação).
-> **Enviado ao Apps Script** (`clasp push --force`, 18 arquivos, 11/11/2026
-> 11:28:57) e publicado na implantação de teste **`@556 - P0-4 validacao`**
+> Commits **`bebb441`** (código), `2463e79` + `dc3d323` + `3e9e453` +
+> `7e6bc77` + este (documentação). **Enviado ao Apps Script** (`clasp push
+> --force`, 18 arquivos, 11/11/2026 11:28:57 e 11:31:23) e **validado em
+> runtime na implantação de teste `@556 - P0-4 validacao`**
 > (`AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA`).
-> **Produção intocada em `@553 - Teste4.1`.** Ainda **não validado no
-> navegador** — não marcar fechado antes do probe (mesma régua do P0-3).
+> **Produção intocada em `@553 - Teste4.1`** — a promoção do HEAD é passo
+> separado, com autorização do proprietário.
 
 - **Mudanças:** helper inline `window.sigasLazy` nos 3 módulos (carregamento
   memoizado + predicado de prontidão: só resolve com `jQuery.fn.select2` e
@@ -409,18 +410,34 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
   falhas (ordem jspdf→autotable, resolução só com globals, memoização); teste
   dos fallbacks sem jQuery → 7 asserts 0 falhas; `git diff --check` limpo;
   escopo clasp 18/18.
-- **Checklist de probe (PENDENTE, ver `sigasMemory.md`):** Licitados — boot com
-  os 4 filtros em select2 + PDF no clique; Usuários — aba Logs com select2,
-  "Limpar", PDF dos logs e PDF de Diagnóstico; Fornecedores — **zero** request
-  para jquery/select2 no Network + PDF; login/menu — ícones FontAwesome
-  aparecendo; console sem `Uncaught`/`TypeError` em nenhuma tela; **fallback
-  nativo** (bloquear `code.jquery.com`/`cdn.jsdelivr.net` → a tela não pode
-  quebrar).
-- **Onde validar:** URL da `@556` =
-  `https://script.google.com/macros/s/AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA/exec`.
-  O `/exec` da `@553` **não** tem o P0-4 (`p04: false`). O probe tem de rodar no
-  frame `UserHtmlFrame(UserCodeAppPanel)` (o app), não no shell `top`.
-- **Preparação local verificada (11/11/2026, antes do probe):**
+- **Evidência real no navegador (11/11/2026, implantação `@556`) — TODA VERDE:**
+
+  | # | Tela | Verificação | Resultado |
+  |---|------|-------------|-----------|
+  | 1 | Licitados (Recebidos) | 4 filtros em select2 | `fFornecedor` 264 · `fItem` 1024 · `fConsumidor` 4 · `fClassSecundaria` 9 opções, todos com `data-select2-id` + `.select2-container` (`containersSelect2: 4`) |
+  | 2 | Licitados | jsPDF ausente no boot | `jspdf:false`, `autotable:false`; requests = jquery + select2 (JS+CSS) + FA — **nenhum jspdf** |
+  | 3 | Licitados | PDF no clique | `jspdf:true`, `autotable:true`; `jspdf.umd.min.js` **1×**, `jspdf.plugin.autotable.min.js` **1×**, `duplicados: []`; arquivo gerado |
+  | 4 | Licitados | tabela | `tblBody` com **621 linhas** |
+  | 5 | Usuários | boot sem jQuery | jQuery **sob demanda**; a guarda `throw "jQuery não carregou"` virou `console.info` (não derruba a página) |
+  | 6 | Usuários (Logs) | select2 | `logUsuario` 14 opções · `logAcao` 28 opções — ambos `SELECT2` (`containersSelect2: 2`) |
+  | 7 | Usuários | PDFs | PDF dos logs e PDF de Diagnóstico → `jspdf:true`, `autotable:true`, 1 request cada |
+  | 8 | Fornecedores | zero requests de jQuery/Select2 | `jQuery:"undefined"`, `select2:false`; requests = **só** `all.min.css` + 2 woff2 (+ jsPDF no clique) |
+  | 9 | Fornecedores | PDF no clique | `jspdf:true`, `autotable:true`, 1 request cada |
+  | 10 | Login / Menu | FontAwesome não bloqueante | `all.min.css` + `fa-solid-900.woff2` + `fa-regular-400.woff2` carregados; marcador `onload="this.media='all'"` presente (`faNonBloqueante: true`) — os ícones renderizam |
+  | 11 | Todas | console | **`uncaught: 0`**, `total: 0` — nenhum `Uncaught`/`TypeError`/`PROMISE_REJECT` |
+  | 12 | **Fallback de CDN** | jQuery+Select2 bloqueados | `jQuery:"undefined"`, `containersSelect2: 0`; filtros caem para `<select>` **nativo e populado** (263/1023/3/8 opções); **a tela NÃO quebra**; `uncaught: 0` |
+
+- **Observações honestas:** (a) o fallback tem **1 opção a menos** por select
+  (263 vs 264) — o modo select2 acrescenta um `<option></option>` vazio
+  (placeholder); é **cosmético**, o valor `''` = "todos" nos dois caminhos;
+  (b) o jQuery aparece **2×** no cenário de CDN bloqueada — é o **retry por
+  design** (o cache memoizado é apagado no erro); com a CDN no ar foi **1×**;
+  (c) `p04_fa_async:false` nos primeiros probes era **falso negativo do
+  marcador** (o `onload` troca `media` para `all` em runtime — o marcador
+  correto é `onload="this.media='all'"`, que retornou `true`);
+  (d) `selectsComSelect2:[]` num probe inicial era o probe rodando **antes**
+  do servidor responder (filtros ainda vazios).
+- **Preparação local verificada (11/11/2026):**
   `git status --short` → só arquivos **não rastreados** (nenhuma alteração
   rastreada pendente); `git diff --check` limpo; `node --check` OK em
   `config.js`, `diagnosticos.js`, `testeSistema.js`, `uteis.js` (e em
@@ -438,17 +455,26 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
 - **Trampa do probe (registrada):** `Invoke-WebRequest` nas URLs `/exec`
   devolve a **página de login do Google** (945 KB, `accounts.google.com`) —
   o web app exige sessão, então o HTML do app **não** pode ser inspecionado
-  por HTTP anônimo. A prova do conteúdo servido precisa vir do
-  `clasp pull` (feito) + do probe no navegador (a fazer).
-- **Coletor de evidência pronto:** `p04-evidencia.js` (em
-  `C:\Users\S M S\AppData\Local\Temp\opencode\p04-evidencia.js`) — coleta
-  contexto do frame, tela, globais (`sigasLazy`/`jQuery`/`select2`/`jspdf`/
-  `autotable`), marcadores no HTML servido, selects com select2, **requests
-  de CDN observados** (Performance API, com contagem e detecção de
-  duplicados) e imprime JSON no console.
+  por HTTP anônimo. A prova do conteúdo servido veio do `clasp pull` (feito)
+  + dos probes no navegador.
+- **Lições de depuração (guardar):**
+  1. o probe tem de rodar no frame **`UserHtmlFrame(UserCodeAppPanel)`** (o
+     app) — o shell `top` não serve o app (é o que dava `onde:"OUTRA"`);
+  2. o `/exec` de uma implantação **versionada** serve o **snapshot antigo** —
+     por isso a `@553` devolve `p04:false`; a URL que serve o código novo é a
+     da implantação criada a partir do HEAD;
+  3. ao medir selects, use o **container visual** (`.select2-container`) e o
+     atributo `data-select2-id`, não só `.data('select2')` — o detector pode
+     rodar antes da carga e dar falso negativo;
+  4. para testar a falha de CDN, **bloquear por URL** (DevTools → Rede →
+     clique direito → *Bloquear URL de solicitação*) e **marcar "Desativar
+     cache"**, senão o Chrome serve o script do cache e a falha não ocorre.
 - **Contratos:** sem função pública nova → suíte v1.21 (485/485) e
   `diagnosticarSistema()` v4.20 seguem válidos sem nova execução.
-- **Depois da validação:** marcar P0-4 como FECHADO na tabela/plano/cabeçalho
-  da memória (→ v25) e no `Agents.js` (→ v5.43), criar novo deployment
-  promovendo o HEAD e seguir para **P0-5** (cache de validação de sessão,
-  `uteis.js`).
+- **Estado da documentação:** memória **v25** (P0-4 FECHADO na tabela, no
+  plano e no cabeçalho) e `Agents.js` **v5.43** (versão do documento, tabela
+  de arquivos com a nota do P0-4 em cada HTML, histórico e próximo lote).
+- **Próximo passo:** criar novo deployment **promovendo o HEAD** (exige
+  liberar 1 vaga no limite de 20 implantações versionadas — sugere-se remover
+  `@466` ou `@465`; a produção `@553` fica intocada) e depois iniciar o
+  **P0-5** (cache de validação de sessão, `uteis.js`).
