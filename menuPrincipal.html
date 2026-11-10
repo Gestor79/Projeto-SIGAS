@@ -928,7 +928,7 @@
 'use strict';
 // ✅ C21 — remove o token (?t=) da URL do iframe logo após o gate do doGet validar.
 try { if (window.history && window.history.replaceState && /[?&]t=/.test(window.location.search)) { var _uC21 = new URL(window.location.href); _uC21.searchParams.delete('t'); window.history.replaceState({}, document.title, _uC21.toString()); } } catch (eC21) {}
-var WD = window.__sigasWd = { v: 2.6, params: { timeoutMin: 15, avisoSeg: 20 }, lastInteraction: Date.now(), lastPing: 0, warned: false, expiredShown: false, cdTimer: null,
+var WD = window.__sigasWd = { v: 2.6, params: { timeoutMin: 20, avisoSeg: 20 }, lastInteraction: Date.now(), lastPing: 0, warned: false, expiredShown: false, cdTimer: null,
 log: function (m) { console.log('[SIGAS WD v2.6] ' + m); } };
 function tok() { try { return localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao'); } catch (e) { return null; } }
 function clearTok() { try { localStorage.removeItem('token_sessao'); sessionStorage.removeItem('token_sessao'); } catch (e) {} }
@@ -942,9 +942,7 @@ function showWarn() { if (WD.warned || WD.expiredShown) return; WD.warned = true
 WD.cdTimer = setInterval(function () { left--; el('sigasWdCount').textContent = Math.max(left, 0); if (left <= 0) { clearInterval(WD.cdTimer); doExpire(); } }, 1000); }
 function ping(reason) { var t = tok(); if (!t || WD.warned || WD.expiredShown) return; WD.lastPing = Date.now();
 google.script.run.withSuccessHandler(function (r) { WD.log('ping(' + reason + ') valida=' + !!(r && r.valida)); if (!r || !r.valida) { showExpired('Sua sessão expirou. Faça login novamente.'); } }).withFailureHandler(function (e) { WD.log('ping falhou: ' + e.message); }).validarToken(t); }
-try { google.script.run.withSuccessHandler(function (p) { if (p && p.timeoutMin) { WD.params = p; WD.log('params servidor: ' + JSON.stringify(p)); } }).withFailureHandler(function () { WD.log('sem obterParametrosSessao; defaults 15/20'); }).obterParametrosSessao(); } catch (e) {}
-var t0 = tok();
-if (t0) { google.script.run.withSuccessHandler(function (r) { WD.log('validação inicial valida=' + !!(r && r.valida)); if (!r || !r.valida) { clearTok(); showExpired('Sua sessão expirou ou é inválida. Faça login novamente.'); } }).withFailureHandler(function (e) { WD.log('validação inicial falhou: ' + e.message); }).validarToken(t0); }
+try { google.script.run.withSuccessHandler(function (p) { if (p && typeof p.timeoutMin === 'number' && p.timeoutMin > 0 && typeof p.avisoSeg === 'number' && p.avisoSeg >= 0 && p.avisoSeg < p.timeoutMin * 60) { WD.params = p; } else { WD.params = { timeoutMin: 20, avisoSeg: 20 }; } WD.log('params servidor: ' + JSON.stringify(p)); }).withFailureHandler(function (e) { WD.log('obterParametrosSessao falhou; defaults 20/20'); WD.params = { timeoutMin: 20, avisoSeg: 20 }; }).obterParametrosSessao(); } catch (e) { WD.params = { timeoutMin: 20, avisoSeg: 20 }; }
 function mark() { WD.lastInteraction = Date.now(); if (!WD.warned && !WD.expiredShown && (Date.now() - WD.lastPing) >= 20000) ping('interação'); }
 ['click','keydown','scroll','touchstart','mousemove'].forEach(function (ev) {
 document.addEventListener(ev, function () { if (ev === 'mousemove' && (Date.now() - WD.lastInteraction) < 5000) return; mark(); }, { passive: true, capture: true });

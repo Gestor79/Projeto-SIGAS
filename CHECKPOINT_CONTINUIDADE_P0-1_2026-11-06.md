@@ -249,3 +249,53 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
 - **`clasp push` executado em 09/11/2026 07:17 e 07:18 — 18 arquivos, sem deploy.**
   O Web App de produção segue no deployment `@550` até promoção explícita.
   A execução de 07:30 validou a v1.20 (474/474).
+
+## Atualização final — 09/11/2026
+
+- **P0-2 fechado e validado:** `_bootstrapApp(token)` em `config.js`, uma chamada
+  no `menuPrincipal.html` v2.9, contrato v4.20 com 93 funções e CONS-01 cobrindo
+  fail-closed/caminho feliz.
+- **Suíte v1.21:** 485/485, 35 casos, 0 falhas, 323,10s; cobertura 93/93.
+- **Diagnóstico v4.20:** 20 ok / 5 avisos / 0 falhas. Os avisos são de dados ou
+  funções órfãs conhecidas, não falhas do lote P0-2.
+- **Validação `/dev`:** no frame `userCodeAppPanel`, o menu retornou
+  `menu: true` e `bootstrap: true`; o teste com token inválido foi rejeitado.
+- **Estado Git:** HEAD `69e09f6`; o último commit normalizou o cabeçalho de
+  `config.js` e sincronizou o espelho v15. O HEAD ainda não foi publicado em
+  produção; o deployment existente é `@550`.
+- **Próximo lote:** P0-3, mas a proposta antiga de paralelizar as três chamadas
+  iniciais precisa ser reavaliada porque o P0-2 já as fundiu. O foco restante é
+  a validação duplicada do watchdog e os parâmetros de sessão. P0-4/P0-5/P0-6
+  continuam pendentes.
+
+## Checkpoint de pausa — P0-3 — 09/11/2026
+
+- **P0-1:** fechado e validado anteriormente: `CACHE-01` 5/5; suíte v1.20
+  `474/474`; diagnóstico v4.19 sem falhas.
+- **P0-2:** fechado e validado anteriormente: `_bootstrapApp(token)` no menu;
+  suíte v1.21 `485/485`, 35 casos, 0 falhas; diagnóstico v4.20 sem falhas;
+  navegador confirmou `menu: true` e `bootstrap: true` no frame interno.
+- **P0-3 — código:** corrigido em `menuPrincipal.html`. O watchdog inicia com
+  `{timeoutMin: 20, avisoSeg: 20}`; `obterParametrosSessao()` valida
+  `timeoutMin > 0`, `avisoSeg >= 0` e `avisoSeg < timeoutMin * 60`; há
+  `withFailureHandler` e `catch`, ambos com fallback 20/20. A validação inicial
+  `validarToken(t0)` foi removida porque `_bootstrapApp(token)` valida a sessão.
+- **P0-3 — validação ainda pendente:** o proprietário tentou consultar
+  `window.__sigasWd.params`. No frame externo (`script.google.com/macros/...`),
+  o resultado foi `menu:false` e `watchdog:false`. No frame interno, a URL foi
+  confirmada como `script.googleusercontent.com/userCodeAppPanel`, mas a
+  consulta direta ainda retornou `TypeError` (`window.__sigasWd` indefinido),
+  enquanto aparecia um log `ping(interação) valida=true` de outro contexto/VM.
+  A próxima retomada deve recarregar com DevTools aberto, selecionar o frame
+  interno, aguardar `[SIGAS WD v2.6] watchdog v2.6 iniciado` e executar o
+  diagnóstico seguro documentado na memória v20.
+- **Validações locais:** `node --check` dos arquivos verificados e `git diff
+  --check` passaram. Os números `485/485` e `diagnosticarSistema() = 0 falhas`
+  foram informados pelo agente, mas a evidência final do parâmetro no navegador
+  ainda não foi obtida.
+- **Estado de publicação:** HEAD `69e09f6`; alterações atuais permanecem no
+  working tree; não houve commit, `clasp push` ou deploy deste lote. Produção
+  continua no deployment `@550`, sem promoção do HEAD atual.
+- **Fora do escopo:** P0-4 (lazy load), P0-5 (cache curto de sessão) e P0-6
+  (avatar não bloqueante) continuam pendentes. A validação visual da coluna
+  MARCA também continua pendente no deploy.

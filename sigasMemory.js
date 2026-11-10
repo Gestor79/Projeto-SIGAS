@@ -24,10 +24,10 @@
 // **Validade** da tabela principal de Licitações. Não alterar os seletores
 // `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
 //
-// **Versão:** v15 · **Criada em:** 20/10/2026 · **Atualizada em:** 09/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+// **Versão:** v21 · **Criada em:** 20/10/2026 · **Atualizada em:** 09/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-// **HEAD do repositório:** `6698d68` (P0-2 bootstrap único; P0-1 no `5d65260`) · **Deploy em produção:** `AKfycbw00MZ...` = **`@550`** (promovido anteriormente; a suíte v1.21 e o diagnóstico v4.20 validam no editor, mas o deploy ainda não promoveu o HEAD atual)
+// **HEAD do repositório:** `69e09f6` (P0-1 + P0-2 validados; P0-3 corrigido no código e aguardando `/dev`; espelho v21 sincronizado) · **Deploy em produção:** `AKfycbw00MZ...` = **`@550`** (o deployment existe, mas ainda não promoveu o HEAD atual)
 //
 // > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 // > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -253,7 +253,8 @@
 // > (cache `_ssSigas()`, validado em 09/11/2026; sem ganho de tempo comprovado).
 // > **P0-2 aplicado e fechado (09/11/2026)** — `_bootstrapApp(token)` substitui as 3
 // > chamadas iniciais do menu por 1 (sessão + usuário + versão em uma resposta).
-// > **P0-3..P0-6 continuam não aplicados.** Plano de ação documentado abaixo.
+// > **P0-3 está corrigido no código, mas aguarda validação real no `/dev`; P0-4,
+// > P0-5 e P0-6 continuam não aplicados.** Plano de ação documentado abaixo.
 //
 // ### Estado real das otimizações de performance (05/11/2026, revisto em 06/11/2026)
 //
@@ -261,22 +262,22 @@
 // |-------|-----------|-------------|-----------|
 // | **P0-1** | Cache `_ssSigas()` | ✅ **Validado e fechado (09/11/2026)** | `uteis.js` — cache por ID ativo. `CACHE-01` 5/5 em duas execuções da v1.20 (474/474, 0 falhas, `diagnosticarSistema()` 0 falhas na v4.19). Tempos: 328,45s (sem cache) / 339,58s / 197,23s (com cache) — variação entre execuções >> efeito do cache, logo **sem evidência de ganho de tempo** |
 // | **P0-2** | Bootstrap único `_bootstrapApp()` | ✅ **Aplicado, fechado e validado no navegador (09/11/2026)** | `config.js` com `_bootstrapApp(token)`; `menuPrincipal.html` v2.9 usa 1 chamada. Suíte v1.21: 485/485, 0 falhas, 323,10s; `CONS-01` 38/38. Diagnóstico v4.20: 20 ok / 5 avisos / 0 falhas, 93 funções. `/dev`: `menu: true`, `bootstrap: true`, sessão válida, sem redirecionamento para login. | |
-// | **P0-3** | Chamadas paralelas | ❌ **NÃO aplicado** | O boot agora é único (`_bootstrapApp`), mas o watchdog ainda faz uma segunda validação `validarToken(t0)` no load e `obterParametrosSessao` separadamente. O avatar consulta a foto 1s depois. Candidato a P0-3/P0-5: fundir a segunda validação no bootstrap. | |
+// | **P0-3** | Chamadas paralelas | ✅ **Código corrigido; validação de runtime pendente (09/11/2026)** | `WD` inicia com `{timeoutMin: 20, avisoSeg: 20}`; `obterParametrosSessao()` possui validação (`timeoutMin > 0`, `avisoSeg >= 0` e `avisoSeg < timeoutMin*60`), `withFailureHandler` e fallback síncrono para 20/20. `validarToken(t0)` inicial foi removida porque `_bootstrapApp(token)` valida a sessão. Falta validar no `/dev` e registrar evidência real; não commitado, enviado ou deployado. | |
 // | **P0-4** | Lazy load de bibliotecas | ❌ **NÃO aplicado** | jQuery/Select2/jsPDF/FontAwesome carregam no `<head>` de toda abertura |
 // | **P0-5** | Cache de validação de sessão | ❌ **NÃO aplicado** | `validarTokenSessao` lê SESSOES inteira a cada ping do watchdog |
 // | **P0-6** | Avatar adiado | ⚠️ **Parcial** | `menuPrincipal.html:1049-1050` tem `setTimeout(..., 1000)` fixo; não existe nos outros HTMLs |
 //
 // ### Bugs introduzidos por tentativas anteriores (05/11/2026)
 //
-// 1. **Linhas duplicadas** em `menuPrincipal.html:1047-1048` — `cardsGrid.classList.remove('hidden')` e `btnLogout.classList.remove('hidden')` repetidos (redundantes, não causam erro mas indicam edição parcial).
+// 1. ~~**Linhas duplicadas** em `menuPrincipal.html:1047-1048` — `cardsGrid.classList.remove('hidden')` e `btnLogout.classList.remove('hidden')` repetidos.~~ **Resolvido:** o bloco atual do menu não contém duplicação.
 // 2. ~~**Comentário enganoso** em `uteis.js:30` — `"Força atualização do cache a cada chamada para evitar ID stale"` justifica a limpeza do cache, anulando a otimização P0-1.~~ **CORRIGIDO em 06/11/2026:** o comentário agora descreve o cache real e a limpeza a cada chamada não existe mais.
-// 3. **`config.js` sem `_bootstrapApp()`** — a função foi reportada como adicionada mas não persistiu no arquivo (537 linhas, termina com constantes P1-8 órfãs `PAGINA_ATUAL_PARÂMETRO` com acento em identificador JS).
+// 3. ~~**`config.js` sem `_bootstrapApp()`** — a função foi reportada como adicionada mas não persistiu no arquivo.~~ **Resolvido no P0-2:** `_bootstrapApp(token)` está presente em `config.js` e validado no editor e no `/dev`.
 // 4. **`sigasMemory.md` corrompido** — mojibake (`MemÃ³ria`, `VersÃ£o`) devido a encoding errado (UTF-8 lido como Latin-1). **Corrigido em 05/11/2026** (regenerado do `.js`).
 //
-// ### O que está no workspace (v11)
+// ### O que está no workspace (v16)
 //
-// - **`testeSistema.js` v1.20** — suíte real restaurada (v1.15) + bumps:
-//   **35 casos**, cobertura **92/92** (trava em 100%), `TESTES_MAPA_ERROS` com
+// - **`testeSistema.js` v1.21** — suíte real restaurada (v1.15) + bumps:
+//   **35 casos**, cobertura **93/93** (trava em 100%), `TESTES_MAPA_ERROS` com
 //   **19 códigos** e caso **`RUN-01`** (`testarRunnerFatiadoF2`): contrato das
 //   7 funções públicas do runner, guards ADMIN no *source* (via
 //   `Function.prototype.toString`), fail-closed real dos 6 pontos de escrita com
@@ -311,6 +312,9 @@
 //   reter o handle da cópia enviada à lixeira. O bloco `describe/it/expect` que
 //   tinha ficado depois do marcador FINAL foi removido (não é JS do Apps Script
 //   e chamava `_ssSigas(id)` com argumento inexistente).
+//   **Na v1.21 (P0-2)** entraram 11 asserções de `_bootstrapApp` no `CONS-01`;
+//   execução real em 09/11/2026: **485/485, 35 casos, 0 falhas, 323,10s**.
+//   O caso `CONS-01` fechou em **38/38**.
 // - **`testesRunner.js` v1.2** — `testarAmbiente(filtros, token)` **real**: guard
 //   `exigirLeitura`, versão do runner, usuário/permissão, planilha `{id,nome}`,
 //   abas do contrato + TESTES/TESTES_DETALHES, estado ativo, catálogo + cobertura,
@@ -322,7 +326,7 @@
 //   `testesFinalizar` nem `testesForcarLimpeza` mandam essa cópia para a lixeira
 //   (ela é do wrapper da suíte). Em produção a cópia isolada por `makeCopy`
 //   continua sendo criada — C48 intacto.
-// - **`diagnosticos.js` v4.19** — grupo `testes` no contrato (7 funções),
+// - **`diagnosticos.js` v4.20** — grupo `testes` no contrato (7 funções),
 //   `ui_contratos` da `telaTestes` com **21 IDs** (antes `[]`), `infra_rotas`
 //   exigindo `testesNavegador`, o ID `btnAbrirTestes` em `moduloUsuarios`
 //   (v4.16) e, desde a v4.17, o **include de `testesNavegador` ATIVO** em
@@ -334,7 +338,8 @@
 //   Licitações em `ui_contratos` (tabela, cards, filtros, workspace, modais,
 //   prorrogação). **v4.19:** removido `#licItemFornecedor` do contrato de
 //   `moduloLicitados` — **68/68 IDs**; o fornecedor do item vem do workspace por
-//   `confirmarAtaFront`. 25 testes, mesmos contratos.
+//   `confirmarAtaFront`. **v4.20:** `_bootstrapApp` entrou no contrato
+//   `core/auth`, totalizando **93 funções públicas**. 25 testes, mesmos contratos.
 // - **`telaTestes.html` v1.2** — CSS `.hidden`, `estadoTela.cobertura` ligada,
 //   versão sem `vv`, progresso `indice:0`, painéis de histórico/mapa/navegador/
 //   export visíveis, botão manual com token, overlay não fecha antes do boot.
@@ -348,17 +353,18 @@
 //   `testesExecutarNavegador()`: **80 asserções**. NAV-06 registra a limitação
 //   ISO→BRT como nota (não derruba o caso); NAV-07 faz paridade real contra o
 //   source extraído do servidor; NAV-08 testa os auxiliares de tela.
-// - **`menuPrincipal.html` v2.8** (card Ambiente de Testes removido),
+// - **`menuPrincipal.html` v2.9** (card Ambiente de Testes removido; P0-2 usa
+//   uma chamada `_bootstrapApp(token)` no boot),
 //   **`moduloUsuarios.html` v3.6** (botão `btnAbrirTestes` no dialog da
 //   engrenagem, ADMIN), **`config.js` v1.14** (`VERSAO_SISTEMA = V.1.13.0`,
 //   `COL_LIC_LINK_ATA = 20` e `ABA_LISTA_ITEMS`), **`moduloLicitados.html` v2.8**
 //   (aba **Licitações** completa e ativa por padrão), **`mdlicitados.js` v3.2**
 //   (cabeçalho com a regra **C49** + BLOCO 8 de Licitações) e **`Agents.js`
-//   v5.31**.
+//   v5.39**.
 // - **Contratos conferidos:** **19 escritas / 19 leituras / 9 manutenções**;
-//   **92 funções públicas** no total (grupos `testes` = 7 e `licitacoes` = 10).
+//   **93 funções públicas** no total (grupos `testes` = 7 e `licitacoes` = 10).
 //   Harness local (VM Node com `_dgContratoFuncoes` real): 35 casos, ids únicos,
-//   92/92 cobertas, 0 funções fantasma, 19 códigos mapeados; os 30 IDs da
+//   93/93 cobertas, 0 funções fantasma, 19 códigos mapeados; os 30 IDs da
 //   `telaTestes` batem.
 // - **Verificações locais:** `node --check` OK em `testeSistema.js`,
 //   `testesRunner.js`, `config.js`, `mdlicitados.js`, `diagnosticos.js`,
@@ -368,7 +374,7 @@
 //   arquivo com BOM/CRLF); `.gitignore` passou a cobrir `package.json` e
 //   `package-lock.json` (artefatos Node reapareceram na pasta — ver C34).
 //
-// ### O que falta (P0 do ciclo — atualizado em 05/11/2026)
+// ### Checklist histórico do ciclo anterior (capturado em 05/11/2026)
 //
 // 1. ~~Rodar `testarSistemaCompleto()` no editor~~ — **FEITO: v1.18 verde em
 //    27/10/2026 (166,27s): 422 asserções · 422 OK · 0 falhas, RUN-01 79/79.**
@@ -400,11 +406,10 @@
 //
 // ### P0 de performance — PLANO DE AÇÃO (05/11/2026)
 //
-// > **P0-1 aplicado e fechado; P0-2 aplicado, fechado e validado no navegador (09/11/2026). P0-3..P0-6 não aplicados.** A validação real do P0-1 e P0-2 está concluída (`testarSistemaCompleto()` 485/485; `diagnosticarSistema()` v4.20 com 0 falhas; `/dev` com `menu: true` e `bootstrap: true`).
+// > **P0-1 e P0-2 estão fechados; P0-3 está corrigido no código e aguarda validação no navegador.** A validação real do P0-1 e P0-2 está concluída (`testarSistemaCompleto()` 485/485; `diagnosticarSistema()` v4.20 com 0 falhas; `/dev` com `menu: true` e `bootstrap: true`). O próximo passo é validar o P0-3 no `/dev`; depois, seguir para P0-4.
 // > ordem correta de aplicação dos demais:
 //
-// 1. ✅ **P0-1 — Cache `_ssSigas()`** (`uteis.js:28-44`) — **APLICADO em 06/11/2026**;
-//    falta apenas a validação real no editor.
+// 1. ✅ **P0-1 — Cache `_ssSigas()`** (`uteis.js:28-44`) — **APLICADO, validado e fechado em 09/11/2026**.
 //    - **Ação executada:** `_ssSigas()` devolve o handle cacheado quando o ID é o
 //      mesmo; o comentário enganoso foi corrigido e a limpeza por chamada não existe mais.
 //    - **Efeito:** corta 3-4 opens de planilha por ação. Impacto imediato em TODAS as telas.
@@ -416,11 +421,16 @@
 //    - **Validação:** suíte v1.21: 485/485, 0 falhas, 323,10s; `CONS-01` 38/38 valida fail-closed e caminho feliz. Diagnóstico v4.20: 93 funções, 0 falhas. `/dev`: `menu: true`, `bootstrap: true`, sessão válida.
 //    - **Risco:** Baixo — mesmo contrato de dados, só reduz roundtrips.
 //
-// 3. **P0-3 — Chamadas paralelas** (`menuPrincipal.html`)
-//    - **Ação:** paralelizar `validarToken`, `obterDadosUsuarioFromToken`,
-//      `obterParametrosSessao` e `obterConstanteGlobal` (sem aninhamento).
-//    - **Efeito:** metade do tempo de boot sem mudar nenhuma regra.
-//    - **Risco:** Baixo — mesmas funções, só muda a ordem de execução.
+// 3. **P0-3 — Remoção da validação inicial redundante** (`menuPrincipal.html`)
+//    - **Estado:** correção parcial; `validarToken(t0)` foi removida porque
+//      `_bootstrapApp(token)` já valida a sessão no boot principal. A chamada de
+//      `obterParametrosSessao()` permanece necessária enquanto `_bootstrapApp()`
+//      não carregar `parametrosSessao`.
+//    - **Pendência:** testar no `/dev` os caminhos de sucesso, resposta inválida,
+//      falha assíncrona e token inválido, registrando evidência real.
+//    - **Efeito esperado:** elimina uma validação inicial duplicada sem alterar o
+//      timeout do watchdog.
+//    - **Risco:** Baixo após a validação do fallback; atualmente ainda pendente.
 //
 // 4. **P0-4 — Lazy load de bibliotecas** (HTMLs)
 //    - **Ação:** carregar jQuery/Select2/jsPDF/FontAwesome dinamicamente na
@@ -439,7 +449,7 @@
 //    - **Efeito:** 20% mais rápido na percepção de prontidão.
 //    - **Risco:** Baixo — puramente visual.
 //
-// **Antes de aplicar P0-2..P0-6:** corrigir os bugs introduzidos (linhas duplicadas
+// **Antes de aplicar P0-3..P0-6:** revisar os bugs históricos e o escopo do próximo lote (linhas duplicadas
 // em `menuPrincipal.html:1047-1048`, constantes órfãs P1-8 em `config.js`) e
 // atualizar o contrato `ui_contratos` para remover `#licItemFornecedor`.
 //
@@ -1376,6 +1386,39 @@
 // | 06/11/2026 | OpenCode / DeepSeek V4.1 Flash | **Estabilização do P0-1 + CACHE-01.** `uteis.js`: `_ssSigas()` mantém o cache por ID dentro da execução (comentário corrigido). `mdlicitados.js`: os 3 hunks P1-1 (`lerRangeAba` inexistente e índices errados) foram revertidos ao `getDataRange().getValues()` do HEAD (arquivo voltou a ficar igual ao HEAD). `moduloLicitados.html`: removidos o `.form-actions` duplicado e o `</div>` extra do `modalLicItem`; Consumidor/Cota voltaram para o `.form-grid`. O campo Fornecedor permanece removido — `confirmarAtaFront` (6397-6402) aplica o fornecedor do workspace aos itens sem fornecedor. `testeSistema.js` **v1.20**: bloco `describe/it/expect` inválido removido e caso **CACHE-01** criado (catálogo **34→35**). Memória **v11** e espelho regenerado. | **Validação real pendente:** `testarSistemaCompleto()` (v1.20) e `diagnosticarSistema()` no editor/`/dev`; `ui_contratos` deve acusar **1 falha** (`#licItemFornecedor`) até o contrato ser atualizado em ciclo autorizado |
 // | 09/11/2026 | OpenCode / DeepSeek V4.1 Flash | **Higiene do cache + CACHE-01 robusto (ainda v1.20, não publicada).** `testeSistema.js`: `_executarComPlanilhaTemporaria()` passou a chamar `_esquecerSsSigas()` no `finally` (depois de restaurar `SPREADSHEET_ID` e antes de mandar a cópia para a lixeira); `testarCacheSsSigasP0` trocou a identidade `ss3 !== ss1` por duas verificações determinísticas — cache vazio (`id === ''` e `ss === null`) logo após `_esquecerSsSigas()` e repovoamento com `id === SPREADSHEET_ID` e `ss === ss3` na reabertura. A verificação de que uma nova abertura funciona (`!!ss3`) foi mantida. `uteis.js`, `moduloLicitados.html` e `diagnosticos.js` **não foram tocados** neste ciclo. | **Nada foi commitado, enviado (`clasp push`) ou deployado.** Validação real continua pendente no editor; o total de casos/asserções da v1.20 só vale depois do número real. A remoção de `#licItemFornecedor` do contrato `ui_contratos` continua bloqueada até o runtime validar o código atual. **Execução de 09/11 07:06 (editor): catálogo v1.19, 34 casos, 469/469, 0 falhas, 328,45s.** Banner v1.19 + ausência de `CACHE-01` provam que o editor ainda roda o snapshot anterior ao push: **essa execução não valida o P0-1**. Diagnóstico 07:13: **20 ok / 4 avisos / 1 falha** (`ui_contratos` → `#licItemFornecedor`), coerente com o estado pré-mudança. O log trouxe `lerRangeAba: erro O número de colunas...`; essa função não existe no working tree — o snapshot remoto ainda contém o P1-1 revertido; confirmar a divergência depois do push. **`clasp push` executado em 09/11/2026 07:17 e 07:18 (18 arquivos, sem deploy).** **Validação real da v1.20 (editor, 07:30): 474/474, 35 casos, 0 falhas, 339,58s; `CACHE-01` 5/5 em 10,5s; `lerRangeAba` não apareceu mais.** Diagnóstico (07:29): **19 ok / 5 avisos / 1 falha** — a falha segue sendo `ui_contratos` (`#licItemFornecedor`); o 5º aviso é `sess_saude` (1 sessão ATIVA vencida aguardando auto-cura, dado transitório). P0-1 validado tecnicamente; validação `/dev` liberada pelo proprietário. **Passo 6 aplicado:** `diagnosticos.js` **v4.19** remove `#licItemFornecedor` de `ui_contratos` (**68/68 IDs**), `Agents.js` registra a mudança. **`clasp push --force` executado em 09/11/2026 08:02 (18 arquivos, sem deploy; produção segue em `@492`).** **Confirmado no editor (08:06): banner v4.19, 21 ok / 4 avisos / 0 falhas; suíte 474/474 em 197,23s.** |
 // | 09/11/2026 08:06-08:11 | OpenCode / DeepSeek V4.1 Flash | **P0-1 FECHADO.** `diagnosticos.js` v4.19 (contrato `ui_contratos` sem `licItemFornecedor`) enviado com `clasp push --force` às 08:02 (18 arquivos, sem deploy). Diagnóstico real: banner **v4.19**, **21 ok / 4 avisos / 0 falhas** — `ui_contratos` → "UI íntegra: 6 HTML(s) com todos os IDs contratados presentes"; `sess_saude` voltou a ✅ (auto-cura). Suíte repetida: **474/474, 35 casos, 0 falhas, 197,23s**, `CACHE-01` 5/5 (10,6s). | **P0-1 concluído e verificado.** Nenhuma falha na suíte nem no diagnóstico; restam 4 avisos de DADOS (`infra_abas`, `forn_integ`, `proc_regras`, `fn_orfas`). Produção segue em `@492`; nada commitado no Git. **Tempos: 328,45s sem cache / 339,58s e 197,23s com cache — variação entre execuções (142s) maior que o efeito do cache, logo sem evidência de ganho de performance.** Próximo: P0-2 (`_bootstrapApp()`) |
+//
+// ### Registro do estado atual — 09/11/2026
+//
+// - **P0-1 e P0-2 estão validados no código, no editor e no `/dev`**.
+// - Suíte v1.21: **485/485**, 35 casos, 0 falhas, 323,10s; cobertura **93/93**.
+// - Diagnóstico v4.20: **0 falhas**; os 5 avisos registrados são de dados/rotinas órfãs,
+//   não bloqueios de código.
+// - Validação de navegador: `{ menu: true, bootstrap: true }` no frame
+//   `userCodeAppPanel`, com sessão válida. O teste de token inválido também foi
+//   rejeitado sem exibir o menu.
+// - HEAD atual: **`69e09f6`**. O `clasp push` foi realizado, mas o deployment
+//   de produção **`@550` ainda não promoveu este HEAD**.
+// - O código do P0-3 está corrigido: o watchdog inicia em 20 minutos, mantém o
+//   fallback 20/20 em resposta inválida, falha assíncrona ou erro síncrono, e a
+//   validação semântica dos parâmetros está presente. O fechamento operacional
+//   ainda depende da validação real no `/dev`; não marcar como concluído apenas
+//   com `node --check`, diff ou suíte server-side.
+// - Última tentativa no navegador: no frame externo `script.google.com/macros/...`,
+//   o probe retornou `menu:false` e `watchdog:false`. No frame interno
+//   `script.googleusercontent.com/userCodeAppPanel`, `location.href` foi correto,
+//   mas `window.__sigasWd.params` ainda gerou `TypeError` porque
+//   `window.__sigasWd` estava indefinido naquele contexto; um log
+//   `ping(interação) valida=true` apareceu em outro `VM`. Retomar recarregando com
+//   DevTools aberto, selecionando o frame interno, aguardando o log de inicialização
+//   do watchdog e executando o probe seguro registrado no checkpoint.
+// - A primeira tentativa de P0-3 foi rejeitada porque removeu
+//   `obterParametrosSessao()` sem substituição. A versão atual corrigiu o default
+//   inicial para 20, adicionou validação e `withFailureHandler`; permanece apenas
+//   a validação real no navegador e a medição comparável de Network/boot. `485/485`
+//   e `diagnosticarSistema()` verde não cobrem sozinhos essa temporização no
+//   navegador.
+// - P0-4 (bibliotecas tardias), P0-5 (cache curto de sessão) e P0-6 (avatar
+//   não bloqueante) continuam não aplicados.
 //
 // ### Ajustes de UI da aba Licitações (aplicados em 28/10/2026, aguardam validação no deploy)
 //

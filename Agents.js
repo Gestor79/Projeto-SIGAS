@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.30 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.39 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,7 +21,7 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.33 - AJUSTES DE UI NA ABA LICITAÇÕES (28/10/2026, itens 8 e 9).
+// - Versão do documento: 5.39 - P0-3 corrigido no código; validação real no `/dev` ainda pendente, com checkpoint de pausa registrado (09/11/2026), mantendo P0-1/P0-2 validados e os ajustes de UI na aba Licitações (itens 8 e 9).
 //   Ajustes aplicados em `moduloLicitados.html` (v2.8 mantida): (8) fornecedor do workspace
 //   aplicado aos itens sem fornecedor ao salvar Lote da nova ATA; (9) coluna MARCA na tabela
 //   "Itens da Ata" com largura fixa (table-layout: fixed, width: 12%, min-width: 100px, !important)
@@ -510,13 +510,13 @@
 // | moduloUsuarios.html    | v3.6 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B) e navegação com ?t=token + strip (C21). v3.6: dialog da engrenagem ganhou o botão **Ambiente de Testes** (`btnAbrirTestes`, ADMIN, abre ?page=testes em nova aba). |
 // | moduloLicitados.html   | v2.8 / w2.6              | Seis abas (Licitações ativa por padrão), Recebimento restaurado, PDFs (6 cards: + Saldo Cancelado, EXCEDENTE em Entregues), loader guard, restore idempotente, watchdog e navegação com ?t=token + strip (C21). v2.8: aba **Licitações** completa (cards 3m/6m, filtros ao digitar, checkbox "Exibir vencidos", workspace "Nova Ata" + modal de item, edição individual, prorrogação, exclusão por item/ATA, link da ata e PDF). Ajustes de UI (28/10/2026): cards 3m/6m mesmo tamanho, CANCELADA em vermelho, card "Itens Válidos" (apenas VÁLIDA), coluna Validade ocultada, colunas centralizadas (exceto DESCRIÇÃO), confirmação real na exclusão de ATA, modais com tamanhos diferenciados. |
 // | moduloFornecedores.html| v1.3 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). |
-// | AGENTS.GS              | documento (v5.31)        | Somente comentários de linha; não usar /* ... */. |
-// | sigasMemory.md         | memória viva (v7)        | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
-// | TESTESISTEMA.GS        | v1.21                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de **35 casos** (cobertura **93/93** com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS com 19 códigos) e regressão por bug (R14). v1.16: restauração da suíte real (a versão em produção no commit ffca2c0 era um stub de 2 casos) + RUN-01. v1.17: RUN-01 corrigido após a 1ª execução real (419/408/11) - cobre os dois caminhos de isolamento e prova que a cópia da suíte sobrevive ao run. v1.18: 2ª execução real (421/410/11, todas no RUN-01) mostrou typo do TESTE no filtro por módulo; o módulo agora vem do catálogo (PARSER-01). Executada em 27/10/2026: **422/422, RUN-01 79/79**. v1.19: casos **LICIT-01..03** (CRUD da ata em lote, prorrogação e opções/guard). v1.20: **CACHE-01** (P0-1) — executada em 09/11/2026 com **474/474, 35 casos, 0 falhas** (339,58s e 197,23s). v1.21 (P0-2): 11 asserções de `_bootstrapApp` no CONS-01 — previsão **485/485** até a execução real. |
+// | AGENTS.GS              | documento (v5.39)        | Somente comentários de linha; não usar /* ... */. |
+// | sigasMemory.md         | memória viva (v21)       | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
+// | TESTESISTEMA.GS        | v1.21                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de **35 casos** (cobertura **93/93** com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS com 19 códigos) e regressão por bug (R14). v1.16: restauração da suíte real (a versão em produção no commit ffca2c0 era um stub de 2 casos) + RUN-01. v1.17: RUN-01 corrigido após a 1ª execução real (419/408/11) - cobre os dois caminhos de isolamento e prova que a cópia da suíte sobrevive ao run. v1.18: 2ª execução real (421/410/11, todas no RUN-01) mostrou typo do TESTE no filtro por módulo; o módulo agora vem do catálogo (PARSER-01). Executada em 27/10/2026: **422/422, RUN-01 79/79**. v1.19: casos **LICIT-01..03** (CRUD da ata em lote, prorrogação e opções/guard). v1.20: **CACHE-01** (P0-1) — executada em 09/11/2026 com **474/474, 35 casos, 0 falhas** (339,58s e 197,23s). v1.21 (P0-2): 11 asserções de `_bootstrapApp` no CONS-01; executada em 09/11/2026 com **485/485, 35 casos, 0 falhas, 323,10s**. |
 // | TESTESRUNNER.GS        | v1.2                     | Fase 2 — runner FATIADO do Ambiente de Testes: `testarAmbiente` (boot real: versão, usuário/permissão, planilha, abas do contrato + TESTES/TESTES_DETALHES, estado ativo, catálogo + cobertura, mapa de erros, histórico, detalhes por runId, fontes do frontend), `testesIniciar` (cópia isolada C48 + estado; v1.2: dentro da suíte REUTILIZA a cópia temporária), `testesStatus`, `testesExecutarProximo` (1 caso por fatia), `testesFinalizar` (histórico + lixeira, exceto cópia reutilizada), `testesForcarLimpeza` e `testesRegistrarResultadosNavegador`. 6 escritas exigem ADMIN (C02); o boot exige leitura (C04). Estado em Script Properties (9KB/valor) e evidência em TESTES_DETALHES. |
 // | telaTestes.html        | v1.2                     | Tela ?page=testes (ADMIN): boot, cobertura, mapa de erros (filtro/JSON/CSV), histórico com detalhes por runId, execução fatiada (rápido/completo), retomar e forçar limpeza. v1.1: CSS `.hidden`, cobertura ligada em `catalogo.cobertura`, versão sem 'vv', progresso com índice inicial, botão manual com token e painéis que voltaram a aparecer. v1.2: include de testesNavegador ATIVO, tabela de resultados do navegador, `window.__TT_FONTES` e auxiliares `_tt*` (render + CSV do mapa + NAV-08). |
 // | testesNavegador.html   | v1.1                     | PARTIAL (include de telaTestes): helpers puros espelhando moduloLicitados (esc, escJs, parseNumero, formatarMoedaBR, verificarPendEntregue, formatarDataDisplay), 8 casos NAV e `testesExecutarNavegador()` — 80 asserções; NAV-07 compara de verdade com o source extraído do servidor. v1.1: deixou de ser página (sem DOCTYPE/html) e a fixture XSS não fecha mais o bloco de script. |
-// | sigasMemory.js         | espelho da memória (v6)  | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1 — NUNCA editar à mão. |
+// | sigasMemory.js         | espelho da memória (v20) | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1 — NUNCA editar à mão. |
 // | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, README.md, .clasprc.json. |
 //
 // ### 4.1 Regra de definição única
@@ -952,6 +952,39 @@
 //   `diagnosticos` v4.19 removeu `#licItemFornecedor` de `ui_contratos`: o
 //   fornecedor do item vem do workspace via `confirmarAtaFront`, e o contrato
 //   fecha em **68/68 IDs**. O push levou 18 arquivos; produção segue em `@492`.
+// - 09/11 (P0-2): `_bootstrapApp(token)` passou a substituir as 3 chamadas
+//   iniciais do `menuPrincipal.html`. O contrato subiu para 93 funções;
+//   `CONS-01` cobre fail-closed e caminho feliz. A suíte v1.21 fechou em
+//   **485/485, 35 casos, 0 falhas, 323,10s**; `diagnosticarSistema()` v4.20
+//   fechou em **20 ok / 5 avisos / 0 falhas**. No `/dev`, a inspeção no frame
+//   `userCodeAppPanel` retornou `menu: true, bootstrap: true`, confirmando que
+//   o navegador recebeu o novo menu. P0-3 está corrigido no código, mas aguarda
+//   validação real no `/dev`; P0-4, P0-5 e P0-6 continuam não aplicados. HEAD
+//   atual: `69e09f6`; `@550` ainda não promove esse HEAD.
+// - 09/11 (tentativa P0-3 rejeitada na auditoria): `menuPrincipal.html` removeu
+//   `obterParametrosSessao()` e a validação inicial `validarToken(t0)`, mas
+//   `_bootstrapApp()` ainda não devolve `parametrosSessao` e o menu não atualiza
+//   `WD.params`. O watchdog passa a usar o default de 15 minutos, divergente dos
+//   20 minutos de `obterParametrosSessao()`. A suíte/diagnóstico verdes não
+//   cobrem essa regressão de temporização no navegador. Não commitado, enviado
+//   ou deployado; P0-3 permanece pendente.
+// - 09/11 (correção parcial de P0-3): `obterParametrosSessao()` foi restaurada
+//   no watchdog, com validação e `withFailureHandler`, e atualiza `WD.params` nos
+//   retornos; `validarToken(t0)` inicial continua removida porque `_bootstrapApp`
+//   valida a sessão no DOMContentLoaded. O objeto `WD` ainda inicia com default
+//   de 15 minutos antes da resposta assíncrona; trocar para 20, validar a janela
+//   de aviso e testar no `/dev` antes de fechar o lote.
+// - 09/11 (ajuste final de P0-3 no código): `WD` passou a iniciar com 20/20;
+//   `obterParametrosSessao()` valida timeout e janela de aviso, possui
+//   `withFailureHandler` e fallback síncrono 20/20. A validação no `/dev` dos
+//   caminhos de sucesso, resposta inválida, falha assíncrona e token inválido
+//   ainda é obrigatória antes de marcar o lote como fechado.
+// - 09/11 (checkpoint de pausa): o código P0-3 está corrigido, mas o probe no
+//   navegador ainda não comprovou `window.__sigasWd.params`. No frame externo
+//   houve `menu:false`/`watchdog:false`; no frame interno a URL estava correta,
+//   mas `window.__sigasWd` permaneceu indefinido naquele contexto enquanto um
+//   `ping(interação) valida=true` apareceu em outro VM. Retomar no frame interno,
+//   após reload e após o log `[SIGAS WD v2.6] watchdog v2.6 iniciado`.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -1068,4 +1101,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.30 =============================================
+// === FIM DO AGENTS_SIGAS v5.39 =============================================
