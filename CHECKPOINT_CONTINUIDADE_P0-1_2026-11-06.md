@@ -334,3 +334,12 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
 - **Fora do escopo, registrado:** `moduloLicitados.html:3616`,
   `moduloUsuarios.html:1943` e `moduloFornecedores.html:807` ainda nascem com
   `timeoutMin: 15` — mesma classe do problema, lote próprio.
+- **Limpeza OBRIGATÓRIA no fechamento do P0-3 (junto com a evidência do probe):**
+  a linha da tabela **P0-3** em `sigasMemory.md:251` (e o espelho
+  `sigasMemory.js:265`, gerado do .md) ainda diz *"não commitado, enviado ou
+  deployado"* — falso desde o `369c8ce`. Nesse mesmo commit: trocar o status da
+  coluna para **concluído** (ou mantê-lo PENDENTE, conforme o probe), atualizar o
+  item **3** do "PLANO DE AÇÃO" ("correção parcial" / "falta testar no /dev") e
+  o cabeçalho (Versão/HEAD). **Não editar antes do probe.** Não tocar nas
+  entradas datadas de histórico (`Agents.js:963,969` e "Registro do estado
+  atual — 09/11/2026"), que são verdadeiras para a data em que foram escritas.
