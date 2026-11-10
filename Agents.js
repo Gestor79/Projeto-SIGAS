@@ -1079,9 +1079,15 @@
 //   por HTTP anônimo; o marcador do FontAwesome é `onload="this.media='all'"`
 //   (o `media="print"` some em runtime); e o jQuery aparece **2×** no cenário
 //   de CDN bloqueada porque o cache memoizado é limpo no erro (retry por
-//   design) — com a CDN no ar é **1×**. **Contratos:** nenhuma função pública
-//   nova → suíte v1.21 (485/485) e `diagnosticarSistema()` v4.20 seguem
-//   válidos. **Próximo lote: P0-5** (cache de validação de sessão,
+//   válida. **Contratos:** nenhuma função pública nova → suíte v1.21 (485/485)
+//   e `diagnosticarSistema()` v4.20 seguem válidos. **HEAD fechado publicado**
+//   na implantação **`@557 - P0-4 fechado`**
+//   (`AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng`,
+//   criada em 11/11/2026 — para liberar a vaga no limite de 20 implantações
+//   versionadas, a `@466 - Card Testes visível + telaTestes` foi removida).
+//   **Produção segue intocada em `@553 - Teste4.1`** (P0-1+P0-2+P0-3); a
+//   promoção do P0-4 para a produção é passo separado, com autorização do
+//   proprietário. **Próximo lote: P0-5** (cache de validação de sessão,
 //   `uteis.js`); P0-6 continua pendente.
 //
 // ### 10.1 Lição principal do incidente 07/10

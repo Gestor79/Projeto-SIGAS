@@ -474,7 +474,12 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
 - **Estado da documentação:** memória **v25** (P0-4 FECHADO na tabela, no
   plano e no cabeçalho) e `Agents.js` **v5.43** (versão do documento, tabela
   de arquivos com a nota do P0-4 em cada HTML, histórico e próximo lote).
-- **Próximo passo:** criar novo deployment **promovendo o HEAD** (exige
-  liberar 1 vaga no limite de 20 implantações versionadas — sugere-se remover
-  `@466` ou `@465`; a produção `@553` fica intocada) e depois iniciar o
-  **P0-5** (cache de validação de sessão, `uteis.js`).
+- **Próximo passo:** o HEAD fechado foi publicado na implantação
+  **`@557 - P0-4 fechado`**
+  (`AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng`,
+  criada em 11/11/2026). Para liberar a vaga no limite de 20 implantações
+  versionadas, a `@466 - Card Testes visível + telaTestes` foi removida
+  (autorização do proprietário; o card Testes já saiu do menu e vive no dialog
+  de Configuração do `moduloUsuarios`, ADMIN). **Produção segue em
+  `@553 - Teste4.1`** — a promoção para a produção é passo separado. Em seguida
+  iniciar o **P0-5** (cache de validação de sessão, `uteis.js`).

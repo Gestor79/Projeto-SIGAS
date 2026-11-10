@@ -27,7 +27,7 @@
 // **Versão:** v25 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-// **HEAD do repositório:** `bebb441` (código do **P0-4**) + commit de documentação do fechamento — **P0-4 FECHADO em 11/11/2026** (validado em runtime no navegador) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@553`** (produção serve o código do P0-1+P0-2+P0-3; **o P0-4 ainda não foi promovido para a produção**) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`**
+// **HEAD do repositório:** `92fb8b0` (**P0-4 FECHADO** — lazy load de jQuery/Select2/jsPDF/FontAwesome; validado em runtime no navegador) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@553`** (produção serve o código do P0-1+P0-2+P0-3; **o P0-4 ainda não foi promovido para a produção**) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`** · **Implantação do HEAD fechado:** `AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng` = **`@557 - P0-4 fechado`**
 //
 // > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 // > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -1529,6 +1529,12 @@
 // > (`AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA`).
 // > **Produção intocada em `@553 - Teste4.1`** (a promoção do HEAD para a
 // > produção é um passo separado, autorizado pelo proprietário).
+// > **Implantação do HEAD fechado:** **`@557 - P0-4 fechado`**
+// > (`AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng`),
+// > criada em 11/11/2026 — para liberar a vaga no limite de 20 implantações
+// > versionadas, a `@466 - Card Testes visível + telaTestes` foi removida
+// > (o card Testes já saiu do menu; vive no dialog de Configuração do
+// > `moduloUsuarios`, ADMIN).
 //
 // **O que mudou**
 //
