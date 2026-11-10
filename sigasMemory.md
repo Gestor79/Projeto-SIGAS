@@ -1478,8 +1478,7 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   mostrava `bootstrap: false` e `var t0 = tok()`. **Nenhuma função pública nova
   foi criada** (o P0-3 só mexe em cliente): suíte v1.21 (485/485) e
   `diagnosticarSistema()` v4.20 continuam válidos sem nova execução.
-- **Escopo:** `menuPrincipal.html` + documentação (`Agents.js` v5.41, memória
-  v23, checkpoint). `node --check`, `git diff --check` e escopo clasp 18/18 OK.
+- **Escopo:** `menuPrincipal.html` + documentação (`Agents.js` v5.42, sigasMemory.md v24, checkpoint). `node --check`, `git diff --check` e escopo clasp 18/18 OK.
 - **Próximo lote:** **P0-4** (lazy load de jQuery/Select2/jsPDF/FontAwesome).
   P0-5 e P0-6 continuam pendentes; a validação visual da coluna MARCA no deploy
   também.
