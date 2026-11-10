@@ -299,3 +299,38 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
 - **Fora do escopo:** P0-4 (lazy load), P0-5 (cache curto de sessão) e P0-6
   (avatar não bloqueante) continuam pendentes. A validação visual da coluna
   MARCA também continua pendente no deploy.
+
+## Push do P0-3 — 10/11/2026 07:13
+
+> Este bloco **supera** a "Estado de publicação" acima: o lote P0-3 foi
+> commitado e enviado em 10/11/2026.
+
+- **Causa raiz da validação que nunca fechou:** o código do P0-3 **nunca tinha
+  sido enviado**. O último `clasp push` era o do P0-2, então o `/dev` rodava o
+  snapshot antigo (`timeoutMin: 15` inicial + `validarToken(t0)` presente).
+  Todo probe anterior mediu código antigo.
+- **Diagnóstico local (Fase 0, sem editar):** `verificar-escopo-clasp.ps1` → 18
+  arquivos; `git diff --check` limpo; os 2 blocos `<script>` do
+  `menuPrincipal.html` parseiam; nenhum resíduo de `var t0 = tok()` /
+  `validarToken(t0)`; `gerar-espelho-memoria.ps1` regenerou o espelho idêntico
+  (1434 linhas); `obterParametrosSessao()` (`uteis.js:183`) retorna
+  `{timeoutMin:20, avisoSeg:20, validadeHoras:24}` (`config.js:262-264`),
+  idêntico ao fallback do cliente — nenhum ramo altera a temporização.
+- **Sobre o `TypeError: window.__sigasWd indefinido`:** o console agrega os logs
+  dos frames filhos, mas a expressão roda no contexto selecionado. Em `top`
+  (`script.google.com/macros/...`) ou na página de login (sem watchdog)
+  `__sigasWd` não existe. O probe deve se identificar antes de medir.
+- **Executado:** `git commit 369c8ce` (5 arquivos: `menuPrincipal.html`,
+  `Agents.js` v5.40, `sigasMemory.md`/`.js` v22, este checkpoint) e
+  **`clasp push --force` às 07:13 — 18 arquivos, sem deploy.** Produção segue
+  em `@550`.
+- **Próximo passo (obrigatório para fechar P0-3):** no `/dev`, recarregar com
+  DevTools aberto, selecionar o frame `userCodeAppPanel` e executar o probe:
+  esperado `pagina: 'MENU'`, `codigoNovoP03: true`, `semValidacaoT0: true`,
+  `temBootstrapP02: true`, `wdDefinido: true`, `params` 20/20 com log
+  `params servidor: {"timeoutMin":20,"avisoSeg":20,"validadeHoras":24}`. Depois:
+  token inválido → fail-closed; e, opcionalmente, o consumidor ao vivo do
+  intervalo. **Sem essa evidência o P0-3 continua PENDENTE.**
+- **Fora do escopo, registrado:** `moduloLicitados.html:3616`,
+  `moduloUsuarios.html:1943` e `moduloFornecedores.html:807` ainda nascem com
+  `timeoutMin: 15` — mesma classe do problema, lote próprio.

@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.39 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.40 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -21,7 +21,7 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.39 - P0-3 corrigido no código; validação real no `/dev` ainda pendente, com checkpoint de pausa registrado (09/11/2026), mantendo P0-1/P0-2 validados e os ajustes de UI na aba Licitações (itens 8 e 9).
+// - Versão do documento: 5.40 - P0-3 commitado e enviado ao Apps Script (`clasp push --force`, 18 arquivos, sem deploy) em 10/11/2026; validação no `/dev` ainda pendente, mantendo P0-1/P0-2 validados e os ajustes de UI na aba Licitações (itens 8 e 9).
 //   Ajustes aplicados em `moduloLicitados.html` (v2.8 mantida): (8) fornecedor do workspace
 //   aplicado aos itens sem fornecedor ao salvar Lote da nova ATA; (9) coluna MARCA na tabela
 //   "Itens da Ata" com largura fixa (table-layout: fixed, width: 12%, min-width: 100px, !important)
@@ -510,13 +510,13 @@
 // | moduloUsuarios.html    | v3.6 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B) e navegação com ?t=token + strip (C21). v3.6: dialog da engrenagem ganhou o botão **Ambiente de Testes** (`btnAbrirTestes`, ADMIN, abre ?page=testes em nova aba). |
 // | moduloLicitados.html   | v2.8 / w2.6              | Seis abas (Licitações ativa por padrão), Recebimento restaurado, PDFs (6 cards: + Saldo Cancelado, EXCEDENTE em Entregues), loader guard, restore idempotente, watchdog e navegação com ?t=token + strip (C21). v2.8: aba **Licitações** completa (cards 3m/6m, filtros ao digitar, checkbox "Exibir vencidos", workspace "Nova Ata" + modal de item, edição individual, prorrogação, exclusão por item/ATA, link da ata e PDF). Ajustes de UI (28/10/2026): cards 3m/6m mesmo tamanho, CANCELADA em vermelho, card "Itens Válidos" (apenas VÁLIDA), coluna Validade ocultada, colunas centralizadas (exceto DESCRIÇÃO), confirmação real na exclusão de ATA, modais com tamanhos diferenciados. |
 // | moduloFornecedores.html| v1.3 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). |
-// | AGENTS.GS              | documento (v5.39)        | Somente comentários de linha; não usar /* ... */. |
-// | sigasMemory.md         | memória viva (v21)       | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
+// | AGENTS.GS              | documento (v5.40)        | Somente comentários de linha; não usar /* ... */. |
+// | sigasMemory.md         | memória viva (v22)       | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
 // | TESTESISTEMA.GS        | v1.21                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de **35 casos** (cobertura **93/93** com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS com 19 códigos) e regressão por bug (R14). v1.16: restauração da suíte real (a versão em produção no commit ffca2c0 era um stub de 2 casos) + RUN-01. v1.17: RUN-01 corrigido após a 1ª execução real (419/408/11) - cobre os dois caminhos de isolamento e prova que a cópia da suíte sobrevive ao run. v1.18: 2ª execução real (421/410/11, todas no RUN-01) mostrou typo do TESTE no filtro por módulo; o módulo agora vem do catálogo (PARSER-01). Executada em 27/10/2026: **422/422, RUN-01 79/79**. v1.19: casos **LICIT-01..03** (CRUD da ata em lote, prorrogação e opções/guard). v1.20: **CACHE-01** (P0-1) — executada em 09/11/2026 com **474/474, 35 casos, 0 falhas** (339,58s e 197,23s). v1.21 (P0-2): 11 asserções de `_bootstrapApp` no CONS-01; executada em 09/11/2026 com **485/485, 35 casos, 0 falhas, 323,10s**. |
 // | TESTESRUNNER.GS        | v1.2                     | Fase 2 — runner FATIADO do Ambiente de Testes: `testarAmbiente` (boot real: versão, usuário/permissão, planilha, abas do contrato + TESTES/TESTES_DETALHES, estado ativo, catálogo + cobertura, mapa de erros, histórico, detalhes por runId, fontes do frontend), `testesIniciar` (cópia isolada C48 + estado; v1.2: dentro da suíte REUTILIZA a cópia temporária), `testesStatus`, `testesExecutarProximo` (1 caso por fatia), `testesFinalizar` (histórico + lixeira, exceto cópia reutilizada), `testesForcarLimpeza` e `testesRegistrarResultadosNavegador`. 6 escritas exigem ADMIN (C02); o boot exige leitura (C04). Estado em Script Properties (9KB/valor) e evidência em TESTES_DETALHES. |
 // | telaTestes.html        | v1.2                     | Tela ?page=testes (ADMIN): boot, cobertura, mapa de erros (filtro/JSON/CSV), histórico com detalhes por runId, execução fatiada (rápido/completo), retomar e forçar limpeza. v1.1: CSS `.hidden`, cobertura ligada em `catalogo.cobertura`, versão sem 'vv', progresso com índice inicial, botão manual com token e painéis que voltaram a aparecer. v1.2: include de testesNavegador ATIVO, tabela de resultados do navegador, `window.__TT_FONTES` e auxiliares `_tt*` (render + CSV do mapa + NAV-08). |
 // | testesNavegador.html   | v1.1                     | PARTIAL (include de telaTestes): helpers puros espelhando moduloLicitados (esc, escJs, parseNumero, formatarMoedaBR, verificarPendEntregue, formatarDataDisplay), 8 casos NAV e `testesExecutarNavegador()` — 80 asserções; NAV-07 compara de verdade com o source extraído do servidor. v1.1: deixou de ser página (sem DOCTYPE/html) e a fixture XSS não fecha mais o bloco de script. |
-// | sigasMemory.js         | espelho da memória (v20) | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1 — NUNCA editar à mão. |
+// | sigasMemory.js         | espelho da memória (v22) | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1 — NUNCA editar à mão. |
 // | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, README.md, .clasprc.json. |
 //
 // ### 4.1 Regra de definição única
@@ -985,6 +985,21 @@
 //   mas `window.__sigasWd` permaneceu indefinido naquele contexto enquanto um
 //   `ping(interação) valida=true` apareceu em outro VM. Retomar no frame interno,
 //   após reload e após o log `[SIGAS WD v2.6] watchdog v2.6 iniciado`.
+// - 10/11 (P0-3 enviado, validação aberta): causa raiz identificada — **o código
+//   do P0-3 nunca tinha sido enviado**; o último push era o do P0-2, então todo
+//   probe anterior media o snapshot antigo (`timeoutMin: 15` inicial e
+//   `validarToken(t0)` presente). Diagnóstico local sem editar: escopo clasp 18
+//   arquivos, `git diff --check` limpo, blocos `<script>` parseando, nenhum
+//   resíduo de `t0`, espelho regenerado idêntico (1434 linhas) e
+//   `obterParametrosSessao()` = `{20,20,24}` = fallback do cliente. Commit
+//   `369c8ce` + `clasp push --force` às 07:13 (**18 arquivos, sem deploy**);
+//   produção segue em `@550`. Sobre o `TypeError` anterior: o console agrega
+//   logs de frames filhos, mas a expressão roda no contexto selecionado — em
+//   `top` ou na página de **login** (sem watchdog) `__sigasWd` não existe. O
+//   probe agora se identifica (`frame`, `pagina`, `wdDefinido`,
+//   `codigoNovoP03`). **P0-3 continua PENDENTE até o probe confirmar no `/dev`.**
+//   Fora do escopo: `moduloLicitados:3616`, `moduloUsuarios:1943` e
+//   `moduloFornecedores:807` ainda nascem com `timeoutMin: 15`.
 //
 // ### 10.1 Lição principal do incidente 07/10
 //
@@ -1101,4 +1116,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.39 =============================================
+// === FIM DO AGENTS_SIGAS v5.40 =============================================

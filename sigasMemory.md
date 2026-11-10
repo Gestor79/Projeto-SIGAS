@@ -10,10 +10,10 @@ também fica dentro de `#viewLicitacoes`, a regra ocultava sua coluna
 **Validade** da tabela principal de Licitações. Não alterar os seletores
 `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
 
-**Versão:** v21 · **Criada em:** 20/10/2026 · **Atualizada em:** 09/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+**Versão:** v22 · **Criada em:** 20/10/2026 · **Atualizada em:** 10/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
 **Fonte canônica:** `sigasMemory.md`
 **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-**HEAD do repositório:** `69e09f6` (P0-1 + P0-2 validados; P0-3 corrigido no código e aguardando `/dev`; espelho v21 sincronizado) · **Deploy em produção:** `AKfycbw00MZ...` = **`@550`** (o deployment existe, mas ainda não promoveu o HEAD atual)
+**HEAD do repositório:** `369c8ce` (P0-1 + P0-2 validados; P0-3 commitado e **enviado ao Apps Script em 10/11**, aguardando probe no `/dev`) · **Deploy em produção:** `AKfycbw00MZ...` = **`@550`** (o deployment existe, mas ainda não promoveu o HEAD atual)
 
 > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -1405,6 +1405,37 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   navegador.
 - P0-4 (bibliotecas tardias), P0-5 (cache curto de sessão) e P0-6 (avatar
   não bloqueante) continuam não aplicados.
+
+### Push do P0-3 — 10/11/2026 (o `/dev` agora roda o código novo)
+
+- **Diagnóstico local antes do push (Fase 0, sem editar):**
+  `verificar-escopo-clasp.ps1` → **18 arquivos**; `git diff --check` limpo; os 2
+  blocos `<script>` do `menuPrincipal.html` parseiam; **nenhum resíduo** de
+  `var t0 = tok()` / `validarToken(t0)`; `gerar-espelho-memoria.ps1` regenerou o
+  espelho **idêntico** ao atual (1434 linhas); `obterParametrosSessao()`
+  (`uteis.js:183`) retorna `{timeoutMin:20, avisoSeg:20, validadeHoras:24}`
+  (`config.js:262-264`) — **idêntico ao fallback do cliente (20/20)**, portanto
+  nenhum ramo altera a temporização.
+- **Causa raiz da validação que nunca fechou:** o código do P0-3 **nunca tinha
+  sido enviado**. O último push era o do P0-2; o probe rodava no snapshot antigo
+  (`timeoutMin: 15` inicial e `validarToken(t0)` presente).
+- **`git commit 369c8ce`** (5 arquivos: `menuPrincipal.html`, `Agents.js`,
+  `sigasMemory.md`, `sigasMemory.js`, checkpoint) e **`clasp push --force` às
+  07:13 de 10/11/2026 — 18 arquivos, sem deploy**. Produção segue em `@550`.
+- **Sobre o `TypeError: window.__sigasWd indefinido`:** o console agrega os logs
+  dos frames filhos, mas a expressão roda no **contexto selecionado**. Com o
+  contexto em `top` (`script.google.com/macros/...`) ou na página de **login**
+  (que não tem watchdog) `__sigasWd` não existe. O probe deve se identificar
+  antes de medir (`frame`, `pagina`, `wdDefinido`, `codigoNovoP03`).
+- **Ainda PENDENTE (próximo passo):** no `/dev`, recarregar com DevTools aberto,
+  selecionar o frame `userCodeAppPanel` e confirmar `codigoNovoP03: true`,
+  `pagina: 'MENU'`, `wdDefinido: true` e `params` 20/20 (log
+  `params servidor: {...}`); depois o caminho de token inválido (fail-closed) e,
+  opcionalmente, o consumidor ao vivo do intervalo. **Sem isso o P0-3 continua
+  PENDENTE.**
+- **Fora do escopo (registrar, não aplicar agora):** `moduloLicitados.html:3616`,
+  `moduloUsuarios.html:1943` e `moduloFornecedores.html:807` ainda nascem com
+  `timeoutMin: 15` — mesma classe do problema do P0-3, candidato a lote próprio.
 
 ### Ajustes de UI da aba Licitações (aplicados em 28/10/2026, aguardam validação no deploy)
 
