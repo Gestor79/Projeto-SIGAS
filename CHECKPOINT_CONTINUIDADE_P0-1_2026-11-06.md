@@ -420,6 +420,32 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
   `https://script.google.com/macros/s/AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA/exec`.
   O `/exec` da `@553` **não** tem o P0-4 (`p04: false`). O probe tem de rodar no
   frame `UserHtmlFrame(UserCodeAppPanel)` (o app), não no shell `top`.
+- **Preparação local verificada (11/11/2026, antes do probe):**
+  `git status --short` → só arquivos **não rastreados** (nenhuma alteração
+  rastreada pendente); `git diff --check` limpo; `node --check` OK em
+  `config.js`, `diagnosticos.js`, `testeSistema.js`, `uteis.js` (e em
+  `Agents.js` + `sigasMemory.js`); escopo clasp **18/18**; commit de código
+  `bebb441` toca **exatamente** os 5 HTMLs do P0-4 (`index.html`,
+  `menuPrincipal.html`, `moduloFornecedores.html`, `moduloLicitados.html`,
+  `moduloUsuarios.html`) — nenhum outro arquivo.
+- **Estado do servidor (HEAD, via `clasp pull`):** `window.sigasLazy` em
+  `moduloLicitados:2542`, `moduloUsuarios:1391`, `moduloFornecedores:479`;
+  `media="print" onload` nos 5 HTMLs; **zero** `<script src="https://…">`
+  estático nos 5 HTMLs (todos as CDNs são dinâmicas); chamadas
+  `sigasLazy.libPdf()` = **4** (Licitados) + **2** (Usuários) + **1**
+  (Fornecedores) = **7 botões de PDF**; `Agents.js` **v5.42** com a tabela da
+  memória coerente em **v24**.
+- **Trampa do probe (registrada):** `Invoke-WebRequest` nas URLs `/exec`
+  devolve a **página de login do Google** (945 KB, `accounts.google.com`) —
+  o web app exige sessão, então o HTML do app **não** pode ser inspecionado
+  por HTTP anônimo. A prova do conteúdo servido precisa vir do
+  `clasp pull` (feito) + do probe no navegador (a fazer).
+- **Coletor de evidência pronto:** `p04-evidencia.js` (em
+  `C:\Users\S M S\AppData\Local\Temp\opencode\p04-evidencia.js`) — coleta
+  contexto do frame, tela, globais (`sigasLazy`/`jQuery`/`select2`/`jspdf`/
+  `autotable`), marcadores no HTML servido, selects com select2, **requests
+  de CDN observados** (Performance API, com contagem e detecção de
+  duplicados) e imprime JSON no console.
 - **Contratos:** sem função pública nova → suíte v1.21 (485/485) e
   `diagnosticarSistema()` v4.20 seguem válidos sem nova execução.
 - **Depois da validação:** marcar P0-4 como FECHADO na tabela/plano/cabeçalho
