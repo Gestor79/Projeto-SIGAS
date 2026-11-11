@@ -308,7 +308,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.22';
+var TESTES_VERSAO = 'v1.23';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -335,6 +335,7 @@ var TESTES_MAPA_ERROS = {
   E_FORCA_BRUTA: { causa: 'Contador de força bruta por e-mail ausente/contornável (C20).', correcao: 'Manter o contador no CacheService e o bloqueio temporário nos 3 pontos de senha.', arquivo: 'mdusuarios.js (_registrarFalhaLogin)' },
   E_DIAG: { causa: 'Diagnóstico público sem guard (C46) ou que não responde no editor.', correcao: 'exigirLeitura(token) antes de ler dados; delegar para a impl interna após o guard.', arquivo: 'diagnosticos.js' },
   E_CRUD: { causa: 'Ciclo CRUD end-to-end falhou (criar → ler → atualizar → excluir) ou sobrou lixo.', correcao: 'Conferir a função apontada e o teardown; dados de teste usam prefixo [TESTE_AUTO] e são removidos no finally.', arquivo: 'mdFornecedores.js / mdlicitados.js' },
+  E_AVATAR: { causa: 'Avatar adiado (P0-6) quebrado: carga antes da tela pronta, chamada sem token, chamada duplicada, resposta de sessão antiga aplicada ou fallback visual perdido.', correcao: 'Conferir sigasCarregarAvatarTopo/sigasAgendarAvatarTopo nas 4 telas (menuPrincipal, moduloUsuarios, moduloLicitados, moduloFornecedores) e o caso NAV-09 do modulo de navegador.', arquivo: 'HTMLs (sigasCarregarAvatarTopo) / testesNavegador.html (NAV-09)' },
   E_CATALOGO: { causa: 'Invariante do catálogo violado (id duplicado, código fora do mapa, cobre fantasma, cobertura caindo).', correcao: 'Corrigir o catálogo em testeSistema.js; toda função pública nova precisa de cobertura antes do push.', arquivo: 'testeSistema.js (testesCatalogo_)' },
   E_TESTES_RUNNER: { causa: 'Runner fatiado (Fase 2) divergiu: boot sem guard/contrato, fatia sem cópia isolada ou histórico sem teardown.', correcao: 'Conferir testarAmbiente (exigirLeitura + campos do boot) e o ciclo testesIniciar→ExecutarProximo→Finalizar em testesRunner.js; dentro da suíte o run reutiliza a cópia vigente (copiaReutilizada:true) e o estado de teste usa sempre a chave SIGAS_TESTES_ATIVO_TESTE.', arquivo: 'testesRunner.js / telaTestes.html' }
 };
@@ -395,7 +396,8 @@ function testesCatalogo_() {
     { id: 'REC-01', modulo: 'CONSULTAS_RECEBIMENTO', nome: 'Consultas de recebimento: anos do processo e OF completa (existe × inexistente)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js', cobre: ['getOfRecebimentoCompleta', 'obterAnosRecebimento'], correcao: 'Conferir a montagem da OF e a lista de anos (fail-closed sem token).', executar: testarConsultasRecebimentoAdm },
     { id: 'MAN-01', modulo: 'MANUTENCAO_REPAROS', nome: 'Manutenção por SIMULAÇÃO (cancelar saldo) e diagnóstico de referências duplicadas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / diagnosticos.js', cobre: ['cancelarSaldoPendenteBdProcessos', 'diagnosticarReferenciasDuplicadas'], correcao: 'Manter a simulação sem gravação e a obrigatoriedade da lista de códigos (C47/C49).', executar: testarManutencaoEDiagsRep },
     { id: 'RUN-01', modulo: 'AMBIENTE_TESTES_F2_RUNNER', nome: 'Runner fatiado (Fase 2): boot do ambiente, guards ADMIN e ciclo iniciar→status→fatia→finalizar→limpeza', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TESTES_RUNNER', arquivo: 'testesRunner.js / telaTestes.html', cobre: ['testarAmbiente', 'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar', 'testesForcarLimpeza', 'testesRegistrarResultadosNavegador', '_testesChaveEstado_', '_testesLerEstado_', '_testesResumo_', '_testesNegado_', '_testesGarantirAbas_', '_testesGravarDetalhe_', '_testesLerHistorico_', '_testesLerDetalhes_', '_testesFontesFrontend_', '_testesExtrairFuncaoHtml_'], correcao: 'Restaurar o contrato do boot (testarAmbiente real com exigirLeitura) e o ciclo fatiado; dentro da suíte o run REUTILIZA a cópia temporária (nunca copiar a cópia nem mandá-la para a lixeira) e em produção a cópia isolada é obrigatória. Nunca rodar um run real sem chave interna de teste.', executar: testarRunnerFatiadoF2 },
-    { id: 'SESS-CACHE-01', modulo: 'CACHE_SESSAO_P0_5', nome: 'P0-5: cache da validacao de sessao (chave por token, TTL 60s, vencimento/inatividade locais, invalidacao no logout)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TOKEN', arquivo: 'uteis.js (_chaveCacheSessao/_lerCacheSessao/_gravarCacheSessao/_removerCacheSessao/_cacheSessaoValido)', cobre: ['_chaveCacheSessao', '_lerCacheSessao', '_gravarCacheSessao', '_removerCacheSessao', '_cacheSessaoValido', '_backendCacheSessao', '_ttlCacheSessao', '_impressaoTokenSessao'], correcao: 'Manter chave por token (nunca global), TTL no maximo de 60s, vencimento absoluto e inatividade conferidos localmente, armazenamento so de validacao POSITIVA e invalidacao no logout e no encerramento de sessoes anteriores. Erro do CacheService nunca pode virar autorizacao.', executar: testarCacheSessaoP05 }
+    { id: 'SESS-CACHE-01', modulo: 'CACHE_SESSAO_P0_5', nome: 'P0-5: cache da validacao de sessao (chave por token, TTL 60s, vencimento/inatividade locais, invalidacao no logout)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TOKEN', arquivo: 'uteis.js (_chaveCacheSessao/_lerCacheSessao/_gravarCacheSessao/_removerCacheSessao/_cacheSessaoValido)', cobre: ['_chaveCacheSessao', '_lerCacheSessao', '_gravarCacheSessao', '_removerCacheSessao', '_cacheSessaoValido', '_backendCacheSessao', '_ttlCacheSessao', '_impressaoTokenSessao'], correcao: 'Manter chave por token (nunca global), TTL no maximo de 60s, vencimento absoluto e inatividade conferidos localmente, armazenamento so de validacao POSITIVA e invalidacao no logout e no encerramento de sessoes anteriores. Erro do CacheService nunca pode virar autorizacao.', executar: testarCacheSessaoP05 },
+    { id: 'AVATAR-01', modulo: 'AVATAR_ADIADO_P0_6', nome: 'P0-6: avatar adiado (carga tardia, sem token, sem duplicidade, sessao antiga ignorada e fallback preservado)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_AVATAR', arquivo: 'menuPrincipal.html / moduloUsuarios.html / moduloLicitados.html / moduloFornecedores.html (sigasCarregarAvatarTopo)', cobre: [], correcao: 'Manter o avatar adiado nas 4 telas: carregar so depois da tela principal ficar pronta, nunca sem token, nunca duplicado, ignorar a resposta de uma sessao antiga e preservar o fallback visual. O comportamento em runtime e coberto pelo NAV-09.', executar: testarAvatarAdiadoP06 }
   ];
 }
 
@@ -3028,6 +3030,93 @@ function testarCacheSessaoP05(rel) {
     try { _limparSessaoTesteP05(tokenA); } catch (e3) { }
     try { _limparSessaoTesteP05(tokenB); } catch (e4) { }
   }
+}
+
+
+/**
+ * P0-6 — AVATAR ADIADO (contrato do frontend).
+ *
+ * O avatar do topo deixou de ser carregado no DOMContentLoaded: agora ele sai
+ * só depois que a tela principal fica pronta (sinal \`sigasTelaPronta\` + idle do
+ * navegador). Este caso trava o CONTRATO do código que vai para produção nas
+ * 4 telas que exibem avatar (menu + 3 módulos):
+ *   - carregador, agendador e sinal de tela pronta presentes;
+ *   - NUNCA chamar o servidor sem token;
+ *   - NUNCA duplicar a chamada enquanto a anterior está em voo;
+ *   - ignorar a resposta de uma sessão antiga (logout no meio do caminho);
+ *   - manter o fallback visual (ícone) quando não há foto ou a carga falha;
+ *   - o bloco tem de ser IDÊNTICO nas 4 telas (paridade);
+ *   - a fonte do carregador tem de ir para o navegador (caso NAV-09).
+ *
+ * O comportamento em runtime é coberto pelo caso NAV-09 do módulo de navegador
+ * (que avalia a fonte REAL extraída do servidor); aqui fica o contrato.
+ */
+function testarAvatarAdiadoP06(rel) {
+  var mod = 'AVATAR_ADIADO_P0_6';
+  var ARQS = ['menuPrincipal', 'moduloUsuarios', 'moduloLicitados', 'moduloFornecedores'];
+  var fontes = {};
+  ARQS.forEach(function (a) {
+    var src = '';
+    try { src = HtmlService.createTemplateFromFile(a).getRawContent(); } catch (e) { }
+    fontes[a] = src;
+    _assert(!!src, 'P0-6: o HTML ' + a + ' deve ser legível', mod, rel);
+    _assert(src.indexOf('function sigasCarregarAvatarTopo()') !== -1,
+      'P0-6: ' + a + ' deve expor o carregador de avatar (sigasCarregarAvatarTopo)', mod, rel);
+    _assert(src.indexOf('function sigasAgendarAvatarTopo()') !== -1,
+      'P0-6: ' + a + ' deve expor o agendador do avatar (sigasAgendarAvatarTopo)', mod, rel);
+    _assert(src.indexOf('function sigasNotificarTelaPronta()') !== -1,
+      'P0-6: ' + a + ' deve expor o sinal de tela pronta (sigasNotificarTelaPronta)', mod, rel);
+    _assert(src.indexOf('sigasTelaPronta') !== -1,
+      'P0-6: ' + a + ' deve adiar o avatar até a tela principal ficar pronta', mod, rel);
+    _assert(src.indexOf('requestIdleCallback') !== -1,
+      'P0-6: ' + a + ' deve usar o idle do navegador para adiar o avatar', mod, rel);
+    _assert(src.indexOf('if (!token) return false;') !== -1,
+      'P0-6: ' + a + ' NÃO pode chamar o servidor sem token', mod, rel);
+    _assert(src.indexOf('if (st.pendente) return false;') !== -1,
+      'P0-6: ' + a + ' NÃO pode duplicar a chamada do avatar', mod, rel);
+    _assert(src.indexOf('if (atual !== token) return;') !== -1,
+      'P0-6: ' + a + ' deve ignorar a resposta de uma sessão antiga (logout)', mod, rel);
+    _assert(src.indexOf('if (!r || !r.sucesso || !r.foto) return;') !== -1,
+      'P0-6: ' + a + ' deve manter o fallback visual quando não há foto', mod, rel);
+    _assert(src.indexOf('withFailureHandler(function () { st.pendente = false; })') !== -1,
+      'P0-6: ' + a + ' deve tratar o erro de carga do avatar', mod, rel);
+    _assert(src.indexOf('window.aplicarAvatarTopo = sigasCarregarAvatarTopo;') !== -1,
+      'P0-6: ' + a + ' deve manter window.aplicarAvatarTopo (uso após salvar a foto)', mod, rel);
+    _assert(src.indexOf('if (window.sigasNotificarTelaPronta) window.sigasNotificarTelaPronta();') !== -1,
+      'P0-6: ' + a + ' deve avisar quando a tela principal ficou pronta', mod, rel);
+    _assert(src.indexOf('obterMinhaFotoDataUrl(token)') !== -1,
+      'P0-6: ' + a + ' deve chamar obterMinhaFotoDataUrl com o token da sessão', mod, rel);
+    _assert(src.indexOf('object-fit:cover') !== -1,
+      'P0-6: ' + a + ' deve manter o crop do avatar (object-fit inline)', mod, rel);
+  });
+  // Paridade: o carregador tem de ser IDÊNTICO nas 4 telas (extrator do servidor).
+  var extraidas = ARQS.map(function (a) {
+    var src = fontes[a] || '';
+    var linhas = src.split('\n');
+    var ini = -1;
+    for (var i = 0; i < linhas.length; i++) {
+      if (linhas[i].replace(/^\s+/, '').indexOf('function sigasCarregarAvatarTopo(') === 0) { ini = i; break; }
+    }
+    if (ini === -1) return '';
+    var out = [linhas[ini]];
+    for (var j = ini + 1; j < linhas.length && j < ini + 120; j++) {
+      if (/^function [A-Za-z0-9_]+\(/.test(linhas[j])) break;
+      if (/^document\.addEventListener/.test(linhas[j])) break;
+      out.push(linhas[j]);
+    }
+    return out.join('\n').replace(/\r/g, '');
+  });
+  extraidas.forEach(function (f, i) {
+    _assert(!!f && f === extraidas[0],
+      'P0-6: o carregador de avatar deve ser IDÊNTICO nas 4 telas (' + ARQS[i] + ')', mod, rel);
+  });
+  // A fonte do avatar tem de ir para o navegador (o caso NAV-09 avalia o código real).
+  _assert(typeof _testesFontesFrontend_ === 'function',
+    'P0-6: _testesFontesFrontend_ deve existir (fonte do frontend para o NAV-09)', mod, rel);
+  var fontesFront = {};
+  try { fontesFront = _testesFontesFrontend_(); } catch (e) { }
+  _assert(!!fontesFront && !!fontesFront.sigasCarregarAvatarTopo,
+    'P0-6: a fonte do carregador de avatar deve ser enviada ao navegador (paridade do NAV-09)', mod, rel);
 }
 
 // ####################################################################################

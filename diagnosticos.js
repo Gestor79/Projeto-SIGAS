@@ -1,6 +1,14 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE - v4.21 (11/11/2026) - SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE - v4.22 (11/11/2026) - SOMENTE LEITURA (não grava nas abas)
+ *
+ * v4.22 - 11/11/2026: P0-6 — AVATAR ADIADO. Nasce o teste `avatar_p06`,
+ *        que confere nas 4 telas que exibem avatar (menuPrincipal,
+ *        moduloUsuarios, moduloLicitados, moduloFornecedores): o carregador
+ *        adiado existe e é agendado (tela pronta + idle do navegador), NUNCA
+ *        há chamada sem token, NUNCA há chamada duplicada, a resposta de uma
+ *        sessão antiga (logout) é ignorada, o fallback visual é preservado e
+ *        o bloco é IDÊNTICO nas 4 telas (paridade). Nada mais mudou: 27 testes.
  *
  * v4.21 - 11/11/2026: P0-5 — CACHE DE VALIDAÇÃO DE SESSÃO. Os 8 helpers
  *        privados do cache (chave por token, leitura, gravação positiva,
@@ -1028,6 +1036,55 @@ function _dtCacheSessaoP05() {
     'Contrato de 101 funcoes; 26 testes na suite de diagnostico.'
   ]);
 }
+
+/**
+ * ✅ P0-6 (11/11/2026) — CONTRATO DO AVATAR ADIADO (somente leitura).
+ *
+ * Confere, nas 4 telas que exibem avatar (menu + 3 módulos):
+ *   - o carregador adiado existe e é agendado (tela pronta + idle);
+ *   - NUNCA há chamada ao servidor sem token;
+ *   - NUNCA há chamada duplicada;
+ *   - a resposta de uma sessão antiga (logout) é ignorada;
+ *   - o fallback visual é preservado;
+ *   - o bloco é IDÊNTICO nas 4 telas (paridade).
+ */
+function _dtAvatarP06() {
+  var probs = [];
+  var ARQS = ['menuPrincipal', 'moduloUsuarios', 'moduloLicitados', 'moduloFornecedores'];
+  var blocos = [];
+  ARQS.forEach(function (a) {
+    var src = _dgFonteHtml(a);
+    if (!src) { probs.push('📄 ' + a + '.html ilegível: não foi possível conferir o avatar adiado (P0-6).'); return; }
+    if (src.indexOf('function sigasCarregarAvatarTopo()') === -1) probs.push('📄 ' + a + '.html: carregador de avatar adiado (P0-6) ausente.');
+    if (src.indexOf('function sigasAgendarAvatarTopo()') === -1) probs.push('📄 ' + a + '.html: agendador do avatar (P0-6) ausente.');
+    if (src.indexOf('if (!token) return false;') === -1) probs.push('📄 ' + a + '.html: o avatar pode chamar o servidor SEM token (P0-6).');
+    if (src.indexOf('if (st.pendente) return false;') === -1) probs.push('📄 ' + a + '.html: o avatar pode duplicar a chamada (P0-6).');
+    if (src.indexOf('if (atual !== token) return;') === -1) probs.push('📄 ' + a + '.html: o avatar não ignora a resposta de uma sessão antiga (P0-6).');
+    if (src.indexOf('if (!r || !r.sucesso || !r.foto) return;') === -1) probs.push('📄 ' + a + '.html: o avatar não preserva o fallback visual (P0-6).');
+    if (src.indexOf('sigasNotificarTelaPronta') === -1) probs.push('📄 ' + a + '.html: o avatar não é adiado até a tela principal ficar pronta (P0-6).');
+    if (src.indexOf('obterMinhaFotoDataUrl(token)') === -1) probs.push('📄 ' + a + '.html: o avatar não usa obterMinhaFotoDataUrl (P0-6).');
+    // extrai o bloco para comparar a paridade entre as telas
+    var linhas = src.split('\n');
+    var ini = -1;
+    for (var i = 0; i < linhas.length; i++) {
+      if (linhas[i].replace(/^\s+/, '').indexOf('function sigasCarregarAvatarTopo(') === 0) { ini = i; break; }
+    }
+    if (ini === -1) { blocos.push(''); return; }
+    var out = [linhas[ini]];
+    for (var j = ini + 1; j < linhas.length && j < ini + 120; j++) {
+      if (/^function [A-Za-z0-9_]+\(/.test(linhas[j])) break;
+      if (/^document\.addEventListener/.test(linhas[j])) break;
+      out.push(linhas[j]);
+    }
+    blocos.push(out.join('\n').replace(/\r/g, ''));
+  });
+  blocos.forEach(function (b, i) {
+    if (!b) { probs.push('📄 ' + ARQS[i] + '.html: bloco do carregador de avatar não extraído (P0-6).'); return; }
+    if (b !== blocos[0]) probs.push('📄 ' + ARQS[i] + '.html: o carregador de avatar diverge do de ' + ARQS[0] + ' (P0-6 exige paridade).');
+  });
+  if (probs.length) return _dgFail('Contrato do avatar adiado (P0-6) violado (' + probs.length + ').', probs);
+  return _dgOk('Avatar adiado (P0-6) nas 4 telas: carga tardia, sem token, sem duplicidade, resposta de sessao antiga ignorada e fallback preservado.');
+}
 // ############################# SUITE (LAZY) #############################
 function _dgSuite() {
   return [
@@ -1046,6 +1103,7 @@ function _dgSuite() {
     { id: 'html_guard', cat: 'infra', nome: 'HTMLs passam token nas leituras (C04)', fn: _dtHtmlGuard },
     { id: 'sess_saude', cat: 'sessoes', nome: 'Saúde de SESSOES + trigger da faxina', fn: _dtSessoesSaude },
     { id: 'cache_sessao', cat: 'sessoes', nome: 'Cache de validação de sessão (P0-5)', fn: _dtCacheSessaoP05 },
+    { id: 'avatar_p06', cat: 'infra', nome: 'Avatar adiado nas 4 telas (P0-6)', fn: _dtAvatarP06 },
     { id: 'usr_integ', cat: 'usuarios', nome: 'Integridade de LOGIN (ids/emails/permissões/hash)', fn: _dtUsuariosIntegridade },
     { id: 'fotos_saude', cat: 'usuarios', nome: 'Saúde das fotos de perfil (coluna F + Drive)', fn: _dtFotosSaude },
     { id: 'logs_saude', cat: 'logs', nome: 'Saúde e cobertura de auditoria em LOGS', fn: _dtLogsSaude },
@@ -1091,7 +1149,7 @@ function diagnosticarSistema(categoria, token) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.21 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' - SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.22 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' - SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');
