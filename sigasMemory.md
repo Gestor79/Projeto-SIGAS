@@ -43,7 +43,7 @@ também fica dentro de `#viewLicitacoes`, a regra ocultava sua coluna
 **Validade** da tabela principal de Licitações. Não alterar os seletores
 `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
 
-**Versão:** v37 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
+**Versão:** v38 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
 **Fonte canônica:** `sigasMemory.md`
 **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
 **HEAD do repositório:** `bb4739e` (**estado final do ciclo P0-5 + P0-6**, com a promoção para a versão 559 registrada; o `4167108` era o HEAD real quando este cabeçalho foi escrito pela primeira vez e já foi corrigido — **este commit de documentação vem logo depois**, então o HEAD real da branch `main` é o hash do último commit; este campo aponta para o commit de **código + promoção**) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@559`** (mesmo deployment ID e mesma URL `/exec`, **promovido de 557 → 558 → 559** em 11/11/2026 → **a produção agora serve o P0-5 + P0-6**; rollback = reverter o `versionNumber` para 557 (P0-4) ou 558 (mesmo código, sem as docs do fechamento)) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`** · **Implantação do HEAD fechado:** `AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng` = **`@557 - P0-4 fechado`**
@@ -408,6 +408,15 @@ sessão antiga ignorada, erro de carga e ausência de foto.
 | Escopo do `clasp push` | **18/18 arquivos**, `verificar-escopo-clasp.ps1` **OK** |
 | `clasp push --force` | **18 arquivos** em 11/11/2026 09:53:54 (somente `@HEAD`/`/dev`) |
 
+#### Ganho real do P0-5 — MEDIDO (11/11/2026, 13:07)
+
+**90,5% de redução por validação no caminho quente** (432,6 ms → 41,3 ms; 391,3 ms por
+validação; 10,5× mais rápido). Pior caso (cache miss, 1 a cada 60 s de uso contínuo) é 20,2%
+**mais lento** que o caminho antigo (overhead do CacheService) — saldo líquido ≈ **−695 ms por
+minuto de tela ativa** (≈ 42 s de servidor por hora de tela). Medido com a aba SESSOES em 51
+linhas; o ganho % **cresce** com o volume (caminho antigo é O(n), cache é O(1)). Detalhes,
+método e limites na seção "Ganho real do P0-5 medido no editor" abaixo.
+
 #### Validação REAL NO EDITOR (11/11/2026 — executada pelo proprietário)
 
 | Execução | Resultado |
@@ -433,6 +442,40 @@ sessão antiga ignorada, erro de carga e ausência de foto.
 > **sincronizado** com o global (sem apagar nada) e o `clasp status` voltou a listar 18/18 arquivos.
 > **Lição:** em qualquer script que toque credencial, **nunca imprimir o valor** — só a estrutura
 > (chaves, tamanho, e se a renovação funciona).
+
+### Ganho real do P0-5 medido no editor (11/11/2026, 13:07)
+
+**Método:** função `cronometrarCacheSessaoP05()` (em `testeSistema.js` — **`uteis.js` não foi
+tocado**, o código de produção é exatamente o que está no ar). N=20 iterações por caminho, no
+runtime real do Apps Script:
+
+| Caminho | média | mediana | min | max |
+|---|---|---|---|---|
+| **A) Com cache (hit)** — o que a produção faz | **41,3 ms** | 38 ms | 27 ms | 85 ms |
+| **B) Sem cache** — réplica fiel do caminho de antes do P0-5 (leitura da SESSOES inteira + gravação de `ULTIMA_ATIVIDADE`) | **432,6 ms** | 353 ms | 306 ms | 1464 ms |
+| **C) Cache miss** — pior caso (o cache foi removido antes de cada iteração) | 520 ms | 490 ms | 412 ms | 931 ms |
+
+**Resultado: 90,5% de redução por validação no caminho quente** (432,6 ms → 41,3 ms = **10,5×
+mais rápido**), ou **391,3 ms** por validação. Pela mediana (mais estável: o caminho B teve um
+outlier de rede de 1464 ms) o ganho é **89,2%** — as duas métricas concordam.
+
+**No pior caso (C) o cache é 20,2% mais LENTO** que o caminho antigo (520 ms vs 432,6 ms): o
+overhead é o `remove` + `put` do CacheService (~87 ms). Isso só acontece quando a entrada
+expirou (TTL de 60 s) — **1 vez a cada 60 s de uso contínuo**, não a cada validação.
+
+**Saldo líquido por minuto de tela ativa** (3 validações a cada 20 s: 2 hits + 1 miss):
+2 × (−391,3 ms) + (+87,4 ms) ≈ **−695 ms por minuto**, ou seja **≈ 42 s de tempo de servidor
+economizados por hora de tela ativa**.
+
+**Observação importante (o ganho cresce com o volume):** a medição foi feita com a aba SESSOES
+com **51 linhas** (357 células). O caminho B é **O(n)** na tabela e o caminho A é **O(1)**:
+conforme a SESSOES cresce (ela acumula uma linha por login e a faxina só apaga depois de 7
+dias), a leitura completa fica mais cara e o **percentual de ganho só aumenta**. Com a tabela
+crescendo, a distância entre 432,6 ms e 41,3 ms tende a crescer.
+
+**Limite honesto:** é **uma** medição, no editor, com 51 linhas na SESSOES, e sujeita ao ruído de
+rede do Google (visível no `max` de 1464 ms do caminho B). O número é uma **ordem de grandeza
+comprovada**, não uma métrica de produção contínua.
 
 ### Correção 11/11/2026 — tela `?page=testes` travada em "Carregando..." (artefato de patch)
 
@@ -1632,6 +1675,7 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
 | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-5** — cache de validação de sessão em `uteis.js` v1.14 (chave por token, só validação positiva, vencimento absoluto e inatividade locais, TTL ≤ 60s com teto absoluto, invalidação no logout e no encerramento de sessões anteriores, `validarTokenSessao` como autoridade final e `_tokenRotaValido` sem bypass) + `config.js` v1.14 + diagnóstico v4.23 (`cache_sessao`) + suíte v1.23 (`SESS-CACHE-01`, 75 asserções). Commits `ad8a85d` e `afa6a3a`. | Validar no editor e no `/dev` |
 | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-6** — avatar adiado nas 4 telas (menu + 3 módulos): carga só depois do sinal `sigasTelaPronta` + `requestIdleCallback`; sem token, sem duplicidade, resposta de sessão antiga ignorada, fallback preservado e bloco idêntico nas 4 telas. `NAV-09` (módulo de navegador, avalia a fonte real), `AVATAR-01` na suíte v1.23 (66 asserções) e diagnóstico v4.23 (`avatar_p06`). Commits `c2f8f3b`, `5bca4ce` e `d1f1df9`. | Validar no navegador |
 | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **PROMOÇÃO FINAL (11/11/2026, 12:05):** o proprietário **rotacionou as credenciais do `clasp`** (revogou o `refresh_token` antigo por causa de uma exposição no log de uma ferramenta) e refez o login. O `.clasprc.json` **do projeto** ficou com o token revogado (`invalid_grant`) — foi **sincronizado** com o global (sem apagar nada do dono) e o `clasp status` voltou a listar **18/18** arquivos. Como o push das docs tinha entrado **depois** da versão 558, foi criada e promovida a **versão 559** ("P0-5 + P0-6 fechados — docs do fechamento"): a produção agora serve **byte-a-byte o git HEAD** (SHA-256 de 18/18). **Rollback:** 557 (P0-4) ou 558 (mesmo código). | Fumaça pós-deploy na URL de produção |
+| 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **GANHO REAL DO P0-5 MEDIDO** (11/11/2026 13:07, editor, N=20 por caminho, `cronometrarCacheSessaoP05()` sem tocar em `uteis.js`): com cache (hit) **41,3 ms** vs sem cache (caminho antigo replicado) **432,6 ms** → **90,5% de redução** (391,3 ms por validação, 10,5× mais rápido; mediana dá 89,2%). Pior caso (cache miss, 1 a cada 60 s) **520 ms** (+20,2% vs antigo — overhead do CacheService). Saldo líquido ≈ **−695 ms por minuto de tela ativa** (≈ 42 s de servidor por hora de tela). Medido com a SESSOES em 51 linhas: o ganho % **cresce** com o volume (antigo é O(n), cache é O(1)). | Registro final do ciclo |
 | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **PROMOÇÃO PARA A PRODUÇÃO (11/11/2026, autorizado pelo proprietário):** o deployment `AKfycbwgfTogb7m-…` foi promovido da **versão 557** para a **versão 558** ("P0-5 + P0-6 fechados (cache de sessao + avatar adiado)") — **mesma URL `/exec`**, mesma configuração `ANYONE`/`USER_ACCESSING`. Antes do PUT, o conteúdo do servidor foi conferido **SHA-256 a SHA-256** com os 18 arquivos do workspace validado (**0 divergentes de 18**). **Rollback:** reverter o `versionNumber` para **557**. | Pós-deploy (§3.3 do Agents.js): fumaça na URL de produção |
 | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-5 e P0-6 FECHADOS.** <!-- HISTÓRICO DATADO (11/11/2026, ANTES da promoção) --> *(registro de 11/11/2026, **antes** da promoção: à produção; a promoção ocorreu no mesmo dia — ver a linha "PROMOÇÃO PARA A PRODUÇÃO" acima.)* Bloco D confirmado: tela `?page=testes` → "Testes do Navegador" → **NAV-09 PASSOU 16/16** (no `/dev`, confirmado pelo proprietário). Blocos A, B e C também feitos no `/dev`. Com a suíte no editor (646/646, 0 falhas, 38 casos, 275,66s), o `validarCacheSessaoP05()` (75/75) e o `diagnosticarSistema()` v4.24 (24 ok / 4 avisos / 0 falhas), **os dois ciclos têm evidência real**. **A produção continua intocada** (v557 = P0-4): falta só a **autorização explícita** para promover (rollback = reverter o versionNumber para 557). | Decisão do proprietário sobre a promoção |
 | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **`diagnosticarSistema()` v4.24 no editor (11/11/2026 11:28): 24 ok / 4 avisos / 0 falhas** (28 testes) — `cache_sessao` **ok**, `avatar_p06` **ok** e `html_patch` **ok** (o aviso de artefato de patch sumiu). Os 4 avisos são de dados conhecidos. **Causa da tela ainda travada no navegador:** o botão "Ambiente de Testes" abre `getScriptUrl()` = a URL em uso, e o teste estava sendo feito pela **produção** (implantação versionada = snapshot antigo, com o bug do `+`); a correção só está no `/dev`. Para evitar a reincidência, o `telaTestes.html` virou **v1.3** com a marca visível "(tela v1.3)" na barra de informações (aparece antes do boot). | Refazer o Bloco D pelo `/dev` |
