@@ -3,9 +3,11 @@
 ### Correção 11/11/2026 — P0-5 (cache de validação de sessão) e P0-6 (avatar adiado)
 
 Ciclos **P0-5** e **P0-6** implementados em ciclos separados, com testes de regressão
-no mesmo ciclo (R14), diagnóstico e contrato de UI atualizados, e **validação local por
-harness** (código real em VM Node). O `clasp push` saiu com **18/18 arquivos** para o
-`@HEAD` (`/dev`); a **produção não foi tocada**.
+no mesmo ciclo (R14), diagnóstico e contrato de UI atualizados, **validados no editor e
+no navegador (`/dev`)** e **promovidos para a produção** em 11/11/2026 (autorização
+explícita do proprietário): o deployment `AKfycbwgfTogb7m-…` passou da versão **557**
+(P0-4) para a **559**, **mesma URL `/exec`**, com o conteúdo servido **byte-a-byte igual
+ao git HEAD** (SHA-256 de 18/18 arquivos).
 
 **O que muda para quem opera:**
 
@@ -19,9 +21,17 @@ harness** (código real em VM Node). O `clasp push` saiu com **18/18 arquivos** 
   renderização inicial). O ícone continua sendo o fallback; sem sessão, sem foto ou
   com erro, nada quebra.
 
-**Pendente do proprietário:** rodar a suíte e o diagnóstico no editor, validar no
-`/dev` (inclusive o `NAV-09` no módulo de navegador), conferir a coluna MARCA e só
-então autorizar a promoção.
+**Já validado (11/11/2026):** suíte no editor **646/646 · 0 falhas** (catálogo v1.24,
+38 casos, cobertura 103/103, 275,66s) · `validarCacheSessaoP05()` **75/75** ·
+`diagnosticarSistema()` v4.24 **24 ok / 4 avisos / 0 falhas** (28 testes) · navegador
+`/dev`: blocos A (avatar com atraso), B (watchdog, logout, acesso pós-logout, token
+inválido), C (coluna MARCA) e D (**NAV-09 PASSOU 16/16**) · **promoção para a produção
+(versão 559)**.
+
+**Único passo operacional restante:** a **fumaça pós-deploy** (§3.3 do `Agents.js`) na
+URL de produção — login, menu e avatar · três módulos · PDFs · watchdog e "Permanecer" ·
+logout e F5 · console sem erros. **Rollback** (se algo escorregar): reverter o
+`versionNumber` do deployment para **557**.
 
 ### Correção 05/11/2026 — escopo do CSS da tabela de Licitações
 
@@ -33,11 +43,18 @@ também fica dentro de `#viewLicitacoes`, a regra ocultava sua coluna
 **Validade** da tabela principal de Licitações. Não alterar os seletores
 `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
 
-**Versão:** v33 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
+**Versão:** v34 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
 **Fonte canônica:** `sigasMemory.md`
 **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-**HEAD do repositório:** `3a91761` (**código dos ciclos P0-5 e P0-6**, incluindo a revisão do P0-5 da renovação da atividade — o commit de documentação vem depois deste; o `4167108` era o HEAD real quando o cabeçalho foi escrito e já foi corrigido) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@559`** (mesmo deployment ID e mesma URL `/exec`, **promovido de 557 → 558 → 559** em 11/11/2026 → **a produção agora serve o P0-5 + P0-6**; rollback = reverter o `versionNumber` para 557 (P0-4) ou 558 (mesmo código, sem as docs do fechamento)) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`** · **Implantação do HEAD fechado:** `AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng` = **`@557 - P0-4 fechado`**
+**HEAD do repositório:** `bb4739e` (**estado final do ciclo P0-5 + P0-6**, com a promoção para a versão 559 registrada; o `4167108` era o HEAD real quando este cabeçalho foi escrito pela primeira vez e já foi corrigido — **este commit de documentação vem logo depois**, então o HEAD real da branch `main` é o hash do último commit; este campo aponta para o commit de **código + promoção**) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@559`** (mesmo deployment ID e mesma URL `/exec`, **promovido de 557 → 558 → 559** em 11/11/2026 → **a produção agora serve o P0-5 + P0-6**; rollback = reverter o `versionNumber` para 557 (P0-4) ou 558 (mesmo código, sem as docs do fechamento)) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`** · **Implantação do HEAD fechado:** `AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng` = **`@557 - P0-4 fechado`**
 
+> **Sobre o estado do workspace:** "árvore limpa" neste documento significa **apenas os
+> arquivos RASTREADOS** — o `git status` ainda mostra os **10 arquivos não rastreados
+> pré-existentes** (`.opencode/`, `PROMPT_*.md`, `Documentação_consulta_*.txt`,
+> `Skill1.0/skill/extracted/`, `extract.ps1`, `fix_dup.ps1`, `test-gateway.mjs`).
+> Eles são anteriores a este ciclo, **não foram apagados, movidos nem commitados** (e não
+> entram em nenhum push do `clasp`).
+>
 > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 > no mesmo commit da alteração. Ver `Agents.js` §1.3.
 >
@@ -60,7 +77,8 @@ também fica dentro de `#viewLicitacoes`, a regra ocultava sua coluna
 > (`COL_LIC_LINK_ATA = 20`) e aba separada **LISTA ITEMS** (4 colunas, sem ID).
 > Backend `mdlicitados` **v3.2** (BLOCO 8), `config` **v1.14**, `diagnosticos`
 > **v4.18** e suíte **v1.20** (catálogo com **35 casos**, inclui `CACHE-01`;
-> execução real pendente).
+> execução real pendente **naquela data** — hoje: catálogo **v1.24**, 38 casos,
+> **646/646** no editor).
 >
 > **1ª execução real (28/10/2026 12:00, editor):** a suíte **estourou o tempo
 > máximo (6 min)** e revelou 2 defeitos reais: (a) `AMBIENTE_TESTES_F1` ainda
@@ -277,8 +295,8 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 | **P0-2** | Bootstrap único `_bootstrapApp()` | ✅ **Aplicado, fechado e validado no navegador (09/11/2026)** | `config.js` com `_bootstrapApp(token)`; `menuPrincipal.html` v2.9 usa 1 chamada. Suíte v1.21: 485/485, 0 falhas, 323,10s; `CONS-01` 38/38. Diagnóstico v4.20: 20 ok / 5 avisos / 0 falhas, 93 funções. `/dev`: `menu: true`, `bootstrap: true`, sessão válida, sem redirecionamento para login. | |
 | **P0-3** | Chamadas paralelas | ✅ **FECHADO (10/11/2026)** | `WD` nasce `{timeoutMin: 20, avisoSeg: 20}`; `obterParametrosSessao()` com validação (`timeoutMin > 0`, `avisoSeg >= 0`, `avisoSeg < timeoutMin*60`), `withFailureHandler` e fallback 20/20 em todos os ramos; `validarToken(t0)` inicial removida porque `_bootstrapApp(token)` valida a sessão. **Validado no `/dev` (10/11):** marcadores `pred_cruto: true`, `t0_antigo: false`, `fallback_NOVO_2020: true`, `trechoWatchdog` literal com o predicado; `params servidor: {"avisoSeg":20,"validadeHoras":24,"timeoutMin":20}`; token inválido → fail-closed ("Nenhum token encontrado. Aguardando login manual", sem card ADMIN); predicado lógico → 6 ramos inválidos caem em `{20,20}`. | |
 | **P0-4** | Lazy load de bibliotecas | ✅ **FECHADO (11/11/2026)** | Helper `sigasLazy` (memoizado + predicado de prontidão) nos 3 módulos: jsPDF/autoTable só no clique do botão PDF; jQuery/Select2 pré-carregados em background em Licitados (boot os usa) e só na aba Logs em Usuários; **removidos** de Fornecedores (nunca usados); FontAwesome vira CSS não bloqueante (`media="print"` + `onload`) nos 5 HTMLs. Fallbacks nativos (`<select>` sem select2) no boot. **Validado em runtime no navegador (implantação `@556 - P0-4 validacao`)**: Licitados — 4 filtros em select2 (264/1024/4/9 opções), jsPDF ausente no boot e carregado no clique (1 request cada, 0 duplicados), 0 erros; Usuários — Logs com select2 (14/28 opções), 0 erros; Fornecedores — **zero** request de jQuery/Select2, PDF sob demanda; **fallback com a CDN bloqueada** → filtros viram `<select>` nativo populados, **tela não quebra**, 0 `Uncaught`/`TypeError` |
-| **P0-5** | Cache de validação de sessão | 🟡 **CÓDIGO PRONTO + TESTADO LOCALMENTE — falta validação no editor e no `/dev`** | `uteis.js` v1.14: chave por token (hash), só validações POSITIVAS, vencimento absoluto e inatividade conferidos localmente, TTL máximo de 60s com teto absoluto, invalidação no logout e em `_encerrarSessoesAnteriores`, `validarTokenSessao` como autoridade final e `_tokenRotaValido` **sem** bypass. **Renovação da `ULTIMA_ATIVIDADE` a cada 5s** (sem reler a aba) e **validação autoritativa forçada a cada 60s**. Caso `SESS-CACHE-01` (75 asserções) e diagnóstico `cache_sessao` (v4.23). **Push feito (18/18); editor e `/dev` pendentes.** |
-| **P0-6** | Avatar adiado | 🟡 **CÓDIGO PRONTO + TESTADO LOCALMENTE — falta validação no navegador** | As 4 telas que exibem avatar (menu + 3 módulos) agora carregam a foto **depois** que a tela principal fica pronta (sinal `sigasTelaPronta` + `requestIdleCallback`, rede de segurança de 3s): nunca sem token, nunca duplicado, resposta de sessão antiga ignorada, fallback (ícone) preservado e bloco **idêntico** nas 4 telas. Caso `AVATAR-01` (66 asserções), `NAV-09` no módulo de navegador (avalia a fonte real) e diagnóstico `avatar_p06` (v4.23). **Push feito; navegador pendente.** |
+| **P0-5** | Cache de validação de sessão | ✅ **FECHADO, VALIDADO E EM PRODUÇÃO (11/11/2026)** | `uteis.js` v1.14: chave por token (hash), só validações POSITIVAS, vencimento absoluto e inatividade conferidos localmente, TTL máximo de 60s com teto absoluto, invalidação no logout e em `_encerrarSessoesAnteriores`, `validarTokenSessao` como autoridade final e `_tokenRotaValido` **sem** bypass. **Renovação da `ULTIMA_ATIVIDADE` a cada 5s** (sem reler a aba) e **validação autoritativa forçada a cada 60s**. Caso `SESS-CACHE-01` (75 asserções) e diagnóstico `cache_sessao` (v4.23). **Push feito (18/18); editor e `/dev` pendentes.** |
+| **P0-6** | Avatar adiado | ✅ **FECHADO, VALIDADO E EM PRODUÇÃO (11/11/2026)** | As 4 telas que exibem avatar (menu + 3 módulos) agora carregam a foto **depois** que a tela principal fica pronta (sinal `sigasTelaPronta` + `requestIdleCallback`, rede de segurança de 3s): nunca sem token, nunca duplicado, resposta de sessão antiga ignorada, fallback (ícone) preservado e bloco **idêntico** nas 4 telas. Caso `AVATAR-01` (66 asserções), `NAV-09` no módulo de navegador (avalia a fonte real) e diagnóstico `avatar_p06` (v4.23). **Push feito; navegador pendente.** |
 
 ### P0-5 e P0-6 — implementação, validação local e pendências (11/11/2026)
 

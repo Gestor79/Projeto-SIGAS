@@ -139,6 +139,11 @@
 //   velha). O `@HEAD` continua servindo o código salvo (`/dev`).
 //   Versões 488 (órfã) e 489 ("v1.18 suite verde 422/422", sem o partial do
 //   navegador) ficam no histórico — a produção usa a 490.
+// - **Estado do workspace:** "árvore limpa" neste documento = **só os arquivos RASTREADOS**.
+//   O `git status` ainda mostra os **10 arquivos não rastreados pré-existentes**
+//   (`.opencode/`, `PROMPT_*.md`, `Documentação_consulta_*.txt`, `Skill1.0/skill/extracted/`,
+//   `extract.ps1`, `fix_dup.ps1`, `test-gateway.mjs`): são anteriores a este ciclo, **não foram
+//   apagados, movidos nem commitados**, e não entram em nenhum push do `clasp`.
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -1179,23 +1184,29 @@
 //   **Validação EXECUTADA (local):** `node --check` 10/10 JS e 19/20 blocos `<script>`
 //   (a 1ª falha é **pré-existente** e idêntica no HEAD); `git diff --check` limpo;
 //   **harness Node/VM com o código real** (CacheService/SpreadsheetApp/Utilities
-//   simulados): `SESS-CACHE-01` **68/68**, `AVATAR-01` **66/66**, cobertura **101/101**,
-//   `cache_sessao`/`avatar_p06` **ok**; **comparativo HEAD × workspace no mesmo harness:
-//   0 regressões** (469→535 asserções; as mesmas 36 falhas de artefato do mock antes e
-//   depois). `clasp push --force` com **18/18 arquivos** em 11/11/2026 09:53:54 — **só
-//   para o `@HEAD` (`/dev`)**; a **produção não foi tocada** (segue servindo o P0-4 na
-//   versão 557 do deployment `AKfycbwgfTogb7m-...`).
+//   simulados): `SESS-CACHE-01` **75/75**, `AVATAR-01` **66/66**, `HTML-01` **20/20**,
+//   cobertura **103/103**, `cache_sessao`/`avatar_p06`/`html_patch` **ok**; **comparativo
+//   HEAD × workspace no mesmo harness: 0 regressões** (469→**562** asserções; as mesmas 36
+//   falhas de artefato do mock antes e depois). `clasp push --force` com **18/18 arquivos**
+//   em 11/11/2026 — **para o `@HEAD` (`/dev`)**; a **produção foi promovida depois** (v557 →
+//   v558 → **v559**, ver §0 e §10).
 //   **JÁ EXECUTADO NO EDITOR (11/11/2026):** `testarSistemaCompleto()` → **646/646, 0 falhas,
 //   38 casos, 275,66s** (v1.24, já inclui o `HTML-01` 20/20; a 1ª execução foi 626/626 em
 //   336,61s); `validarCacheSessaoP05()` → 75/75; `diagnosticarSistema()` **v4.24 →
 //   24 ok / 4 avisos / 0 falhas** (28 testes; `cache_sessao`, `avatar_p06` e `html_patch` **ok** —
 //   os 4 avisos são de dados conhecidos).
-//   **PENDENTE DO PROPRIETÁRIO (bloqueia o fechamento) — só falta o navegador:**
-//   validação no `/dev` (login, menu, watchdog, leitura, leitura com token inválido,
-//   logout, acesso depois do logout, avatar, console sem erro), o `NAV-09` no módulo de
-//   navegador e a conferência visual da coluna MARCA (5ª coluna da tabela principal
-//   continua sendo **Validade**; `.rec-itens-table` **não** foi alterado). **Promoção da
-//   produção só com autorização explícita do proprietário.**
+//   **VALIDADO NO NAVEGADOR (`/dev`) pelo proprietário (11/11/2026):** blocos A (login, menu,
+//   avatar com atraso, console limpo), B (watchdog ~21 min com "Permanecer", logout, acesso
+//   depois do logout, token inválido), C (coluna **MARCA** visível, **Validade** continua
+//   oculta na tabela principal, viewport estreito com rolagem horizontal; `.rec-itens-table`
+//   **não** foi alterado) e D (tela `?page=testes` → "Testes do Navegador" → **NAV-09
+//   PASSOU 16/16**).
+//   **PROMOVIDO PARA A PRODUÇÃO** com autorização explícita do proprietário: v557 → v558 →
+//   **v559**, **mesma URL `/exec`**, conteúdo servidor **byte-a-byte igual ao git HEAD**
+//   (SHA-256 de 18/18 arquivos). **Rollback:** reverter o `versionNumber` para 557.
+//   **ÚNICO PASSO OPERACIONAL RESTANTE:** a **fumaça pós-deploy** (§3.3) na URL de produção —
+//   login, menu e avatar · três módulos · PDFs · watchdog e "Permanecer" · logout e F5 ·
+//   console sem erros.
 //
 // - 11/11 (P0-6, correção): **TELA `?page=testes` TRAVADA EM "CARREGANDO..."** — defeito //   PRÉ-EXISTENTE (commit `0dd0cbe`, 27/10/2026) que nenhum guarda pegava: um patch colado //   por engano deixou a linha `+      window.__TT_FONTES = estadoTela.fontesFrontend;` dentro //   do `<script>` do `telaTestes.html`. Isso derruba o JavaScript INTEIRO da tela (SyntaxError) //   → nenhum listener registrado → o overlay nunca some e **nenhum botão funciona**. Corrigido //   (removido o `+` e a linha duplicada); os **20 blocos `<script>`** dos 7 HTMLs passam no //   `node --check` (antes 19/20 — a falha era ignorada como "artefato do extrator"). Guarda nova: //   caso **`HTML-01`** (20 asserções, artefato de patch e marca de conflito de merge nos HTMLs e //   JS) na suíte **v1.24** + teste **`html_patch`** no diagnóstico **v4.24**. A lição ficou //   registrada: **rodar `node --check` nos blocos `<script>` dos HTMLs antes de publicar** — o //   `node --check` nos `.js` não enxerga HTML.
 //
