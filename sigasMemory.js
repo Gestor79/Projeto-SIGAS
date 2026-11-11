@@ -47,10 +47,10 @@
 // **Validade** da tabela principal de Licitações. Não alterar os seletores
 // `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
 //
-// **Versão:** v32 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
+// **Versão:** v33 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-// **HEAD do repositório:** `3a91761` (**código dos ciclos P0-5 e P0-6**, incluindo a revisão do P0-5 da renovação da atividade — o commit de documentação vem depois deste; o `4167108` era o HEAD real quando o cabeçalho foi escrito e já foi corrigido) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@558`** (mesmo deployment ID e mesma URL `/exec`, **promovido de 557 → 558** em 11/11/2026 → **a produção agora serve o P0-5 + P0-6**; rollback = reverter o `versionNumber` para 557) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`** · **Implantação do HEAD fechado:** `AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng` = **`@557 - P0-4 fechado`**
+// **HEAD do repositório:** `3a91761` (**código dos ciclos P0-5 e P0-6**, incluindo a revisão do P0-5 da renovação da atividade — o commit de documentação vem depois deste; o `4167108` era o HEAD real quando o cabeçalho foi escrito e já foi corrigido) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@559`** (mesmo deployment ID e mesma URL `/exec`, **promovido de 557 → 558 → 559** em 11/11/2026 → **a produção agora serve o P0-5 + P0-6**; rollback = reverter o `versionNumber` para 557 (P0-4) ou 558 (mesmo código, sem as docs do fechamento)) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`** · **Implantação do HEAD fechado:** `AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng` = **`@557 - P0-4 fechado`**
 //
 // > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 // > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -299,7 +299,10 @@
 // > **Estado:** ✅ **P0-5 e P0-6 FECHADOS (validados no editor E no navegador `/dev` em 11/11/2026) e
 // > **PROMOVIDOS PARA A PRODUÇÃO em 11/11/2026** (autorização explícita do proprietário): o deployment
 // > de produção `AKfycbwgfTogb7m-…` passou da **versão 557** (P0-4) para a **versão 558**
-// > ("P0-5 + P0-6 fechados"), **mesma URL `/exec`** e mesma configuração `ANYONE`/`USER_ACCESSING`.
+// > ("P0-5 + P0-6 fechados") e depois para a **versão 559** ("P0-5 + P0-6 fechados — docs do
+// > fechamento", o mesmo código com a memória v32 e o Agents v5.47), **mesma URL `/exec`** e mesma
+// > configuração `ANYONE`/`USER_ACCESSING`. **Conteúdo servido = git HEAD byte-a-byte** (SHA-256 de
+// > 18/18 arquivos).
 // > **Rollback:** reverter o `versionNumber` do deployment para **557** (o histórico de versões do
 // > Apps Script mantém a 557). ✅ `testarSistemaCompleto()` no editor
 // > em 11/11/2026 11:14:57 (2ª execução, catálogo **v1.24**) → **646 asserções · 646 OK · 0 falhas ·
@@ -408,6 +411,17 @@
 // > como evidência de ganho de performance** (mesma lição do P0-1). O ganho real do P0-5 só
 // > aparece no tempo de tela, e ainda **não foi medido**.
 //
+// ### Segurança 11/11/2026 — rotação das credenciais do `clasp`
+//
+// > Durante a promoção, um script imprimiu o `access_token`, o `refresh_token` e o `client_secret` do
+// > `clasp` na saída de uma ferramenta (erro do agente: o filtro de impressão não excluiu os valores).
+// > **O proprietário revocou o token antigo e refez o `clasp login`** em 11/11/2026.
+// > Consequência operacional: o `.clasprc.json` **do projeto** ficou com o token revogado
+// > (`invalid_grant` no refresh) — o `clasp login` só atualiza o arquivo **global**. O arquivo local foi
+// > **sincronizado** com o global (sem apagar nada) e o `clasp status` voltou a listar 18/18 arquivos.
+// > **Lição:** em qualquer script que toque credencial, **nunca imprimir o valor** — só a estrutura
+// > (chaves, tamanho, e se a renovação funciona).
+//
 // ### Correção 11/11/2026 — tela `?page=testes` travada em "Carregando..." (artefato de patch)
 //
 // > **⚠️ Lição de operação (custo de 1 ciclo):** o botão "Ambiente de Testes" abre
@@ -472,7 +486,7 @@
 //    oculta a 5ª coluna de `.rec-itens-table` (viewport estreito e largo, com overflow horizontal).
 //    Os seletores `.rec-itens-table` **não** foram alterados neste ciclo.
 // 7. **Promoção para a produção:** ✅ **FEITA (11/11/2026, autorizado pelo proprietário)** —
-//    versão **558** no deployment `AKfycbwgfTogb7m-…`, **mesma URL `/exec`**. Antes do PUT, o
+//    versão **558** e depois **559** no deployment `AKfycbwgfTogb7m-…`, **mesma URL `/exec`**. Antes do PUT, o
 //    conteúdo do servidor foi conferido **SHA-256 a SHA-256** com os 18 arquivos do workspace
 //    validado (**0 divergentes**). O `PUT` de promoção usa `{"deploymentConfig": {"versionNumber": N}}`
 //    (o `{"versionNumber": N}` puro é rejeitado com **400**). O passo de leitura do conteúdo de uma
@@ -1600,6 +1614,7 @@
 // |---|---|---|---|
 // | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-5** — cache de validação de sessão em `uteis.js` v1.14 (chave por token, só validação positiva, vencimento absoluto e inatividade locais, TTL ≤ 60s com teto absoluto, invalidação no logout e no encerramento de sessões anteriores, `validarTokenSessao` como autoridade final e `_tokenRotaValido` sem bypass) + `config.js` v1.14 + diagnóstico v4.23 (`cache_sessao`) + suíte v1.23 (`SESS-CACHE-01`, 75 asserções). Commits `ad8a85d` e `afa6a3a`. | Validar no editor e no `/dev` |
 // | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-6** — avatar adiado nas 4 telas (menu + 3 módulos): carga só depois do sinal `sigasTelaPronta` + `requestIdleCallback`; sem token, sem duplicidade, resposta de sessão antiga ignorada, fallback preservado e bloco idêntico nas 4 telas. `NAV-09` (módulo de navegador, avalia a fonte real), `AVATAR-01` na suíte v1.23 (66 asserções) e diagnóstico v4.23 (`avatar_p06`). Commits `c2f8f3b`, `5bca4ce` e `d1f1df9`. | Validar no navegador |
+// | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **PROMOÇÃO FINAL (11/11/2026, 12:05):** o proprietário **rotacionou as credenciais do `clasp`** (revogou o `refresh_token` antigo por causa de uma exposição no log de uma ferramenta) e refez o login. O `.clasprc.json` **do projeto** ficou com o token revogado (`invalid_grant`) — foi **sincronizado** com o global (sem apagar nada do dono) e o `clasp status` voltou a listar **18/18** arquivos. Como o push das docs tinha entrado **depois** da versão 558, foi criada e promovida a **versão 559** ("P0-5 + P0-6 fechados — docs do fechamento"): a produção agora serve **byte-a-byte o git HEAD** (SHA-256 de 18/18). **Rollback:** 557 (P0-4) ou 558 (mesmo código). | Fumaça pós-deploy na URL de produção |
 // | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **PROMOÇÃO PARA A PRODUÇÃO (11/11/2026, autorizado pelo proprietário):** o deployment `AKfycbwgfTogb7m-…` foi promovido da **versão 557** para a **versão 558** ("P0-5 + P0-6 fechados (cache de sessao + avatar adiado)") — **mesma URL `/exec`**, mesma configuração `ANYONE`/`USER_ACCESSING`. Antes do PUT, o conteúdo do servidor foi conferido **SHA-256 a SHA-256** com os 18 arquivos do workspace validado (**0 divergentes de 18**). **Rollback:** reverter o `versionNumber` para **557**. | Pós-deploy (§3.3 do Agents.js): fumaça na URL de produção |
 // | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-5 e P0-6 FECHADOS.** Bloco D confirmado: tela `?page=testes` → "Testes do Navegador" → **NAV-09 PASSOU 16/16** (no `/dev`, confirmado pelo proprietário). Blocos A, B e C também feitos no `/dev`. Com a suíte no editor (646/646, 0 falhas, 38 casos, 275,66s), o `validarCacheSessaoP05()` (75/75) e o `diagnosticarSistema()` v4.24 (24 ok / 4 avisos / 0 falhas), **os dois ciclos têm evidência real**. **A produção continua intocada** (v557 = P0-4): falta só a **autorização explícita** para promover (rollback = reverter o versionNumber para 557). | Decisão do proprietário sobre a promoção |
 // | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **`diagnosticarSistema()` v4.24 no editor (11/11/2026 11:28): 24 ok / 4 avisos / 0 falhas** (28 testes) — `cache_sessao` **ok**, `avatar_p06` **ok** e `html_patch` **ok** (o aviso de artefato de patch sumiu). Os 4 avisos são de dados conhecidos. **Causa da tela ainda travada no navegador:** o botão "Ambiente de Testes" abre `getScriptUrl()` = a URL em uso, e o teste estava sendo feito pela **produção** (implantação versionada = snapshot antigo, com o bug do `+`); a correção só está no `/dev`. Para evitar a reincidência, o `telaTestes.html` virou **v1.3** com a marca visível "(tela v1.3)" na barra de informações (aparece antes do boot). | Refazer o Bloco D pelo `/dev` |
