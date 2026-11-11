@@ -3285,6 +3285,139 @@ function _artefatosPatchNoArquivo(nomeArquivo, src) {
   }
   return probs;
 }
+// ============================================================================
+// CRONOMETRAGEM DO GANHO REAL DO P0-5 (cache de validacao de sessao).
+// ============================================================================
+
+/**
+ * ✅ P0-5 (11/11/2026) — CRONOMETRAGEM DO GANHO REAL (ponto de entrada de medição).
+ *
+ * mede, no runtime real do Apps Script, o custo de três caminhos:
+ *   A) COM CACHE (hit) — o que a produção faz hoje: validarTokenSessao() com a
+ *      entrada de cache válida → devolve sem ler a aba SESSOES inteira;
+ *   B) SEM CACHE (o caminho de antes do P0-5) — replicado aqui, linha a linha,
+ *      o que o código antigo fazia: ler a aba SESSOES INTEIRA e gravar
+ *      ULTIMA_ATIVIDADE a cada validação;
+ *   C) CACHE MISS (pior caso do cache) — validarTokenSessao() sem a entrada de
+ *      cache (o cache é removido antes de cada iteração).
+ *
+ * A replicação do caminho antigo (B) fica NESTE script de teste, sem tocar em
+ * uteis.js: o código de produção continua sendo exatamente o que está em
+ * produção, e por isso o número medido é fiel.
+ *
+ * Devolve no Logger: nº de iterações, média, mediana, mínimo, máximo e o GANHO
+ * de (B) sobre (A), além do tamanho real da aba SESSOES (o ganho cresce com o
+ * volume da tabela).
+ *
+ * Teardown no finally: a sessão de teste e todas as entradas de cache criadas
+ * são removidas.
+ */
+function _cronometrarMedir_(fn, n) {
+  var amostras = [];
+  for (var i = 0; i < n; i++) {
+    var t0 = Date.now();
+    fn();
+    amostras.push(Date.now() - t0);
+  }
+  return amostras;
+}
+function _cronometrarResumo_(a) {
+  var soma = 0;
+  for (var i = 0; i < a.length; i++) soma += a[i];
+  var copia = a.slice().sort(function (x, y) { return x - y; });
+  return {
+    n: a.length,
+    mediaMs: Math.round((soma / a.length) * 100) / 100,
+    medianaMs: copia[Math.floor(copia.length / 2)],
+    minMs: copia[0],
+    maxMs: copia[copia.length - 1]
+  };
+}
+/** Réplica fiel do caminho de validação ANTES do P0-5 (leitura inteira + escrita). */
+function _cronometrarCaminhoAntigo_(token) {
+  const sheet = _ssSigas().getSheetByName(ABA_SESSOES);
+  const dados = sheet.getDataRange().getValues();
+  const agora = new Date();
+  for (let i = 1; i < dados.length; i++) {
+    if (dados[i][COL_SESSAO_TOKEN] === token && dados[i][COL_SESSAO_STATUS] === STATUS_SESSAO_ATIVA) {
+      const av = avaliarSessaoLinha(dados[i], agora);
+      if (av.expirada) { _marcarSessaoExpirada(sheet, i, dados[i], av.motivo); return null; }
+      sheet.getRange(i + 1, COL_SESSAO_ULTIMA_ATIVIDADE + 1).setValue(agora);
+      return {
+        email: dados[i][COL_SESSAO_EMAIL],
+        idSessao: dados[i][COL_SESSAO_ID],
+        dispositivo: dados[i][COL_SESSAO_DISPOSITIVO]
+      };
+    }
+  }
+  return null;
+}
+function cronometrarCacheSessaoP05() {
+  var N = 20;
+  Logger.log('');
+  Logger.log('⏱️  CRONOMETRAGEM DO P0-5 (cache de validacao de sessao) — ' + new Date().toString());
+  Logger.log('    iteracoes por caminho: ' + N);
+  var sessao = null;
+  try {
+    var acesso = _podeRodarTestes();
+    if (!acesso || !acesso.ok) {
+      Logger.log('❌ Precisa do contexto do proprietario/ADMIN (rode no editor ou com sessao ADMIN).');
+      return { erro: 'sem contexto de teste' };
+    }
+    sessao = _criarSessaoTesteP05();
+    if (!sessao || !sessao.token) {
+      Logger.log('❌ Nao foi possivel criar a sessao de teste: ' + ((sessao && sessao.erro) || '?'));
+      return { erro: 'sem sessao de teste' };
+    }
+    var token = sessao.token;
+    var shS = _ssSigas().getSheetByName(ABA_SESSOES);
+    var linhas = shS.getDataRange().getValues().length;
+    Logger.log('    aba SESSOES: ' + linhas + ' linha(s) (o ganho cresce com o volume)');
+
+    // aquece: a 1a validacao autoritativa popula o cache
+    _removerCacheSessao(token);
+    validarTokenSessao(token);
+
+    // A) COM CACHE (hit)
+    var aCom = _cronometrarMedir_(function () { validarTokenSessao(token); }, N);
+    var rCom = _cronometrarResumo_(aCom);
+
+    // B) SEM CACHE (replica do caminho antigo)
+    var aSem = _cronometrarMedir_(function () { _cronometrarCaminhoAntigo_(token); }, N);
+    var rSem = _cronometrarResumo_(aSem);
+
+    // C) CACHE MISS (pior caso)
+    var aMiss = _cronometrarMedir_(function () { _removerCacheSessao(token); validarTokenSessao(token); }, N);
+    var rMiss = _cronometrarResumo_(aMiss);
+
+    var ganho = rSem.mediaMs > 0 ? Math.round((100 * (rSem.mediaMs - rCom.mediaMs) / rSem.mediaMs) * 10) / 10 : 0;
+    var ganhoMiss = rSem.mediaMs > 0 ? Math.round((100 * (rSem.mediaMs - rMiss.mediaMs) / rSem.mediaMs) * 10) / 10 : 0;
+    var ganhoAbs = Math.round((rSem.mediaMs - rCom.mediaMs) * 100) / 100;
+
+    Logger.log('');
+    Logger.log('    A) COM CACHE (hit)             media ' + rCom.mediaMs + ' ms | mediana ' + rCom.medianaMs + ' | min ' + rCom.minMs + ' | max ' + rCom.maxMs);
+    Logger.log('    B) SEM CACHE (caminho antigo)   media ' + rSem.mediaMs + ' ms | mediana ' + rSem.medianaMs + ' | min ' + rSem.minMs + ' | max ' + rSem.maxMs);
+    Logger.log('    C) CACHE MISS (pior caso)      media ' + rMiss.mediaMs + ' ms | mediana ' + rMiss.medianaMs + ' | min ' + rMiss.minMs + ' | max ' + rMiss.maxMs);
+    Logger.log('');
+    Logger.log('    >>> GANHO do cache: ' + ganho + '% por validacao (A vs B) | ' + ganhoMiss + '% no pior caso (C vs B)');
+    Logger.log('    >>> Ganho absoluto por validacao: ' + ganhoAbs + ' ms');
+    Logger.log('    >>> Em 1 ping a cada 20 s, sao ' + (Math.round((ganhoAbs * 3) * 100) / 100) + ' ms por 20 s de tela ativa.');
+
+    return {
+      versao: typeof TESTES_VERSAO !== 'undefined' ? TESTES_VERSAO : '',
+      linhasSessoes: linhas,
+      iteracoes: N,
+      comCache: rCom, semCache: rSem, cacheMiss: rMiss,
+      ganhoPct: ganho, ganhoPctPiorCaso: ganhoMiss, ganhoAbsMs: ganhoAbs
+    };
+  } catch (e) {
+    Logger.log('❌ Erro na cronometragem: ' + (e && e.message ? e.message : e));
+    return { erro: (e && e.message ? e.message : String(e)) };
+  } finally {
+    try { if (sessao && sessao.token) _limparSessaoTesteP05(sessao.token); } catch (e2) { }
+  }
+}
+
 // ####################################################################################
 // ############ PONTOS DE ENTRADA PERMANENTES DE VALIDAÇÃO (antes snippets) ##########
 // ####################################################################################
