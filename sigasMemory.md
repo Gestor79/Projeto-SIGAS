@@ -33,7 +33,7 @@ também fica dentro de `#viewLicitacoes`, a regra ocultava sua coluna
 **Validade** da tabela principal de Licitações. Não alterar os seletores
 `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
 
-**Versão:** v27 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
+**Versão:** v28 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
 **Fonte canônica:** `sigasMemory.md`
 **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
 **HEAD do repositório:** `3a91761` (**código dos ciclos P0-5 e P0-6**, incluindo a revisão do P0-5 da renovação da atividade — o commit de documentação vem depois deste; o `4167108` era o HEAD real quando o cabeçalho foi escrito e já foi corrigido) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@553`** (mesmo deployment ID e mesma URL `/exec`, **promovido para a versão 557** em 11/11/2026 → **a produção agora serve o P0-4**) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`** · **Implantação do HEAD fechado:** `AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng` = **`@557 - P0-4 fechado`**
@@ -367,10 +367,10 @@ sessão antiga ignorada, erro de carga e ausência de foto.
 | Verificação | Resultado |
 |---|---|
 | `node --check` nos 10 `.js` do projeto | **10/10 OK** |
-| `node --check` nos 20 blocos `<script>` inline dos 7 HTMLs | **19/20 OK** (a 1ª falha é **pré-existente**: artefato do extrator em `telaTestes.html`, idêntica no HEAD) |
+| `node --check` nos 20 blocos `<script>` inline dos 7 HTMLs | **20/20 OK** (a falha pré-existente do `telaTestes.html` — artefato de patch — foi **corrigida** em 11/11/2026) |
 | `git diff --check` | **limpo** |
-| **Harness local (Node/VM)**: código real (`config.js`+`uteis.js`+`md*.js`+`diagnosticos.js`+`testesRunner.js`+`testeSistema.js`) com CacheService/SpreadsheetApp/Utilities simulados | `SESS-CACHE-01` **75/75**, `AVATAR-01` **66/66**, cobertura **103/103 (100%)**, diagnóstico `cache_sessao` **ok**, `avatar_p06` **ok** |
-| **Comparativo HEAD × workspace no harness** (mesmo harness, mesmas condições) | **0 regressões** — 469→542 asserções, mesmas 36 falhas de artefato do mock (idênticas antes e depois) |
+| **Harness local (Node/VM)**: código real (`config.js`+`uteis.js`+`md*.js`+`diagnosticos.js`+`testesRunner.js`+`testeSistema.js`) com CacheService/SpreadsheetApp/Utilities simulados | `SESS-CACHE-01` **75/75**, `AVATAR-01` **66/66**, `HTML-01` **20/20**, cobertura **103/103 (100%)**, diagnóstico `cache_sessao` **ok**, `avatar_p06` **ok**, `html_patch` **ok** |
+| **Comparativo HEAD × workspace no harness** (mesmo harness, mesmas condições) | **0 regressões** — 469→**562** asserções, mesmas 36 falhas de artefato do mock (idênticas antes e depois) |
 | Escopo do `clasp push` | **18/18 arquivos**, `verificar-escopo-clasp.ps1` **OK** |
 | `clasp push --force` | **18 arquivos** em 11/11/2026 09:53:54 (somente `@HEAD`/`/dev`) |
 
@@ -389,17 +389,49 @@ sessão antiga ignorada, erro de carga e ausência de foto.
 > como evidência de ganho de performance** (mesma lição do P0-1). O ganho real do P0-5 só
 > aparece no tempo de tela, e ainda **não foi medido**.
 
+### Correção 11/11/2026 — tela `?page=testes` travada em "Carregando..." (artefato de patch)
+
+**Defeito real, pré-existente** (introduzido no commit `0dd0cbe`, em 27/10/2026, e
+nunca detectado): a linha
+
+```
++      window.__TT_FONTES = estadoTela.fontesFrontend;
+```
+
+ficou colada **dentro do `<script>` do `telaTestes.html`** (artefato de patch). Isso
+derruba o **JavaScript inteiro** da tela (SyntaxError) → nenhum listener é registrado →
+o overlay "Carregando..." **nunca** é escondido e **nenhum botão funciona**. A tela do
+Ambiente de Testes estava morta desde então (o `NAV-09` do P0-6 dependia dela).
+
+**Por que nenhum guarda pegou:** a suíte e o diagnóstico olhavam para o **SERVIDOR**;
+ninguém validava a **sintaxe dos blocos `<script>` dos HTMLs**.
+
+**Correção (11/11/2026):** removido o `+` (e a linha duplicada) do `telaTestes.html`.
+Agora os **20 blocos `<script>`** dos 7 HTMLs passam no `node --check` (antes: 19/20).
+
+**Rede de segurança nova (R11/R14):**
+- caso **`HTML-01`** (módulo `HTML_ARTEFATO_PATCH`, **20 asserções**) na suíte **v1.24**:
+  varre os 7 HTMLs (e os JS cujo source o runtime expõe) atrás de **artefato de patch**
+  (linha começando por `+` seguida de código) e de **marca de conflito de merge**;
+- diagnóstico **v4.24**: teste **`html_patch`** (somente leitura) com a mesma varredura;
+- a lição ficou registrada: **antes de publicar, rodar `node --check` nos blocos
+  `<script>` dos HTMLs** — o `node --check` nos `.js` não enxerga HTML.
+
 #### O que ainda depende do proprietário (bloqueios reais)
 
 1. ~~**`testarSistemaCompleto()` no editor**~~ — **FEITO em 11/11/2026: 626/626, 0 falhas, 37 casos, 336,61s.**
 2. ~~**`validarCacheSessaoP05()`**~~ — **FEITO em 11/11/2026: 75/75, 0 falhas, 19,01s.**
 3. ~~**`diagnosticarSistema()` no editor**~~ — **FEITO em 11/11/2026: v4.23, 23 ok / 4 avisos / 0 falhas;
    `cache_sessao` e `avatar_p06` ok.** (Os 4 avisos são de dados conhecidos.)
-4. **Navegador (no `/dev`)** — **AINDA PENDENTE (única pendência técnica do ciclo)**: login · menu ·
-   watchdog · leitura autorizada · leitura com token inválido · logout · tentativa de acesso depois
-   do logout · **avatar carregado depois do boot** · ausência de erro no console.
+4. **Navegador (no `/dev`)** — **BLOCOS A, B e C CONFIRMADOS pelo proprietário em 11/11/2026**
+   (login/menu/avatar com atraso, watchdog, leitura, logout, acesso após logout, token inválido,
+   console limpo e coluna MARCA). **Falta o Bloco D** (tela `?page=testes` → botão
+   "Testes do Navegador" → `NAV-09`), que estava travado por causa do artefato de patch
+   corrigido acima: **rodar a tela de novo** e conferir que ela sobe (botões ativos) e que o
+   `NAV-09` fica **PASSOU 16/16**.
 5. **Módulo de navegador**: rodar "Testes do Navegador" na tela `?page=testes` e devolver o
-   resultado do `NAV-09` (que roda no navegador de verdade).
+   resultado do `NAV-09` (que roda no navegador de verdade). **A tela foi destravada em
+   11/11/2026** (artefato de patch no `telaTestes.html`, corrigido).
 6. **Coluna MARCA** da tabela "Itens da Ata" (pendência visual separada): conferir que a coluna
    aparece, que a **5ª coluna da tabela principal continua sendo Validade** e que o CSS não
    oculta a 5ª coluna de `.rec-itens-table` (viewport estreito e largo, com overflow horizontal).
