@@ -308,7 +308,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.21';
+var TESTES_VERSAO = 'v1.22';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -394,7 +394,8 @@ function testesCatalogo_() {
     { id: 'LIC-01', modulo: 'CRUD_RECEBIDO_LIC', nome: 'Ciclo de recebidos ([TESTE_AUTO]): CRUD, filtros, agregados e lançamentos', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdlicitados.js / diagnosticos.js', cobre: ['buscarRegistroLicitadoPorId', 'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado', 'obterAnosLicitados', 'filtrarRegistrosLicitados', 'recalcularAgregadosCodigoUnico', 'listarLancamentosPorCodigo'], correcao: 'Conferir o CRUD de recebidos e o teardown da linha de teste.', executar: testarCicloLicitadoAdm },
     { id: 'REC-01', modulo: 'CONSULTAS_RECEBIMENTO', nome: 'Consultas de recebimento: anos do processo e OF completa (existe × inexistente)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js', cobre: ['getOfRecebimentoCompleta', 'obterAnosRecebimento'], correcao: 'Conferir a montagem da OF e a lista de anos (fail-closed sem token).', executar: testarConsultasRecebimentoAdm },
     { id: 'MAN-01', modulo: 'MANUTENCAO_REPAROS', nome: 'Manutenção por SIMULAÇÃO (cancelar saldo) e diagnóstico de referências duplicadas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / diagnosticos.js', cobre: ['cancelarSaldoPendenteBdProcessos', 'diagnosticarReferenciasDuplicadas'], correcao: 'Manter a simulação sem gravação e a obrigatoriedade da lista de códigos (C47/C49).', executar: testarManutencaoEDiagsRep },
-    { id: 'RUN-01', modulo: 'AMBIENTE_TESTES_F2_RUNNER', nome: 'Runner fatiado (Fase 2): boot do ambiente, guards ADMIN e ciclo iniciar→status→fatia→finalizar→limpeza', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TESTES_RUNNER', arquivo: 'testesRunner.js / telaTestes.html', cobre: ['testarAmbiente', 'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar', 'testesForcarLimpeza', 'testesRegistrarResultadosNavegador', '_testesChaveEstado_', '_testesLerEstado_', '_testesResumo_', '_testesNegado_', '_testesGarantirAbas_', '_testesGravarDetalhe_', '_testesLerHistorico_', '_testesLerDetalhes_', '_testesFontesFrontend_', '_testesExtrairFuncaoHtml_'], correcao: 'Restaurar o contrato do boot (testarAmbiente real com exigirLeitura) e o ciclo fatiado; dentro da suíte o run REUTILIZA a cópia temporária (nunca copiar a cópia nem mandá-la para a lixeira) e em produção a cópia isolada é obrigatória. Nunca rodar um run real sem chave interna de teste.', executar: testarRunnerFatiadoF2 }
+    { id: 'RUN-01', modulo: 'AMBIENTE_TESTES_F2_RUNNER', nome: 'Runner fatiado (Fase 2): boot do ambiente, guards ADMIN e ciclo iniciar→status→fatia→finalizar→limpeza', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TESTES_RUNNER', arquivo: 'testesRunner.js / telaTestes.html', cobre: ['testarAmbiente', 'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar', 'testesForcarLimpeza', 'testesRegistrarResultadosNavegador', '_testesChaveEstado_', '_testesLerEstado_', '_testesResumo_', '_testesNegado_', '_testesGarantirAbas_', '_testesGravarDetalhe_', '_testesLerHistorico_', '_testesLerDetalhes_', '_testesFontesFrontend_', '_testesExtrairFuncaoHtml_'], correcao: 'Restaurar o contrato do boot (testarAmbiente real com exigirLeitura) e o ciclo fatiado; dentro da suíte o run REUTILIZA a cópia temporária (nunca copiar a cópia nem mandá-la para a lixeira) e em produção a cópia isolada é obrigatória. Nunca rodar um run real sem chave interna de teste.', executar: testarRunnerFatiadoF2 },
+    { id: 'SESS-CACHE-01', modulo: 'CACHE_SESSAO_P0_5', nome: 'P0-5: cache da validacao de sessao (chave por token, TTL 60s, vencimento/inatividade locais, invalidacao no logout)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TOKEN', arquivo: 'uteis.js (_chaveCacheSessao/_lerCacheSessao/_gravarCacheSessao/_removerCacheSessao/_cacheSessaoValido)', cobre: ['_chaveCacheSessao', '_lerCacheSessao', '_gravarCacheSessao', '_removerCacheSessao', '_cacheSessaoValido', '_backendCacheSessao', '_ttlCacheSessao', '_impressaoTokenSessao'], correcao: 'Manter chave por token (nunca global), TTL no maximo de 60s, vencimento absoluto e inatividade conferidos localmente, armazenamento so de validacao POSITIVA e invalidacao no logout e no encerramento de sessoes anteriores. Erro do CacheService nunca pode virar autorizacao.', executar: testarCacheSessaoP05 }
   ];
 }
 
@@ -519,7 +520,7 @@ function testarAmbienteTestesF1(rel) {
 
   // 6) cobertura das públicas com trava de regressão
   var cov = _testesCobertura_(cat);
-  _assert(cov.total === 93, 'contrato de públicas com 93 funções (tem ' + cov.total + ')', mod, rel);
+  _assert(cov.total === 101, 'contrato de públicas com 101 funções (tem ' + cov.total + ')', mod, rel);
   _assert(cov.faltam.length <= TESTES_COBERTURA_FALTA_MAX,
     'cobertura sem regressão: faltam ' + cov.faltam.length + ' de ' + cov.total + ' (máximo permitido ' + TESTES_COBERTURA_FALTA_MAX + ')', mod, rel);
   Logger.log('📊 COBERTURA DAS FUNÇÕES PÚBLICAS: ' + (cov.total - cov.faltam.length) + '/' + cov.total + ' (' + cov.pct + '%) — meta 100%');
@@ -2714,6 +2715,321 @@ function testarConfiguracaoPlanilhaC11(rel) {
   _assert(abriu, 'a planilha resolvida deve abrir e conter a aba LOGIN (C11)', mod, rel);
 }
 
+/**
+ * P0-5 — CACHE DE VALIDAÇÃO DE SESSÃO.
+ *
+ * Cobre o bloco novo do `uteis.js`: chave POR TOKEN, armazenamento SOMENTE de
+ * validações POSITIVAS, TTL máximo de 60s, vencimento absoluto e inatividade
+ * conferidos LOCALMENTE, fallback para a autoridade final (validarTokenSessao),
+ * invalidação no logout e no encerramento de sessões anteriores, e o
+ * tratamento das falhas do CacheService (get/put/remove) — que NUNCA podem
+ * virar autorização.
+ *
+ * Regras de execução (R14/C48):
+ *   - roda dentro da cópia temporária da planilha (C48): nada é gravado na
+ *     produção;
+ *   - a sessão de teste é criada e APAGADA no `finally` (nada sobra);
+ *   - as entradas de cache de teste são removidas no `finally`;
+ *   - o backend do CacheService é injetado (`_SIGAS_CACHE_SESSAO_BACKEND`)
+ *     para exercitar as falhas de verdade — é o MESMO caminho de código,
+ *     não um stub que devolve "PASSOU".
+ */
+function _criarSessaoTesteP05() {
+  try {
+    var shLogin = _ssSigas().getSheetByName(ABA_LOGIN);
+    if (!shLogin) return { token: '', erro: 'Aba LOGIN ausente.' };
+    var dLogin = shLogin.getDataRange().getValues();
+    var escolhido = '';
+    for (var k = 1; k < dLogin.length; k++) {
+      var em = String(dLogin[k][COL_LOGIN_EMAIL] || '').trim().toLowerCase();
+      var pe = String(dLogin[k][COL_LOGIN_PERMISSAO] || '').trim().toUpperCase();
+      if (em && (pe === PERMISSAO_ADMIN || pe === PERMISSAO_COLAB)) { escolhido = em; break; }
+    }
+    if (!escolhido) return { token: '', erro: 'Nenhum usuario ADMIN/COLAB no LOGIN.' };
+    var token = gerarTokenSessao(escolhido);
+    var idSessao = _registrarSessao(escolhido, token, 'Teste P0-5 Cache');
+    return { token: token, idSessao: idSessao, email: escolhido, erro: '' };
+  } catch (e) {
+    return { token: '', erro: e.message };
+  }
+}
+/** Teardown: apaga a linha da sessão de teste e a entrada de cache. */
+function _limparSessaoTesteP05(token) {
+  if (!token) return;
+  try { _removerCacheSessao(token); } catch (e) { }
+  try {
+    var sh = _ssSigas().getSheetByName(ABA_SESSOES);
+    if (!sh) return;
+    var d = sh.getDataRange().getValues();
+    for (var i = d.length - 1; i >= 1; i--) {
+      if (String(d[i][COL_SESSAO_TOKEN] || '') === String(token)) { sh.deleteRow(i + 1); return; }
+    }
+  } catch (e2) { }
+}
+function testarCacheSessaoP05(rel) {
+  var mod = 'CACHE_SESSAO_P0_5';
+  var g = (typeof globalThis !== 'undefined') ? globalThis : this;
+  var agora = Date.now();
+  var backendOriginal = (typeof _SIGAS_CACHE_SESSAO_BACKEND !== 'undefined') ? _SIGAS_CACHE_SESSAO_BACKEND : null;
+  var tokensTeste = [];
+
+  // ============ 1) CONTRATO ESTÁTICO: helpers privados + TTL máximo ============
+  _assert(typeof g._chaveCacheSessao === 'function', 'P0-5: _chaveCacheSessao deve existir', mod, rel);
+  _assert(typeof g._lerCacheSessao === 'function', 'P0-5: _lerCacheSessao deve existir', mod, rel);
+  _assert(typeof g._gravarCacheSessao === 'function', 'P0-5: _gravarCacheSessao deve existir', mod, rel);
+  _assert(typeof g._removerCacheSessao === 'function', 'P0-5: _removerCacheSessao deve existir', mod, rel);
+  _assert(typeof g._cacheSessaoValido === 'function', 'P0-5: _cacheSessaoValido deve existir', mod, rel);
+  _assert(typeof g._backendCacheSessao === 'function', 'P0-5: _backendCacheSessao deve existir', mod, rel);
+  _assert(typeof g._ttlCacheSessao === 'function', 'P0-5: _ttlCacheSessao deve existir', mod, rel);
+  _assert(typeof g._impressaoTokenSessao === 'function', 'P0-5: _impressaoTokenSessao deve existir', mod, rel);
+  _assert(Number(CACHE_SESSAO_TTL_SEGUNDOS) <= 60, 'P0-5: CACHE_SESSAO_TTL_SEGUNDOS nao pode passar de 60s', mod, rel);
+  _assert(Number(CACHE_SESSAO_TTL_TETO_SEGUNDOS) <= 60, 'P0-5: o teto absoluto do TTL nao pode passar de 60s', mod, rel);
+  _assert(_ttlCacheSessao() > 0 && _ttlCacheSessao() <= 60, 'P0-5: o TTL efetivo deve estar entre 1 e 60s', mod, rel);
+
+  // ============ 2) CHAVE POR TOKEN (nunca global) ============
+  var tokA = 'TOKEN_P05_A_' + agora;
+  var tokB = 'TOKEN_P05_B_' + agora;
+  tokensTeste.push(tokA, tokB);
+  var chaveA = _chaveCacheSessao(tokA);
+  var chaveB = _chaveCacheSessao(tokB);
+  _assert(!!chaveA && chaveA !== chaveB, 'P0-5: a chave do cache deve ser por token (nunca global)', mod, rel);
+  _assert(chaveA.indexOf(tokA) === -1, 'P0-5: a chave nao pode conter o token em claro', mod, rel);
+  _assert(chaveA.indexOf('sessao:v1:') === 0, 'P0-5: a chave deve ter o prefixo do contrato do cache de sessao', mod, rel);
+  _assertEqual(_chaveCacheSessao(''), '', 'P0-5: token vazio nao gera chave de cache', mod, rel);
+
+  // ============ 3) PAYLOAD: validação local (vínculo, status, vencimento, inatividade) ============
+  var payloadBase = {
+    v: 1, tk: _impressaoTokenSessao(tokA), em: 'p05@teste.local', st: STATUS_SESSAO_ATIVA,
+    sid: 'SES-P05', ult: agora, ini: agora - 60000, ven: agora + 3600000, dsp: 'Teste', g: agora
+  };
+  _assert(_cacheSessaoValido(payloadBase, tokA, agora) === true, 'P0-5: payload valido do mesmo token deve ser aceito', mod, rel);
+  _assert(_cacheSessaoValido(payloadBase, tokB, agora) === false, 'P0-5: payload de outro token deve ser rejeitado', mod, rel);
+  var pVencido = JSON.parse(JSON.stringify(payloadBase)); pVencido.ven = agora - 1000;
+  _assert(_cacheSessaoValido(pVencido, tokA, agora) === false, 'P0-5: sessao vencida (vencimento absoluto) nao pode ser aceita pelo cache', mod, rel);
+  var pInativo = JSON.parse(JSON.stringify(payloadBase)); pInativo.ult = agora - ((TIMEOUT_INATIVIDADE_MINUTOS + 1) * 60000);
+  _assert(_cacheSessaoValido(pInativo, tokA, agora) === false, 'P0-5: sessao inativa alem do timeout nao pode ser aceita pelo cache', mod, rel);
+  var pEncerrada = JSON.parse(JSON.stringify(payloadBase)); pEncerrada.st = STATUS_SESSAO_ENCERRADA;
+  _assert(_cacheSessaoValido(pEncerrada, tokA, agora) === false, 'P0-5: sessao encerrada nao pode ser aceita pelo cache', mod, rel);
+  _assert(_cacheSessaoValido(null, tokA, agora) === false, 'P0-5: payload nulo deve ser rejeitado', mod, rel);
+  _assert(_cacheSessaoValido('payload-invalido', tokA, agora) === false, 'P0-5: payload invalido deve ser rejeitado', mod, rel);
+  var pSemVen = JSON.parse(JSON.stringify(payloadBase)); delete pSemVen.ven;
+  _assert(_cacheSessaoValido(pSemVen, tokA, agora) === false, 'P0-5: payload sem vencimento absoluto deve ser rejeitado', mod, rel);
+
+  // ============ 4) SÓ VALIDAÇÃO POSITIVA é gravada ============
+  _assert(_gravarCacheSessao(tokA, null, agora) === false, 'P0-5: nao pode gravar sem sessao', mod, rel);
+  _assert(_gravarCacheSessao('', { email: 'x@teste.local', status: STATUS_SESSAO_ATIVA, vencimento: agora + 3600000 }, agora) === false, 'P0-5: nao pode gravar sem token', mod, rel);
+  _assert(_gravarCacheSessao(tokA, { email: 'x@teste.local', status: STATUS_SESSAO_ENCERRADA, vencimento: agora + 3600000 }, agora) === false, 'P0-5: nao pode gravar sessao que nao esta ATIVA', mod, rel);
+  _assert(_gravarCacheSessao(tokA, { email: 'x@teste.local', status: STATUS_SESSAO_ATIVA, dataInicio: agora - (VALIDADE_MAXIMA_SESSAO_HORAS * 3600000) - 1000, vencimento: agora - 1000 }, agora) === false, 'P0-5: nao pode gravar sessao vencida', mod, rel);
+
+  // ============ 5) TTL gravado no CacheService (spy) ============
+  var spy = {
+    get: function () { return null; },
+    put: function (k, v, ttl) { spy.chave = k; spy.valor = String(v); spy.ttl = ttl; },
+    remove: function (k) { spy.chaveRemovida = k; }
+  };
+  _SIGAS_CACHE_SESSAO_BACKEND = spy;
+  try {
+    _gravarCacheSessao(tokA, { email: 'p05@teste.local', status: STATUS_SESSAO_ATIVA, idSessao: 'SES-P05', dataInicio: agora, vencimento: agora + 3600000 }, agora);
+  } catch (eSpy) {
+    _assert(false, 'P0-5: a gravacao no CacheService nao pode lancar excecao: ' + eSpy.message, mod, rel);
+  } finally {
+    _SIGAS_CACHE_SESSAO_BACKEND = backendOriginal;
+  }
+  _assert(typeof spy.ttl === 'number' && spy.ttl > 0 && spy.ttl <= 60, 'P0-5: o TTL gravado no CacheService deve estar entre 1 e 60s (recebido ' + spy.ttl + ')', mod, rel);
+  _assert(spy.chave === chaveA, 'P0-5: a gravacao deve usar a chave por token', mod, rel);
+  _assert(String(spy.valor).indexOf(tokA) === -1, 'P0-5: o valor gravado nao pode conter o token em claro', mod, rel);
+
+  // ============ 6) FALHAS DO CacheService (nunca podem autorizar) ============
+  var quebrado = {
+    get: function () { throw new Error('falha simulada no get'); },
+    put: function () { throw new Error('falha simulada no put'); },
+    remove: function () { throw new Error('falha simulada no remove'); }
+  };
+  _SIGAS_CACHE_SESSAO_BACKEND = quebrado;
+  try {
+    _assert(_lerCacheSessao(tokA) === null, 'P0-5: falha no get do CacheService nao pode devolver payload', mod, rel);
+    _assert(_gravarCacheSessao(tokA, { email: 'p05@teste.local', status: STATUS_SESSAO_ATIVA, vencimento: agora + 3600000 }, agora) === false, 'P0-5: falha no put deve ser tratada sem excecao e sem gravar', mod, rel);
+    _assert(_removerCacheSessao(tokA) === false, 'P0-5: falha no remove deve ser tratada e registrada', mod, rel);
+  } catch (eFalha) {
+    _assert(false, 'P0-5: falha do CacheService nao pode estourar excecao: ' + eFalha.message, mod, rel);
+  } finally {
+    _SIGAS_CACHE_SESSAO_BACKEND = backendOriginal;
+  }
+
+  // ============ 7) RUNTIME (sessão real, na cópia temporária do C48) ============
+  var acesso = _podeRodarTestes();
+  if (!acesso || !acesso.ok) {
+    _assert(false, 'P0-5: o teste do cache de sessao exige contexto autorizado (proprietario/ADMIN). No editor, rode _configurarEmailProprietario() uma vez.', mod, rel);
+    return;
+  }
+  var sA = _criarSessaoTesteP05();
+  if (!sA || !sA.token) {
+    _assert(false, 'P0-5: nao foi possivel criar a sessao de teste: ' + ((sA && sA.erro) || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  tokensTeste.push(sA.token);
+  var tokenA = sA.token;
+  var sB = null;
+  var tokenB = '';
+  try {
+    // 7.1 cache vazio -> o fluxo normal (autoridade final) funciona
+    _removerCacheSessao(tokenA);
+    _assert(_lerCacheSessao(tokenA) === null, 'P0-5: o cache deve comecar vazio', mod, rel);
+    var v1 = validarTokenSessao(tokenA);
+    _assert(!!v1 && String(v1.email) === String(sA.email), 'P0-5: com o cache vazio a validacao normal deve reconhecer a sessao', mod, rel);
+    _assert(!!v1 && !!v1.idSessao, 'P0-5: a validacao normal deve devolver o id da sessao', mod, rel);
+
+    // 7.2 a validação positiva grava o payload completo
+    var rawReal = '';
+    try { rawReal = String(CacheService.getScriptCache().get(_chaveCacheSessao(tokenA)) || ''); } catch (eRaw) { }
+    var pl = null;
+    try { pl = JSON.parse(rawReal); } catch (eJson) { }
+    _assert(!!rawReal, 'P0-5: a validacao positiva deve gravar o cache do token', mod, rel);
+    _assert(!!pl && String(pl.em) === String(sA.email), 'P0-5: o payload deve guardar o email', mod, rel);
+    _assert(!!pl && pl.st === STATUS_SESSAO_ATIVA, 'P0-5: o payload deve guardar o status', mod, rel);
+    _assert(!!pl && !!pl.sid, 'P0-5: o payload deve guardar o id da sessao', mod, rel);
+    _assert(!!pl && Number(pl.ult) > 0, 'P0-5: o payload deve guardar a ultima atividade', mod, rel);
+    _assert(!!pl && Number(pl.ini) > 0, 'P0-5: o payload deve guardar a data de inicio', mod, rel);
+    _assert(!!pl && Number(pl.ven) === Number(pl.ini) + (VALIDADE_MAXIMA_SESSAO_HORAS * 3600000), 'P0-5: o payload deve guardar o vencimento absoluto calculado', mod, rel);
+
+    // 7.3 o cache NÃO pode conter senha nem hash de senha
+    _assert(rawReal.indexOf(tokenA) === -1, 'P0-5: o cache nao pode conter o token em claro', mod, rel);
+    _assert(rawReal.toLowerCase().indexOf('senha') === -1 && rawReal.toLowerCase().indexOf('password') === -1, 'P0-5: o cache nao pode conter senha', mod, rel);
+    var hashSenha = '';
+    try {
+      var shL = _ssSigas().getSheetByName(ABA_LOGIN);
+      var dL = shL.getDataRange().getValues();
+      for (var iL = 1; iL < dL.length; iL++) {
+        if (String(dL[iL][COL_LOGIN_EMAIL] || '').trim().toLowerCase() === String(sA.email).toLowerCase()) {
+          hashSenha = String(dL[iL][COL_LOGIN_SENHA] || '');
+          break;
+        }
+      }
+    } catch (eL) { }
+    _assert(!hashSenha || rawReal.indexOf(hashSenha) === -1, 'P0-5: o cache nao pode conter o hash da senha do usuario', mod, rel);
+
+    // 7.4 prova de CACHE HIT: a planilha passa a dizer ENCERRADA sem invalidar
+    //     o cache; se a validacao continuar valendo, a resposta veio do cache
+    var shS = _ssSigas().getSheetByName(ABA_SESSOES);
+    var dS = shS.getDataRange().getValues();
+    var linha = -1;
+    for (var iS = 1; iS < dS.length; iS++) {
+      if (String(dS[iS][COL_SESSAO_TOKEN] || '') === tokenA) { linha = iS + 1; break; }
+    }
+    _assert(linha > 0, 'P0-5: a sessao de teste deve existir na aba SESSOES', mod, rel);
+    if (linha > 0) {
+      shS.getRange(linha, COL_SESSAO_STATUS + 1).setValue(STATUS_SESSAO_ENCERRADA);
+      var v2 = validarTokenSessao(tokenA);
+      _assert(!!v2 && String(v2.email) === String(sA.email), 'P0-5: com o cache valido a validacao deve responder pelo cache (cache hit)', mod, rel);
+      _removerCacheSessao(tokenA);
+      var v3 = validarTokenSessao(tokenA);
+      _assert(v3 === null, 'P0-5: sem o cache a autoridade final (SESSOES) deve recusar a sessao encerrada', mod, rel);
+      shS.getRange(linha, COL_SESSAO_STATUS + 1).setValue(STATUS_SESSAO_ATIVA);
+    }
+
+    // 7.5 token RECEM-EXPIRADO não é aceito só porque o cache existe
+    var tokFantasma = 'TOKEN_P05_FANTASMA_' + agora;
+    tokensTeste.push(tokFantasma);
+    var pExpirado = {
+      v: 1, tk: _impressaoTokenSessao(tokFantasma), em: sA.email, st: STATUS_SESSAO_ATIVA,
+      sid: 'SES-FANTASMA', ult: agora - ((TIMEOUT_INATIVIDADE_MINUTOS + 5) * 60000),
+      ini: agora - (VALIDADE_MAXIMA_SESSAO_HORAS * 3600000) - 60000,
+      ven: agora - 60000, dsp: 'Teste', g: agora
+    };
+    var backendFantasma = {
+      get: function (k) { return (k === _chaveCacheSessao(tokFantasma)) ? JSON.stringify(pExpirado) : null; },
+      put: function () { },
+      remove: function () { }
+    };
+    _SIGAS_CACHE_SESSAO_BACKEND = backendFantasma;
+    try {
+      var v4 = validarTokenSessao(tokFantasma);
+      _assert(v4 === null, 'P0-5: token expirado nao pode ser aceito so porque o cache ainda existe', mod, rel);
+    } finally {
+      _SIGAS_CACHE_SESSAO_BACKEND = backendOriginal;
+    }
+    // e um payload INCOERENTE (de outro token) tambem nao autoriza
+    var backendIncoerente = {
+      get: function (k) { return (k === _chaveCacheSessao(tokFantasma)) ? JSON.stringify(payloadBase) : null; },
+      put: function () { },
+      remove: function () { }
+    };
+    _SIGAS_CACHE_SESSAO_BACKEND = backendIncoerente;
+    try {
+      _assert(validarTokenSessao(tokFantasma) === null, 'P0-5: payload de cache invalido/incoerente nao pode autorizar', mod, rel);
+    } finally {
+      _SIGAS_CACHE_SESSAO_BACKEND = backendOriginal;
+    }
+
+    // 7.6 token inexistente / invalido nunca sao autorizados
+    _assertEqual(validarTokenSessao('TOKEN_P05_INEXISTENTE_' + agora), null, 'P0-5: token inexistente nao pode ser autorizado', mod, rel);
+    _assertEqual(validarTokenSessao(''), null, 'P0-5: token vazio nao pode ser autorizado', mod, rel);
+    _assertEqual(validarToken('TOKEN_P05_INVALIDO_' + agora).valida, false, 'P0-5: validarToken com token invalido deve responder valida:false', mod, rel);
+
+    // 7.7 LOGOUT: invalida o cache e a leitura passa a falhar (fail-closed)
+    _removerCacheSessao(tokenA);
+    validarTokenSessao(tokenA);
+    _assert(_lerCacheSessao(tokenA) !== null, 'P0-5: o cache deve estar populado antes do logout', mod, rel);
+    _assertEqual(encerrarSessao(tokenA), true, 'P0-5: o logout deve encerrar a sessao', mod, rel);
+    _assert(_lerCacheSessao(tokenA) === null, 'P0-5: o logout deve invalidar o cache do token', mod, rel);
+    _assertEqual(validarTokenSessao(tokenA), null, 'P0-5: apos o logout a leitura nao pode ser autorizada', mod, rel);
+    // exigirLeitura tem o bypass do proprietario no editor (C03/C04): quando o
+    // proprietario esta ativo, o guard passa por EDITOR. O fail-closed real do
+    // logout e provado por obterDadosUsuarioFromToken (sem bypass) e pelo
+    // validarTokenSessao acima.
+    var guard = exigirLeitura(tokenA);
+    var bypassEditor = _editorDoProprietario();
+    if (bypassEditor && bypassEditor.ok) {
+      _assert(true, 'P0-5: exigirLeitura apos o logout (bypass do editor ativo - fail-closed provado por obterDadosUsuarioFromToken)', mod, rel);
+    } else {
+      _assert(!!guard && guard.ok === false, 'P0-5: exigirLeitura apos o logout deve falhar (fail-closed)', mod, rel);
+    }
+    var dadosDepois = obterDadosUsuarioFromToken(tokenA);
+    _assert(!!dadosDepois && dadosDepois.sucesso === false, 'P0-5: obterDadosUsuarioFromToken apos o logout deve falhar (fail-closed)', mod, rel);
+    _assertEqual(encerrarSessao('TOKEN_P05_LOGOUT_INEXISTENTE_' + agora), false, 'P0-5: logout de token inexistente nao pode criar cache positivo', mod, rel);
+    _assert(_lerCacheSessao('TOKEN_P05_LOGOUT_INEXISTENTE_' + agora) === null, 'P0-5: logout de token inexistente nao pode deixar cache positivo', mod, rel);
+
+    // 7.8 NOVO LOGIN encerra a sessao anterior e invalida o cache dela
+    sB = _criarSessaoTesteP05();
+    _assert(!!sB && !!sB.token, 'P0-5: nao foi possivel criar a segunda sessao de teste', mod, rel);
+    if (sB && sB.token) {
+      tokenB = sB.token;
+      tokensTeste.push(tokenB);
+      _removerCacheSessao(tokenB);
+      validarTokenSessao(tokenB);
+      _assert(_lerCacheSessao(tokenB) !== null, 'P0-5: o cache da sessao nova deve estar populado', mod, rel);
+      var sC = _criarSessaoTesteP05(); // novo login => _encerrarSessoesAnteriores
+      _assert(!!sC && !!sC.token, 'P0-5: nao foi possivel criar a terceira sessao de teste', mod, rel);
+      if (sC && sC.token) {
+        tokensTeste.push(sC.token);
+        _assert(_lerCacheSessao(tokenB) === null, 'P0-5: o novo login deve invalidar o cache da sessao anterior', mod, rel);
+        _assertEqual(validarTokenSessao(tokenB), null, 'P0-5: o token da sessao anterior nao pode continuar autorizado', mod, rel);
+        // 7.9 logout com CacheService quebrado: a sessao e encerrada mesmo assim
+        _SIGAS_CACHE_SESSAO_BACKEND = quebrado;
+        try {
+          var ret = encerrarSessao(sC.token);
+          _assertEqual(ret, true, 'P0-5: com o remove do CacheService quebrado o logout deve encerrar a sessao mesmo assim', mod, rel);
+        } catch (eRem) {
+          _assert(false, 'P0-5: falha no remove do CacheService nao pode estourar excecao no logout: ' + eRem.message, mod, rel);
+        } finally {
+          _SIGAS_CACHE_SESSAO_BACKEND = backendOriginal;
+        }
+      }
+    }
+  } catch (err) {
+    _assert(false, 'P0-5: erro inesperado no teste do cache de sessao: ' + err.message, mod, rel);
+  } finally {
+    // TEARDOWN OBRIGATÓRIO: nenhuma sessão e nenhuma entrada de cache pode sobrar
+    _SIGAS_CACHE_SESSAO_BACKEND = backendOriginal;
+    tokensTeste.forEach(function (tk) {
+      try { _removerCacheSessao(tk); } catch (e1) { }
+      try { _limparSessaoTesteP05(tk); } catch (e2) { }
+    });
+    try { _limparSessaoTesteP05(tokenA); } catch (e3) { }
+    try { _limparSessaoTesteP05(tokenB); } catch (e4) { }
+  }
+}
+
 // ####################################################################################
 // ############ PONTOS DE ENTRADA PERMANENTES DE VALIDAÇÃO (antes snippets) ##########
 // ####################################################################################
@@ -2814,6 +3130,16 @@ function validarCRUDBDBRList() {
   });
 }
 
+/** P0-5: módulo isolado do cache de validação de sessão (cópia temporária C48). */
+function validarCacheSessaoP05() {
+  return _executarComPlanilhaTemporaria(function () {
+    var rel = _novoRelatorioTeste();
+    testarCacheSessaoP05(rel);
+    _imprimirRelatorioTestes(rel);
+    Logger.log('CACHE_SESSAO_P0_5: ' + rel.aprovados + ' OK / ' + rel.falhas + ' falha(s) de ' + rel.total);
+    return rel;
+  });
+}
 /**
  * Fase 1 — Ambiente de Testes: validação isolada do CATÁLOGO (invariantes,
  * mapa de erros, cobre[] e trava de cobertura) + painel de cobertura.
