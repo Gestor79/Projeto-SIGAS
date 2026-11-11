@@ -396,7 +396,7 @@ function testesCatalogo_() {
     { id: 'REC-01', modulo: 'CONSULTAS_RECEBIMENTO', nome: 'Consultas de recebimento: anos do processo e OF completa (existe × inexistente)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js', cobre: ['getOfRecebimentoCompleta', 'obterAnosRecebimento'], correcao: 'Conferir a montagem da OF e a lista de anos (fail-closed sem token).', executar: testarConsultasRecebimentoAdm },
     { id: 'MAN-01', modulo: 'MANUTENCAO_REPAROS', nome: 'Manutenção por SIMULAÇÃO (cancelar saldo) e diagnóstico de referências duplicadas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / diagnosticos.js', cobre: ['cancelarSaldoPendenteBdProcessos', 'diagnosticarReferenciasDuplicadas'], correcao: 'Manter a simulação sem gravação e a obrigatoriedade da lista de códigos (C47/C49).', executar: testarManutencaoEDiagsRep },
     { id: 'RUN-01', modulo: 'AMBIENTE_TESTES_F2_RUNNER', nome: 'Runner fatiado (Fase 2): boot do ambiente, guards ADMIN e ciclo iniciar→status→fatia→finalizar→limpeza', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TESTES_RUNNER', arquivo: 'testesRunner.js / telaTestes.html', cobre: ['testarAmbiente', 'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar', 'testesForcarLimpeza', 'testesRegistrarResultadosNavegador', '_testesChaveEstado_', '_testesLerEstado_', '_testesResumo_', '_testesNegado_', '_testesGarantirAbas_', '_testesGravarDetalhe_', '_testesLerHistorico_', '_testesLerDetalhes_', '_testesFontesFrontend_', '_testesExtrairFuncaoHtml_'], correcao: 'Restaurar o contrato do boot (testarAmbiente real com exigirLeitura) e o ciclo fatiado; dentro da suíte o run REUTILIZA a cópia temporária (nunca copiar a cópia nem mandá-la para a lixeira) e em produção a cópia isolada é obrigatória. Nunca rodar um run real sem chave interna de teste.', executar: testarRunnerFatiadoF2 },
-    { id: 'SESS-CACHE-01', modulo: 'CACHE_SESSAO_P0_5', nome: 'P0-5: cache da validacao de sessao (chave por token, TTL 60s, vencimento/inatividade locais, invalidacao no logout)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TOKEN', arquivo: 'uteis.js (_chaveCacheSessao/_lerCacheSessao/_gravarCacheSessao/_removerCacheSessao/_cacheSessaoValido)', cobre: ['_chaveCacheSessao', '_lerCacheSessao', '_gravarCacheSessao', '_removerCacheSessao', '_cacheSessaoValido', '_backendCacheSessao', '_ttlCacheSessao', '_impressaoTokenSessao'], correcao: 'Manter chave por token (nunca global), TTL no maximo de 60s, vencimento absoluto e inatividade conferidos localmente, armazenamento so de validacao POSITIVA e invalidacao no logout e no encerramento de sessoes anteriores. Erro do CacheService nunca pode virar autorizacao.', executar: testarCacheSessaoP05 },
+    { id: 'SESS-CACHE-01', modulo: 'CACHE_SESSAO_P0_5', nome: 'P0-5: cache da validacao de sessao (chave por token, TTL 60s, vencimento/inatividade locais, invalidacao no logout)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TOKEN', arquivo: 'uteis.js (_chaveCacheSessao/_lerCacheSessao/_gravarCacheSessao/_removerCacheSessao/_cacheSessaoValido)', cobre: ['_chaveCacheSessao', '_lerCacheSessao', '_gravarCacheSessao', '_removerCacheSessao', '_cacheSessaoValido', '_backendCacheSessao', '_ttlCacheSessao', '_impressaoTokenSessao', '_atualizarCacheSessao', '_renovarAtividadeSessao'], correcao: 'Manter chave por token (nunca global), TTL no maximo de 60s, vencimento absoluto e inatividade conferidos localmente, armazenamento so de validacao POSITIVA e invalidacao no logout e no encerramento de sessoes anteriores. Erro do CacheService nunca pode virar autorizacao.', executar: testarCacheSessaoP05 },
     { id: 'AVATAR-01', modulo: 'AVATAR_ADIADO_P0_6', nome: 'P0-6: avatar adiado (carga tardia, sem token, sem duplicidade, sessao antiga ignorada e fallback preservado)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_AVATAR', arquivo: 'menuPrincipal.html / moduloUsuarios.html / moduloLicitados.html / moduloFornecedores.html (sigasCarregarAvatarTopo)', cobre: [], correcao: 'Manter o avatar adiado nas 4 telas: carregar so depois da tela principal ficar pronta, nunca sem token, nunca duplicado, ignorar a resposta de uma sessao antiga e preservar o fallback visual. O comportamento em runtime e coberto pelo NAV-09.', executar: testarAvatarAdiadoP06 }
   ];
 }
@@ -522,7 +522,7 @@ function testarAmbienteTestesF1(rel) {
 
   // 6) cobertura das públicas com trava de regressão
   var cov = _testesCobertura_(cat);
-  _assert(cov.total === 101, 'contrato de públicas com 101 funções (tem ' + cov.total + ')', mod, rel);
+  _assert(cov.total === 103, 'contrato de públicas com 103 funções (tem ' + cov.total + ')', mod, rel);
   _assert(cov.faltam.length <= TESTES_COBERTURA_FALTA_MAX,
     'cobertura sem regressão: faltam ' + cov.faltam.length + ' de ' + cov.total + ' (máximo permitido ' + TESTES_COBERTURA_FALTA_MAX + ')', mod, rel);
   Logger.log('📊 COBERTURA DAS FUNÇÕES PÚBLICAS: ' + (cov.total - cov.faltam.length) + '/' + cov.total + ' (' + cov.pct + '%) — meta 100%');
@@ -2967,6 +2967,85 @@ function testarCacheSessaoP05(rel) {
     _assertEqual(validarTokenSessao('TOKEN_P05_INEXISTENTE_' + agora), null, 'P0-5: token inexistente nao pode ser autorizado', mod, rel);
     _assertEqual(validarTokenSessao(''), null, 'P0-5: token vazio nao pode ser autorizado', mod, rel);
     _assertEqual(validarToken('TOKEN_P05_INVALIDO_' + agora).valida, false, 'P0-5: validarToken com token invalido deve responder valida:false', mod, rel);
+
+    // 7.10 ATIVIDADE: o cache hit renova a ULTIMA_ATIVIDADE na planilha sem
+    //      reler a aba inteira (1 linha + 1 celula). Sem isso a sessao
+    //      expiraria no servidor enquanto o usuario continua usando (o watchdog
+    //      so da 20s de aviso antes do timeout).
+    _removerCacheSessao(tokenA);
+    validarTokenSessao(tokenA);
+    var plReal = null;
+    try { plReal = JSON.parse(String(CacheService.getScriptCache().get(_chaveCacheSessao(tokenA)) || '')); } catch (ePl) { }
+    _assert(!!plReal, 'P0-5: o payload deve existir antes do teste de renovacao da atividade', mod, rel);
+    _assert(!!plReal && Number(plReal.lin) > 1, 'P0-5: o payload deve guardar a linha da sessao (renovacao sem reler a aba)', mod, rel);
+    _assert(!!plReal && Number(plReal.g) > 0, 'P0-5: o payload deve guardar o instante da ultima validacao autoritativa', mod, rel);
+    if (plReal) {
+      var plVelho = JSON.parse(JSON.stringify(plReal));
+      plVelho.ult = agora - ((CACHE_SESSAO_ATIVIDADE_MIN_SEGUNDOS + 2) * 1000);
+      var backendEnv = {
+        get: function (k) { return (k === _chaveCacheSessao(tokenA)) ? JSON.stringify(plVelho) : null; },
+        put: function () { }, remove: function () { }
+      };
+      _SIGAS_CACHE_SESSAO_BACKEND = backendEnv;
+      try {
+        _assert(!!validarTokenSessao(tokenA), 'P0-5: com a atividade vencida a validacao deve continuar autorizada', mod, rel);
+      } finally {
+        _SIGAS_CACHE_SESSAO_BACKEND = backendOriginal;
+      }
+      var ultCelula = null;
+      try {
+        var shS2 = _ssSigas().getSheetByName(ABA_SESSOES);
+        var dS2 = shS2.getDataRange().getValues();
+        for (var iS2 = 1; iS2 < dS2.length; iS2++) {
+          if (String(dS2[iS2][COL_SESSAO_TOKEN] || '') === tokenA) { ultCelula = dS2[iS2][COL_SESSAO_ULTIMA_ATIVIDADE]; break; }
+        }
+      } catch (eS2) { }
+      var ultMs = 0;
+      try { ultMs = ultCelula ? new Date(ultCelula).getTime() : 0; } catch (eS3) { }
+      _assert(ultMs >= agora - 2000, 'P0-5: o cache hit deve renovar a ULTIMA_ATIVIDADE na planilha', mod, rel);
+
+      // 7.11 VALIDACAO AUTORITATIVA PERIODICA: com o payload antigo (g
+      //      vencido), o cache NAO pode sozinho autorizar - a autoridade final
+      //      (leitura da SESSOES) decide.
+      var shS3 = _ssSigas().getSheetByName(ABA_SESSOES);
+      var dS3 = shS3.getDataRange().getValues();
+      var lin3 = -1;
+      for (var iS3 = 1; iS3 < dS3.length; iS3++) { if (String(dS3[iS3][COL_SESSAO_TOKEN] || '') === tokenA) { lin3 = iS3 + 1; break; } }
+      if (lin3 > 0) {
+        shS3.getRange(lin3, COL_SESSAO_STATUS + 1).setValue(STATUS_SESSAO_ENCERRADA);
+        var plG = JSON.parse(JSON.stringify(plReal));
+        plG.g = agora - ((CACHE_SESSAO_TTL_TETO_SEGUNDOS + 5) * 1000);
+        plG.ult = agora;
+        var backendG = {
+          get: function (k) { return (k === _chaveCacheSessao(tokenA)) ? JSON.stringify(plG) : null; },
+          put: function () { }, remove: function () { }
+        };
+        _SIGAS_CACHE_SESSAO_BACKEND = backendG;
+        try {
+          _assertEqual(validarTokenSessao(tokenA), null,
+            'P0-5: com a validacao autoritativa vencida o cache nao pode sozinho autorizar', mod, rel);
+        } finally {
+          _SIGAS_CACHE_SESSAO_BACKEND = backendOriginal;
+        }
+        shS3.getRange(lin3, COL_SESSAO_STATUS + 1).setValue(STATUS_SESSAO_ATIVA);
+      }
+
+      // 7.12 LINHA NAO CONFIRMADA: o cache e descartado e a autoridade decide
+      var plLinha = JSON.parse(JSON.stringify(plReal));
+      plLinha.lin = 999; // linha inexistente
+      plLinha.ult = agora - ((CACHE_SESSAO_ATIVIDADE_MIN_SEGUNDOS + 2) * 1000);
+      var backendL = {
+        get: function (k) { return (k === _chaveCacheSessao(tokenA)) ? JSON.stringify(plLinha) : null; },
+        put: function () { }, remove: function () { }
+      };
+      _SIGAS_CACHE_SESSAO_BACKEND = backendL;
+      try {
+        _assert(!!validarTokenSessao(tokenA),
+          'P0-5: com a linha nao confirmada o cache e descartado e a autoridade final decide', mod, rel);
+      } finally {
+        _SIGAS_CACHE_SESSAO_BACKEND = backendOriginal;
+      }
+    }
 
     // 7.7 LOGOUT: invalida o cache e a leitura passa a falhar (fail-closed)
     _removerCacheSessao(tokenA);

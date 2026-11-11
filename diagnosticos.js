@@ -1,6 +1,6 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE - v4.22 (11/11/2026) - SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE - v4.23 (11/11/2026) - SOMENTE LEITURA (não grava nas abas)
  *
  * v4.22 - 11/11/2026: P0-6 — AVATAR ADIADO. Nasce o teste `avatar_p06`,
  *        que confere nas 4 telas que exibem avatar (menuPrincipal,
@@ -286,7 +286,7 @@ function _dgCabecalhoConfere(valor, termos) {
 function _dgContratoFuncoes() {
   return {
     'core/auth': ['getScriptUrl', 'obterConstanteGlobal', '_bootstrapApp', 'processarLogin', 'processarLoginForcado', 'validarToken', 'obterDadosUsuarioFromToken', 'exigirSessao', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', '_configurarEmailProprietario', '_tokenRotaValido', '_resolverSpreadsheetId', 'alterarSenhaUsuario', 'encerrarSessao', 'obterEmailSessao'],
-    'sessoes': ['obterParametrosSessao', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'avaliarSessaoLinha', 'validarTokenSessao', '_verificarSessaoAtiva', '_chaveCacheSessao', '_lerCacheSessao', '_gravarCacheSessao', '_removerCacheSessao', '_cacheSessaoValido', '_backendCacheSessao', '_ttlCacheSessao', '_impressaoTokenSessao'],
+    'sessoes': ['obterParametrosSessao', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'avaliarSessaoLinha', 'validarTokenSessao', '_verificarSessaoAtiva', '_chaveCacheSessao', '_lerCacheSessao', '_gravarCacheSessao', '_removerCacheSessao', '_cacheSessaoValido', '_backendCacheSessao', '_ttlCacheSessao', '_impressaoTokenSessao', '_atualizarCacheSessao', '_renovarAtividadeSessao'],
     'fotos': ['_extrairIdDriveDeUrl', '_fotoUrlServivel', '_uploadFotoParaDrive', '_deletarFotoAntigaDoDrive', '_fotoSniffMime', '_fotoBlobParaDataUrl', '_fotoBlobDoDrive', 'obterMinhaFotoDataUrl', 'obterFotoDataUrlPorId', 'obterFotosDataUrls', 'repararFotosUrl'],
     'usuarios': ['listarUsuarios', 'buscarUsuario', 'buscarUsuarioPorId', 'salvarUsuario', 'excluirUsuario', 'resetarSenhaUsuario', 'listarLogs', 'getLogOptions'],
     'licitados': ['listarRegistrosLicitados', 'buscarRegistroLicitadoPorId', 'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado', 'obterAnosLicitados', 'filtrarRegistrosLicitados', 'listarRecebimentos', 'getOfRecebimentoCompleta', 'confirmarRecebimento', 'obterAnosRecebimento', 'listarItensBR', 'buscarItemBRPorId', 'salvarItemBR', 'excluirItemBR', 'listarBDBRList', 'salvarItemBDBRList', 'excluirItemBDBRList'],
@@ -1022,6 +1022,17 @@ function _dtCacheSessaoP05() {
   // Checagens locais (vencimento absoluto e inatividade).
   if (srcValido.indexOf('ven') === -1) probs.push('UTEIS.GS: _cacheSessaoValido nao confere o vencimento absoluto.');
   if (srcValido.indexOf('TIMEOUT_INATIVIDADE_MINUTOS') === -1) probs.push('UTEIS.GS: _cacheSessaoValido nao confere a inatividade localmente.');
+  var srcRenovar = '';
+  try { srcRenovar = Function.prototype.toString.call(G['_renovarAtividadeSessao']); } catch (e7) { }
+  if (srcRenovar.indexOf('COL_SESSAO_TOKEN') === -1) probs.push('UTEIS.GS: a renovacao de atividade nao confere o token da linha (P0-5).');
+  if (srcRenovar.indexOf('COL_SESSAO_ULTIMA_ATIVIDADE') === -1) probs.push('UTEIS.GS: a renovacao de atividade nao grava ULTIMA_ATIVIDADE (P0-5).');
+  if (srcValidar.indexOf('_renovarAtividadeSessao(') === -1) probs.push('UTEIS.GS: validarTokenSessao nao renova a atividade da sessao (P0-5).');
+  if (srcValidar.indexOf('payload.g') === -1) probs.push('UTEIS.GS: validarTokenSessao nao limita a janela do cache sem validacao autoritativa (P0-5).');
+  if (typeof CACHE_SESSAO_ATIVIDADE_MIN_SEGUNDOS !== 'number' || CACHE_SESSAO_ATIVIDADE_MIN_SEGUNDOS <= 0) {
+    probs.push('CONFIG.GS: CACHE_SESSAO_ATIVIDADE_MIN_SEGUNDOS ausente ou invalido (a atividade precisa ser renovada em intervalo curto).');
+  } else if (CACHE_SESSAO_ATIVIDADE_MIN_SEGUNDOS >= AVISO_EXPIRACAO_SEGUNDOS) {
+    probs.push('CONFIG.GS: CACHE_SESSAO_ATIVIDADE_MIN_SEGUNDOS (' + CACHE_SESSAO_ATIVIDADE_MIN_SEGUNDOS + 's) maior ou igual a janela de aviso (' + AVISO_EXPIRACAO_SEGUNDOS + 's) - a sessao pode expirar antes do clique em Permanecer.');
+  }
   // Ausência de senha/hash no payload.
   if (srcGravar.toLowerCase().indexOf('senha') !== -1) probs.push('UTEIS.GS: o cache de sessao nao pode guardar senha/hash.');
   if (srcGravar.indexOf('COL_LOGIN_SENHA') !== -1) probs.push('UTEIS.GS: o cache de sessao nao pode ler a coluna SENHA.');
@@ -1033,7 +1044,7 @@ function _dtCacheSessaoP05() {
   if (semSessao !== null) probs.push('UTEIS.GS: validarTokenSessao("") deve devolver null (fail-closed).');
   if (probs.length) return _dgFail('Contrato do cache de sessao (P0-5) violado (' + probs.length + ').', probs);
   return _dgOk('Cache de sessao (P0-5): chave por token, TTL <= 60s, so validacao positiva, invalidacao no logout e no encerramento de sessoes anteriores.', [
-    'Contrato de 101 funcoes; 26 testes na suite de diagnostico.'
+    'Contrato de 103 funcoes; 27 testes na suite de diagnostico.'
   ]);
 }
 
@@ -1149,7 +1160,7 @@ function diagnosticarSistema(categoria, token) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.22 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' - SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.23 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' - SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');
