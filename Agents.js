@@ -504,7 +504,7 @@
 // | MDUSUARIOS.GS          | v2.7                     | CRUD de usuários (C09: senha com sal; C12: lock), foto, exclusão com lixeira, logs e opções de log. Leituras com exigirLeitura(token). |
 // | MDLICITADOS.GS         | v3.2                     | Helpers _str, _numBR, _codKey, _pendStatusSaldo (C49: STATUS EMPENHO col. 18 decide CANCELADO/SALDO CANCELADO; 4º argumento) + _statusEmpenhoCancelado + _statusTravado, CRUD, recálculo, reparos (C42 aplicado; wrappers temporários removidos), cache e Recebimento (trava R9 no status); C07 data local no filtro; C08 status SUCESSO nos logs; C12 lock nas escritas com ID. Cabeçalho v3.1 = regra C49 (a v2.9 documentada antes estava revogada). Leituras com exigirLeitura(token); manutenção com exigirAdminManutencao(token). v3.2 (BLOCO 8): CRUD da BDLICITAÇÕES — listarLicitacoes, buscarLicitacaoPorId, obterAtasLicitacoes, obterOpcoesLicitacoes (LISTA ITEMS + BDFORNECEDORES.REFERENCIA), salvarLicitacaoLote, salvarLicitacao (recalcula CODIGO e propaga BDPROCESSOS.CODLIC), excluirLicitacao, excluirAtaLicitacao, prorrogarAta (VALIDA(P) + sufixo do ID) e recalcularSaldosAtas. |
 // | MDFORNECEDORES.GS      | v1.0                     | CRUD exclusivo da tela; grava somente BDFORNECEDORES e LOGS. Leituras com exigirLeitura(token). |
-// | DIAGNOSTICOS.GS        | v4.20                    | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46); infra_rotas exige C21 e proíbe rota de foto (C18); self-check do SPREADSHEET_ID (C11); C40 confere cabeçalhos críticos (warning de deslocamento); C49: proc_agreg repassa STATUS EMPENHO à régua e proc_regras avisa status cancelado sem empenho marcado / empenho cancelado com status comum. v4.12: diagnosticarReferenciasDuplicadas normaliza acento do cabeçalho + fallback COL_FORN_*. v4.13: usr_integ aceita hash C09 (_dgHashLoginValido) e fn_orfas segue delegação _...SemLock; scanner sess_guard segue a delegação C12 (fim do falso positivo). v4.15: grupo `testes` do contrato (7 funções do runner), ui_contratos da telaTestes (21 IDs) e infra_rotas com testesNavegador. v4.16: `btnAbrirTestes` (Ambiente de Testes na engrenagem) entra em ui_contratos. v4.17: infra_rotas exige o include de testesNavegador ATIVO, o arquivo como PARTIAL (sem DOCTYPE/<html>) e `testesExecutarNavegador()`. v4.19: `ui_contratos` deixa de exigir `#licItemFornecedor` em moduloLicitados (68/68 IDs) — o fornecedor do item é aplicado por `confirmarAtaFront` a partir do workspace. v4.20: `_bootstrapApp` entra no grupo `core/auth` do contrato de funções (93 públicas), coberto pelo CONS-01 da suíte v1.21. |
+// | DIAGNOSTICOS.GS        | v4.22                    | Suite de 25 testes, contratos, leitura de HTML, payload tabela, cards e PDF; somente leitura; diag_guard (C46); infra_rotas exige C21 e proíbe rota de foto (C18); self-check do SPREADSHEET_ID (C11); C40 confere cabeçalhos críticos (warning de deslocamento); C49: proc_agreg repassa STATUS EMPENHO à régua e proc_regras avisa status cancelado sem empenho marcado / empenho cancelado com status comum. v4.12: diagnosticarReferenciasDuplicadas normaliza acento do cabeçalho + fallback COL_FORN_*. v4.13: usr_integ aceita hash C09 (_dgHashLoginValido) e fn_orfas segue delegação _...SemLock; scanner sess_guard segue a delegação C12 (fim do falso positivo). v4.15: grupo `testes` do contrato (7 funções do runner), ui_contratos da telaTestes (21 IDs) e infra_rotas com testesNavegador. v4.16: `btnAbrirTestes` (Ambiente de Testes na engrenagem) entra em ui_contratos. v4.17: infra_rotas exige o include de testesNavegador ATIVO, o arquivo como PARTIAL (sem DOCTYPE/<html>) e `testesExecutarNavegador()`. v4.19: `ui_contratos` deixa de exigir `#licItemFornecedor` em moduloLicitados (68/68 IDs) — o fornecedor do item é aplicado por `confirmarAtaFront` a partir do workspace. v4.20: `_bootstrapApp` entra no grupo `core/auth` do contrato de funções (93 públicas), coberto pelo CONS-01 da suíte v1.21. |
 // | index.html             | v1.6                     | Login, modal de sessão, senhas, anti-loop, successState e navegação com ?t=token (C21). P0-4: FontAwesome não bloqueante (`media="print" onload`). |
 // | menuPrincipal.html     | v2.9                     | Menu por papel, watchdog v2.6, avatar Data URL, card Fornecedores e navegação com ?t=token + strip (C21). v2.8: card **Ambiente de Testes** removido do menu — a entrada é o botão da engrenagem (moduloUsuarios, ADMIN). v2.9 (P0-2): o boot troca as 3 chamadas (obterConstanteGlobal + validarToken + obterDadosUsuarioFromToken) por uma única `_bootstrapApp(token)`; expiração, redirect `expired=1`, card ADMIN e `sigasSessaoExpirada` preservados. P0-4: FontAwesome não bloqueante (`media="print" onload`). |
 // | moduloUsuarios.html    | v3.6 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B) e navegação com ?t=token + strip (C21). v3.6: dialog da engrenagem ganhou o botão **Ambiente de Testes** (`btnAbrirTestes`, ADMIN, abre ?page=testes em nova aba). P0-4: jQuery/Select2 sob demanda (pré-carga no idle, aguardados na 1ª abertura da aba Logs), guarda `throw "jQuery não carregou"` → `console.info`, filtros/PDF dos Logs sem dependência de jQuery (`_selVal`/`_selLimpar`), jsPDF sob demanda, FA não bloqueante. |
@@ -512,10 +512,10 @@
 // | moduloFornecedores.html| v1.3 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). P0-4: jQuery/Select2 **removidos** (nunca usados — 0 ocorrências de `$`/`jQuery`), jsPDF sob demanda, FA não bloqueante. |
 // | AGENTS.GS              | documento (v5.43)        | Somente comentários de linha; não usar /* ... */. |
 // | sigasMemory.md         | memória viva (v25)       | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
-// | TESTESISTEMA.GS        | v1.21                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de **35 casos** (cobertura **93/93** com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS com 19 códigos) e regressão por bug (R14). v1.16: restauração da suíte real (a versão em produção no commit ffca2c0 era um stub de 2 casos) + RUN-01. v1.17: RUN-01 corrigido após a 1ª execução real (419/408/11) - cobre os dois caminhos de isolamento e prova que a cópia da suíte sobrevive ao run. v1.18: 2ª execução real (421/410/11, todas no RUN-01) mostrou typo do TESTE no filtro por módulo; o módulo agora vem do catálogo (PARSER-01). Executada em 27/10/2026: **422/422, RUN-01 79/79**. v1.19: casos **LICIT-01..03** (CRUD da ata em lote, prorrogação e opções/guard). v1.20: **CACHE-01** (P0-1) — executada em 09/11/2026 com **474/474, 35 casos, 0 falhas** (339,58s e 197,23s). v1.21 (P0-2): 11 asserções de `_bootstrapApp` no CONS-01; executada em 09/11/2026 com **485/485, 35 casos, 0 falhas, 323,10s**. |
+// | TESTESISTEMA.GS        | v1.23                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de **35 casos** (cobertura **93/93** com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS com 19 códigos) e regressão por bug (R14). v1.16: restauração da suíte real (a versão em produção no commit ffca2c0 era um stub de 2 casos) + RUN-01. v1.17: RUN-01 corrigido após a 1ª execução real (419/408/11) - cobre os dois caminhos de isolamento e prova que a cópia da suíte sobrevive ao run. v1.18: 2ª execução real (421/410/11, todas no RUN-01) mostrou typo do TESTE no filtro por módulo; o módulo agora vem do catálogo (PARSER-01). Executada em 27/10/2026: **422/422, RUN-01 79/79**. v1.19: casos **LICIT-01..03** (CRUD da ata em lote, prorrogação e opções/guard). v1.20: **CACHE-01** (P0-1) — executada em 09/11/2026 com **474/474, 35 casos, 0 falhas** (339,58s e 197,23s). v1.21 (P0-2): 11 asserções de `_bootstrapApp` no CONS-01; executada em 09/11/2026 com **485/485, 35 casos, 0 falhas, 323,10s**. v1.22 (P0-5): caso **SESS-CACHE-01** (módulo `CACHE_SESSAO_P0_5`, 68 asserções) — chave por token, só validação positiva, vencimento absoluto e inatividade conferidos localmente, TTL máximo de 60s, invalidação no logout e no encerramento de sessões anteriores, falha simulada de get/put/remove do CacheService (injeção de backend, caminho real de código) e ausência de senha/hash no cache; ponto de entrada isolado `validarCacheSessaoP05()` (cópia temporária do C48); contrato 101 funções. v1.23 (P0-6): caso **AVATAR-01** (módulo `AVATAR_ADIADO_P0_6`, 66 asserções) — contrato do avatar adiado nas 4 telas (carga tardia, sem token, sem duplicidade, resposta de sessão antiga ignorada, fallback preservado, paridade do bloco e fonte enviada ao navegador); código de erro novo `E_AVATAR`; catálogo com **37 casos**. **As execuções reais no EDITOR (v1.22 e v1.23) ainda NÃO foram feitas** — até lá, os totais acima são os medidos no harness local, não no editor. |
 // | TESTESRUNNER.GS        | v1.2                     | Fase 2 — runner FATIADO do Ambiente de Testes: `testarAmbiente` (boot real: versão, usuário/permissão, planilha, abas do contrato + TESTES/TESTES_DETALHES, estado ativo, catálogo + cobertura, mapa de erros, histórico, detalhes por runId, fontes do frontend), `testesIniciar` (cópia isolada C48 + estado; v1.2: dentro da suíte REUTILIZA a cópia temporária), `testesStatus`, `testesExecutarProximo` (1 caso por fatia), `testesFinalizar` (histórico + lixeira, exceto cópia reutilizada), `testesForcarLimpeza` e `testesRegistrarResultadosNavegador`. 6 escritas exigem ADMIN (C02); o boot exige leitura (C04). Estado em Script Properties (9KB/valor) e evidência em TESTES_DETALHES. |
 // | telaTestes.html        | v1.2                     | Tela ?page=testes (ADMIN): boot, cobertura, mapa de erros (filtro/JSON/CSV), histórico com detalhes por runId, execução fatiada (rápido/completo), retomar e forçar limpeza. v1.1: CSS `.hidden`, cobertura ligada em `catalogo.cobertura`, versão sem 'vv', progresso com índice inicial, botão manual com token e painéis que voltaram a aparecer. v1.2: include de testesNavegador ATIVO, tabela de resultados do navegador, `window.__TT_FONTES` e auxiliares `_tt*` (render + CSV do mapa + NAV-08). |
-// | testesNavegador.html   | v1.1                     | PARTIAL (include de telaTestes): helpers puros espelhando moduloLicitados (esc, escJs, parseNumero, formatarMoedaBR, verificarPendEntregue, formatarDataDisplay), 8 casos NAV e `testesExecutarNavegador()` — 80 asserções; NAV-07 compara de verdade com o source extraído do servidor. v1.1: deixou de ser página (sem DOCTYPE/html) e a fixture XSS não fecha mais o bloco de script. |
+// | testesNavegador.html   | v1.2                     | PARTIAL (include de telaTestes): helpers puros espelhando moduloLicitados (esc, escJs, parseNumero, formatarMoedaBR, verificarPendEntregue, formatarDataDisplay), 8 casos NAV e `testesExecutarNavegador()` — 80 asserções; NAV-07 compara de verdade com o source extraído do servidor. v1.1: deixou de ser página (sem DOCTYPE/html) e a fixture XSS não fecha mais o bloco de script. v1.2 (P0-6): caso **NAV-09** (avatar adiado) — avalia a FONTE REAL do carregador (`sigasCarregarAvatarTopo`, extraída do servidor por `_testesFontesFrontend_` → `window.__TT_FONTES`) num sandbox com servidor, storage e DOM falsos: carga sem token, chamada duplicada, resposta de sessão antiga (logout) ignorada, erro de carga e ausência de foto (fallback). |
 // | sigasMemory.js         | espelho da memória (v25) | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1 — NUNCA editar à mão. |
 // | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, README.md, .clasprc.json. |
 //
@@ -1087,8 +1087,9 @@
 //   versionadas, a `@466 - Card Testes visível + telaTestes` foi removida).
 //   **Produção segue intocada em `@553 - Teste4.1`** (P0-1+P0-2+P0-3); a
 //   promoção do P0-4 para a produção é passo separado, com autorização do
-//   proprietário. **Próximo lote: P0-5** (cache de validação de sessão,
-//   `uteis.js`); P0-6 continua pendente.
+//   **Próximo passo:** validação real do **P0-5** e do **P0-6** (suíte + diagnóstico no editor,
+//   `/dev` no navegador e coluna MARCA) — a promoção da produção depende disso e da autorização
+//   explícita do proprietário.
 // - 11/11 (**promoção do P0-4 para a produção**): o deployment de produção
 //   `AKfycbwgfTogb7m-...` (o mesmo da `@553 - Teste4.1` — **mesma URL `/exec`**
 //   e mesma configuração `ANYONE` / `USER_ACCESSING`) foi **promovido da
@@ -1117,6 +1118,54 @@
 //   inexistente · token expirado · token encerrado · logout seguido de
 //   leitura · cache expirado · falha do CacheService · token recém-expirado
 //   não aceito apenas por estar no cache.
+// - 11/11 (P0-5 **APLICADO** + P0-6 **APLICADO** — aguardando validação real):
+//   **P0-5** (cache de validação de sessão, `uteis.js` v1.14 + `config.js` v1.14):
+//   chave **por token** (`sessao:v1:` + SHA-256 do token — nunca global e nunca com o
+//   token em claro); armazenamento **somente de validação POSITIVA** (sessão ATIVA, dentro
+//   da validade); payload com `em`, `st`, `sid`, `ult`, `ini`, **`ven`** (vencimento
+//   absoluto calculado), `dsp`, `g`; **vencimento absoluto e inatividade conferidos
+//   LOCALMENTE** (o TTL do CacheService sozinho não basta); **TTL máximo de 60s** com
+//   **teto absoluto** (configuração acidental não passa de 60s); `validarTokenSessao`
+//   continua sendo a **autoridade final** (cache ausente, inválido, inconsistente ou com
+//   erro ⇒ fluxo normal, fail-closed); a entrada de cache **não renova o TTL**, então a
+//   validação autoritativa (que grava `ULTIMA_ATIVIDADE`) acontece em ≤60s — o cache
+//   nunca mantém viva uma sessão sem atividade real; **invalidação** no logout
+//   (`encerrarSessao`, em todos os caminhos de retorno), no encerramento de sessões
+//   anteriores (`_encerrarSessoesAnteriores`, token a token) e na auto-cura de sessão
+//   expirada (`_marcarSessaoExpirada`); **`_tokenRotaValido` NÃO usa o cache** (o gate
+//   de rota do Web App `access:ANYONE` continua fail-closed e lendo a SESSOES de verdade).
+//   Limitação aceita e documentada: o CacheService é **por script**, então a invalidação
+//   distribuída funciona; se o `remove` falhar, a entrada pode sobreviver até o TTL
+//   (60s) — a falha vai para o `Logger` e **nunca** vira autorização.
+//   **P0-6** (avatar adiado, 4 telas): a carga da foto saiu do `DOMContentLoaded` e
+//   passou a esperar o sinal **`sigasTelaPronta`** (emitido pelo boot quando a tela
+//   montou) + **`requestIdleCallback`** (`timeout: 800ms`; fallback `setTimeout(250)`),
+//   com rede de segurança de 3s; **nunca** sem token, **nunca** duplicado, **ignora** a
+//   resposta de uma sessão antiga (logout), **fallback visual** (ícone) preservado sem
+//   foto ou em erro, e o bloco **idêntico** nas 4 telas (`menuPrincipal`,
+//   `moduloUsuarios`, `moduloLicitados`, `moduloFornecedores`) — sem biblioteca nova e
+//   sem mexer na aparência congelada dos cards.
+//   **Testes (R14):** `SESS-CACHE-01` (68 asserções), `AVATAR-01` (66 asserções) e
+//   `NAV-09` (módulo de navegador — avalia a **fonte real** do carregador extraída do
+//   servidor). Diagnóstico **v4.22** com `cache_sessao` e `avatar_p06`; suíte **v1.23**
+//   (37 casos, cobertura 101/101).
+//   **Validação EXECUTADA (local):** `node --check` 10/10 JS e 19/20 blocos `<script>`
+//   (a 1ª falha é **pré-existente** e idêntica no HEAD); `git diff --check` limpo;
+//   **harness Node/VM com o código real** (CacheService/SpreadsheetApp/Utilities
+//   simulados): `SESS-CACHE-01` **68/68**, `AVATAR-01` **66/66**, cobertura **101/101**,
+//   `cache_sessao`/`avatar_p06` **ok**; **comparativo HEAD × workspace no mesmo harness:
+//   0 regressões** (469→535 asserções; as mesmas 36 falhas de artefato do mock antes e
+//   depois). `clasp push --force` com **18/18 arquivos** em 11/11/2026 09:53:54 — **só
+//   para o `@HEAD` (`/dev`)**; a **produção não foi tocada** (segue servindo o P0-4 na
+//   versão 557 do deployment `AKfycbwgfTogb7m-...`).
+//   **PENDENTE DO PROPRIETÁRIO (bloqueia o fechamento):** `testarSistemaCompleto()` e
+//   `diagnosticarSistema()` no editor (totais reais anotados — a lição de 26-27/10: suíte
+//   verde no documento não é prova), `validarCacheSessaoP05()` no editor, validação no
+//   `/dev` (login, menu, watchdog, leitura, leitura com token inválido, logout, acesso
+//   depois do logout, avatar, console sem erro), o `NAV-09` no módulo de navegador e a
+//   conferência visual da coluna MARCA (5ª coluna da tabela principal continua sendo
+//   **Validade**; `.rec-itens-table` **não** foi alterado). **Promoção da produção só com
+//   autorização explícita do proprietário.**
 //
 // ### 10.1 Lição principal do incidente 07/10
 //

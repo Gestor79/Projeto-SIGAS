@@ -14,6 +14,29 @@
 //
 // # SIGAS — Memória de Correções
 //
+// ### Correção 11/11/2026 — P0-5 (cache de validação de sessão) e P0-6 (avatar adiado)
+//
+// Ciclos **P0-5** e **P0-6** implementados em ciclos separados, com testes de regressão
+// no mesmo ciclo (R14), diagnóstico e contrato de UI atualizados, e **validação local por
+// harness** (código real em VM Node). O `clasp push` saiu com **18/18 arquivos** para o
+// `@HEAD` (`/dev`); a **produção não foi tocada**.
+//
+// **O que muda para quem opera:**
+//
+// - **P0-5:** cada ping do watchdog e cada leitura de tela deixa de ler a aba SESSOES
+//   inteira (o `CacheService` responde por até 60s, **com chave por token**). O token
+//   continua sendo conferido **localmente** (validade absoluta + inatividade) e a
+//   **autoridade final continua sendo a aba SESSOES**. O logout e o novo login invalidam
+//   o cache na hora. Janela residual aceita: **até 60s** para um token encerrado se a
+//   invalidação falhar (registrada em log).
+// - **P0-6:** a foto do usuário aparece **depois** que a tela monta (antes disputava a
+//   renderização inicial). O ícone continua sendo o fallback; sem sessão, sem foto ou
+//   com erro, nada quebra.
+//
+// **Pendente do proprietário:** rodar a suíte e o diagnóstico no editor, validar no
+// `/dev` (inclusive o `NAV-09` no módulo de navegador), conferir a coluna MARCA e só
+// então autorizar a promoção.
+//
 // ### Correção 05/11/2026 — escopo do CSS da tabela de Licitações
 //
 // O seletor que ocultava a 5ª coluna estava definido como
@@ -24,10 +47,10 @@
 // **Validade** da tabela principal de Licitações. Não alterar os seletores
 // `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
 //
-// **Versão:** v25 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / DeepSeek V4.1 Flash
+// **Versão:** v26 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
-// **HEAD do repositório:** `41930a4` (**P0-4 FECHADO** — lazy load de jQuery/Select2/jsPDF/FontAwesome; validado em runtime no navegador) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@553`** (mesmo deployment ID e mesma URL `/exec`, **promovido para a versão 557** em 11/11/2026 → **a produção agora serve o P0-4**) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`** · **Implantação do HEAD fechado:** `AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng` = **`@557 - P0-4 fechado`**
+// **HEAD do repositório:** `d1f1df9` (**código dos ciclos P0-5 e P0-6** — o commit de documentação vem depois deste; o `4167108` era o HEAD real quando o cabeçalho foi escrito e está corrigido aqui) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@553`** (mesmo deployment ID e mesma URL `/exec`, **promovido para a versão 557** em 11/11/2026 → **a produção agora serve o P0-4**) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`** · **Implantação do HEAD fechado:** `AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng` = **`@557 - P0-4 fechado`**
 //
 // > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 // > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -268,8 +291,124 @@
 // | **P0-2** | Bootstrap único `_bootstrapApp()` | ✅ **Aplicado, fechado e validado no navegador (09/11/2026)** | `config.js` com `_bootstrapApp(token)`; `menuPrincipal.html` v2.9 usa 1 chamada. Suíte v1.21: 485/485, 0 falhas, 323,10s; `CONS-01` 38/38. Diagnóstico v4.20: 20 ok / 5 avisos / 0 falhas, 93 funções. `/dev`: `menu: true`, `bootstrap: true`, sessão válida, sem redirecionamento para login. | |
 // | **P0-3** | Chamadas paralelas | ✅ **FECHADO (10/11/2026)** | `WD` nasce `{timeoutMin: 20, avisoSeg: 20}`; `obterParametrosSessao()` com validação (`timeoutMin > 0`, `avisoSeg >= 0`, `avisoSeg < timeoutMin*60`), `withFailureHandler` e fallback 20/20 em todos os ramos; `validarToken(t0)` inicial removida porque `_bootstrapApp(token)` valida a sessão. **Validado no `/dev` (10/11):** marcadores `pred_cruto: true`, `t0_antigo: false`, `fallback_NOVO_2020: true`, `trechoWatchdog` literal com o predicado; `params servidor: {"avisoSeg":20,"validadeHoras":24,"timeoutMin":20}`; token inválido → fail-closed ("Nenhum token encontrado. Aguardando login manual", sem card ADMIN); predicado lógico → 6 ramos inválidos caem em `{20,20}`. | |
 // | **P0-4** | Lazy load de bibliotecas | ✅ **FECHADO (11/11/2026)** | Helper `sigasLazy` (memoizado + predicado de prontidão) nos 3 módulos: jsPDF/autoTable só no clique do botão PDF; jQuery/Select2 pré-carregados em background em Licitados (boot os usa) e só na aba Logs em Usuários; **removidos** de Fornecedores (nunca usados); FontAwesome vira CSS não bloqueante (`media="print"` + `onload`) nos 5 HTMLs. Fallbacks nativos (`<select>` sem select2) no boot. **Validado em runtime no navegador (implantação `@556 - P0-4 validacao`)**: Licitados — 4 filtros em select2 (264/1024/4/9 opções), jsPDF ausente no boot e carregado no clique (1 request cada, 0 duplicados), 0 erros; Usuários — Logs com select2 (14/28 opções), 0 erros; Fornecedores — **zero** request de jQuery/Select2, PDF sob demanda; **fallback com a CDN bloqueada** → filtros viram `<select>` nativo populados, **tela não quebra**, 0 `Uncaught`/`TypeError` |
-// | **P0-5** | Cache de validação de sessão | ❌ **NÃO aplicado** | `validarTokenSessao` lê SESSOES inteira a cada ping do watchdog |
-// | **P0-6** | Avatar adiado | ⚠️ **Parcial** | `menuPrincipal.html:1049-1050` tem `setTimeout(..., 1000)` fixo; não existe nos outros HTMLs |
+// | **P0-5** | Cache de validação de sessão | 🟡 **CÓDIGO PRONTO + TESTADO LOCALMENTE — falta validação no editor e no `/dev`** | `uteis.js` v1.14: chave por token (hash), só validações POSITIVAS, vencimento absoluto e inatividade conferidos localmente, TTL máximo de 60s com teto absoluto, invalidação no logout e em `_encerrarSessoesAnteriores`, `validarTokenSessao` como autoridade final e `_tokenRotaValido` **sem** bypass. Caso `SESS-CACHE-01` (68 asserções) e diagnóstico `cache_sessao` (v4.21). **Push feito (18/18); editor e `/dev` pendentes.** |
+// | **P0-6** | Avatar adiado | 🟡 **CÓDIGO PRONTO + TESTADO LOCALMENTE — falta validação no navegador** | As 4 telas que exibem avatar (menu + 3 módulos) agora carregam a foto **depois** que a tela principal fica pronta (sinal `sigasTelaPronta` + `requestIdleCallback`, rede de segurança de 3s): nunca sem token, nunca duplicado, resposta de sessão antiga ignorada, fallback (ícone) preservado e bloco **idêntico** nas 4 telas. Caso `AVATAR-01` (66 asserções), `NAV-09` no módulo de navegador (avalia a fonte real) e diagnóstico `avatar_p06` (v4.22). **Push feito; navegador pendente.** |
+//
+// ### P0-5 e P0-6 — implementação, validação local e pendências (11/11/2026)
+//
+// > **Estado:** 🟡 **código pronto, testado localmente e enviado ao `@HEAD` (`/dev`) em 11/11/2026
+// > às 09:53:54 (18/18 arquivos).** **NÃO promovido para a produção.** Faltam a execução real
+// > da suíte no editor, o `diagnosticarSistema()` no editor e a validação no navegador (login,
+// > menu, watchdog, leitura, logout, avatar e coluna MARCA). O proprietário precisa rodar e
+// > devolver os resultados — até lá, **nenhum dos dois ciclos está FECHADO**.
+//
+// #### P0-5 — cache de validação de sessão (`uteis.js` v1.14, `config.js` v1.14)
+//
+// **O que foi implementado** (bloco novo `BLOCO: CACHE DE VALIDAÇÃO DE SESSÃO (P0-5)`, helpers
+// privados na coluna 0 — **não** ficam expostos no `google.script.run`):
+//
+// | Helper | Função |
+// |---|---|
+// | `_backendCacheSessao()` | devolve o CacheService do script (aceita backend injetado nos testes) |
+// | `_ttlCacheSessao()` | TTL efetivo = `min(CACHE_SESSAO_TTL_SEGUNDOS, CACHE_SESSAO_TTL_TETO_SEGUNDOS)` — nunca 0, nunca > 60s |
+// | `_chaveCacheSessao(token)` | chave **por token**: `sessao:v1:` + SHA-256 do token (32 hex) — nunca global, nunca com o token em claro |
+// | `_impressaoTokenSessao(token)` | impressão do token (SHA-256 parcial) para validar o vínculo payload↔chave |
+// | `_lerCacheSessao(token)` | leitura segura; **nunca lança** e **nunca autoriza** |
+// | `_gravarCacheSessao(token, sessao, agora)` | grava **só** validação POSITIVA (sessão ATIVA, dentro da validade) |
+// | `_removerCacheSessao(token)` | invalidação explícita; registra a falha no `Logger` |
+// | `_cacheSessaoValido(payload, token, agora)` | checagem **local**: mesmo token, ATIVA, validade absoluta e inatividade |
+//
+// **Regras do proprietário (11/11/2026) e onde cada uma ficou:**
+//
+// - **chave por token, nunca global** → `_chaveCacheSessao()` (hash do token);
+// - **só validações positivas** → `_gravarCacheSessao()` recusa token vazio, sessão não ATIVA e sessão vencida;
+// - **payload com email, status, id da sessão, última atividade, data de início e vencimento absoluto** → `{v,tk,em,st,sid,ult,ini,ven,dsp,g}`;
+// - **vencimento absoluto conferido localmente** → `_cacheSessaoValido()` (`agora >= ven` ⇒ rejeita);
+// - **inatividade conferida localmente** → `agora - ult > TIMEOUT_INATIVIDADE_MINUTOS` ⇒ rejeita;
+// - **TTL máximo de 60s** → constante no `config.js` + **teto absoluto** (configuração acidental não passa de 60s);
+// - **erro do CacheService nunca vira autorização** → todo helper captura a exceção; o fluxo normal (`validarTokenSessao` lendo a aba SESSOES) decide;
+// - **logout invalida** → `encerrarSessao()` chama `_removerCacheSessao()` **em todos os caminhos de retorno** (inclusive token inexistente, que **não** pode criar cache positivo);
+// - **encerrar sessões anteriores invalida** → `_encerrarSessoesAnteriores()` invalida o cache de **cada** token encerrado (o token antigo não sobrevive ao novo login);
+// - **`validarTokenSessao()` continua sendo a autoridade final** → cache ausente, inválido, inconsistente ou com erro ⇒ cai no fluxo normal (fail-closed);
+// - **`_tokenRotaValido()` NÃO ganhou bypass** → continua lendo a SESSOES de verdade (o gate de rota do Web App `access:ANYONE` não pode depender do cache).
+//
+// **Decisão de projeto (atividade da sessão):** a entrada de cache **não renova o TTL**. Com TTL
+// de 60s, a validação **autoritativa** (que grava `ULTIMA_ATIVIDADE`) acontece no máximo a cada
+// 60s — ou seja, o cache nunca mantém viva uma sessão sem atividade real e o C26 (gravação a cada
+// leitura) melhora. O `ULTIMA_ATIVIDADE` no cache é o instante da última validação autoritativa.
+//
+// **Limitação aceita e DOCUMENTADA:** o CacheService é **por script** (não por execução), então a
+// invalidação distribuída funciona entre usuários e dispositivos. Se o `remove` falhar, a entrada
+// pode sobreviver até o TTL (60s) — a falha é registrada em log e **nunca** vira autorização. A
+// janela de 60s é a mesma que o proprietário aceitou para o ciclo inteiro.
+//
+// **Teste de regressão (R14):** caso **`SESS-CACHE-01`** (módulo `CACHE_SESSAO_P0_5`), **68
+// asserções**, com `tearDown` no `finally` (nenhuma sessão e nenhuma entrada de cache de teste
+// sobra). Cobre: token válido em cache · token inexistente · token inválido · sessão expirada por
+// idade máxima · sessão expirada por inatividade · sessão encerrada · logout seguido de leitura ·
+// encerramento de sessão anterior após novo login · cache expirado · payload inválido · falha
+// simulada no `get` · falha simulada no `put` · falha simulada no `remove` · token recém-expirado
+// não aceito só porque o cache existe · cache sem senha/hash · cache não global · TTL máximo de
+// 60s · fluxo normal com o cache vazio. As falhas do CacheService são exercitadas **de verdade**
+// por injeção de backend (`_SIGAS_CACHE_SESSAO_BACKEND`) — mesmo caminho de código, não stub.
+//
+// #### P0-6 — avatar adiado (4 telas)
+//
+// **O que foi implementado:** a carga da foto do topo saiu do `DOMContentLoaded` e passou a
+// esperar o **sinal `sigasTelaPronta`** (emitido pelo boot de cada tela quando a tela principal
+// montou) + **`requestIdleCallback`** (com `timeout: 800ms`; fallback `setTimeout(250)`),
+// **rede de segurança de 3s** caso o sinal nunca chegue. Regras: **nunca** sem token, **nunca**
+// chamada duplicada enquanto a anterior está em voo, **ignora** a resposta de uma sessão antiga
+// (logout/troca de sessão no meio do caminho), **fallback visual** (ícone) preservado sem foto ou
+// em erro de carga, e o bloco é **idêntico** nas 4 telas (`menuPrincipal`, `moduloUsuarios`,
+// `moduloLicitados`, `moduloFornecedores`) — paridade garantida por teste. Nada de biblioteca nova;
+// a aparência dos cards continua congelada.
+//
+// **Testes:** caso **`AVATAR-01`** na suíte do editor (66 asserções, contrato do frontend nas 4
+// telas + paridade + fonte enviada ao navegador) e caso **`NAV-09`** no módulo de navegador, que
+// avalia a **fonte real** extraída do servidor (`_testesFontesFrontend_` → `window.__TT_FONTES`)
+// num sandbox com servidor, storage e DOM falsos: carga sem token, chamada duplicada, resposta de
+// sessão antiga ignorada, erro de carga e ausência de foto.
+//
+// #### Validação EXECUTADA neste ciclo (local, sem navegador e sem editor)
+//
+// | Verificação | Resultado |
+// |---|---|
+// | `node --check` nos 10 `.js` do projeto | **10/10 OK** |
+// | `node --check` nos 20 blocos `<script>` inline dos 7 HTMLs | **19/20 OK** (a 1ª falha é **pré-existente**: artefato do extrator em `telaTestes.html`, idêntica no HEAD) |
+// | `git diff --check` | **limpo** |
+// | **Harness local (Node/VM)**: código real (`config.js`+`uteis.js`+`md*.js`+`diagnosticos.js`+`testesRunner.js`+`testeSistema.js`) com CacheService/SpreadsheetApp/Utilities simulados | `SESS-CACHE-01` **68/68**, `AVATAR-01` **66/66**, cobertura **101/101 (100%)**, diagnóstico `cache_sessao` **ok**, `avatar_p06` **ok** |
+// | **Comparativo HEAD × workspace no harness** (mesmo harness, mesmas condições) | **0 regressões** — 469→535 asserções, mesmas 36 falhas de artefato do mock (idênticas antes e depois) |
+// | Escopo do `clasp push` | **18/18 arquivos**, `verificar-escopo-clasp.ps1` **OK** |
+// | `clasp push --force` | **18 arquivos** em 11/11/2026 09:53:54 (somente `@HEAD`/`/dev`) |
+//
+// #### O que ainda depende do proprietário (bloqueios reais)
+//
+// 1. **`testarSistemaCompleto()` no editor** (suíte v1.23) — confirmar 0 falhas e anotar o total real
+//    de asserções (a lição de 26-27/10: "suíte verde" no documento não é prova).
+// 2. **`validarCacheSessaoP05()`** no editor (ponto de entrada isolado do P0-5, roda na cópia
+//    temporária do C48) — confirmar o caso `SESS-CACHE-01` verde no runtime real do Apps Script.
+// 3. **`diagnosticarSistema()` no editor** (v4.22) — confirmar 0 falhas e que `cache_sessao` e
+//    `avatar_p06` ficam **ok** (hoje eles só puderam ser executados no harness local).
+// 4. **Navegador (no `/dev`)**: login · menu · watchdog · leitura autorizada · leitura com token
+//    inválido · logout · tentativa de acesso depois do logout · **avatar carregado depois do boot**
+//    · ausência de erro no console.
+// 5. **Módulo de navegador**: rodar "Testes do Navegador" na tela `?page=testes` e devolver o
+//    resultado do `NAV-09` (que roda no navegador de verdade).
+// 6. **Coluna MARCA** da tabela "Itens da Ata" (pendência visual separada): conferir que a coluna
+//    aparece, que a **5ª coluna da tabela principal continua sendo Validade** e que o CSS não
+//    oculta a 5ª coluna de `.rec-itens-table` (viewport estreito e largo, com overflow horizontal).
+//    Os seletores `.rec-itens-table` **não** foram alterados neste ciclo.
+// 7. **Promoção para a produção:** só depois de 1–6 com evidência real e autorização explícita.
+//    **O agente não promoveu nada** — a produção segue intocada.
+//
+// #### Rollback
+//
+// - **P0-5:** reverter os commits `ad8a85d` (código) e `afa6a3a` (testes) — o cache é
+//   best-effort e o fluxo normal nunca mudou de semântica.
+// - **P0-6:** reverter os commits `c2f8f3b` (HTMLs), `5bca4ce` (NAV-09 + fontes) e `d1f1df9`
+//   (contrato + diagnóstico).
+// - **Produção:** intocada — rollback é "não promover".
 //
 // ### Bugs introduzidos por tentativas anteriores (05/11/2026)
 //
@@ -453,9 +592,8 @@
 //      e o fallback de CDN foi exercitado de verdade.
 //
 // 5. **P0-5 — Cache de validação de sessão** (`uteis.js`)
-//    - **Status:** ❌ **NÃO aplicado.** Próximo lote, em **ciclo separado**,
-//      desenvolvido **apenas em `/dev`** até ter validação real própria.
-//    - **Ação:** guardar "token válido até X" por 60s no CacheService.
+//    - **Status:** 🟡 **APLICADO e TESTADO LOCALMENTE (11/11/2026) — falta execução no editor e no `/dev`.** Código pronto: `uteis.js` v1.14, `config.js` v1.14 (constantes), diagnóstico v4.21, suíte v1.22 (`SESS-CACHE-01`). **NÃO promovido para a produção.**
+//    - **Ação feita:** guardar "token válido até X" por 60s no CacheService.
 //    - **Efeito:** elimina reads de SESSOES a cada ping do watchdog.
 //    - **Risco:** Médio — janela de 60s pode servir token recém-expirado.
 //    - **Restrições definidas pelo proprietário (11/11/2026) — o CacheService
@@ -485,8 +623,8 @@
 //      estar no cache.
 //
 // 6. **P0-6 — Avatar adiado** (todos os HTMLs)
-//    - **Ação:** completar a implementação (existe só no `menuPrincipal.html`
-//      com setTimeout fixo de 1000ms).
+//    - **Status:** 🟡 **APLICADO e TESTADO LOCALMENTE (11/11/2026) — falta validação no navegador.**
+//    - **Ação feita:** a carga do avatar saiu do `DOMContentLoaded` nas 4 telas que exibem avatar (menu + 3 módulos) e passou a esperar o sinal `sigasTelaPronta` (emitido quando a tela principal montou) + `requestIdleCallback` (rede de segurança de 3s). O bloco é **idêntico** nas 4 telas e fica na coluna 0 para que o caso `NAV-09` do módulo de navegador avalie a **fonte real** que vai para produção.
 //    - **Efeito:** 20% mais rápido na percepção de prontidão.
 //    - **Risco:** Baixo — puramente visual.
 //
@@ -1377,6 +1515,9 @@
 //
 // | Data | Agente | O que foi feito | Próximo |
 // |---|---|---|---|
+// | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-5** — cache de validação de sessão em `uteis.js` v1.14 (chave por token, só validação positiva, vencimento absoluto e inatividade locais, TTL ≤ 60s com teto absoluto, invalidação no logout e no encerramento de sessões anteriores, `validarTokenSessao` como autoridade final e `_tokenRotaValido` sem bypass) + `config.js` v1.14 + diagnóstico v4.21 (`cache_sessao`) + suíte v1.22 (`SESS-CACHE-01`, 68 asserções). Commits `ad8a85d` e `afa6a3a`. | Validar no editor e no `/dev` |
+// | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-6** — avatar adiado nas 4 telas (menu + 3 módulos): carga só depois do sinal `sigasTelaPronta` + `requestIdleCallback`; sem token, sem duplicidade, resposta de sessão antiga ignorada, fallback preservado e bloco idêntico nas 4 telas. `NAV-09` (módulo de navegador, avalia a fonte real), `AVATAR-01` na suíte v1.23 (66 asserções) e diagnóstico v4.22 (`avatar_p06`). Commits `c2f8f3b`, `5bca4ce` e `d1f1df9`. | Validar no navegador |
+// | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **Validação local do ciclo P0-5/P0-6:** `node --check` 10/10 JS e 19/20 blocos `<script>` (a 1ª falha é pré-existente, idêntica no HEAD); `git diff --check` limpo; **harness Node/VM** com o código real: `SESS-CACHE-01` 68/68, `AVATAR-01` 66/66, cobertura 101/101, diagnóstico `cache_sessao`/`avatar_p06` **ok**; comparativo HEAD × workspace **0 regressões** (469→535 asserções). `clasp push --force` **18 arquivos** (11/11/2026 09:53:54) só para o `@HEAD`. **Produção intocada.** | Editor + `/dev` + coluna MARCA |
 // | 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | v1 criada; `.claspignore` + `skipSubdirectories`; regra §1.3 no `Agents.js`; espelho `sigasMemory.js` | C01 |
 // | 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | C01 corrigido (`COL_LIC_CONSUMIDOR + 1`); falta validar no Apps Script | C02 |
 // | 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | BDPROCESSOS realinhada (41/42, bloco +2, Em Breve 4/5 removidas); BDLICITAÇÕES conferida (20); payload ajustado | C02 |
