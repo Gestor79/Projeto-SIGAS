@@ -1,6 +1,11 @@
 <!DOCTYPE html>
-<!-- ===TELA-TESTES.HTML | v1.2 - Fase 2 do Ambiente de Testes (runner fatiado) === -->
+<!-- ===TELA-TESTES.HTML | v1.3 - Fase 2 do Ambiente de Testes (runner fatiado) === -->
 <!--
+  v1.3 (11/11/2026) — marca de versao VISIVEL na barra de informacao
+    ("tela v1.3"), que aparece ANTES do boot. Motivo: uma implantacao
+    versionada (a URL de producao) serve o snapshot antigo e a tela ficava
+    presa em "Carregando..." sem dar nenhuma pista de qual codigo estava em
+    execucao — a confusao entre producao e /dev ja custou um ciclo.
   v1.2 (27/10/2026) — "Testes do Navegador" LIGADO:
     · o include de testesNavegador.html deixou de estar comentado; o arquivo
       virou PARTIAL (sem html/head/body) e é injetado aqui dentro;
@@ -93,11 +98,12 @@ button:disabled { opacity:.6; cursor:not-allowed; }
 .ttFmtDuracao { font-family:monospace; }
 .ttPctBarra { font-weight:600; }
 .ttMontarCsv { font-family:monospace; white-space:pre; }
+.ttVersaoTela { font-size:11px; opacity:.65; font-weight:normal; }
 </style>
 </head>
 <body>
 <div id="ttTitulo">Ambiente de Testes</div>
-<div id="ttInfoBar">Carregando...</div>
+<div id="ttInfoBar">Carregando... <span class="ttVersaoTela">(tela v1.3)</span></div>
 <div class="ttMsgBox" id="ttMsgBox"></div>
 <div class="ttProgressWrap hidden" id="ttProgressWrap">
   <div class="ttProgressText">Execução: <span id="ttProgressText">0 / 0</span></div>
