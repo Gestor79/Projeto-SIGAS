@@ -47,7 +47,7 @@
 // **Validade** da tabela principal de Licitações. Não alterar os seletores
 // `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
 //
-// **Versão:** v30 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
+// **Versão:** v31 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
 // **HEAD do repositório:** `3a91761` (**código dos ciclos P0-5 e P0-6**, incluindo a revisão do P0-5 da renovação da atividade — o commit de documentação vem depois deste; o `4167108` era o HEAD real quando o cabeçalho foi escrito e já foi corrigido) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@553`** (mesmo deployment ID e mesma URL `/exec`, **promovido para a versão 557** em 11/11/2026 → **a produção agora serve o P0-4**) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`** · **Implantação do HEAD fechado:** `AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng` = **`@557 - P0-4 fechado`**
@@ -296,8 +296,9 @@
 //
 // ### P0-5 e P0-6 — implementação, validação local e pendências (11/11/2026)
 //
-// > **Estado:** 🟡 **código pronto, VALIDADO NO EDITOR e enviado ao `@HEAD` (`/dev`) em 11/11/2026
-// > (18/18 arquivos).** **NÃO promovido para a produção.** ✅ `testarSistemaCompleto()` no editor
+// > **Estado:** ✅ **P0-5 e P0-6 FECHADOS (validados no editor E no navegador `/dev` em 11/11/2026).**
+// > **A produção NÃO foi promovida** — falta apenas a **autorização explícita do proprietário**
+// > (a versão que serve a produção continua sendo a 557 = P0-4). ✅ `testarSistemaCompleto()` no editor
 // > em 11/11/2026 11:14:57 (2ª execução, catálogo **v1.24**) → **646 asserções · 646 OK · 0 falhas ·
 // > 38 casos · cobertura 103/103 (100%) · 275,66s** (a 1ª execução, v1.23, foi 626/626 em 336,61s); ✅ `validarCacheSessaoP05()` → **75/75 · 0 falhas · 19,01s**; ✅
 // > `diagnosticarSistema()` **v4.24 → 24 ok / 4 avisos / 0 falhas** (28 testes; `cache_sessao` **ok**,
@@ -447,12 +448,19 @@
 // 3. ~~**`diagnosticarSistema()` no editor**~~ — **FEITO em 11/11/2026: v4.23, 23 ok / 4 avisos / 0 falhas;
 //    `cache_sessao` e `avatar_p06` ok.** (Os 4 avisos são de dados conhecidos.) **Falta só a
 //    reexecução na v4.24**, que soma o teste `html_patch`.
-// 4. **Navegador (no `/dev`)** — **BLOCOS A, B e C CONFIRMADOS pelo proprietário em 11/11/2026**
-//    (login/menu/avatar com atraso, watchdog, leitura, logout, acesso após logout, token inválido,
-//    console limpo e coluna MARCA). **Falta o Bloco D** (tela `?page=testes` → botão
-//    "Testes do Navegador" → `NAV-09`), que estava travado por causa do artefato de patch
-//    corrigido acima: **rodar a tela de novo** e conferir que ela sobe (botões ativos) e que o
-//    `NAV-09` fica **PASSOU 16/16**.
+// 4. **Navegador (no `/dev`)** — ✅ **TUDO CONFIRMADO pelo proprietário em 11/11/2026**:
+//    - **Bloco A** (login, menu, **avatar com atraso**, console limpo) ✅;
+//    - **Bloco B** (watchdog ~21 min com "Permanecer", logout, acesso depois do logout, token
+//      inválido) ✅ — este é o teste crítico do P0-5 (a sessão **não** morre antes do aviso);
+//    - **Bloco C** (coluna **MARCA** visível, **Validade** continua oculta na tabela principal,
+//      viewport estreito com rolagem horizontal) ✅;
+//    - **Bloco D**: tela `?page=testes` → "Testes do Navegador" → **NAV-09 PASSOU 16/16** ✅
+//      (todos os 16 comportamentos OK: sem token não há chamada, chamada única, token correto,
+//      sem duplicidade, foto aplicada, sessão nova gera nova carga, **resposta de sessão antiga
+//      (logout) ignorada**, erro de carga libera a próxima tentativa e não aplica avatar, sem foto
+//      o **fallback (ícone)** permanece).
+//    - Os testes foram feitos **no `/dev`** (confirmado pelo proprietário) — na produção a
+//      implantação versionada serve o snapshot antigo.
 // 5. **Módulo de navegador**: rodar "Testes do Navegador" na tela `?page=testes` e devolver o
 //    resultado do `NAV-09` (que roda no navegador de verdade). **A tela foi destravada em
 //    11/11/2026** (artefato de patch no `telaTestes.html`, corrigido).
@@ -460,8 +468,12 @@
 //    aparece, que a **5ª coluna da tabela principal continua sendo Validade** e que o CSS não
 //    oculta a 5ª coluna de `.rec-itens-table` (viewport estreito e largo, com overflow horizontal).
 //    Os seletores `.rec-itens-table` **não** foram alterados neste ciclo.
-// 7. **Promoção para a produção:** só depois de 1–6 com evidência real e autorização explícita.
-//    **O agente não promoveu nada** — a produção segue intocada.
+// 7. **Promoção para a produção:** ✅ **TODAS AS ETAPAS 1–6 FORAM FEITAS COM EVIDÊNCIA REAL**
+//    (suíte 646/646 no editor, diagnóstico 24 ok / 4 avisos / 0 falhas, navegador `/dev` com os
+//    blocos A–D e o `NAV-09` 16/16). **Falta SÓ a autorização explícita do proprietário** para
+//    promover. **O agente não promoveu nada** — a produção segue intocada na versão 557 (P0-4).
+//    **Rollback:** reverter o `versionNumber` do deployment de produção para **557** (o histórico
+//    de versões do Apps Script mantém a 557).
 //
 // #### Rollback
 //
@@ -1578,6 +1590,7 @@
 // |---|---|---|---|
 // | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-5** — cache de validação de sessão em `uteis.js` v1.14 (chave por token, só validação positiva, vencimento absoluto e inatividade locais, TTL ≤ 60s com teto absoluto, invalidação no logout e no encerramento de sessões anteriores, `validarTokenSessao` como autoridade final e `_tokenRotaValido` sem bypass) + `config.js` v1.14 + diagnóstico v4.23 (`cache_sessao`) + suíte v1.23 (`SESS-CACHE-01`, 75 asserções). Commits `ad8a85d` e `afa6a3a`. | Validar no editor e no `/dev` |
 // | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-6** — avatar adiado nas 4 telas (menu + 3 módulos): carga só depois do sinal `sigasTelaPronta` + `requestIdleCallback`; sem token, sem duplicidade, resposta de sessão antiga ignorada, fallback preservado e bloco idêntico nas 4 telas. `NAV-09` (módulo de navegador, avalia a fonte real), `AVATAR-01` na suíte v1.23 (66 asserções) e diagnóstico v4.23 (`avatar_p06`). Commits `c2f8f3b`, `5bca4ce` e `d1f1df9`. | Validar no navegador |
+// | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-5 e P0-6 FECHADOS.** Bloco D confirmado: tela `?page=testes` → "Testes do Navegador" → **NAV-09 PASSOU 16/16** (no `/dev`, confirmado pelo proprietário). Blocos A, B e C também feitos no `/dev`. Com a suíte no editor (646/646, 0 falhas, 38 casos, 275,66s), o `validarCacheSessaoP05()` (75/75) e o `diagnosticarSistema()` v4.24 (24 ok / 4 avisos / 0 falhas), **os dois ciclos têm evidência real**. **A produção continua intocada** (v557 = P0-4): falta só a **autorização explícita** para promover (rollback = reverter o versionNumber para 557). | Decisão do proprietário sobre a promoção |
 // | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **`diagnosticarSistema()` v4.24 no editor (11/11/2026 11:28): 24 ok / 4 avisos / 0 falhas** (28 testes) — `cache_sessao` **ok**, `avatar_p06` **ok** e `html_patch` **ok** (o aviso de artefato de patch sumiu). Os 4 avisos são de dados conhecidos. **Causa da tela ainda travada no navegador:** o botão "Ambiente de Testes" abre `getScriptUrl()` = a URL em uso, e o teste estava sendo feito pela **produção** (implantação versionada = snapshot antigo, com o bug do `+`); a correção só está no `/dev`. Para evitar a reincidência, o `telaTestes.html` virou **v1.3** com a marca visível "(tela v1.3)" na barra de informações (aparece antes do boot). | Refazer o Bloco D pelo `/dev` |
 // | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **2ª execução real da suíte no editor (11/11/2026 11:14:57, catálogo v1.24): 646 asserções · 646 OK · 0 falhas · 38 casos · cobertura 103/103 · 275,66s** — inclui o `HTML-01` 20/20 (guarda de artefato de patch), `SESS-CACHE-01` 75/75, `AVATAR-01` 66/66, `RUN-01` 79/79. Tempo caiu de 336s para 275s. | Reexecutar `diagnosticarSistema()` na v4.24 + **Bloco D** (`NAV-09` no navegador) |
 // | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **Validação REAL NO EDITOR (resultado do proprietário):** `testarSistemaCompleto()` → **626 asserções · 626 OK · 0 falhas · 37 casos · cobertura 103/103 · 336,61s** (`SESS-CACHE-01` 75/75, `AVATAR-01` 66/66, `RUN-01` 79/79); `validarCacheSessaoP05()` → **75/75 · 0 falhas · 19,01s**; `diagnosticarSistema()` v4.23 → **23 ok / 4 avisos / 0 falhas**, com `cache_sessao` e `avatar_p06` **ok** (os 4 avisos são de dados: cabeçalhos BDPROCESSOS/BDBR, 3 refs duplicadas de fornecedor, 2 pontos de semântica CANCELADO e as 2 órfãs conhecidas). Teardowns confirmados no log. | Validação no navegador (`/dev`) + `NAV-09` + coluna MARCA |
