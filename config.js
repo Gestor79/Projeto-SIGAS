@@ -284,6 +284,11 @@ const LIMPEZA_SESSOES_HORA = 5;              // D4: trigger diário na janela 05
 //   - o cache é invalidado no logout e ao encerrar sessões anteriores.
 const CACHE_SESSAO_TTL_SEGUNDOS = 60;        // TTL efetivo do cache de sessão
 const CACHE_SESSAO_TTL_TETO_SEGUNDOS = 60;   // teto absoluto (não configurável por engano)
+// Intervalo mínimo entre as gravações de ULTIMA_ATIVIDADE quando a sessão
+// está sendo servida pelo cache. Precisa ser MENOR que a janela de aviso do
+// watchdog (AVISO_EXPIRACAO_SEGUNDOS = 20s): senão a sessão pode expirar no
+// servidor antes de o usuário conseguir clicar em "Permanecer".
+const CACHE_SESSAO_ATIVIDADE_MIN_SEGUNDOS = 5;
 
 // === PERMISSÕES ===
 const PERMISSAO_ADMIN = 'ADMIN';

@@ -276,6 +276,7 @@ return null;
 }
 }
 // ####################################################################################
+// ####################################################################################
 // ############ BLOCO: CACHE DE VALIDAÇÃO DE SESSÃO (P0-5) - INÍCIO ##################
 // ####################################################################################
 /**
@@ -302,11 +303,24 @@ return null;
  *      que nem configuração acidental consegue ultrapassar.
  *   7. `validarTokenSessao()` continua sendo a AUTORIDADE FINAL: cache
  *      ausente, inválido, inconsistente ou com erro cai no fluxo normal.
- *   8. A ATIVIDADE continua sendo atualizada: a entrada de cache NÃO renova o
- *      TTL, então a validação autoritativa (que grava ULTIMA_ATIVIDADE)
- *      acontece no máximo a cada 60 s. Nenhuma sessão fica viva só pelo cache.
+ *   8. A ATIVIDADE continua sendo atualizada: no máximo a cada
+ *      CACHE_SESSAO_ATIVIDADE_MIN_SEGUNDOS, direto na linha conhecida (1
+ *      leitura de 1 linha + 1 escrita), sem reler a aba inteira. Sem isso a
+ *      sessão morreria enquanto o usuário continua usando o sistema (o
+ *      watchdog só dá 20 s de aviso antes do timeout).
  *   9. INVALIDAÇÃO: logout (`encerrarSessao`) e encerramento de sessões
  *      anteriores (`_encerrarSessoesAnteriores`) removem a entrada do token.
+ *
+ * DECISÃO DE PROJETO (o ponto que mais importa):
+ *   - A entrada de cache RENOVA o TTL quando renova a atividade, então ela
+ *     sobrevive enquanto o usuário usa o sistema. Por isso o payload carrega
+ *     `g` (o instante da ÚLTIMA VALIDAÇÃO AUTORITATIVA) e o cache hit força o
+ *     caminho autoritativo (leitura da SESSOES) no máximo a cada 60 s. Ou
+ *     seja: nenhuma sessão é autorizada só pelo cache por mais de 60 s.
+ *   - A atividade (`ult`) é renewada em intervalos curtos
+ *     (CACHE_SESSAO_ATIVIDADE_MIN_SEGUNDOS), com verificação da linha: se a
+ *     linha da SESSOES mudou (a faxina apaga linhas e desloca as demais), o
+ *     cache é descartado e a autoridade final decide.
  *
  * Limitação aceita e DOCUMENTADA: o CacheService é por SCRIPT (não por
  * execução), então a invalidação funciona entre usuários e dispositivos. Se o
@@ -360,11 +374,27 @@ function _lerCacheSessao(token) {
     return null;
   }
 }
+/** Grava (ou regrava) um payload já validado. TTL ≤ 60 s. NUNCA lança. */
+function _atualizarCacheSessao(token, payload) {
+  try {
+    if (!payload || typeof payload !== 'object') return false;
+    var t = String(token == null ? '' : token);
+    if (!t) return false;
+    var chave = _chaveCacheSessao(t);
+    var backend = _backendCacheSessao();
+    if (!chave || !backend) return false;
+    backend.put(chave, JSON.stringify(payload), _ttlCacheSessao());
+    return true;
+  } catch (e) {
+    // Cache indisponível não impede a autorização (o fluxo normal já validou).
+    return false;
+  }
+}
 /**
  * Grava uma validação POSITIVA. Recusa qualquer coisa que não seja uma sessão
  * ATIVA, dentro da validade e vinculada ao token informado.
  */
-function _gravarCacheSessao(token, sessao, agoraMs) {
+function _gravarCacheSessao(token, sessao, agoraMs, linha) {
   try {
     if (!sessao || !sessao.email) return false;
     if (String(sessao.status || '').trim().toUpperCase() !== STATUS_SESSAO_ATIVA) return false;
@@ -372,27 +402,23 @@ function _gravarCacheSessao(token, sessao, agoraMs) {
     if (!t) return false;
     var agora = Number(agoraMs) || new Date().getTime();
     var inicio = Number(sessao.dataInicio) || agora;
-    var vencimento = Number(sessao.vencimento) || (inicio + (VALIDADE_MAXIMA_SESSAO_HORAS * 3600000));
+    var vencimento = Number(sessao.vencimento) || (inicio + (VALIDIDADE_MAXIMA_SESSAO_HORAS * 3600000));
     if (!(agora < vencimento)) return false; // sessão vencida NÃO entra no cache
-    var chave = _chaveCacheSessao(t);
-    var backend = _backendCacheSessao();
-    if (!chave || !backend) return false;
     var payload = {
       v: 1,
       tk: _impressaoTokenSessao(t),
       em: String(sessao.email),
       st: STATUS_SESSAO_ATIVA,
       sid: String(sessao.idSessao || ''),
-      ult: agora,
+      ult: agora,          // última gravação de atividade
       ini: inicio,
       ven: vencimento,
       dsp: String(sessao.dispositivo || ''),
-      g: agora
+      g: agora,            // última validação AUTORITATIVA (leitura da SESSOES)
+      lin: Number(linha) || 0
     };
-    backend.put(chave, JSON.stringify(payload), _ttlCacheSessao());
-    return true;
+    return _atualizarCacheSessao(t, payload);
   } catch (e) {
-    // Cache indisponível não impede a autorização (o fluxo normal já validou).
     return false;
   }
 }
@@ -408,6 +434,34 @@ function _removerCacheSessao(token) {
   } catch (e) {
     // Falha ao remover é registrada: a entrada pode sobreviver até o TTL.
     Logger.log('P0-5: falha ao remover o cache de sessao: ' + (e && e.message ? e.message : e));
+    return false;
+  }
+}
+/**
+ * Renova a ATIVIDADE da sessão direto na linha conhecida (1 leitura de UMA
+ * linha + 1 escrita de UMA célula) — sem reler a aba SESSOES inteira.
+ * A linha é conferida antes da escrita: se a SESSOES mudou (a faxina apaga
+ * linhas e desloca as demais), o cache é descartado e a autoridade final
+ * decide. Devolve true só quando a atividade foi realmente gravada.
+ */
+function _renovarAtividadeSessao(payload, token, agoraMs) {
+  try {
+    if (!payload || typeof payload !== 'object') return false;
+    var lin = Number(payload.lin) || 0;
+    if (lin < 2) return false;
+    var t = String(token == null ? '' : token);
+    if (!t) return false;
+    var sh = _ssSigas().getSheetByName(ABA_SESSOES);
+    if (!sh) return false;
+    var lido = sh.getRange(lin, 1, 1, 7).getValues();
+    var row = (lido && lido[0]) ? lido[0] : null;
+    if (!row) return false;
+    if (String(row[COL_SESSAO_TOKEN] || '') !== t) return false;              // linha deslocada
+    if (String(row[COL_SESSAO_STATUS] || '').trim().toUpperCase() !== STATUS_SESSAO_ATIVA) return false;
+    sh.getRange(lin, COL_SESSAO_ULTIMA_ATIVIDADE + 1).setValue(new Date(Number(agoraMs) || new Date().getTime()));
+    return true;
+  } catch (e) {
+    Logger.log('P0-5: falha ao renovar a atividade da sessao: ' + (e && e.message ? e.message : e));
     return false;
   }
 }
@@ -440,6 +494,7 @@ function _cacheSessaoValido(payload, token, agoraMs) {
 // ####################################################################################
 // ############ BLOCO: CACHE DE VALIDAÇÃO DE SESSÃO (P0-5) - FINAL ###################
 // ####################################################################################
+// ####################################################################################
 function validarTokenSessao(token) {
 try {
 const t = String(token == null ? '' : token);
@@ -453,16 +508,40 @@ const agoraMs = agora.getTime();
 // Qualquer divergencia cai no fluxo normal (autoridade final).
 const payload = _lerCacheSessao(t);
 if (payload) {
+let usarCache = false;
 if (_cacheSessaoValido(payload, t, agoraMs)) {
+// (1) PERIODICIDADE DA VALIDACAO AUTORITATIVA: o cache nunca autoriza sozinho
+// por mais de 60s - depois disso o caminho autoritativo (leitura da SESSOES)
+// volta a mandar.
+if ((agoraMs - Number(payload.g || 0)) < (CACHE_SESSAO_TTL_TETO_SEGUNDOS * 1000)) {
+usarCache = true;
+// (2) ATIVIDADE: renova direto na linha conhecida (sem reler a aba), no
+// maximo a cada CACHE_SESSAO_ATIVIDADE_MIN_SEGUNDOS. Se a linha nao
+// confirmar o token, o cache e descartado e a autoridade final decide.
+if ((agoraMs - Number(payload.ult || 0)) >= (CACHE_SESSAO_ATIVIDADE_MIN_SEGUNDOS * 1000)) {
+if (_renovarAtividadeSessao(payload, t, agoraMs)) {
+payload.ult = agoraMs;
+_atualizarCacheSessao(t, payload);
+} else {
+usarCache = false;
+_removerCacheSessao(t);
+}
+}
+} else {
+_removerCacheSessao(t);
+}
+} else {
+// Payload inconsistente, expirado ou invalido: descarta e segue para a
+// autoridade final (leitura da aba SESSOES).
+_removerCacheSessao(t);
+}
+if (usarCache) {
 return {
 email: String(payload.em),
 idSessao: String(payload.sid || ''),
 dispositivo: String(payload.dsp || '')
 };
 }
-// Payload inconsistente, expirado ou invalido: descarta e segue para a
-// autoridade final (leitura da aba SESSOES).
-_removerCacheSessao(t);
 }
 const sheet = _ssSigas().getSheetByName(ABA_SESSOES);
 const dados = sheet.getDataRange().getValues();
@@ -482,7 +561,7 @@ status: STATUS_SESSAO_ATIVA,
 dispositivo: dados[i][COL_SESSAO_DISPOSITIVO],
 dataInicio: inicioMs,
 vencimento: inicioMs + (VALIDADE_MAXIMA_SESSAO_HORAS * 3600000)
-}, agoraMs);
+}, agoraMs, i + 1);
 return {
 email: dados[i][COL_SESSAO_EMAIL],
 idSessao: dados[i][COL_SESSAO_ID],
