@@ -43,7 +43,7 @@ também fica dentro de `#viewLicitacoes`, a regra ocultava sua coluna
 **Validade** da tabela principal de Licitações. Não alterar os seletores
 `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
 
-**Versão:** v35 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
+**Versão:** v37 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
 **Fonte canônica:** `sigasMemory.md`
 **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
 **HEAD do repositório:** `bb4739e` (**estado final do ciclo P0-5 + P0-6**, com a promoção para a versão 559 registrada; o `4167108` era o HEAD real quando este cabeçalho foi escrito pela primeira vez e já foi corrigido — **este commit de documentação vem logo depois**, então o HEAD real da branch `main` é o hash do último commit; este campo aponta para o commit de **código + promoção**) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@559`** (mesmo deployment ID e mesma URL `/exec`, **promovido de 557 → 558 → 559** em 11/11/2026 → **a produção agora serve o P0-5 + P0-6**; rollback = reverter o `versionNumber` para 557 (P0-4) ou 558 (mesmo código, sem as docs do fechamento)) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`** · **Implantação do HEAD fechado:** `AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng` = **`@557 - P0-4 fechado`**
@@ -308,17 +308,25 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 > configuração `ANYONE`/`USER_ACCESSING`. **Conteúdo servido = git HEAD byte-a-byte** (SHA-256 de
 > 18/18 arquivos).
 > **Rollback:** reverter o `versionNumber` do deployment para **557** (o histórico de versões do
-> Apps Script mantém a 557). ✅ `testarSistemaCompleto()` no editor
-> em 11/11/2026 11:14:57 (2ª execução, catálogo **v1.24**) → **646 asserções · 646 OK · 0 falhas ·
-> 38 casos · cobertura 103/103 (100%) · 275,66s** (a 1ª execução, v1.23, foi 626/626 em 336,61s); ✅ `validarCacheSessaoP05()` → **75/75 · 0 falhas · 19,01s**; ✅
-> `diagnosticarSistema()` **v4.24 → 24 ok / 4 avisos / 0 falhas** (28 testes; `cache_sessao` **ok**,
-> `avatar_p06` **ok** e `html_patch` **ok**) (os 4 avisos são de **dados
-> conhecidos**: cabeçalhos do BDPROCESSOS/BDBR fora do contrato, 3 referências duplicadas de
-> fornecedor, 2 pontos de semântica CANCELADO e as 2 funções órfãs já conhecidas —
-> `obterEmailSessao` e `testesFinalizar`). **Falta só a validação no navegador** (`/dev`:
-> login, menu, watchdog, leitura, logout, avatar), o caso `NAV-09` no módulo de navegador e a
-> conferência visual da coluna MARCA. **A produção continua intocada** — a promoção exige
-> autorização explícita do proprietário.
+> Apps Script mantém a 557).
+>
+> **Evidência no EDITOR (11/11/2026):** ✅ `testarSistemaCompleto()` (catálogo **v1.24**) →
+> **646 asserções · 646 OK · 0 falhas · 38 casos · cobertura 103/103 (100%) · 275,66s** (a 1ª
+> execução, v1.23, foi 626/626 em 336,61s); ✅ `validarCacheSessaoP05()` → **75/75 · 0 falhas ·
+> 19,01s**; ✅ `diagnosticarSistema()` **v4.24 → 24 ok / 4 avisos / 0 falhas** (28 testes;
+> `cache_sessao`, `avatar_p06` e `html_patch` **ok**; os 4 avisos são de **dados** conhecidos —
+> cabeçalhos do BDPROCESSOS/BDBR fora do contrato, 3 referências duplicadas de fornecedor, 2
+> pontos de semântica CANCELADO e as 2 funções órfãs já conhecidas `obterEmailSessao` e
+> `testesFinalizar`).
+>
+> **Evidência no NAVEGADOR (`/dev`, 11/11/2026):** blocos **A** (login, menu, avatar com atraso,
+> console limpo), **B** (watchdog ~21 min com "Permanecer", logout, acesso depois do logout, token
+> inválido), **C** (coluna **MARCA** visível, **Validade** continua oculta na tabela principal,
+> viewport estreito com rolagem horizontal) e **D** (tela `?page=testes` → "Testes do Navegador" →
+> **NAV-09 PASSOU 16/16**).
+>
+> **Único passo operacional restante:** a **fumaça pós-deploy** (§3.3 do `Agents.js`) na URL de
+> produção.
 
 #### P0-5 — cache de validação de sessão (`uteis.js` v1.14, `config.js` v1.14)
 
@@ -693,7 +701,9 @@ Agora os **20 blocos `<script>`** dos 7 HTMLs passam no `node --check` (antes: 1
      e o fallback de CDN foi exercitado de verdade.
 
 5. **P0-5 — Cache de validação de sessão** (`uteis.js`)
-   - **Status:** 🟡 **APLICADO e TESTADO LOCALMENTE (11/11/2026) — falta execução no editor e no `/dev`.** Código pronto: `uteis.js` v1.14, `config.js` v1.14 (constantes), diagnóstico v4.23, suíte v1.23 (`SESS-CACHE-01`). **NÃO promovido para a produção.**
+   - **Status:** ✅ **APLICADO, VALIDADO E EM PRODUÇÃO (11/11/2026)** — suíte v1.24
+     **646/646** (0 falhas, 38 casos) e `validarCacheSessaoP05()` **75/75** no editor, diagnóstico
+     `cache_sessao` **ok** (v4.24), navegador `/dev` validado e **produção na versão 559**. Código pronto: `uteis.js` v1.14, `config.js` v1.14 (constantes), diagnóstico v4.23, suíte v1.23 (`SESS-CACHE-01`). **NÃO promovido para a produção.**
    - **Ação feita:** guardar "token válido até X" por 60s no CacheService.
    - **Efeito:** elimina reads de SESSOES a cada ping do watchdog.
    - **Risco:** Médio — janela de 60s pode servir token recém-expirado.
@@ -724,7 +734,10 @@ Agora os **20 blocos `<script>`** dos 7 HTMLs passam no `node --check` (antes: 1
      estar no cache.
 
 6. **P0-6 — Avatar adiado** (todos os HTMLs)
-   - **Status:** 🟡 **APLICADO e TESTADO LOCALMENTE (11/11/2026) — falta validação no navegador.**
+   - **Status:** ✅ **APLICADO, VALIDADO E EM PRODUÇÃO (11/11/2026)** — contrato `AVATAR-01`
+     (66/66) e `NAV-09` (16/16 no navegador) verdes, diagnóstico `avatar_p06` **ok** (v4.24) e
+     bloco de navegador validado no `/dev` (ícone primeiro, foto depois, console limpo);
+     em produção desde 11/11/2026 (versão 559).
    - **Ação feita:** a carga do avatar saiu do `DOMContentLoaded` nas 4 telas que exibem avatar (menu + 3 módulos) e passou a esperar o sinal `sigasTelaPronta` (emitido quando a tela principal montou) + `requestIdleCallback` (rede de segurança de 3s). O bloco é **idêntico** nas 4 telas e fica na coluna 0 para que o caso `NAV-09` do módulo de navegador avalie a **fonte real** que vai para produção.
    - **Efeito:** 20% mais rápido na percepção de prontidão.
    - **Risco:** Baixo — puramente visual.
@@ -1620,7 +1633,7 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
 | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-6** — avatar adiado nas 4 telas (menu + 3 módulos): carga só depois do sinal `sigasTelaPronta` + `requestIdleCallback`; sem token, sem duplicidade, resposta de sessão antiga ignorada, fallback preservado e bloco idêntico nas 4 telas. `NAV-09` (módulo de navegador, avalia a fonte real), `AVATAR-01` na suíte v1.23 (66 asserções) e diagnóstico v4.23 (`avatar_p06`). Commits `c2f8f3b`, `5bca4ce` e `d1f1df9`. | Validar no navegador |
 | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **PROMOÇÃO FINAL (11/11/2026, 12:05):** o proprietário **rotacionou as credenciais do `clasp`** (revogou o `refresh_token` antigo por causa de uma exposição no log de uma ferramenta) e refez o login. O `.clasprc.json` **do projeto** ficou com o token revogado (`invalid_grant`) — foi **sincronizado** com o global (sem apagar nada do dono) e o `clasp status` voltou a listar **18/18** arquivos. Como o push das docs tinha entrado **depois** da versão 558, foi criada e promovida a **versão 559** ("P0-5 + P0-6 fechados — docs do fechamento"): a produção agora serve **byte-a-byte o git HEAD** (SHA-256 de 18/18). **Rollback:** 557 (P0-4) ou 558 (mesmo código). | Fumaça pós-deploy na URL de produção |
 | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **PROMOÇÃO PARA A PRODUÇÃO (11/11/2026, autorizado pelo proprietário):** o deployment `AKfycbwgfTogb7m-…` foi promovido da **versão 557** para a **versão 558** ("P0-5 + P0-6 fechados (cache de sessao + avatar adiado)") — **mesma URL `/exec`**, mesma configuração `ANYONE`/`USER_ACCESSING`. Antes do PUT, o conteúdo do servidor foi conferido **SHA-256 a SHA-256** com os 18 arquivos do workspace validado (**0 divergentes de 18**). **Rollback:** reverter o `versionNumber` para **557**. | Pós-deploy (§3.3 do Agents.js): fumaça na URL de produção |
-| 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-5 e P0-6 FECHADOS.** Bloco D confirmado: tela `?page=testes` → "Testes do Navegador" → **NAV-09 PASSOU 16/16** (no `/dev`, confirmado pelo proprietário). Blocos A, B e C também feitos no `/dev`. Com a suíte no editor (646/646, 0 falhas, 38 casos, 275,66s), o `validarCacheSessaoP05()` (75/75) e o `diagnosticarSistema()` v4.24 (24 ok / 4 avisos / 0 falhas), **os dois ciclos têm evidência real**. **A produção continua intocada** (v557 = P0-4): falta só a **autorização explícita** para promover (rollback = reverter o versionNumber para 557). | Decisão do proprietário sobre a promoção |
+| 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-5 e P0-6 FECHADOS.** <!-- HISTÓRICO DATADO (11/11/2026, ANTES da promoção) --> *(registro de 11/11/2026, **antes** da promoção: à produção; a promoção ocorreu no mesmo dia — ver a linha "PROMOÇÃO PARA A PRODUÇÃO" acima.)* Bloco D confirmado: tela `?page=testes` → "Testes do Navegador" → **NAV-09 PASSOU 16/16** (no `/dev`, confirmado pelo proprietário). Blocos A, B e C também feitos no `/dev`. Com a suíte no editor (646/646, 0 falhas, 38 casos, 275,66s), o `validarCacheSessaoP05()` (75/75) e o `diagnosticarSistema()` v4.24 (24 ok / 4 avisos / 0 falhas), **os dois ciclos têm evidência real**. **A produção continua intocada** (v557 = P0-4): falta só a **autorização explícita** para promover (rollback = reverter o versionNumber para 557). | Decisão do proprietário sobre a promoção |
 | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **`diagnosticarSistema()` v4.24 no editor (11/11/2026 11:28): 24 ok / 4 avisos / 0 falhas** (28 testes) — `cache_sessao` **ok**, `avatar_p06` **ok** e `html_patch` **ok** (o aviso de artefato de patch sumiu). Os 4 avisos são de dados conhecidos. **Causa da tela ainda travada no navegador:** o botão "Ambiente de Testes" abre `getScriptUrl()` = a URL em uso, e o teste estava sendo feito pela **produção** (implantação versionada = snapshot antigo, com o bug do `+`); a correção só está no `/dev`. Para evitar a reincidência, o `telaTestes.html` virou **v1.3** com a marca visível "(tela v1.3)" na barra de informações (aparece antes do boot). | Refazer o Bloco D pelo `/dev` |
 | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **2ª execução real da suíte no editor (11/11/2026 11:14:57, catálogo v1.24): 646 asserções · 646 OK · 0 falhas · 38 casos · cobertura 103/103 · 275,66s** — inclui o `HTML-01` 20/20 (guarda de artefato de patch), `SESS-CACHE-01` 75/75, `AVATAR-01` 66/66, `RUN-01` 79/79. Tempo caiu de 336s para 275s. | Reexecutar `diagnosticarSistema()` na v4.24 + **Bloco D** (`NAV-09` no navegador) |
 | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **Validação REAL NO EDITOR (resultado do proprietário):** `testarSistemaCompleto()` → **626 asserções · 626 OK · 0 falhas · 37 casos · cobertura 103/103 · 336,61s** (`SESS-CACHE-01` 75/75, `AVATAR-01` 66/66, `RUN-01` 79/79); `validarCacheSessaoP05()` → **75/75 · 0 falhas · 19,01s**; `diagnosticarSistema()` v4.23 → **23 ok / 4 avisos / 0 falhas**, com `cache_sessao` e `avatar_p06` **ok** (os 4 avisos são de dados: cabeçalhos BDPROCESSOS/BDBR, 3 refs duplicadas de fornecedor, 2 pontos de semântica CANCELADO e as 2 órfãs conhecidas). Teardowns confirmados no log. | Validação no navegador (`/dev`) + `NAV-09` + coluna MARCA |
@@ -1797,7 +1810,10 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   v23, checkpoint). `node --check`, `git diff --check` e escopo clasp 18/18 OK.
 - **Próximo lote:** **P0-4** (lazy load de jQuery/Select2/jsPDF/FontAwesome).
   P0-5 e P0-6 continuam pendentes; a validação visual da coluna MARCA no deploy
-  também.
+  também. *(texto congelado no histórico do ciclo de 10/11/2026 — **não** é o estado
+  atual: em 11/11/2026 o P0-5 e o P0-6 foram fechados, validados e promovidos
+  à produção, e a coluna MARCA foi conferida no navegador — ver a seção
+  "P0-5 e P0-6" acima.)*  <!-- HISTÓRICO DATADO (10/11/2026) -->
 
 ### P0-4 — FECHADO (11/11/2026)
 
