@@ -1,5 +1,11 @@
-<!-- ===TESTESNAVEGADOR.HTML | v1.1 - PARTIAL de telaTestes.html (casos puros do frontend) - INICIO === -->
+<!-- ===TESTESNAVEGADOR.HTML | v1.2 - PARTIAL de telaTestes.html (casos puros do frontend) - INICIO === -->
 <!--
+  v1.2 (11/11/2026) - P0-6: entra o caso NAV-09 (avatar adiado). Ele avalia o
+    codigo REAL do carregador de avatar (fonte extraida do servidor por
+    _testesFontesFrontend_ -> window.__TT_FONTES) num sandbox com servidor,
+    storage e DOM falsos: cobre carga sem token, chamada duplicada,
+    resposta de sessao antiga (logout) ignorada, erro de carga e ausencia
+    de foto (fallback visual).
   v1.1 (27/10/2026) — deixou de ser PÁGINA e virou PARTIAL (include):
     · sem DOCTYPE, html, head ou body: o conteúdo é injetado DENTRO de
       telaTestes.html por
@@ -88,7 +94,7 @@ function tnIgual(r, obtido, esperado, msg) {
    BLOCO 3 — CASOS DO NAVEGADOR (NAV-01..NAV-08)
    ############################################################################ */
 var TESTES_NAVEGADOR = {
-  versao: 'v1.1',
+  versao: 'v1.2',
   casos: [
     {
       id: 'NAV-01', modulo: 'NAVEGADOR', nome: 'escape HTML (esc)', severidade: 'media',
@@ -270,6 +276,97 @@ var TESTES_NAVEGADOR = {
         tnIgual(r, csv, '"a";"b"\r\n"c""d";"e;f"\r\n', '_ttMontarCsv(2 linhas)');
         tnIgual(r, _ttMontarCsv([]), '', '_ttMontarCsv(vazio)');
       }
+    },
+    {
+      id: 'NAV-09', modulo: 'NAVEGADOR', nome: 'avatar adiado (P0-6): carga tardia, sem token, sem duplicidade e resposta de sessão antiga ignorada', severidade: 'alta',
+      cobre: ['sigasCarregarAvatarTopo'],
+      codigoErro: 'E_AVATAR',
+      correcao: 'Manter o avatar adiado (P0-6): só carregar depois da tela principal estar pronta, nunca sem token, nunca com chamada duplicada e ignorar a resposta de uma sessão antiga (logout no meio do caminho). O fallback visual (ícone) precisa continuar quando não há foto.',
+      executar: function (r) {
+        var fontes = (typeof window !== 'undefined' && window.__TT_FONTES) ? window.__TT_FONTES : null;
+        if ((!fontes || typeof fontes !== 'object') && typeof estadoTela !== 'undefined' && estadoTela && estadoTela.fontesFrontend) {
+          fontes = estadoTela.fontesFrontend;
+        }
+        if (!fontes || !fontes.sigasCarregarAvatarTopo) {
+          tnOk(r, false, 'fonte de sigasCarregarAvatarTopo ausente — abra a tela pelo boot (testarAmbiente) antes de rodar');
+          return;
+        }
+        // ---- mocks: servidor, storage, window e alvo do DOM ----
+        var chamadas = [], okHandler = null, failHandler = null;
+        var googleFake = { script: { run: {
+          withSuccessHandler: function (fn) { okHandler = fn; return this; },
+          withFailureHandler: function (fn) { failHandler = fn; return this; },
+          obterMinhaFotoDataUrl: function (t) { chamadas.push(String(t)); return this; }
+        } } };
+        var storage = {
+          dados: {},
+          getItem: function (k) { return (this.dados[k] === undefined) ? null : this.dados[k]; },
+          setItem: function (k, v) { this.dados[k] = String(v); },
+          removeItem: function (k) { delete this.dados[k]; }
+        };
+        var winFake = { __sigasAvatarEstado: null };
+        var alvo = document.createElement('div');
+        alvo.className = 'user-icon';
+        var limparAlvo = function () { alvo.innerHTML = '<i class="fa-solid fa-user"></i>'; };
+        limparAlvo();
+        document.body.appendChild(alvo);
+        var carregar = null;
+        try {
+          carregar = new Function('google', 'localStorage', 'sessionStorage', 'document', 'window',
+            fontes.sigasCarregarAvatarTopo + '\nreturn sigasCarregarAvatarTopo;')(
+            googleFake, storage, storage, document, winFake);
+        } catch (e) {
+          tnOk(r, false, 'nao foi possivel avaliar a fonte real do avatar: ' + e.message);
+          try { document.body.removeChild(alvo); } catch (e2) { }
+          return;
+        }
+        var nImgs = function () { return alvo.querySelectorAll('img').length; };
+        try {
+          // 1) SEM TOKEN: nenhuma chamada ao servidor (fail-closed)
+          storage.removeItem('token_sessao');
+          tnIgual(r, carregar(), false, 'sem token a carga do avatar nao e feita');
+          tnIgual(r, chamadas.length, 0, 'sem token nao ha chamada ao servidor');
+          tnIgual(r, nImgs(), 0, 'sem token nenhum avatar e aplicado');
+
+          // 2) TOKEN VALIDO: a chamada sai (uma vez) e a foto e aplicada
+          storage.setItem('token_sessao', 'TOKEN_TESTE_NAV');
+          tnIgual(r, carregar(), true, 'com token a carga do avatar e disparada');
+          tnIgual(r, chamadas.length, 1, 'a carga do avatar sai para o servidor');
+          tnIgual(r, chamadas[0], 'TOKEN_TESTE_NAV', 'a carga usa o token da sessao');
+          // 3) SEM CHAMADA DUPLICADA: a segunda tentativa em voo e ignorada
+          carregar();
+          tnIgual(r, chamadas.length, 1, 'nao pode haver chamada duplicada enquanto a primeira esta em voo');
+          tnIgual(r, carregar(), false, 'a segunda chamada em voo e recusada');
+          if (okHandler) okHandler({ sucesso: true, foto: 'data:image/png;base64,AAA' });
+          tnIgual(r, nImgs(), 1, 'a foto e aplicada no icone do topo');
+
+          // 4) LOGOUT ANTES DA RESPOSTA: a resposta da sessao antiga e ignorada
+          limparAlvo();
+          winFake.__sigasAvatarEstado = null;
+          storage.setItem('token_sessao', 'TOKEN_TESTE_NAV_2');
+          tnIgual(r, carregar(), true, 'nova sessao dispara nova carga');
+          tnIgual(r, chamadas.length, 2, 'a nova sessao gera uma nova chamada');
+          storage.removeItem('token_sessao'); // logout antes da resposta chegar
+          if (okHandler) okHandler({ sucesso: true, foto: 'data:image/png;base64,BBB' });
+          tnIgual(r, nImgs(), 0, 'resposta de sessao antiga (logout) e ignorada');
+
+          // 5) ERRO DE CARREGAMENTO: nao quebra e libera a proxima tentativa
+          winFake.__sigasAvatarEstado = null;
+          storage.setItem('token_sessao', 'TOKEN_TESTE_NAV_3');
+          carregar();
+          if (failHandler) failHandler({ message: 'erro simulado' });
+          tnIgual(r, !!(winFake.__sigasAvatarEstado && winFake.__sigasAvatarEstado.pendente === false),
+            true, 'apos o erro de carga a proxima tentativa e liberada');
+          tnIgual(r, nImgs(), 0, 'erro de carga nao aplica avatar');
+
+          // 6) SEM FOTO: o fallback visual (ícone) permanece
+          if (okHandler) okHandler({ sucesso: true, foto: '' });
+          tnIgual(r, nImgs(), 0, 'sem foto o fallback visual e mantido (nenhuma imagem)');
+          tnIgual(r, alvo.querySelectorAll('i').length, 1, 'o icone do fallback continua na tela');
+        } finally {
+          try { document.body.removeChild(alvo); } catch (e3) { }
+        }
+      }
     }
   ]
 };
@@ -300,4 +397,4 @@ function testesExecutarNavegador() {
   return out;
 }
 </script>
-<!-- ===TESTESNAVEGADOR.HTML | v1.1 - PARTIAL de telaTestes.html (casos puros do frontend) - FINAL === -->
+<!-- ===TESTESNAVEGADOR.HTML | v1.2 - PARTIAL de telaTestes.html (casos puros do frontend) - FINAL === -->

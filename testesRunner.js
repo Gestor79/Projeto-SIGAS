@@ -284,7 +284,9 @@ function _testesExtrairFuncaoHtml_(nomeArquivo, nomeFuncao) {
 }
 /** Fontes canônicas para o teste de paridade do navegador (NAV-07). */
 function _testesFontesFrontend_() {
-  var alvos = ['esc', 'escJs', 'parseNumero', 'formatarMoedaBR', 'verificarPendEntregue', 'formatarDataDisplay'];
+  // P0-6: a fonte do carregador de avatar entra no contrato de paridade
+  // (o caso NAV-09 avalia o codigo REAL que vai para producao).
+  var alvos = ['esc', 'escJs', 'parseNumero', 'formatarMoedaBR', 'verificarPendEntregue', 'formatarDataDisplay', 'sigasCarregarAvatarTopo'];
   var out = {};
   alvos.forEach(function (n) { out[n] = _testesExtrairFuncaoHtml_('moduloLicitados', n); });
   return out;
