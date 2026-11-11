@@ -1206,6 +1206,14 @@
 //   oculta na tabela principal, viewport estreito com rolagem horizontal; `.rec-itens-table`
 //   **não** foi alterado) e D (tela `?page=testes` → "Testes do Navegador" → **NAV-09
 //   PASSOU 16/16**).
+//   **GANHO REAL DO P0-5 MEDIDO (11/11/2026, editor):** `cronometrarCacheSessaoP05()` (sem tocar
+//   em `uteis.js`) mediu **41,3 ms** com o cache (hit) contra **432,6 ms** pelo caminho antigo
+//   (leitura da SESSOES inteira + gravação de `ULTIMA_ATIVIDADE`, replicado no script de teste) →
+//   **90,5% de redução** por validação (391,3 ms; 10,5× mais rápido; pela mediana, 89,2%). O pior
+//   caso (cache miss, 1 a cada 60 s de uso contínuo) é **520 ms** (+20,2% vs o antigo — o overhead
+//   do CacheService). Saldo líquido ≈ **−695 ms por minuto de tela ativa** (≈ 42 s de servidor
+//   por hora de tela). Medido com a SESSOES em 51 linhas: o ganho % **cresce** com o volume (o
+//   caminho antigo é O(n), o cache é O(1)).
 //   **PROMOVIDO PARA A PRODUÇÃO** com autorização explícita do proprietário: v557 → v558 →
 //   **v559**, **mesma URL `/exec`**, conteúdo servidor **byte-a-byte igual ao git HEAD**
 //   (SHA-256 de 18/18 arquivos). **Rollback:** reverter o `versionNumber` para 557.
