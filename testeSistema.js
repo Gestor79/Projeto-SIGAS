@@ -308,7 +308,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.23';
+var TESTES_VERSAO = 'v1.24';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -397,7 +397,7 @@ function testesCatalogo_() {
     { id: 'MAN-01', modulo: 'MANUTENCAO_REPAROS', nome: 'Manutenção por SIMULAÇÃO (cancelar saldo) e diagnóstico de referências duplicadas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / diagnosticos.js', cobre: ['cancelarSaldoPendenteBdProcessos', 'diagnosticarReferenciasDuplicadas'], correcao: 'Manter a simulação sem gravação e a obrigatoriedade da lista de códigos (C47/C49).', executar: testarManutencaoEDiagsRep },
     { id: 'RUN-01', modulo: 'AMBIENTE_TESTES_F2_RUNNER', nome: 'Runner fatiado (Fase 2): boot do ambiente, guards ADMIN e ciclo iniciar→status→fatia→finalizar→limpeza', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TESTES_RUNNER', arquivo: 'testesRunner.js / telaTestes.html', cobre: ['testarAmbiente', 'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar', 'testesForcarLimpeza', 'testesRegistrarResultadosNavegador', '_testesChaveEstado_', '_testesLerEstado_', '_testesResumo_', '_testesNegado_', '_testesGarantirAbas_', '_testesGravarDetalhe_', '_testesLerHistorico_', '_testesLerDetalhes_', '_testesFontesFrontend_', '_testesExtrairFuncaoHtml_'], correcao: 'Restaurar o contrato do boot (testarAmbiente real com exigirLeitura) e o ciclo fatiado; dentro da suíte o run REUTILIZA a cópia temporária (nunca copiar a cópia nem mandá-la para a lixeira) e em produção a cópia isolada é obrigatória. Nunca rodar um run real sem chave interna de teste.', executar: testarRunnerFatiadoF2 },
     { id: 'SESS-CACHE-01', modulo: 'CACHE_SESSAO_P0_5', nome: 'P0-5: cache da validacao de sessao (chave por token, TTL 60s, vencimento/inatividade locais, invalidacao no logout)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TOKEN', arquivo: 'uteis.js (_chaveCacheSessao/_lerCacheSessao/_gravarCacheSessao/_removerCacheSessao/_cacheSessaoValido)', cobre: ['_chaveCacheSessao', '_lerCacheSessao', '_gravarCacheSessao', '_removerCacheSessao', '_cacheSessaoValido', '_backendCacheSessao', '_ttlCacheSessao', '_impressaoTokenSessao', '_atualizarCacheSessao', '_renovarAtividadeSessao'], correcao: 'Manter chave por token (nunca global), TTL no maximo de 60s, vencimento absoluto e inatividade conferidos localmente, armazenamento so de validacao POSITIVA e invalidacao no logout e no encerramento de sessoes anteriores. Erro do CacheService nunca pode virar autorizacao.', executar: testarCacheSessaoP05 },
-    { id: 'AVATAR-01', modulo: 'AVATAR_ADIADO_P0_6', nome: 'P0-6: avatar adiado (carga tardia, sem token, sem duplicidade, sessao antiga ignorada e fallback preservado)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_AVATAR', arquivo: 'menuPrincipal.html / moduloUsuarios.html / moduloLicitados.html / moduloFornecedores.html (sigasCarregarAvatarTopo)', cobre: [], correcao: 'Manter o avatar adiado nas 4 telas: carregar so depois da tela principal ficar pronta, nunca sem token, nunca duplicado, ignorar a resposta de uma sessao antiga e preservar o fallback visual. O comportamento em runtime e coberto pelo NAV-09.', executar: testarAvatarAdiadoP06 }
+    { id: 'HTML-01', modulo: 'HTML_ARTEFATO_PATCH', nome: 'Artefato de patch ou conflito de merge nos HTMLs/JS (tela de testes travada em Carregando...)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'telaTestes.html / HTMLs / testeSistema.js (_artefatosPatchNoArquivo)', correcao: 'Remover o artefato: um "+" colado no codigo quebra o JavaScript do <script> inteiro e a tela fica presa em Carregando. Rodar node --check nos blocos <script> antes de publicar.', executar: testarHtmlArtefatoPatch }, { id: 'AVATAR-01', modulo: 'AVATAR_ADIADO_P0_6', nome: 'P0-6: avatar adiado (carga tardia, sem token, sem duplicidade, sessao antiga ignorada e fallback preservado)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_AVATAR', arquivo: 'menuPrincipal.html / moduloUsuarios.html / moduloLicitados.html / moduloFornecedores.html (sigasCarregarAvatarTopo)', cobre: [], correcao: 'Manter o avatar adiado nas 4 telas: carregar so depois da tela principal ficar pronta, nunca sem token, nunca duplicado, ignorar a resposta de uma sessao antiga e preservar o fallback visual. O comportamento em runtime e coberto pelo NAV-09.', executar: testarAvatarAdiadoP06 }
   ];
 }
 
@@ -3198,6 +3198,93 @@ function testarAvatarAdiadoP06(rel) {
     'P0-6: a fonte do carregador de avatar deve ser enviada ao navegador (paridade do NAV-09)', mod, rel);
 }
 
+
+/**
+ * P0-6 (11/11/2026) — ARTEFATO DE PATCH NOS ARQUIVOS DO PROJETO.
+ *
+ * Defeito real que quebrou a tela ?page=testes: uma linha com "+" colada no
+ * <script> do telaTestes.html derrubou o JavaScript inteiro da tela (ela
+ * ficava presa em "Carregando..."). Nenhum guarda existia: a suíte e o
+ * diagnóstico olhavam para o SERVIDOR, nunca para a sintaxe do HTML.
+ *
+ * Este caso varre os 7 HTMLs e os 10 JS do projeto procurando:
+ *   - linha começando por "+" seguida de código (artefato de patch);
+ *   - marcadores de conflito de merge.
+ */
+function testarHtmlArtefatoPatch(rel) {
+  var mod = 'HTML_ARTEFATO_PATCH';
+  var htmls = ['index', 'menuPrincipal', 'moduloUsuarios', 'moduloLicitados', 'moduloFornecedores', 'telaTestes', 'testesNavegador'];
+  var js = ['config', 'uteis', 'diagnosticos', 'testeSistema', 'testesRunner', 'mdusuarios', 'mdFornecedores', 'mdlicitados', 'Agents', 'sigasMemory'];
+  var achados = 0;
+  htmls.forEach(function (n) {
+    var src = '';
+    try { src = HtmlService.createTemplateFromFile(n).getRawContent(); } catch (e) { }
+    _assert(!!src, 'P0-6: o HTML ' + n + ' deve ser legível', mod, rel);
+    var probs = _artefatosPatchNoArquivo(n + '.html', src);
+    achados += probs.length;
+    probs.forEach(function (p) { _assert(false, 'P0-6: ' + n + '.html ' + p, mod, rel); });
+  });
+  js.forEach(function (n) {
+    var src = '';
+    try { src = _testeFonteJsLocal_(n); } catch (e) { }
+    if (!src) { _assert(true, 'P0-6: fonte de ' + n + '.js não disponível no editor (guarda aplicável só aos HTMLs)', mod, rel); return; }
+    var probs = _artefatosPatchNoArquivo(n + '.js', src);
+    achados += probs.length;
+    probs.forEach(function (p) { _assert(false, 'P0-6: ' + n + '.js ' + p, mod, rel); });
+  });
+  _assert(achados === 0, 'P0-6: nenhum artefato de patch/conflito nos ' + (htmls.length + js.length) + ' arquivos do projeto', mod, rel);
+  // telaTestes.html tem de ter o publicador de fontes (NAV-09 depende dele)
+  var srcTestes = '';
+  try { srcTestes = HtmlService.createTemplateFromFile('telaTestes').getRawContent(); } catch (e) { }
+  _assert(srcTestes.indexOf('window.__TT_FONTES = estadoTela.fontesFrontend;') !== -1,
+    'P0-6: telaTestes.html deve publicar window.__TT_FONTES (o NAV-09 avalia a fonte real do avatar)', mod, rel);
+  _assert(srcTestes.indexOf('\n+') === -1, 'P0-6: telaTestes.html não pode ter linha começando com "+" (quebra o <script> inteiro)', mod, rel);
+}
+
+
+/**
+ * Lê o source de um .js do projeto SEM usar a Apps Script API (que está
+ * desativada): o próprio runtime expõe a função, então usamos
+ * Function.prototype.toString. Se a função não existir no runtime, devolve
+ * '' (o guarda é aplicado só aos HTMLs nesse caso).
+ */
+function _testeFonteJsLocal_(nome) {
+  try {
+    var G = (typeof globalThis !== 'undefined') ? globalThis : this;
+    var f = G[nome];
+    if (typeof f !== 'function') return '';
+    return String(Function.prototype.toString.call(f));
+  } catch (e) { return ''; }
+}
+
+/**
+ * ✅ P0-6 (11/11/2026) — GUARDA DE ARTEFATO DE PATCH NOS ARQUIVOS DO PROJETO.
+ *
+ * Origem do defeito: um patch colado por engano deixou a linha
+ * "+      window.__TT_FONTES = estadoTela.fontesFrontend;" dentro do
+ * `<script>` do telaTestes.html. Isso quebrou o JavaScript da tela INTEIRA
+ * (SyntaxError) e a tela ?page=testes ficava presa em "Carregando..."
+ * para sempre — sem nenhum guarda accusing (a suíte e o diagnóstico só
+ * olhavam para o SERVIDOR, nunca para a sintaxe do HTML).
+ *
+ * Esta guarda é simples e sem falso positivo: procura (a) linha começando
+ * por '+' seguida de código (artefato de patch) e (b) marcadores de conflito
+ * de merge. Ela roda no editor (suíte) e no diagnóstico.
+ */
+function _artefatosPatchNoArquivo(nomeArquivo, src) {
+  var probs = [];
+  var linhas = String(src || '').split('\n');
+  for (var i = 0; i < linhas.length; i++) {
+    var ln = linhas[i].replace(/\r$/, '');
+    if (/^\+\s{2,}[A-Za-z_$]/.test(ln)) {
+      probs.push('linha ' + (i + 1) + ': artefato de patch ("+" colado no codigo) -> ' + ln.trim().slice(0, 80));
+    }
+    if (/^(<<<<<<< |=======\s*$|>>>>>>> )/.test(ln)) {
+      probs.push('linha ' + (i + 1) + ': marca de conflito de merge -> ' + ln.trim().slice(0, 80));
+    }
+  }
+  return probs;
+}
 // ####################################################################################
 // ############ PONTOS DE ENTRADA PERMANENTES DE VALIDAÇÃO (antes snippets) ##########
 // ####################################################################################

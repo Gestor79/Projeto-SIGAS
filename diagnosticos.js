@@ -1,6 +1,6 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE - v4.23 (11/11/2026) - SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE - v4.24 (11/11/2026) - SOMENTE LEITURA (não grava nas abas)
  *
  * v4.22 - 11/11/2026: P0-6 — AVATAR ADIADO. Nasce o teste `avatar_p06`,
  *        que confere nas 4 telas que exibem avatar (menuPrincipal,
@@ -1096,6 +1096,34 @@ function _dtAvatarP06() {
   if (probs.length) return _dgFail('Contrato do avatar adiado (P0-6) violado (' + probs.length + ').', probs);
   return _dgOk('Avatar adiado (P0-6) nas 4 telas: carga tardia, sem token, sem duplicidade, resposta de sessao antiga ignorada e fallback preservado.');
 }
+
+/**
+ * ✅ P0-6 (11/11/2026) — ARTEFATO DE PATCH NOS HTMLs (somente leitura).
+ *
+ * Um patch colado por engano deixou a linha
+ * "+      window.__TT_FONTES = estadoTela.fontesFrontend;" dentro do
+ * `<script>` do telaTestes.html. Isso derrubou o JavaScript inteiro da tela
+ * (SyntaxError) e a tela ?page=testes ficava presa em "Carregando..."
+ * para sempre — sem nenhum guarda accusing, porque a suíte e o diagnóstico
+ * só olhavam para o SERVIDOR. A varredura usa o helper
+ * `_artefatosPatchNoArquivo` (definido em testeSistema.js, mesmo escopo).
+ */
+function _dtArtefatoPatch() {
+  var ARQS = ['index', 'menuPrincipal', 'moduloUsuarios', 'moduloLicitados', 'moduloFornecedores', 'telaTestes', 'testesNavegador'];
+  if (typeof _artefatosPatchNoArquivo !== 'function') {
+    return _dgWarn('Guarda de artefato de patch indisponivel (_artefatosPatchNoArquivo ausente no projeto).', []);
+  }
+  var probs = [], analisados = 0;
+  ARQS.forEach(function (a) {
+    var src = _dgFonteHtml(a);
+    if (src == null) { probs.push('📄 ' + a + '.html ilegível: não foi possível varrer artefatos de patch.'); return; }
+    analisados++;
+    var achados = _artefatosPatchNoArquivo(a + '.html', src);
+    achados.forEach(function (p) { probs.push('📄 ' + p); });
+  });
+  if (probs.length) return _dgFail('Artefato de patch/conflito em ' + probs.length + ' HTML(s) — o <script> inteiro quebra e a tela fica presa em Carregando.', probs);
+  return _dgOk('Nenhum artefato de patch ou conflito de merge nos ' + analisados + ' HTML(s) do projeto.');
+}
 // ############################# SUITE (LAZY) #############################
 function _dgSuite() {
   return [
@@ -1115,6 +1143,7 @@ function _dgSuite() {
     { id: 'sess_saude', cat: 'sessoes', nome: 'Saúde de SESSOES + trigger da faxina', fn: _dtSessoesSaude },
     { id: 'cache_sessao', cat: 'sessoes', nome: 'Cache de validação de sessão (P0-5)', fn: _dtCacheSessaoP05 },
     { id: 'avatar_p06', cat: 'infra', nome: 'Avatar adiado nas 4 telas (P0-6)', fn: _dtAvatarP06 },
+    { id: 'html_patch', cat: 'infra', nome: 'Artefato de patch nos HTMLs (tela travada em Carregando...)', fn: _dtArtefatoPatch },
     { id: 'usr_integ', cat: 'usuarios', nome: 'Integridade de LOGIN (ids/emails/permissões/hash)', fn: _dtUsuariosIntegridade },
     { id: 'fotos_saude', cat: 'usuarios', nome: 'Saúde das fotos de perfil (coluna F + Drive)', fn: _dtFotosSaude },
     { id: 'logs_saude', cat: 'logs', nome: 'Saúde e cobertura de auditoria em LOGS', fn: _dtLogsSaude },
@@ -1160,7 +1189,7 @@ function diagnosticarSistema(categoria, token) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.23 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' - SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.24 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' - SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');

@@ -254,9 +254,6 @@ function carregarAmbiente(token) {
       estadoTela.fontesFrontend = resp.fontesFrontend || {};
       // v1.2: publica as fontes extraídas do servidor para o caso NAV-07
       // (paridade real: helper do cliente x source de moduloLicitados.html).
-+      window.__TT_FONTES = estadoTela.fontesFrontend;
-      // v1.2: publica as fontes extraídas do servidor para o caso NAV-07
-      // (paridade real: helper do cliente x source de moduloLicitados.html).
       window.__TT_FONTES = estadoTela.fontesFrontend;
       // Renderizar UI
       renderizarInfoBar();
