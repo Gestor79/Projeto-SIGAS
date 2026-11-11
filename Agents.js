@@ -21,7 +21,7 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.44 - **P0-5 e P0-6 IMPLEMENTADOS, AGUARDANDO VALIDAÇÃO REAL** (11/11/2026): P0-5 = cache de validação de sessão (`uteis.js` v1.14, chave **por token**, só validação **POSITIVA**, vencimento absoluto e inatividade conferidos **localmente**, TTL **máximo de 60s** com teto absoluto, **renovação da `ULTIMA_ATIVIDADE` a cada 5s** (1 linha + 1 célula, sem reler a aba) e **validação autoritativa forçada a cada 60s**, invalidação no logout e em `_encerrarSessoesAnteriores`, `validarTokenSessao` como **autoridade final** e `_tokenRotaValido` **sem** bypass); P0-6 = **avatar adiado** nas 4 telas que exibem avatar (sinal `sigasTelaPronta` + `requestIdleCallback`: nunca sem token, nunca duplicado, resposta de sessão antiga ignorada, fallback preservado, bloco **idêntico** nas 4 telas). Testes: `SESS-CACHE-01` (75 asserções), `AVATAR-01` (66 asserções), `NAV-09` (navegador, avalia a fonte real); diagnóstico **v4.23** (`cache_sessao` + `avatar_p06`); suíte **v1.23** (37 casos, cobertura 103/103). Validação **local** por harness Node/VM (código real): **0 regressões** vs HEAD (469→542 asserções, mesmas falhas de mock); `node --check` 10/10 JS e 19/20 blocos `<script>` (1 falha pré-existente idêntica no HEAD); `git diff --check` limpo; `clasp push --force` **18/18** em 11/11/2026 09:53:54 (só `@HEAD`/`/dev`). **A PRODUÇÃO NÃO FOI TOCADA** (segue no deployment `AKfycbwgfTogb7m-...` = versão 557, que serve o P0-4): promoção só depois de suíte + diagnóstico no editor, validação no `/dev` (inclusive `NAV-09`) e conferência da coluna MARCA, **com autorização explícita do proprietário**. P0-1/P0-2/P0-3/P0-4 fechados.
+// - Versão do documento: 5.44 - **P0-5 e P0-6 IMPLEMENTADOS, AGUARDANDO VALIDAÇÃO REAL** (11/11/2026): P0-5 = cache de validação de sessão (`uteis.js` v1.14, chave **por token**, só validação **POSITIVA**, vencimento absoluto e inatividade conferidos **localmente**, TTL **máximo de 60s** com teto absoluto, **renovação da `ULTIMA_ATIVIDADE` a cada 5s** (1 linha + 1 célula, sem reler a aba) e **validação autoritativa forçada a cada 60s**, invalidação no logout e em `_encerrarSessoesAnteriores`, `validarTokenSessao` como **autoridade final** e `_tokenRotaValido` **sem** bypass); P0-6 = **avatar adiado** nas 4 telas que exibem avatar (sinal `sigasTelaPronta` + `requestIdleCallback`: nunca sem token, nunca duplicado, resposta de sessão antiga ignorada, fallback preservado, bloco **idêntico** nas 4 telas). Testes: `SESS-CACHE-01` (75 asserções), `AVATAR-01` (66 asserções), `NAV-09` (navegador, avalia a fonte real); diagnóstico **v4.23** (`cache_sessao` + `avatar_p06`); suíte **v1.23** (37 casos, cobertura 103/103). Validação **local** por harness Node/VM (código real): **0 regressões** vs HEAD (469→542 asserções, mesmas falhas de mock); `node --check` 10/10 JS e 19/20 blocos `<script>` (1 falha pré-existente idêntica no HEAD); `git diff --check` limpo; `clasp push --force` **18/18** em 11/11/2026 09:53:54 (só `@HEAD`/`/dev`). **Validação REAL NO EDITOR (11/11/2026):** `testarSistemaCompleto()` → **626 asserções · 626 OK · 0 falhas · 37 casos · cobertura 103/103 · 336,61s** (`SESS-CACHE-01` 75/75, `AVATAR-01` 66/66, `RUN-01` 79/79); `validarCacheSessaoP05()` → **75/75 · 0 falhas · 19,01s**; `diagnosticarSistema()` v4.23 → **23 ok / 4 avisos / 0 falhas**, com `cache_sessao` e `avatar_p06` **ok** (os 4 avisos são de dados conhecidos). **A PRODUÇÃO NÃO FOI TOCADA** (segue no deployment `AKfycbwgfTogb7m-...` = versão 557, que serve o P0-4): promoção só depois de suíte + diagnóstico no editor, validação no `/dev` (inclusive `NAV-09`) e conferência da coluna MARCA, **com autorização explícita do proprietário**. P0-1/P0-2/P0-3/P0-4 fechados.
 //   Ajustes aplicados em `moduloLicitados.html` (v2.8 mantida): (8) fornecedor do workspace
 //   aplicado aos itens sem fornecedor ao salvar Lote da nova ATA; (9) coluna MARCA na tabela
 //   "Itens da Ata" com largura fixa (table-layout: fixed, width: 12%, min-width: 100px, !important)
@@ -1158,14 +1158,15 @@
 //   depois). `clasp push --force` com **18/18 arquivos** em 11/11/2026 09:53:54 — **só
 //   para o `@HEAD` (`/dev`)**; a **produção não foi tocada** (segue servindo o P0-4 na
 //   versão 557 do deployment `AKfycbwgfTogb7m-...`).
-//   **PENDENTE DO PROPRIETÁRIO (bloqueia o fechamento):** `testarSistemaCompleto()` e
-//   `diagnosticarSistema()` no editor (totais reais anotados — a lição de 26-27/10: suíte
-//   verde no documento não é prova), `validarCacheSessaoP05()` no editor, validação no
-//   `/dev` (login, menu, watchdog, leitura, leitura com token inválido, logout, acesso
-//   depois do logout, avatar, console sem erro), o `NAV-09` no módulo de navegador e a
-//   conferência visual da coluna MARCA (5ª coluna da tabela principal continua sendo
-//   **Validade**; `.rec-itens-table` **não** foi alterado). **Promoção da produção só com
-//   autorização explícita do proprietário.**
+//   **JÁ EXECUTADO NO EDITOR (11/11/2026):** `testarSistemaCompleto()` → 626/626, 0 falhas,
+//   37 casos, 336,61s; `validarCacheSessaoP05()` → 75/75; `diagnosticarSistema()` v4.23 →
+//   23 ok / 4 avisos / 0 falhas (`cache_sessao` e `avatar_p06` ok).
+//   **PENDENTE DO PROPRIETÁRIO (bloqueia o fechamento) — só falta o navegador:**
+//   validação no `/dev` (login, menu, watchdog, leitura, leitura com token inválido,
+//   logout, acesso depois do logout, avatar, console sem erro), o `NAV-09` no módulo de
+//   navegador e a conferência visual da coluna MARCA (5ª coluna da tabela principal
+//   continua sendo **Validade**; `.rec-itens-table` **não** foi alterado). **Promoção da
+//   produção só com autorização explícita do proprietário.**
 //
 // ### 10.1 Lição principal do incidente 07/10
 //

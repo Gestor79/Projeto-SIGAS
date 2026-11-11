@@ -47,7 +47,7 @@
 // **Validade** da tabela principal de Licitações. Não alterar os seletores
 // `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
 //
-// **Versão:** v26 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
+// **Versão:** v27 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
 // **HEAD do repositório:** `3a91761` (**código dos ciclos P0-5 e P0-6**, incluindo a revisão do P0-5 da renovação da atividade — o commit de documentação vem depois deste; o `4167108` era o HEAD real quando o cabeçalho foi escrito e já foi corrigido) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@553`** (mesmo deployment ID e mesma URL `/exec`, **promovido para a versão 557** em 11/11/2026 → **a produção agora serve o P0-4**) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`** · **Implantação do HEAD fechado:** `AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng` = **`@557 - P0-4 fechado`**
@@ -296,11 +296,17 @@
 //
 // ### P0-5 e P0-6 — implementação, validação local e pendências (11/11/2026)
 //
-// > **Estado:** 🟡 **código pronto, testado localmente e enviado ao `@HEAD` (`/dev`) em 11/11/2026
-// > às 09:53:54 (18/18 arquivos).** **NÃO promovido para a produção.** Faltam a execução real
-// > da suíte no editor, o `diagnosticarSistema()` no editor e a validação no navegador (login,
-// > menu, watchdog, leitura, logout, avatar e coluna MARCA). O proprietário precisa rodar e
-// > devolver os resultados — até lá, **nenhum dos dois ciclos está FECHADO**.
+// > **Estado:** 🟡 **código pronto, VALIDADO NO EDITOR e enviado ao `@HEAD` (`/dev`) em 11/11/2026
+// > (18/18 arquivos).** **NÃO promovido para a produção.** ✅ `testarSistemaCompleto()` no editor
+// > em 11/11/2026 10:18:39 → **626 asserções · 626 OK · 0 falhas · 37 casos · cobertura 103/103
+// > (100%) · 336,61s**; ✅ `validarCacheSessaoP05()` → **75/75 · 0 falhas · 19,01s**; ✅
+// > `diagnosticarSistema()` v4.23 → **23 ok / 4 avisos / 0 falhas** (os 4 avisos são de **dados
+// > conhecidos**: cabeçalhos do BDPROCESSOS/BDBR fora do contrato, 3 referências duplicadas de
+// > fornecedor, 2 pontos de semântica CANCELADO e as 2 funções órfãs já conhecidas —
+// > `obterEmailSessao` e `testesFinalizar`). **Falta só a validação no navegador** (`/dev`:
+// > login, menu, watchdog, leitura, logout, avatar), o caso `NAV-09` no módulo de navegador e a
+// > conferência visual da coluna MARCA. **A produção continua intocada** — a promoção exige
+// > autorização explícita do proprietário.
 //
 // #### P0-5 — cache de validação de sessão (`uteis.js` v1.14, `config.js` v1.14)
 //
@@ -382,17 +388,30 @@
 // | Escopo do `clasp push` | **18/18 arquivos**, `verificar-escopo-clasp.ps1` **OK** |
 // | `clasp push --force` | **18 arquivos** em 11/11/2026 09:53:54 (somente `@HEAD`/`/dev`) |
 //
+// #### Validação REAL NO EDITOR (11/11/2026 — executada pelo proprietário)
+//
+// | Execução | Resultado |
+// |---|---|
+// | `testarSistemaCompleto()` (10:18:39 → 10:24:16) | **626 asserções · 626 OK · 0 falhas** · 37/37 casos ✅ · cobertura **103/103 (100%)** · **336,61s** · `SESS-CACHE-01` **75/75** (16,9s) · `AVATAR-01` **66/66** (0,2s) · `RUN-01` **79/79** · `ISO-01` 5/5 (cópia temporária, teardown OK) |
+// | `validarCacheSessaoP05()` (10:25:59 → 10:26:28) | **75/75 · 0 falhas** · 19,01s (ponto de entrada isolado do P0-5, roda na cópia do C48) |
+// | `diagnosticarSistema()` (10:27:16 → 10:27:56) | **v4.23** — **23 ok / 4 avisos / 0 falhas** (27 testes). `cache_sessao` **ok** e `avatar_p06` **ok**. Avisos (todos de **dados**, não de código): `infra_abas` (cabeçalhos do BDPROCESSOS col. 3/28/29 + BDBR +2 colunas), `forn_integ` (3 REFERÊNCIAS duplicadas — linhas 409/415/430), `proc_regras` (2 pontos: 8 linhas com STATUS CANCELADO sem empenho cancelado + 1 empenho CANCELADO com status vazio), `fn_orfas` (`obterEmailSessao` e `testesFinalizar` — as mesmas 2 de sempre, cobertas pelo `ORFAS-01`) |
+// | Higiene da execução | Teardowns confirmados no log: sessões temporárias, fornecedor 483, item 1160, item 17, ATA `TESTE_PROR_*`, usuário 10, foto e lixo do Drive removidos. As 2 linhas `P0-5: falha ao remover o cache de sessao: falha simulada no remove` no log são as **falhas simuladas** do próprio teste (prova do tratamento de erro) |
+// | C48 | `ISO-01` 5/5 — a suíte rodou na cópia temporária e o `finally` restaurou a produção |
+//
+// > ⚠️ **Tempo:** 336,61s contra o limite de 360s do editor. A variação entre execuções
+// > (197s → 339s → 336s) é maior que qualquer efeito do cache: **o tempo da suíte não serve
+// > como evidência de ganho de performance** (mesma lição do P0-1). O ganho real do P0-5 só
+// > aparece no tempo de tela, e ainda **não foi medido**.
+//
 // #### O que ainda depende do proprietário (bloqueios reais)
 //
-// 1. **`testarSistemaCompleto()` no editor** (suíte v1.23) — confirmar 0 falhas e anotar o total real
-//    de asserções (a lição de 26-27/10: "suíte verde" no documento não é prova).
-// 2. **`validarCacheSessaoP05()`** no editor (ponto de entrada isolado do P0-5, roda na cópia
-//    temporária do C48) — confirmar o caso `SESS-CACHE-01` verde no runtime real do Apps Script.
-// 3. **`diagnosticarSistema()` no editor** (v4.23) — confirmar 0 falhas e que `cache_sessao` e
-//    `avatar_p06` ficam **ok** (hoje eles só puderam ser executados no harness local).
-// 4. **Navegador (no `/dev`)**: login · menu · watchdog · leitura autorizada · leitura com token
-//    inválido · logout · tentativa de acesso depois do logout · **avatar carregado depois do boot**
-//    · ausência de erro no console.
+// 1. ~~**`testarSistemaCompleto()` no editor**~~ — **FEITO em 11/11/2026: 626/626, 0 falhas, 37 casos, 336,61s.**
+// 2. ~~**`validarCacheSessaoP05()`**~~ — **FEITO em 11/11/2026: 75/75, 0 falhas, 19,01s.**
+// 3. ~~**`diagnosticarSistema()` no editor**~~ — **FEITO em 11/11/2026: v4.23, 23 ok / 4 avisos / 0 falhas;
+//    `cache_sessao` e `avatar_p06` ok.** (Os 4 avisos são de dados conhecidos.)
+// 4. **Navegador (no `/dev`)** — **AINDA PENDENTE (única pendência técnica do ciclo)**: login · menu ·
+//    watchdog · leitura autorizada · leitura com token inválido · logout · tentativa de acesso depois
+//    do logout · **avatar carregado depois do boot** · ausência de erro no console.
 // 5. **Módulo de navegador**: rodar "Testes do Navegador" na tela `?page=testes` e devolver o
 //    resultado do `NAV-09` (que roda no navegador de verdade).
 // 6. **Coluna MARCA** da tabela "Itens da Ata" (pendência visual separada): conferir que a coluna
@@ -1517,6 +1536,7 @@
 // |---|---|---|---|
 // | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-5** — cache de validação de sessão em `uteis.js` v1.14 (chave por token, só validação positiva, vencimento absoluto e inatividade locais, TTL ≤ 60s com teto absoluto, invalidação no logout e no encerramento de sessões anteriores, `validarTokenSessao` como autoridade final e `_tokenRotaValido` sem bypass) + `config.js` v1.14 + diagnóstico v4.23 (`cache_sessao`) + suíte v1.23 (`SESS-CACHE-01`, 75 asserções). Commits `ad8a85d` e `afa6a3a`. | Validar no editor e no `/dev` |
 // | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-6** — avatar adiado nas 4 telas (menu + 3 módulos): carga só depois do sinal `sigasTelaPronta` + `requestIdleCallback`; sem token, sem duplicidade, resposta de sessão antiga ignorada, fallback preservado e bloco idêntico nas 4 telas. `NAV-09` (módulo de navegador, avalia a fonte real), `AVATAR-01` na suíte v1.23 (66 asserções) e diagnóstico v4.23 (`avatar_p06`). Commits `c2f8f3b`, `5bca4ce` e `d1f1df9`. | Validar no navegador |
+// | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **Validação REAL NO EDITOR (resultado do proprietário):** `testarSistemaCompleto()` → **626 asserções · 626 OK · 0 falhas · 37 casos · cobertura 103/103 · 336,61s** (`SESS-CACHE-01` 75/75, `AVATAR-01` 66/66, `RUN-01` 79/79); `validarCacheSessaoP05()` → **75/75 · 0 falhas · 19,01s**; `diagnosticarSistema()` v4.23 → **23 ok / 4 avisos / 0 falhas**, com `cache_sessao` e `avatar_p06` **ok** (os 4 avisos são de dados: cabeçalhos BDPROCESSOS/BDBR, 3 refs duplicadas de fornecedor, 2 pontos de semântica CANCELADO e as 2 órfãs conhecidas). Teardowns confirmados no log. | Validação no navegador (`/dev`) + `NAV-09` + coluna MARCA |
 // | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **Validação local do ciclo P0-5/P0-6:** `node --check` 10/10 JS e 19/20 blocos `<script>` (a 1ª falha é pré-existente, idêntica no HEAD); `git diff --check` limpo; **harness Node/VM** com o código real: `SESS-CACHE-01` 75/75, `AVATAR-01` 66/66, cobertura 103/103, diagnóstico `cache_sessao`/`avatar_p06` **ok**; comparativo HEAD × workspace **0 regressões** (469→542 asserções). `clasp push --force` **18 arquivos** (11/11/2026 09:53:54) só para o `@HEAD`. **Produção intocada.** | Editor + `/dev` + coluna MARCA |
 // | 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | v1 criada; `.claspignore` + `skipSubdirectories`; regra §1.3 no `Agents.js`; espelho `sigasMemory.js` | C01 |
 // | 20/10/2026 | OpenCode / DeepSeek V4.1 Flash | C01 corrigido (`COL_LIC_CONSUMIDOR + 1`); falta validar no Apps Script | C02 |
