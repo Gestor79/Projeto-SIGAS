@@ -1109,6 +1109,11 @@
 //   ("P0-5 + P0-6 fechados (cache de sessao + avatar adiado)") — **mesma URL `/exec`**.
 //   Conferência pré-PUT: conteúdo do servidor **SHA-256 idêntico** aos 18 arquivos do workspace
 //   validado. **Rollback:** reverter o `versionNumber` para 557.
+//   **GANHO REAL MEDIDO (11/11/2026 13:07):** `cronometrarCacheSessaoP05()` (sem tocar em
+//   `uteis.js`) — com cache (hit) **41,3 ms** vs caminho antigo **432,6 ms** → **90,5% de
+//   redução** por validação (391,3 ms; 10,5× mais rápido; pela mediana 89,2%); pior caso
+//   (cache miss) **520 ms**; saldo ≈ **−695 ms por minuto de tela ativa**. Detalhes, método e
+//   limites na memória (seção "Ganho real do P0-5 medido no editor").
 //   **FIM DO CICLO (11/11/2026):** **P0-5 e P0-6 FECHADOS.** O Bloco D foi confirmado
 //   (tela `?page=testes` → "Testes do Navegador" → **NAV-09 PASSOU 16/16**) e os blocos A, B
 //   e C foram feitos **no `/dev`** (confirmado pelo proprietário). Com a suíte no editor
