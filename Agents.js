@@ -1161,9 +1161,11 @@
 //   depois). `clasp push --force` com **18/18 arquivos** em 11/11/2026 09:53:54 — **só
 //   para o `@HEAD` (`/dev`)**; a **produção não foi tocada** (segue servindo o P0-4 na
 //   versão 557 do deployment `AKfycbwgfTogb7m-...`).
-//   **JÁ EXECUTADO NO EDITOR (11/11/2026):** `testarSistemaCompleto()` → 626/626, 0 falhas,
-//   37 casos, 336,61s; `validarCacheSessaoP05()` → 75/75; `diagnosticarSistema()` v4.23 →
-//   23 ok / 4 avisos / 0 falhas (`cache_sessao` e `avatar_p06` ok).
+//   **JÁ EXECUTADO NO EDITOR (11/11/2026):** `testarSistemaCompleto()` → **646/646, 0 falhas,
+//   38 casos, 275,66s** (v1.24, já inclui o `HTML-01` 20/20; a 1ª execução foi 626/626 em
+//   336,61s); `validarCacheSessaoP05()` → 75/75; `diagnosticarSistema()` v4.23 →
+//   23 ok / 4 avisos / 0 falhas (`cache_sessao` e `avatar_p06` ok) — **falta só reexecutar o
+//   diagnóstico na v4.24**, que soma o `html_patch`.
 //   **PENDENTE DO PROPRIETÁRIO (bloqueia o fechamento) — só falta o navegador:**
 //   validação no `/dev` (login, menu, watchdog, leitura, leitura com token inválido,
 //   logout, acesso depois do logout, avatar, console sem erro), o `NAV-09` no módulo de
