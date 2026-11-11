@@ -1,6 +1,17 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE - v4.20 (09/11/2026) - SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE - v4.21 (11/11/2026) - SOMENTE LEITURA (não grava nas abas)
+ *
+ * v4.21 - 11/11/2026: P0-5 — CACHE DE VALIDAÇÃO DE SESSÃO. Os 8 helpers
+ *        privados do cache (chave por token, leitura, gravação positiva,
+ *        invalidação e validação local do payload) entram no contrato de
+ *        funções (grupo `sessoes`) e nasce o teste `cache_sessao`, que
+ *        confere: existência dos helpers, TTL máximo de 60s, chave por
+ *        token, armazenamento só de validação POSITIVA, invalidação no
+ *        logout e em `_encerrarSessoesAnteriores`, fallback para
+ *        `validarTokenSessao` (autoridade final), ausência de senha/hash
+ *        no cache e preservação dos contratos de leitura e escrita.
+ *        Total do contrato: 101 funções. Nada mais mudou: 26 testes.
  * ARQUIVO ÚNICO: este conteúdo NÃO pode existir em outro .gs (busca global antes de colar).
  *
  * v4.20 - 09/11/2026: `_bootstrapApp(token)` entra no grupo `core/auth` do
@@ -267,7 +278,7 @@ function _dgCabecalhoConfere(valor, termos) {
 function _dgContratoFuncoes() {
   return {
     'core/auth': ['getScriptUrl', 'obterConstanteGlobal', '_bootstrapApp', 'processarLogin', 'processarLoginForcado', 'validarToken', 'obterDadosUsuarioFromToken', 'exigirSessao', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', '_configurarEmailProprietario', '_tokenRotaValido', '_resolverSpreadsheetId', 'alterarSenhaUsuario', 'encerrarSessao', 'obterEmailSessao'],
-    'sessoes': ['obterParametrosSessao', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'avaliarSessaoLinha', 'validarTokenSessao', '_verificarSessaoAtiva'],
+    'sessoes': ['obterParametrosSessao', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'avaliarSessaoLinha', 'validarTokenSessao', '_verificarSessaoAtiva', '_chaveCacheSessao', '_lerCacheSessao', '_gravarCacheSessao', '_removerCacheSessao', '_cacheSessaoValido', '_backendCacheSessao', '_ttlCacheSessao', '_impressaoTokenSessao'],
     'fotos': ['_extrairIdDriveDeUrl', '_fotoUrlServivel', '_uploadFotoParaDrive', '_deletarFotoAntigaDoDrive', '_fotoSniffMime', '_fotoBlobParaDataUrl', '_fotoBlobDoDrive', 'obterMinhaFotoDataUrl', 'obterFotoDataUrlPorId', 'obterFotosDataUrls', 'repararFotosUrl'],
     'usuarios': ['listarUsuarios', 'buscarUsuario', 'buscarUsuarioPorId', 'salvarUsuario', 'excluirUsuario', 'resetarSenhaUsuario', 'listarLogs', 'getLogOptions'],
     'licitados': ['listarRegistrosLicitados', 'buscarRegistroLicitadoPorId', 'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado', 'obterAnosLicitados', 'filtrarRegistrosLicitados', 'listarRecebimentos', 'getOfRecebimentoCompleta', 'confirmarRecebimento', 'obterAnosRecebimento', 'listarItensBR', 'buscarItemBRPorId', 'salvarItemBR', 'excluirItemBR', 'listarBDBRList', 'salvarItemBDBRList', 'excluirItemBDBRList'],
@@ -935,6 +946,88 @@ function _dtDiagGuard() {
     'Regra: token opcional como último parâmetro; no editor vale o proprietário.'
   ]);
 }
+/**
+ * ✅ P0-5 (11/11/2026) — CONTRATO DO CACHE DE VALIDAÇÃO DE SESSÃO.
+ *
+ * SOMENTE LEITURA: não grava na planilha nem no CacheService (só lê o source
+ * das funções e exercita os helpers puros da chave).
+ *
+ * Confere:
+ *   - existência dos 8 helpers privados do P0-5;
+ *   - TTL máximo de 60 s (configuração e teto absoluto);
+ *   - chave POR TOKEN (nunca global, nunca com o token em claro);
+ *   - armazenamento SOMENTE de validação POSITIVA;
+ *   - invalidação no logout (encerrarSessao) e em _encerrarSessoesAnteriores;
+ *   - fallback para validarTokenSessao (autoridade final) no cache ausente,
+ *     inválido, inconsistente ou com erro;
+ *   - ausência de senha/hash no payload do cache;
+ *   - preservação dos contratos de leitura e escrita (fail-closed).
+ */
+function _dtCacheSessaoP05() {
+  var probs = [];
+  var G = (typeof globalThis !== 'undefined') ? globalThis : this;
+  var helpers = ['_chaveCacheSessao', '_lerCacheSessao', '_gravarCacheSessao',
+    '_removerCacheSessao', '_cacheSessaoValido', '_backendCacheSessao',
+    '_ttlCacheSessao', '_impressaoTokenSessao'];
+  helpers.forEach(function (h) {
+    if (typeof G[h] !== 'function') probs.push('UTEIS.GS: helper do P0-5 "' + h + '()" AUSENTE.');
+  });
+  // TTL máximo de 60 s (janela extra de autorização).
+  if (typeof CACHE_SESSAO_TTL_SEGUNDOS !== 'number' || CACHE_SESSAO_TTL_SEGUNDOS <= 0) {
+    probs.push('CONFIG.GS: CACHE_SESSAO_TTL_SEGUNDOS ausente ou invalido (deve ser > 0 e <= 60).');
+  } else if (CACHE_SESSAO_TTL_SEGUNDOS > 60) {
+    probs.push('CONFIG.GS: CACHE_SESSAO_TTL_SEGUNDOS (' + CACHE_SESSAO_TTL_SEGUNDOS + 's) acima do maximo de 60s.');
+  }
+  if (typeof CACHE_SESSAO_TTL_TETO_SEGUNDOS !== 'number' || CACHE_SESSAO_TTL_TETO_SEGUNDOS <= 0) {
+    probs.push('CONFIG.GS: CACHE_SESSAO_TTL_TETO_SEGUNDOS ausente ou invalido (deve ser > 0 e <= 60).');
+  } else if (CACHE_SESSAO_TTL_TETO_SEGUNDOS > 60) {
+    probs.push('CONFIG.GS: CACHE_SESSAO_TTL_TETO_SEGUNDOS (' + CACHE_SESSAO_TTL_TETO_SEGUNDOS + 's) acima do maximo de 60s.');
+  }
+  // Chave por token (nunca global).
+  var t1 = 'DIAG_TOKEN_A_' + Date.now();
+  var t2 = 'DIAG_TOKEN_B_' + Date.now();
+  try {
+    var k1 = String(G['_chaveCacheSessao'](t1));
+    var k2 = String(G['_chaveCacheSessao'](t2));
+    if (!k1) probs.push('UTEIS.GS: _chaveCacheSessao() devolveu chave vazia.');
+    if (k1 === k2) probs.push('UTEIS.GS: a chave do cache de sessao precisa ser por token (nunca global).');
+    if (k1.indexOf(t1) !== -1) probs.push('UTEIS.GS: a chave do cache nao pode conter o token em claro.');
+  } catch (e) {
+    probs.push('UTEIS.GS: _chaveCacheSessao() lancou: ' + (e && e.message ? e.message : e));
+  }
+  // Fonte das funções protegidas.
+  var srcValidar = '', srcLogout = '', srcAnteriores = '', srcGravar = '', srcValido = '';
+  try { srcValidar = Function.prototype.toString.call(G['validarTokenSessao']); } catch (e2) { }
+  try { srcLogout = Function.prototype.toString.call(G['encerrarSessao']); } catch (e3) { }
+  try { srcAnteriores = Function.prototype.toString.call(G['_encerrarSessoesAnteriores']); } catch (e4) { }
+  try { srcGravar = Function.prototype.toString.call(G['_gravarCacheSessao']); } catch (e5) { }
+  try { srcValido = Function.prototype.toString.call(G['_cacheSessaoValido']); } catch (e6) { }
+  // Fallback para a autoridade final + gravação só do positivo.
+  if (srcValidar.indexOf('_lerCacheSessao(') === -1) probs.push('UTEIS.GS: validarTokenSessao nao consulta o cache do P0-5.');
+  if (srcValidar.indexOf('_cacheSessaoValido(') === -1) probs.push('UTEIS.GS: validarTokenSessao nao valida o payload localmente (vencimento/inatividade).');
+  if (srcValidar.indexOf('_gravarCacheSessao(') === -1) probs.push('UTEIS.GS: validarTokenSessao nao grava a validacao positiva no cache.');
+  if (srcValidar.indexOf('getDataRange') === -1) probs.push('UTEIS.GS: validarTokenSessao perdeu o caminho autoritativo (leitura da aba SESSOES).');
+  if (srcGravar.indexOf('STATUS_SESSAO_ATIVA') === -1) probs.push('UTEIS.GS: _gravarCacheSessao nao exige sessao ATIVA (so validacao positiva entra no cache).');
+  // Invalidação no logout e no encerramento de sessões anteriores.
+  if (srcLogout.indexOf('_removerCacheSessao(') === -1) probs.push('UTEIS.GS: encerrarSessao (logout) nao invalida o cache do token.');
+  if (srcAnteriores.indexOf('_removerCacheSessao(') === -1) probs.push('UTEIS.GS: _encerrarSessoesAnteriores nao invalida o cache dos tokens encerrados.');
+  // Checagens locais (vencimento absoluto e inatividade).
+  if (srcValido.indexOf('ven') === -1) probs.push('UTEIS.GS: _cacheSessaoValido nao confere o vencimento absoluto.');
+  if (srcValido.indexOf('TIMEOUT_INATIVIDADE_MINUTOS') === -1) probs.push('UTEIS.GS: _cacheSessaoValido nao confere a inatividade localmente.');
+  // Ausência de senha/hash no payload.
+  if (srcGravar.toLowerCase().indexOf('senha') !== -1) probs.push('UTEIS.GS: o cache de sessao nao pode guardar senha/hash.');
+  if (srcGravar.indexOf('COL_LOGIN_SENHA') !== -1) probs.push('UTEIS.GS: o cache de sessao nao pode ler a coluna SENHA.');
+  // Contratos de leitura e escrita preservados (fail-closed).
+  if (typeof FUNCOES_LEITURA_COM_GUARD === 'undefined' || !FUNCOES_LEITURA_COM_GUARD.length) probs.push('CONFIG.GS: FUNCOES_LEITURA_COM_GUARD ausente ou vazia.');
+  if (typeof FUNCOES_ESCRITA_COM_GUARD === 'undefined' || !FUNCOES_ESCRITA_COM_GUARD.length) probs.push('CONFIG.GS: FUNCOES_ESCRITA_COM_GUARD ausente ou vazia.');
+  var semSessao = null;
+  try { semSessao = G['validarTokenSessao'](''); } catch (e7) { }
+  if (semSessao !== null) probs.push('UTEIS.GS: validarTokenSessao("") deve devolver null (fail-closed).');
+  if (probs.length) return _dgFail('Contrato do cache de sessao (P0-5) violado (' + probs.length + ').', probs);
+  return _dgOk('Cache de sessao (P0-5): chave por token, TTL <= 60s, so validacao positiva, invalidacao no logout e no encerramento de sessoes anteriores.', [
+    'Contrato de 101 funcoes; 26 testes na suite de diagnostico.'
+  ]);
+}
 // ############################# SUITE (LAZY) #############################
 function _dgSuite() {
   return [
@@ -952,6 +1045,7 @@ function _dgSuite() {
     { id: 'manut_guard', cat: 'sessoes', nome: 'Guard das manutenções destrutivas (C03)', fn: _dtManutGuard },
     { id: 'html_guard', cat: 'infra', nome: 'HTMLs passam token nas leituras (C04)', fn: _dtHtmlGuard },
     { id: 'sess_saude', cat: 'sessoes', nome: 'Saúde de SESSOES + trigger da faxina', fn: _dtSessoesSaude },
+    { id: 'cache_sessao', cat: 'sessoes', nome: 'Cache de validação de sessão (P0-5)', fn: _dtCacheSessaoP05 },
     { id: 'usr_integ', cat: 'usuarios', nome: 'Integridade de LOGIN (ids/emails/permissões/hash)', fn: _dtUsuariosIntegridade },
     { id: 'fotos_saude', cat: 'usuarios', nome: 'Saúde das fotos de perfil (coluna F + Drive)', fn: _dtFotosSaude },
     { id: 'logs_saude', cat: 'logs', nome: 'Saúde e cobertura de auditoria em LOGS', fn: _dtLogsSaude },
@@ -997,7 +1091,7 @@ function diagnosticarSistema(categoria, token) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.20 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' - SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.21 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' - SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');

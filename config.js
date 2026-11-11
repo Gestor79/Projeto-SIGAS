@@ -1,7 +1,10 @@
 //====CONFIG.GS - INICIO =======================================================================================//
 /**
 * CONFIGURAÇÕES GLOBAIS DO SISTEMA SIGAS
-* v1.13.0 - Fase 2 do Ambiente de Testes: abas de histórico TESTES e
+ * v1.14.0 - P0-5 (11/11/2026): constantes do cache de validacao de sessao
+ *           (CACHE_SESSAO_TTL_SEGUNDOS=60 e o teto absoluto de 60s). A versao
+ *           exibida (VERSAO_SISTEMA) nao mudou: V.1.13.0.
+ * v1.13.0 - Fase 2 do Ambiente de Testes: abas de histórico TESTES e
 *           TESTES_DETALHES (criadas sob demanda pelo runner), rota ?page=testes
 *           no gate C21, guards das 7 funções públicas do runner (6 escritas
 *           com exigirSessao ADMIN + testarAmbiente com exigirLeitura) e o
@@ -264,6 +267,23 @@ const VALIDADE_MAXIMA_SESSAO_HORAS = 24;
 const AVISO_EXPIRACAO_SEGUNDOS = 20;         // D2: janela do modal "Permanecer"
 const RETENCAO_SESSOES_MORTAS_DIAS = 7;      // D4: purge só de EXPIRADA/ENCERRADA
 const LIMPEZA_SESSOES_HORA = 5;              // D4: trigger diário na janela 05h–06h
+
+// === P0-5 — CACHE DE VALIDAÇÃO DE SESSÃO (CacheService) ===
+// O cache guarda SOMENTE validações POSITIVAS de sessão, com chave por token
+// (hash do token — nunca uma chave global). O TTL é a janela extra de
+// autorização que o cache abre; por isso é curto e tem TETO ABSOLUTO.
+//
+// Regras (proprietário, 11/11/2026):
+//   - TTL máximo de 60 segundos;
+//   - o TTL gravado NUNCA pode passar do teto, mesmo que a constante de
+//     configuração seja alterada por engano;
+//   - o cache só vale se o payload for do MESMO token, ainda ATIVO, dentro
+//     da validade ABSOLUTA e sem inatividade (conferido localmente);
+//   - falha do CacheService NUNCA vira autorização: o fluxo normal
+//     (validarTokenSessao) continua sendo a autoridade final;
+//   - o cache é invalidado no logout e ao encerrar sessões anteriores.
+const CACHE_SESSAO_TTL_SEGUNDOS = 60;        // TTL efetivo do cache de sessão
+const CACHE_SESSAO_TTL_TETO_SEGUNDOS = 60;   // teto absoluto (não configurável por engano)
 
 // === PERMISSÕES ===
 const PERMISSAO_ADMIN = 'ADMIN';

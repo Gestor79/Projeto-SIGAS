@@ -210,6 +210,8 @@ try {
 sh.getRange(idx + 1, COL_SESSAO_STATUS + 1).setValue(STATUS_SESSAO_EXPIRADA);
 sh.getRange(idx + 1, COL_SESSAO_ULTIMA_ATIVIDADE + 1).setValue(new Date());
 registrarLog('SESSAO_EXPIRADA', row[COL_SESSAO_EMAIL] || 'SISTEMA', 'SISTEMA', 'SUCESSO', 'Motivo: ' + motivo + ' | Sessão: ' + row[COL_SESSAO_ID], '');
+// P0-5: sessao expirada nao pode ficar autorizada pela janela do cache.
+_removerCacheSessao(row[COL_SESSAO_TOKEN]);
 } catch (e) { Logger.log('_marcarSessaoExpirada: ' + e.message); }
 }
 // === P0 - INTERNA: nunca expor registrarSessao() ao google.script.run. ===
@@ -239,6 +241,9 @@ for (let i = 1; i < dados.length; i++) {
 if (dados[i][COL_SESSAO_EMAIL] === email && dados[i][COL_SESSAO_STATUS] === STATUS_SESSAO_ATIVA) {
 sheet.getRange(i + 1, COL_SESSAO_STATUS + 1).setValue(STATUS_SESSAO_ENCERRADA);
 sheet.getRange(i + 1, COL_SESSAO_ULTIMA_ATIVIDADE + 1).setValue(agora);
+// P0-5: invalida o cache do token encerrado - sem isso o token antigo
+// continuaria autorizado por ate 60s depois do novo login.
+_removerCacheSessao(dados[i][COL_SESSAO_TOKEN]);
 }
 }
 } catch (erro) {
@@ -270,16 +275,214 @@ registrarLog('ERRO', email, '_verificarSessaoAtiva', 'ERRO', erro.message, '');
 return null;
 }
 }
+// ####################################################################################
+// ############ BLOCO: CACHE DE VALIDAÇÃO DE SESSÃO (P0-5) - INÍCIO ##################
+// ####################################################################################
+/**
+ * ✅ P0-5 (11/11/2026) — CACHE DE VALIDAÇÃO DE SESSÃO (CacheService).
+ *
+ * Motivo: `validarTokenSessao()` lia a aba SESSOES INTEIRA a cada ping do
+ * watchdog e a cada leitura de tela (com o C04, toda leitura passa por ela).
+ * O cache corta essa leitura — mas só pode abrir uma janela pequena e
+ * verificável de autorização.
+ *
+ * REGRAS (proprietário, 11/11/2026) — todas implementadas aqui:
+ *   1. CHAVE POR TOKEN: derivada do SHA-256 do token. Nunca é global e o
+ *      token em claro nunca é gravado.
+ *   2. SÓ VALIDAÇÃO POSITIVA: nada de token inválido, sessão expirada ou
+ *      erro de cache no cache — e erro de cache NUNCA vira autorização.
+ *   3. O PAYLOAD carrega email, status, id da sessão, última atividade, data de
+ *      início e o VENCIMENTO ABSOLUTO (calculado) para a checagem local.
+ *   4. O VENCIMENTO ABSOLUTO é conferido LOCALMENTE (o TTL do CacheService
+ *      sozinho não basta): sessão que passou de VALIDADE_MAXIMA_SESSAO_HORAS
+ *      é rejeitada mesmo com a entrada de cache ainda viva.
+ *   5. A INATIVIDADE também é conferida localmente: se (agora − última
+ *      atividade) passou de TIMEOUT_INATIVIDADE_MINUTOS, não autoriza.
+ *   6. TTL MÁXIMO de 60 s (CACHE_SESSAO_TTL_TETO_SEGUNDOS), com teto absoluto
+ *      que nem configuração acidental consegue ultrapassar.
+ *   7. `validarTokenSessao()` continua sendo a AUTORIDADE FINAL: cache
+ *      ausente, inválido, inconsistente ou com erro cai no fluxo normal.
+ *   8. A ATIVIDADE continua sendo atualizada: a entrada de cache NÃO renova o
+ *      TTL, então a validação autoritativa (que grava ULTIMA_ATIVIDADE)
+ *      acontece no máximo a cada 60 s. Nenhuma sessão fica viva só pelo cache.
+ *   9. INVALIDAÇÃO: logout (`encerrarSessao`) e encerramento de sessões
+ *      anteriores (`_encerrarSessoesAnteriores`) removem a entrada do token.
+ *
+ * Limitação aceita e DOCUMENTADA: o CacheService é por SCRIPT (não por
+ * execução), então a invalidação funciona entre usuários e dispositivos. Se o
+ * `remove` falhar, a entrada pode sobreviver até o TTL (60 s) — a falha é
+ * registrada em log e nunca vira autorização.
+ *
+ * Nomes com "_" são privados no Apps Script: NÃO ficam expostos no
+ * google.script.run.
+ */
+// Backend do cache. Por padrão é o CacheService do script; os testes podem
+// injetar um backend falso pela variável _SIGAS_CACHE_SESSAO_BACKEND para
+// exercitar de verdade as falhas de get/put/remove.
+var _SIGAS_CACHE_SESSAO_BACKEND = null;
+function _backendCacheSessao() {
+  if (_SIGAS_CACHE_SESSAO_BACKEND) return _SIGAS_CACHE_SESSAO_BACKEND;
+  try { return CacheService.getScriptCache(); } catch (e) { return null; }
+}
+/** TTL efetivo: min(configurado, teto absoluto). Nunca 0 e nunca acima de 60 s. */
+function _ttlCacheSessao() {
+  var teto = Number(CACHE_SESSAO_TTL_TETO_SEGUNDOS) || 60;
+  var cfg = Number(CACHE_SESSAO_TTL_SEGUNDOS) || 0;
+  if (cfg > 0 && cfg < teto) return cfg;
+  return teto;
+}
+/** Chave POR TOKEN — derivada por hash. Nunca global, nunca com o token em claro. */
+function _chaveCacheSessao(token) {
+  var t = String(token == null ? '' : token);
+  if (!t) return '';
+  return 'sessao:v1:' + gerarHashSHA256('sigascache-sessao|' + t).substring(0, 32);
+}
+/** Impressão do token (SHA-256 parcial) — valida o vínculo payload <-> chave. */
+function _impressaoTokenSessao(token) {
+  var t = String(token == null ? '' : token);
+  if (!t) return '';
+  return gerarHashSHA256('sigascache-sessao-fp|' + t).substring(0, 16);
+}
+/** Leitura segura do cache. Devolve o payload ou null. NUNCA lança. */
+function _lerCacheSessao(token) {
+  try {
+    var chave = _chaveCacheSessao(token);
+    if (!chave) return null;
+    var backend = _backendCacheSessao();
+    if (!backend) return null;
+    var raw = backend.get(chave);
+    if (!raw) return null;
+    var obj = JSON.parse(raw);
+    if (!obj || typeof obj !== 'object') return null;
+    return obj;
+  } catch (e) {
+    // Falha do CacheService NUNCA autoriza: devolve null e o fluxo normal decide.
+    return null;
+  }
+}
+/**
+ * Grava uma validação POSITIVA. Recusa qualquer coisa que não seja uma sessão
+ * ATIVA, dentro da validade e vinculada ao token informado.
+ */
+function _gravarCacheSessao(token, sessao, agoraMs) {
+  try {
+    if (!sessao || !sessao.email) return false;
+    if (String(sessao.status || '').trim().toUpperCase() !== STATUS_SESSAO_ATIVA) return false;
+    var t = String(token == null ? '' : token);
+    if (!t) return false;
+    var agora = Number(agoraMs) || new Date().getTime();
+    var inicio = Number(sessao.dataInicio) || agora;
+    var vencimento = Number(sessao.vencimento) || (inicio + (VALIDADE_MAXIMA_SESSAO_HORAS * 3600000));
+    if (!(agora < vencimento)) return false; // sessão vencida NÃO entra no cache
+    var chave = _chaveCacheSessao(t);
+    var backend = _backendCacheSessao();
+    if (!chave || !backend) return false;
+    var payload = {
+      v: 1,
+      tk: _impressaoTokenSessao(t),
+      em: String(sessao.email),
+      st: STATUS_SESSAO_ATIVA,
+      sid: String(sessao.idSessao || ''),
+      ult: agora,
+      ini: inicio,
+      ven: vencimento,
+      dsp: String(sessao.dispositivo || ''),
+      g: agora
+    };
+    backend.put(chave, JSON.stringify(payload), _ttlCacheSessao());
+    return true;
+  } catch (e) {
+    // Cache indisponível não impede a autorização (o fluxo normal já validou).
+    return false;
+  }
+}
+/** Invalidação explícita do cache de um token. NUNCA lança. */
+function _removerCacheSessao(token) {
+  try {
+    var chave = _chaveCacheSessao(token);
+    if (!chave) return false;
+    var backend = _backendCacheSessao();
+    if (!backend) return false;
+    backend.remove(chave);
+    return true;
+  } catch (e) {
+    // Falha ao remover é registrada: a entrada pode sobreviver até o TTL.
+    Logger.log('P0-5: falha ao remover o cache de sessao: ' + (e && e.message ? e.message : e));
+    return false;
+  }
+}
+/**
+ * Validação LOCAL do payload (sem tocar a planilha).
+ * Verdadeiro somente se: payload do MESMO token, sessão ATIVA, dentro da
+ * validade ABSOLUTA e sem inatividade.
+ */
+function _cacheSessaoValido(payload, token, agoraMs) {
+  if (!payload || typeof payload !== 'object') return false;
+  if (Number(payload.v) !== 1) return false;
+  var t = String(token == null ? '' : token);
+  if (!t) return false;
+  if (String(payload.tk || '') !== _impressaoTokenSessao(t)) return false;
+  if (String(payload.st || '').trim().toUpperCase() !== STATUS_SESSAO_ATIVA) return false;
+  if (!payload.em) return false;
+  var ult = Number(payload.ult);
+  var ven = Number(payload.ven);
+  var ini = Number(payload.ini);
+  if (!isFinite(ult) || !isFinite(ven)) return false;
+  var agora = Number(agoraMs) || new Date().getTime();
+  // Vencimento absoluto conferido localmente (o TTL do CacheService não basta).
+  if (agora >= ven) return false;
+  // Inatividade conferida localmente (o cache não mantém viva uma sessão parada).
+  if ((agora - ult) > (TIMEOUT_INATIVIDADE_MINUTOS * 60000)) return false;
+  // Sanidade: o vencimento não pode ser anterior ao início da sessão.
+  if (isFinite(ini) && ini > 0 && ven < ini) return false;
+  return true;
+}
+// ####################################################################################
+// ############ BLOCO: CACHE DE VALIDAÇÃO DE SESSÃO (P0-5) - FINAL ###################
+// ####################################################################################
 function validarTokenSessao(token) {
 try {
+const t = String(token == null ? '' : token);
+// Fail-closed: token vazio nunca e sessao (antes podia casar com uma
+// linha de token em branco).
+if (!t) return null;
+const agora = new Date();
+const agoraMs = agora.getTime();
+// P0-5: cache POR TOKEN (TTL <= 60s). So vale como validacao POSITIVA do
+// MESMO token, sessao ATIVA, dentro da validade ABSOLUTA e sem inatividade.
+// Qualquer divergencia cai no fluxo normal (autoridade final).
+const payload = _lerCacheSessao(t);
+if (payload) {
+if (_cacheSessaoValido(payload, t, agoraMs)) {
+return {
+email: String(payload.em),
+idSessao: String(payload.sid || ''),
+dispositivo: String(payload.dsp || '')
+};
+}
+// Payload inconsistente, expirado ou invalido: descarta e segue para a
+// autoridade final (leitura da aba SESSOES).
+_removerCacheSessao(t);
+}
 const sheet = _ssSigas().getSheetByName(ABA_SESSOES);
 const dados = sheet.getDataRange().getValues();
-const agora = new Date();
 for (let i = 1; i < dados.length; i++) {
 if (dados[i][COL_SESSAO_TOKEN] === token && dados[i][COL_SESSAO_STATUS] === STATUS_SESSAO_ATIVA) {
 const av = avaliarSessaoLinha(dados[i], agora);
 if (av.expirada) { _marcarSessaoExpirada(sheet, i, dados[i], av.motivo); return null; }
 sheet.getRange(i + 1, COL_SESSAO_ULTIMA_ATIVIDADE + 1).setValue(agora);
+// P0-5: guarda a validacao POSITIVA por no maximo 60s (chave por token).
+// A entrada NAO renova o TTL: a validacao autoritativa acima (que grava
+// ULTIMA_ATIVIDADE) volta a acontecer no maximo a cada 60s.
+const inicioMs = av.inicio ? av.inicio.getTime() : agoraMs;
+_gravarCacheSessao(t, {
+email: dados[i][COL_SESSAO_EMAIL],
+idSessao: dados[i][COL_SESSAO_ID],
+status: STATUS_SESSAO_ATIVA,
+dispositivo: dados[i][COL_SESSAO_DISPOSITIVO],
+dataInicio: inicioMs,
+vencimento: inicioMs + (VALIDADE_MAXIMA_SESSAO_HORAS * 3600000)
+}, agoraMs);
 return {
 email: dados[i][COL_SESSAO_EMAIL],
 idSessao: dados[i][COL_SESSAO_ID],
@@ -295,6 +498,7 @@ return null;
 }
 function encerrarSessao(token) {
 try {
+const t = String(token == null ? '' : token);
 const sheet = _ssSigas().getSheetByName(ABA_SESSOES);
 const dados = sheet.getDataRange().getValues();
 const agora = new Date();
@@ -303,12 +507,19 @@ if (dados[i][COL_SESSAO_TOKEN] === token && dados[i][COL_SESSAO_STATUS] === STAT
 sheet.getRange(i + 1, COL_SESSAO_STATUS + 1).setValue(STATUS_SESSAO_ENCERRADA);
 sheet.getRange(i + 1, COL_SESSAO_ULTIMA_ATIVIDADE + 1).setValue(agora);
 registrarLog('LOGOUT', dados[i][COL_SESSAO_EMAIL], 'Encerramento de sessão', 'SUCESSO', 'Sessão encerrada: ' + dados[i][COL_SESSAO_ID], '');
+// P0-5: invalidacao explicita do cache no logout - o token encerrado nao
+// pode continuar autorizado pela janela de 60s do cache.
+_removerCacheSessao(t);
 return true;
 }
 }
+// Token inexistente: nenhuma sessao foi encerrada e NENHUM cache positivo pode
+// ser criado para ele; a entrada antiga e descartada.
+_removerCacheSessao(t);
 return false;
 } catch (erro) {
 registrarLog('ERRO', 'SISTEMA', 'encerrarSessao', 'ERRO', erro.message, '');
+try { _removerCacheSessao(String(token == null ? '' : token)); } catch (e2) { }
 return false;
 }
 }
@@ -762,6 +973,11 @@ function exigirAdminManutencao(token) {
  * Fail-closed: token vazio, inexistente, com status ≠ ATIVA ou expirado => false.
  * É o guard que impede que ?page=menu/usuarios/licitados/fornecedores sirva a
  * tela interna a qualquer visitante do Web App (access: ANYONE).
+ *
+ * P0-5 (11/11/2026): este gate NAO usa o cache de sessao de proposito. A rota
+ * interna e fail-closed e deve ler a SESSOES de verdade; dar a ela um bypass
+ * pelo cache criaria uma janela de autorizacao desnecessaria na fronteira do
+ * Web App (access: ANYONE).
  */
 function _tokenRotaValido(token) {
   try {
