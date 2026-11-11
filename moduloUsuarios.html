@@ -2027,20 +2027,34 @@ el('sigasWdOk').addEventListener('click', function () { clearTok(); goLogin(); }
 WD.log('watchdog v2.6 iniciado');
 })();
 // ✅ v2.6 — AVATAR DO TOPO via DATA URL + object-fit INLINE (imunidade a CSS ausente)
-(function () {
-function aplicarAvatarTopo() {
-var token = localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao');
-if (!token) return;
+// ✅ P0-6 (11/11/2026) — AVATAR ADIADO: a foto deixa de competir com a
+// renderização inicial da tela. A chamada só sai depois que a tela principal
+// está pronta (sinal `sigasTelaPronta` + idle do navegador, com rede de
+// segurança por tempo). Regras: NUNCA sem token, NUNCA chamada duplicada, a
+// resposta de uma sessão antiga (logout/troca de sessão) é ignorada e o
+// fallback visual (ícone) é preservado quando não há foto ou a carga falha.
+function sigasCarregarAvatarTopo() {
+var st = window.__sigasAvatarEstado;
+if (!st) { st = { pendente: false, token: '' }; window.__sigasAvatarEstado = st; }
+var token = '';
+try { token = localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao') || ''; } catch (e) { token = ''; }
+if (!token) return false;
+if (st.pendente) return false;
+st.pendente = true;
+st.token = token;
 google.script.run.withSuccessHandler(function (r) {
+st.pendente = false;
+var atual = '';
+try { atual = localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao') || ''; } catch (e) { atual = ''; }
+if (atual !== token) return;
 if (!r || !r.sucesso || !r.foto) return;
 var alvos = document.querySelectorAll('.user-icon, .user-avatar');
 for (var i = 0; i < alvos.length; i++) {
 (function (elAlvo) {
 if (elAlvo.querySelector('img')) return;
 var img = document.createElement('img');
-img.src = r.foto; // data URL — nenhuma requisição externa
+img.src = r.foto;
 img.alt = 'Foto do usuário';
-// ✅ v2.6: crop sem distorção garantido por style inline (prioridade máxima)
 img.style.cssText = 'width:100%;height:100%;object-fit:cover;object-position:center;border-radius:50%;display:block;';
 img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); var ic = elAlvo.querySelector('i'); if (ic) ic.style.display = ''; };
 var icone = elAlvo.querySelector('i');
@@ -2048,12 +2062,36 @@ if (icone) icone.style.display = 'none';
 elAlvo.appendChild(img);
 })(alvos[i]);
 }
-}).withFailureHandler(function () {}).obterMinhaFotoDataUrl(token);
+}).withFailureHandler(function () { st.pendente = false; }).obterMinhaFotoDataUrl(token);
+return true;
 }
-window.aplicarAvatarTopo = aplicarAvatarTopo;
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', aplicarAvatarTopo);
-else aplicarAvatarTopo();
-})();
+function sigasAgendarAvatarTopo() {
+if (window.__sigasAvatarAgendado) return;
+window.__sigasAvatarAgendado = true;
+var disparou = false;
+var disparar = function () {
+if (disparou) return;
+disparou = true;
+try { window.removeEventListener('sigasTelaPronta', disparar); } catch (e) { }
+var rodar = function () { try { sigasCarregarAvatarTopo(); } catch (e2) { } };
+if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(rodar, { timeout: 800 });
+else window.setTimeout(rodar, 250);
+};
+window.addEventListener('sigasTelaPronta', disparar);
+window.setTimeout(disparar, 3000);
+}
+function sigasNotificarTelaPronta() {
+try {
+window.dispatchEvent(new CustomEvent('sigasTelaPronta'));
+} catch (e) {
+try { var ev = document.createEvent('Event'); ev.initEvent('sigasTelaPronta', true, true); window.dispatchEvent(ev); } catch (e2) { }
+}
+}
+window.aplicarAvatarTopo = sigasCarregarAvatarTopo;
+window.agendarAvatarTopo = sigasAgendarAvatarTopo;
+window.sigasNotificarTelaPronta = sigasNotificarTelaPronta;
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { sigasAgendarAvatarTopo(); });
+else sigasAgendarAvatarTopo();
   </script>
   <!-- ############################################################ -->
   <!-- ############ BLOCO: SESSÃO WATCHDOG - FINAL ################ -->
@@ -2118,6 +2156,8 @@ else aplicarAvatarTopo();
               // Testes só aparece para ADMIN (nasce oculto no HTML).
               var btnTestesAdmin = document.getElementById('btnAbrirTestes');
               if (btnTestesAdmin) btnTestesAdmin.style.display = (u.permissao === 'ADMIN') ? '' : 'none';
+// P0-6: a tela principal está pronta — o avatar pode ser carregado (adiado).
+if (window.sigasNotificarTelaPronta) window.sigasNotificarTelaPronta();
             }
             carregarUsuarios();
           }).withFailureHandler(function(e){ showFatalError("Erro usuário: " + e.message); }).obterDadosUsuarioFromToken(token);
