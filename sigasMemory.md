@@ -1980,7 +1980,19 @@ continua em **18/18**.
 - **o Google bloqueia login em navegador automatizado** (porta de depuração /
   headless): a saída é o login em **2 tempos** — janela normal sem automação
   (o perfil guarda a sessão) e depois o mesmo perfil com automação. Tentar
-  logar pelo robô com `--headed` **não** resolve.
+  logar pelo robô com `--headed` **não** resolve;
+- **ONDE O APP REAL MORA** (descoberta de 12/11/2026, e a razão da lição do
+  ciclo P0-4): o app do SIGAS fica a **TRÊS níveis** de iframe —
+  `main` (container `script.google.com/macros/s/<ID>/dev`) → `#sandboxFrame`
+  (`n-XXX-script.googleusercontent.com/userCodeAppPanel`) → `#userHtmlFrame`
+  (**o app**, mesma origem do wrapper). Cada nível é cross-origin ⇒ OOPIF ⇒
+  sessão CDP própria, e o `userHtmlFrame` **não** aparece na árvore de frames
+  da sessão principal. A solução que funciona: anexar a sessão do wrapper
+  (`Target.getTargets` + `Target.attachToTarget`) e alcançar o app por
+  **`contentDocument`** (é same-origin com o wrapper). Sem isso, o robô
+  enxerga um documento de 2 KB e conclui — errado — que o app não carregou;
+- `Target.setAutoAttach` **não** é confiável para 3 níveis: anexar por
+  `Target.getTargets` é determinístico;
 
 ---
 

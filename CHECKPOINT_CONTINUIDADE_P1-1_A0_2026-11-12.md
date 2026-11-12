@@ -331,22 +331,24 @@ porque o `aplicarFiltrosCliente` do front **não trata** `#fDataIni`/`#fDataFim`
 O hook das chamadas ao servidor é *best effort* e serve só ao relatório.
 
 **Estado validado localmente:** sobe o Chrome (157.0.8103.78), conecta no
-CDP, navega, **detecta o desvio para o login do Google** e dá a remedição
-certa; sai com **código 2** nesse cenário; **não deixa processo Chrome
-órfão**; `node --check` OK. **Duas execuções consecutivas: código 2 e zero
-Chrome remanescente.**
+CDP, navega e **encontra o app real**. **O `--selftest` PASSOU com código 0**
+(12/11/2026): `SELFTEST: PASSOU — frame do app: iframe:…` · origem do app
+`https://n-…-script.googleusercontent.com` · `temToken: false` (o login do
+**SIGAS** ainda não foi feito). Sem sessão Google ele sai com **código 2** e a
+remediação exata; **não deixa processo Chrome órfão** (duas execuções
+seguidas: zero remanescente); `node --check` OK.
 
-**Ajustes depois da 1ª tentativa de uso (12/11/2026):**
-- o comando com o **placeholder** `--url "<URL do /dev>"` falhava com
-  *"Cannot navigate to invalid URL"*. Agora o robô **rejeita o placeholder
-  ANTES de subir o navegador**, com a URL do `@HEAD` e o comando completo na
-  mensagem; e a URL do `@HEAD` passou a ser o **padrão** (basta omitir
-  `--url`);
-- o Chrome **re-lança processos**: matar o PID inicial não levava os outros
-  junto (o PID inicial pode já ter morrido). A limpeza agora é: `Browser.close`
-  pelo CDP → `taskkill /T /F` → **sempre** um filtro por `--user-data-dir`
-  (que nunca toca o Chrome do dono);
-- a rota `/dev` era duplicada (`/dev/dev`): a base agora normaliza o sufixo.
+**Descoberta decisiva — ONDE O APP REAL MORA (explica a lição do P0-4):**
+o app fica a **TRÊS níveis** de iframe:
+`main` (container `script.google.com/macros/s/<ID>/dev`) → `#sandboxFrame`
+(`n-…-script.googleusercontent.com/userCodeAppPanel`) → **`#userHtmlFrame`
+(o app)**. Cada nível é cross-origin ⇒ OOPIF ⇒ sessão CDP própria, e o
+`userHtmlFrame` **não** aparece na árvore de frames da sessão principal — o
+robô via um documento de 2 KB e concluía (errado) que o app não carregara.
+**Solução:** anexar a sessão do wrapper (`Target.getTargets` +
+`Target.attachToTarget`) e alcançar o app por **`contentDocument`** (é
+same-origin com o wrapper). O `Target.setAutoAttach` **não** é confiável
+nesse nível.
 
 **Pendências do robô:**
 1. **O proprietário faz o login do Google (uma vez), em janela NORMAL:**
@@ -355,8 +357,10 @@ Chrome remanescente.**
    ```
    (o robô abre o Chrome sem automação; faça login e **feche a janela**;
    ele então reabre com automação e confirma que a sessão ficou salva)
-2. **Primeira execução completa** (V1–V8) com `SIGAS_EMAIL`/`SIGAS_SENHA` no
-   ambiente — o relatório é arquivado aqui.
+   → **JÁ FEITO** (o perfil está autenticado; o `--selftest` passou).
+2. **Primeira execução completa** (V1–V8) — precisa de credencial do **SIGAS**
+   (`SIGAS_EMAIL`/`SIGAS_SENHA` no ambiente) ou de um `SIGAS_TOKEN` de sessão
+   ativa. O relatório é arquivado aqui.
 3. O mesmo robô é usado na comparação **antes/depois** do A1.
 
 **Lições da construção (registradas na memória):** `**/dev**` dentro de
