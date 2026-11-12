@@ -1967,12 +1967,21 @@
 //   que os outros arquivos;
 // - o `fetch` global do Node (undici) mantém sockets vivos: o processo **não
 //   encerra sozinho** — chamar `process.exit(codigo)` explicitamente;
-// - no Windows, matar o Chrome pai **não** mata os subprocessos: usar
-//   `taskkill /PID <pid> /T /F`;
+// - **placeholder de URL**: o `--url "<URL do /dev>"` copiado do documento é
+//   inválido — o robô agora **rejeita antes de subir o navegador**, com a URL
+//   do `@HEAD` e o comando completo na mensagem; e a URL do `@HEAD` é o
+//   **padrão**, então basta **omitir** `--url`;
+// - no Windows, o Chrome **re-lança processos**: matar o PID inicial **não**
+//   leva os outros junto, e o PID inicial pode já ter morrido. A ordem que
+//   funciona é (1) `Browser.close` pelo próprio CDP, (2) `taskkill /T /F` pelo
+//   PID, (3) **sempre** um filtro por `--user-data-dir` (PowerShell +
+//   `Win32_Process`), que nunca toca o Chrome do dono;
 // - o `DevToolsActivePort` do perfil pode estar **obsoleto** de uma execução
 //   anterior: apagá-lo antes de subir o navegador;
 // - contexto CDP (`executionContextId`) **fica obsoleto** na navegação:
-//   tratar `Runtime.executionContextDestroyed` e reavaliar.
+//   tratar `Runtime.executionContextDestroyed` e reavaliar;
+// - `/dev` do container-bound: a rota é `<deployment>/dev?page=…`; normalizar a
+//   base **removendo** o `/dev` final para não duplicar (`/dev/dev`).
 //
 // ---
 //

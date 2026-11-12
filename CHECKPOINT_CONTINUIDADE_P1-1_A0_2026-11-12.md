@@ -325,13 +325,27 @@ O hook das chamadas ao servidor é *best effort* e serve só ao relatório.
 **Estado validado localmente:** sobe o Chrome (157.0.8103.78), conecta no
 CDP, navega, **detecta o desvio para o login do Google** e dá a remedição
 certa; sai com **código 2** nesse cenário; **não deixa processo Chrome
-órfão** (usa `taskkill /T /F`); `node --check` OK.
+órfão**; `node --check` OK. **Duas execuções consecutivas: código 2 e zero
+Chrome remanescente.**
+
+**Ajustes depois da 1ª tentativa de uso (12/11/2026):**
+- o comando com o **placeholder** `--url "<URL do /dev>"` falhava com
+  *"Cannot navigate to invalid URL"*. Agora o robô **rejeita o placeholder
+  ANTES de subir o navegador**, com a URL do `@HEAD` e o comando completo na
+  mensagem; e a URL do `@HEAD` passou a ser o **padrão** (basta omitir
+  `--url`);
+- o Chrome **re-lança processos**: matar o PID inicial não levava os outros
+  junto (o PID inicial pode já ter morrido). A limpeza agora é: `Browser.close`
+  pelo CDP → `taskkill /T /F` → **sempre** um filtro por `--user-data-dir`
+  (que nunca toca o Chrome do dono);
+- a rota `/dev` era duplicada (`/dev/dev`): a base agora normaliza o sufixo.
 
 **Pendências do robô:**
 1. **O proprietário roda uma vez** com `--headed` para autenticar o perfil:
    ```powershell
-   node smoke-p1-1\robo-smoke.mjs --url "https://script.google.com/macros/s/AKfycbygVz44T4n_n189_LnmJa_qDeu8rMnf0SVoJ5mzSOYQ/dev" --headed --selftest
+   node smoke-p1-1\robo-smoke.mjs --headed --selftest
    ```
+   (a URL do `@HEAD` já é o padrão — pode omitir `--url`)
 2. **Primeira execução completa** (V1–V8) com `SIGAS_EMAIL`/`SIGAS_SENHA` no
    ambiente — o relatório é arquivado aqui.
 3. O mesmo robô é usado na comparação **antes/depois** do A1.
