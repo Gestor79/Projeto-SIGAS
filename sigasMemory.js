@@ -1892,6 +1892,88 @@
 //   mexer em `config.js` exigiria atualizar todos os consumidores no mesmo ciclo,
 //   conforme a regra de colunas posicionais).
 //
+// - [ ] **C51 — Robô Smoke P1-1 (automatização do checklist V1–V8).**
+//   **Implementado em 12/11/2026** (decisão do proprietário: *"a partir do
+//   próximo ciclo, V1–V8 devem ser executados por um robô automatizado… não
+//   aceitar nova confirmação manual como critério único"*). **Ferramenta LOCAL**
+//   em `smoke-p1-1/` — dirige o Chrome pelo DevTools Protocol com **ZERO
+//   dependência npm**, produz relatório JSON + Markdown, prints de evidência,
+//   console completo, PDFs baixados e **código de saída** (0 = tudo passou,
+//   1 = alguma verificação falhou, 2 = erro de infraestrutura).
+//   **Não** é versionado (o `.perfil` guarda a sessão do Google — é credencial —
+//   e os relatórios carregam dados de operação) e **não** entra no push do
+//   clasp (`verificar-escopo-clasp.ps1` continua em **18/18**). Ver a seção
+//   "Robô Smoke P1-1" acima.
+//   **Pendente:** (1) o proprietário rodar **uma vez** com `--headed` para
+//   autenticar o perfil no Google (o `/dev` exige sessão Google); (2) a primeira
+//   execução **completa** do checklist (V1–V8) pelo robô, com o relatório
+//   arquivado no checkpoint; (3) o reuso para a comparação **antes/depois** do
+//   A1.
+//
+// ---
+//
+// ## Robô Smoke P1-1 — automação do checklist V1–V8 (criado em 12/11/2026)
+//
+// > **Por que:** o checklist **V1–V8** passou a ser critério de aceite do ciclo
+// > P1-1. Feito à mão, ele não é repetível, não deixa evidência e não falha com
+// > código de saída. **Decisão do proprietário (12/11/2026):** "a partir do
+// > próximo ciclo, V1–V8 devem ser executados por um robô automatizado, com
+// > relatório JSON/Markdown, evidências, console, downloads de PDF e código de
+// > saída de falha. **Não aceitar nova confirmação manual como critério único.**"
+//
+// **Onde:** `smoke-p1-1/` (LOCAL, **não rastreado**, fora do escopo do clasp).
+// Arquivos: `robo-smoke.mjs` (o robô) e `LEIA-ME.md` (como usar).
+//
+// **Como funciona:** dirige o **Chrome/Edge pelo DevTools Protocol** usando
+// **apenas o `WebSocket` e o `fetch` globais do Node** — **ZERO dependência npm**
+// (sem `package.json`, sem `node_modules`, sem Playwright). Por isso é compatível
+// com o C05/C34: a pasta não traz artefato Node.
+//
+// **Perfil persistente:** `smoke-p1-1/.perfil` guarda a **sessão do Google**.
+// **O `/dev` exige usuário Google autenticado** — sem isso o Chrome desvia para
+// `accounts.google.com` e o robô sai com **código 2** e a remedição exata.
+// Roda-se **uma vez** com `--headed` para fazer o login; depois é automático e
+// headless.
+//
+// **O que ele faz:** V1 (Recebidos não vazio) · V2 (badge `X de Y`, Y > 0) ·
+// V3 (4 selects populados) · V4 (6 cards com valor) · V5 (filtro com data
+// **no servidor**) · V6 (filtros de texto) · V7 (console sem `Uncaught`/
+// `TypeError`/`PROMISE_REJECT`) · V8 (PDF gerado e baixado).
+//
+// **Prova do V5 sem instrumentar o servidor:** a janela de datas **impossível**
+// zera a tabela — e só o `filtrarRegistrosLicitados` (servidor) consegue isso,
+// porque o `aplicarFiltrosCliente` do front **não trata** `#fDataIni`/`#fDataFim`.
+//
+// **Saída:** `smoke-p1-1/relatorios/<timestamp>/` com `relatorio.json`,
+// `relatorio.md`, `evidencias/V*.png` e `pdfs/*.pdf`.
+// **Códigos de saída:** `0` tudo passou · `1` alguma verificação falhou ·
+// `2` erro de infraestrutura.
+//
+// **Reuso no A1:** o mesmo robô roda **antes** e **depois** do A1 (dois
+// `relatorio.json` comparáveis) e complementa o probe de tempo da suíte
+// (`LEIT-01`).
+//
+// **Segurança:** o robô é **somente leitura** (troca de aba, filtros, Limpar,
+// PDF gerado no cliente). Ele **não** fica versionado porque `.perfil` guarda
+// credencial e os relatórios carregam dados de operação. O `.gitignore` tem
+// `smoke-p1-1/`; o `.claspignore` bloqueia subpastas ⇒ `verificar-escopo-clasp.ps1`
+// continua em **18/18**.
+//
+// **Lições da construção (12/11/2026):**
+// - `**/dev**` dentro de um comentário de bloco **encerra o comentário** (a
+//   sequência `*/`): usar `` `/dev` `` em comentários;
+// - o `node --check` **não** aceita `.mjs` como ESM — usar `.mjs` (sempre ESM,
+//   independente do `package.json`) e validar com `node --check` do mesmo jeito
+//   que os outros arquivos;
+// - o `fetch` global do Node (undici) mantém sockets vivos: o processo **não
+//   encerra sozinho** — chamar `process.exit(codigo)` explicitamente;
+// - no Windows, matar o Chrome pai **não** mata os subprocessos: usar
+//   `taskkill /PID <pid> /T /F`;
+// - o `DevToolsActivePort` do perfil pode estar **obsoleto** de uma execução
+//   anterior: apagá-lo antes de subir o navegador;
+// - contexto CDP (`executionContextId`) **fica obsoleto** na navegação:
+//   tratar `Runtime.executionContextDestroyed` e reavaliar.
+//
 // ---
 //
 // ## Histórico de execução

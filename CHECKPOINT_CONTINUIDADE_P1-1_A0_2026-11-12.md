@@ -276,14 +276,73 @@ Como consequência o baseline real é **pior** do que projetei e o **ganho do A1
 | **aba Recebimento (abrir)** | **470.938** | **319.280** | **−32,2 %** |
 | **filtro com data** | 286.443 | **63.338** | **−77,9 %** |
 
-### 7.5 `/dev` — **PENDENTE**
+### 7.5 `/dev` — **V1–V8 PASSARAM (execução manual, 12/11/2026)**
 
-| Item | Valor |
+| Verificação | Resultado |
 |---|---|
-| Aba Recebidos — tabela, badge, selects, cards | _pendente_ |
-| Filtro com data (V5 — caminho do servidor) | _pendente_ |
-| Console sem `Uncaught` (V7) | _pendente_ |
-| Atalho de console (`A0> N [...]`) | _pendente_ |
+| **V1** Recebidos não vazio | ✅ PASSOU |
+| **V2** badge `X de Y` | ✅ PASSOU |
+| **V3** 4 selects populados | ✅ PASSOU |
+| **V4** 6 cards | ✅ PASSOU |
+| **V5** filtro com data | ✅ PASSOU |
+| **V6** filtros de texto | ✅ PASSOU |
+| **V7** console | ✅ PASSOU |
+| **V8** PDF | ✅ PASSOU |
+
+> **Ressalva do proprietário (12/11/2026):** *"Esta execução foi manual e
+> serve apenas para fechar o A0. A partir do próximo ciclo, V1–V8 devem ser
+> executados por um robô automatizado, com relatório JSON/Markdown, evidências,
+> console, downloads de PDF e código de saída de falha. **Não aceitar nova
+> confirmação manual como critério único.**"*
+> Por isso o **Robô Smoke P1-1** foi criado (aba 7.7). A execução manual
+> **vale** como evidência do A0, mas **não** substitui o robô a partir de
+> agora.
+
+### 7.7 Robô Smoke P1-1 — **CRIADO** (12/11/2026), 1ª execução completa **PENDENTE**
+
+**Onde:** `smoke-p1-1/` — **local, não rastreado, fora do escopo do clasp**
+(`verificar-escopo-clasp.ps1` segue **18/18**). `robo-smoke.mjs` + `LEIA-ME.md`.
+
+**Como:** dirige o **Chrome/Edge pelo DevTools Protocol** usando só o
+`WebSocket` e o `fetch` globais do Node — **ZERO dependência npm** (sem
+`package.json`, sem `node_modules`): compatível com C05/C34.
+
+**Entrega:** relatório **JSON + Markdown**, **prints** por verificação,
+**console** completo, **PDFs** baixados e **código de saída**
+(`0` tudo passou · `1` verificação falhou · `2` erro de infraestrutura).
+
+**Descoberta que moldou o desenho:** o `/dev` **exige sessão Google
+autenticada** — sem ela o Chrome desvia para `accounts.google.com`. O robô
+usa **perfil persistente** (`smoke-p1-1/.perfil`): a **1ª** execução é
+`--headed` para o proprietário fazer o login; as seguintes são automáticas e
+headless. Sem sessão, ele sai com **código 2** e a remedição exata.
+
+**Prova do V5 sem instrumentar o servidor:** a janela de datas **impossível**
+zera a tabela — e só o `filtrarRegistrosLicitados` (servidor) consegue isso,
+porque o `aplicarFiltrosCliente` do front **não trata** `#fDataIni`/`#fDataFim`.
+O hook das chamadas ao servidor é *best effort* e serve só ao relatório.
+
+**Estado validado localmente:** sobe o Chrome (157.0.8103.78), conecta no
+CDP, navega, **detecta o desvio para o login do Google** e dá a remedição
+certa; sai com **código 2** nesse cenário; **não deixa processo Chrome
+órfão** (usa `taskkill /T /F`); `node --check` OK.
+
+**Pendências do robô:**
+1. **O proprietário roda uma vez** com `--headed` para autenticar o perfil:
+   ```powershell
+   node smoke-p1-1\robo-smoke.mjs --url "https://script.google.com/macros/s/AKfycbygVz44T4n_n189_LnmJa_qDeu8rMnf0SVoJ5mzSOYQ/dev" --headed --selftest
+   ```
+2. **Primeira execução completa** (V1–V8) com `SIGAS_EMAIL`/`SIGAS_SENHA` no
+   ambiente — o relatório é arquivado aqui.
+3. O mesmo robô é usado na comparação **antes/depois** do A1.
+
+**Lições da construção (registradas na memória):** `**/dev**` dentro de
+comentário de bloco **encerra o comentário** (a sequência `*/`); o `fetch`
+global (undici) impede o processo de encerrar → `process.exit` explícito; no
+Windows, matar o Chrome pai não mata os subprocessos → `taskkill /T /F`; o
+`DevToolsActivePort` pode estar obsoleto → apagá-lo antes; contexto CDP
+fica obsoleto na navegação → tratar `executionContextDestroyed`.
+
 
 ### 7.6 Veredito — **A0 AINDA NÃO FECHADO** (decisão do proprietário, 12/11/2026)
 
@@ -291,19 +350,22 @@ Como consequência o baseline real é **pior** do que projetei e o **ganho do A1
 |---|---|
 | Código do A0 | ✅ **validado** (665/666, todos os 38 casos anteriores verdes; diagnóstico 24/4/0; equivalência byte a byte) |
 | Caso `LEIT-01` | ✅ **corrigido** (v1.26, agora v1.27 com o probe de tempo) — era bug do teste; falta **1 reexecução** |
-| `/dev` | ⏳ **pendente** (V1–V8) |
-| **A0** | ⛔ **ABERTO** — o proprietário **não** o considera fechado ainda |
+| `/dev` V1–V8 | ✅ **PASSARAM todos** (execução **manual**, 12/11) — válido como evidência do A0, mas **não** como critério a partir de agora |
+| **Robô Smoke P1-1** | 🛠️ **criado e validado localmente** — falta a 1ª execução completa (perfil Google + login do SIGAS) |
+| **A0** | ⛔ **ABERTO** — falta a suíte **666/666** e a **1ª execução do robô** |
 | **A1** | ⛔ **BLOQUEADO** |
 
-> **Decisão do proprietário (12/11/2026):** *"O A0 ainda não deve ser considerado
-> fechado porque faltam duas evidências finais: (1) reexecutar a suíte v1.26
-> após a correção do teste, esperando 666/666, 0 falhas; (2) validar no `/dev`
-> o checklist V1–V8, principalmente V1 (Recebidos não vazio), V5 (filtro com
-> data), filtros, ordenação, cards, badge, PDFs e console."*
+> **Decisão do proprietário (12/11/2026):** *"O A0 ainda não deve ser
+> considerado fechado porque faltam duas evidências finais: (1) reexecutar a
+> suíte v1.26 após a correção do teste, esperando 666/666, 0 falhas; (2)
+> validar no `/dev` o checklist V1–V8, principalmente V1 (Recebidos não vazio),
+> V5 (filtro com data), filtros, ordenação, cards, badge, PDFs e console."*
+> → **(2) foi cumprida** (V1–V8 passaram, à mão). → **(1) ainda falta** (a
+> suíte v1.27 com 666/666).
+> *"Antes de iniciar o A1, o próximo trabalho deve ser criar o robô Smoke P1-1
+> automatizado no `/dev`, somente leitura. Depois o mesmo robô será
+> reutilizado para comparar o A1 antes/depois."* → **feito** (§7.7).
 > *"Se ambos passarem, considere o A0 fechado e prepare o A1 conservador."*
-> *"Os números de redução de células são projeções de leitura, não ainda ganho
-> de tempo. O A5 continuará exigindo medição específica no editor antes de ser
-> implementado."*
 
 **A1 — condições (do proprietário):** preservar os índices `d[i][COL_*]`, usar
 faixas iniciadas na coluna 1, **não** incluir A5, **não** incluir paginação,
@@ -444,17 +506,18 @@ medição específica → decisão sobre A5.
    0 falhas**, ≤ 6 min) e registra o número do **probe de tempo**
    `⏱️ P1-1 — TEMPO DE LEITURA ...` (é a **linha de base** do A1) e a duração
    do caso `LEIT-01`.
-2. **O proprietário valida no `/dev`** o checklist **V1–V8** (§6.2), com
-   registro: **V1** Recebidos **não vazio** (tabela, badge `X de Y`, os 4
-   selects, os 6 cards) · **V2–V4** badge/selects/cards · **V5** **filtro com
-   data** (o caminho do servidor que o A1 vai otimizar) · **V6** filtros de
-   texto · **V7** console sem `Uncaught` · **V8** PDF.
+2. **O propriedade autentica o perfil do robô** (uma vez):
+   ```powershell
+   node smoke-p1-1\robo-smoke.mjs --url "https://script.google.com/macros/s/AKfycbygVz44T4n_n189_LnmJa_qDeu8rMnf0SVoJ5mzSOYQ/dev" --headed --selftest
+   ```
+   e depois roda a **1ª execução completa** do checklist pelo robô
+   (`SIGAS_EMAIL`/`SIGAS_SENHA` no ambiente) — o relatório é arquivado na §7.7.
 3. **Eu registro** os dois resultados no **§7** deste checkpoint.
 4. **Só então** o A0 é considerado **fechado** e o **A1** conservador é
    executado (§9), com as condições do proprietário: índices `d[i][COL_*]`
    intactos, faixas iniciadas na coluna 1, **sem** A5, **sem** paginação,
    **sem** alteração de payload — e com **medição de tempo antes/depois** pelo
-   probe, para converter a projeção de leitura em ganho real.
+   probe da suíte **e** pelo robô (relatórios antes/depois).
 
 **Rollback do A0 (se for preciso):** `git revert 9e0209e` (ou
 `git checkout 93b5e1d -- mdlicitados.js testeSistema.js Agents.js sigasMemory.md

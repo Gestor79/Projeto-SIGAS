@@ -57,6 +57,18 @@
 // deve preservar as expressões `d[i][COL_*]`, usar faixas iniciadas na
 // coluna 1 e **não** incluir A5, paginação nem alteração de payload.
 //
+// **V1–V8 foram executados À MÃO pelo proprietário em 12/11/2026 e passaram
+// todos** — mas, por decisão do mesmo dia, **isso não fecha o critério**: "a
+// partir do próximo ciclo, V1–V8 devem ser executados por um robô
+// automatizado, com relatório JSON/Markdown, evidências, console, downloads
+// de PDF e código de saída de falha. **Não aceitar nova confirmação manual
+// como critério único.**" Por isso foi criado o **ROBÔ SMOKE P1-1**
+// (`smoke-p1-1/`, fora do push): dirige o Chrome pelo DevTools Protocol, com
+// **zero dependência npm**, e produz relatório JSON + Markdown, prints,
+// console, PDFs e código de saída. O `/dev` **exige sessão Google** — a 1ª
+// execução é `--headed` para autenticar o perfil; depois é automático. **O
+// robô serve também para a comparação antes/depois do A1.**
+//
 // Próximos sub-lotes autorizados: **A1** (leitura por colunas em
 // `listarRegistrosLicitados`, **modo conservador** — faixa a partir da coluna 1,
 // largura por `Math.max(COL_*)`, expressões `d[i][COL_*]` intactas), depois
@@ -586,6 +598,7 @@
 // | testesNavegador.html   | v1.2                     | PARTIAL (include de telaTestes): helpers puros espelhando moduloLicitados (esc, escJs, parseNumero, formatarMoedaBR, verificarPendEntregue, formatarDataDisplay), 8 casos NAV e `testesExecutarNavegador()` — 80 asserções; NAV-07 compara de verdade com o source extraído do servidor. v1.1: deixou de ser página (sem DOCTYPE/html) e a fixture XSS não fecha mais o bloco de script. v1.2 (P0-6): caso **NAV-09** (avatar adiado) — avalia a FONTE REAL do carregador (`sigasCarregarAvatarTopo`, extraída do servidor por `_testesFontesFrontend_` → `window.__TT_FONTES`) num sandbox com servidor, storage e DOM falsos: carga sem token, chamada duplicada, resposta de sessão antiga (logout) ignorada, erro de carga e ausência de foto (fallback). |
 // | sigasMemory.js         | espelho da memória (v25) | Mesmo conteúdo do .md em comentários //; é o arquivo que viaja no clasp. Gerar com gerar-espelho-memoria.ps1 — NUNCA editar à mão. |
 // | (fora do push)         | —                        | .claspignore, .clasp.json, verificar-escopo-clasp.ps1, gerar-espelho-memoria.ps1, backup/**, README.md, .clasprc.json. |
+// | (fora do push)         | robô local               | `smoke-p1-1/` — **ROBÔ SMOKE P1-1** (12/11/2026, item C51): automatiza o checklist **V1–V8** da aba Recebidos contra o `/dev`. Dirige o Chrome/Edge pelo **DevTools Protocol** usando só o `WebSocket` e o `fetch` globais do Node — **ZERO dependência npm** (compatível com C05/C34: a pasta não traz `package.json` nem `node_modules`). Produz **relatório JSON + Markdown**, prints de evidência, **console** completo, **PDFs** baixados e **código de saída** (0 tudo passou · 1 verificação falhou · 2 erro de infraestrutura). O `/dev` **exige sessão Google**: a 1ª execução é com `--headed` para autenticar o perfil em `smoke-p1-1/.perfil`; depois é automático. **Não** é versionado (o perfil é credencial e os relatórios têm dados de operação) e **não** entra no push (`.claspignore` bloqueia subpastas ⇒ `verificar-escopo-clasp.ps1` segue **18/18**). Servirá para a comparação **antes/depois** do A1. |
 //
 // ### 4.1 Regra de definição única
 //

@@ -16,6 +16,15 @@ node_modules/
 package.json
 package-lock.json
 
+# Ferramenta LOCAL de automação (fora do Apps Script e fora do Git).
+# O robô Smoke P1-1 dirige o Chrome pelo DevTools Protocol com ZERO dependência
+# npm — é por isso que não há package.json/node_modules aqui. Não é versionado
+# porque: (1) o .claspignore bloqueia subpastas, então nunca vai para o Apps
+# Script; (2) .perfil guarda a SESSÃO DO GOOGLE (é credencial) e os relatórios
+# carregam dados de operação. O código e as instruções ficam em
+# smoke-p1-1/LEIA-ME.md; ver também o item C51 na sigasMemory.md.
+smoke-p1-1/
+
 # Sistema
 .DS_Store
 Thumbs.db
