@@ -1787,6 +1787,33 @@
 //   a produção. **Residual de conferência:** confirmar na lixeira do Drive que as
 //   cópias `SIGAS_TESTE_*` foram descartadas (item 2 da retomada).
 //
+// - [ ] **C50 — Constantes órfãs de paginação no `config.js` (dívida técnica).**
+//   **Registrado em 12/11/2026 pelo proprietário, durante o ciclo P1-1.**
+//   `config.js` (linhas 607-611) carrega três constantes que **nenhuma função
+//   usa**: `ITEMS_POR_PAGINA` (100), `MAX_ITENS_POR_PAGINA` (500) e
+//   `PAGINA_ATUAL_PARAMETRO` ('pagina'). Elas são **resíduo da tentativa de P1-1
+//   revertida** (o commit `1dce3fc` de 05/11/2026) e ficaram órfãs quando o
+//   bloco morto de `listarRegistrosLicitados` foi removido no A0.
+//   **Estado:** são constantes **inertes** — não são executadas, não afetam
+//   runtime, payload ou contrato, e `node --check` passa. **Decisão do
+//   proprietário (12/11/2026): NÃO remover neste ciclo.** Ficam registradas
+//   aqui como **dívida técnica separada**, a ser quitada em ciclo próprio.
+//   **Por que não são órfãs inofensivas para sempre:** o nome `ITEMS_POR_PAGINA`
+//   sugere um contrato de paginação que **não existe** — nenhuma função lê
+//   `pagina`, nenhuma tela pagina. Se alguém reutilizar esses nomes achando que
+//   há paginação pronta, vai implementar um contrato pela metade.
+//   **Quando quitar (ciclo próprio, com autorização):**
+//   1. remover as 3 constantes **e** o bloco de comentário `=== P1-8: Paginação
+//      no Servidor ===` do `config.js`;
+//   2. **ou** implementá-las de verdade (o que é o **B/C** do ciclo P1-1 — e
+//      então deixa de ser dívida);
+//   3. conferir com `grep` que nenhum arquivo as referencia (hoje: só o próprio
+//      `config.js` e o bloco morto, já removido);
+//   4. `node --check` + `verificar-escopo-clasp.ps1` + suíte + diagnóstico.
+//   ⚠️ **Não remover no A1–A4** (o escopo do ciclo P1-1 é a leitura por colunas;
+//   mexer em `config.js` exigiria atualizar todos os consumidores no mesmo ciclo,
+//   conforme a regra de colunas posicionais).
+//
 // ---
 //
 // ## Histórico de execução
