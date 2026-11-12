@@ -1929,13 +1929,22 @@
 // (sem `package.json`, sem `node_modules`, sem Playwright). Por isso é compatível
 // com o C05/C34: a pasta não traz artefato Node.
 //
-// **Perfil persistente:** `smoke-p1-1/.perfil` guarda a **sessão do Google**.
-// **O `/dev` exige usuário Google autenticado** — sem isso o Chrome desvia para
-// `accounts.google.com` e o robô sai com **código 2** e a remedição exata.
-// Roda-se **uma vez** com `--headed` para fazer o login; depois é automático e
-// headless.
+// **Perfil persistente e o BLOQUEIO DO GOOGLE (12/11/2026):** o `/dev` exige
+// usuário Google autenticado — sem isso o Chrome desvia para
+// `accounts.google.com`. **Mas o Google recusa login vindo de navegador
+// automatizado**: *"Esse navegador ou app pode não ser seguro. Saiba more"* /
+// *"Tente usar outro navegador"*. O sinal mais forte é a **porta de depuração**
+// (`--remote-debugging-port`) e o **headless** — por isso **não adianta** tentar
+// logar com `--headed` **no robô**: é exatamente o caso bloqueado (foi o que
+// aconteceu na 1ª tentativa).
+// **Solução em 2 tempos:** o login é feito numa **janela normal do Chrome, sem
+// automação** (`--login-google`: o robô abre o Chrome **sem**
+// `--remote-debugging-port`, o proprietário faz login e fecha a janela, e o
+// perfil guarda a sessão); depois o robô reabre o **mesmo perfil** com a porta
+// de depuração — a sessão já existe e nada precisa ser digitado. As execuções
+// seguintes são automáticas e headless.
 //
-// **O que ele faz:** V1 (Recebidos não vazio) · V2 (badge `X de Y`, Y > 0) ·
+// **O que o robô faz:** V1 (Recebidos não vazio) · V2 (badge `X de Y`, Y > 0) ·
 // V3 (4 selects populados) · V4 (6 cards com valor) · V5 (filtro com data
 // **no servidor**) · V6 (filtros de texto) · V7 (console sem `Uncaught`/
 // `TypeError`/`PROMISE_REJECT`) · V8 (PDF gerado e baixado).
@@ -1981,7 +1990,11 @@
 // - contexto CDP (`executionContextId`) **fica obsoleto** na navegação:
 //   tratar `Runtime.executionContextDestroyed` e reavaliar;
 // - `/dev` do container-bound: a rota é `<deployment>/dev?page=…`; normalizar a
-//   base **removendo** o `/dev` final para não duplicar (`/dev/dev`).
+//   base **removendo** o `/dev` final para não duplicar (`/dev/dev`);
+// - **o Google bloqueia login em navegador automatizado** (porta de depuração /
+//   headless): a saída é o login em **2 tempos** — janela normal sem automação
+//   (o perfil guarda a sessão) e depois o mesmo perfil com automação. Tentar
+//   logar pelo robô com `--headed` **não** resolve.
 //
 // ---
 //

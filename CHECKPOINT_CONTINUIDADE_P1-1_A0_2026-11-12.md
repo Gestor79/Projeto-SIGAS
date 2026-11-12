@@ -312,10 +312,18 @@ Como consequência o baseline real é **pior** do que projetei e o **ganho do A1
 (`0` tudo passou · `1` verificação falhou · `2` erro de infraestrutura).
 
 **Descoberta que moldou o desenho:** o `/dev` **exige sessão Google
-autenticada** — sem ela o Chrome desvia para `accounts.google.com`. O robô
-usa **perfil persistente** (`smoke-p1-1/.perfil`): a **1ª** execução é
-`--headed` para o proprietário fazer o login; as seguintes são automáticas e
-headless. Sem sessão, ele sai com **código 2** e a remedição exata.
+autenticada** — sem ela o Chrome desvia para `accounts.google.com`. E o
+**Google bloqueia login em navegador automatizado** (*"Esse navegador ou app
+pode não ser segura"*), porque a porta de depuração e o headless são
+sinais de automação. Por isso o login é feito em **2 tempos**: `--login-google`
+abre uma **janela normal do Chrome, sem automação** (o proprietário faz login
+e fecha a janela; o perfil guarda a sessão) e o robô depois reabre o **mesmo
+perfil** com a porta de depuração — a sessão já existe e nada precisa ser
+digitado. As execuções seguintes são automáticas e headless.
+
+> **Atenção:** a 1ª tentativa de uso (`--headed` + login **dentro** do robô)
+> foi **bloqueada pelo Google** — é justamente o caso bloqueado. Por isso a
+> remediação passou a ser `--login-google` (janela normal), e não `--headed`.
 
 **Prova do V5 sem instrumentar o servidor:** a janela de datas **impossível**
 zera a tabela — e só o `filtrarRegistrosLicitados` (servidor) consegue isso,
@@ -341,11 +349,12 @@ Chrome remanescente.**
 - a rota `/dev` era duplicada (`/dev/dev`): a base agora normaliza o sufixo.
 
 **Pendências do robô:**
-1. **O proprietário roda uma vez** com `--headed` para autenticar o perfil:
+1. **O proprietário faz o login do Google (uma vez), em janela NORMAL:**
    ```powershell
-   node smoke-p1-1\robo-smoke.mjs --headed --selftest
+   node smoke-p1-1\robo-smoke.mjs --login-google --selftest
    ```
-   (a URL do `@HEAD` já é o padrão — pode omitir `--url`)
+   (o robô abre o Chrome sem automação; faça login e **feche a janela**;
+   ele então reabre com automação e confirma que a sessão ficou salva)
 2. **Primeira execução completa** (V1–V8) com `SIGAS_EMAIL`/`SIGAS_SENHA` no
    ambiente — o relatório é arquivado aqui.
 3. O mesmo robô é usado na comparação **antes/depois** do A1.
