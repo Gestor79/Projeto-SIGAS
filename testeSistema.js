@@ -199,6 +199,19 @@
  *        correto. Verificar como os casos vizinhos (GUARD-01) tratam antes de
  *        escrever a asserção.
  *        Catálogo continua com 39 casos; contrato de públicas segue 103.
+ * v1.27 - 12/11/2026: P1-1 — PROBE DE TEMPO DE LEITURA (preparação do A1).
+ *        A redução de CÉLULAS lidas é **projeção de leitura**, não ganho de
+ *        tempo: só existe depois de medido no editor. Para que o A1 tenha
+ *        uma linha de base honesta (e um depois comparável), o caso LEIT-01
+ *        agora **cronometra** as duas leituras que ele já fazia e registra no
+ *        Logger: `⏱️ P1-1 — TEMPO DE LEITURA ... | listarRegistrosLicitados:
+ *        X ms | filtrarRegistrosLicitados: Y ms | registros: N | payload: B
+ *        bytes`. **Nenhuma asserção foi acrescentada** — o total continua
+ *        **666** e a contagem não muda entre os dois contextos.
+ *        Como usar: rodar a suíte **antes** do A1 (linha de base), rodar de
+ *        novo **depois** do A1 e comparar o mesmo número, no mesmo caso, com o
+ *        mesmo token e a mesma planilha. O probe fica só no teste — nenhum
+ *        código de produção é instrumentado.
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -345,7 +358,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.26';
+var TESTES_VERSAO = 'v1.27';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -1158,7 +1171,14 @@ function testarLeituraPorColunasP11(rel) {
   }
 
   try {
+    // ⏱️ MEDIÇÃO DE TEMPO REAL (P1-1 / A1) — não altera a contagem de
+    // asserções; é só um registro. Serve de LINHA DE BASE do tempo de leitura
+    // para o A1 (a redução de CÉLULAS é projeção de leitura; o ganho de TEMPO
+    // só existe se for medido). O mesmo probe roda depois do A1 para o
+    // antes/depois: mesmo caso, mesmo token, mesma planilha.
+    var tIniLeitura = new Date().getTime();
     var recs = listarRegistrosLicitados(token);
+    var tFimLeitura = new Date().getTime();
     _assert(Array.isArray(recs), 'listarRegistrosLicitados deve retornar um Array', mod, rel);
     conferirChaves('listarRegistrosLicitados', recs);
     if (Array.isArray(recs) && recs.length) {
@@ -1172,13 +1192,22 @@ function testarLeituraPorColunasP11(rel) {
         'o registro deve ter "consumidor" e "classificacao" como string (join com BDPROCESSOS/BDLICITAÇÕES)', mod, rel);
     }
     // O filtro devolve o MESMO formato (subconjunto), nunca um contrato diferente.
+    var tIniFiltro = new Date().getTime();
     var filtrados = filtrarRegistrosLicitados({}, token);
+    var tFimFiltro = new Date().getTime();
     _assert(Array.isArray(filtrados), 'filtrarRegistrosLicitados deve retornar um Array', mod, rel);
     conferirChaves('filtrarRegistrosLicitados', filtrados);
     if (Array.isArray(recs) && Array.isArray(filtrados)) {
       _assert(filtrados.length <= recs.length,
         'filtrarRegistrosLicitados sem filtro não pode devolver mais linhas que listarRegistrosLicitados', mod, rel);
     }
+    try {
+      Logger.log('⏱️ P1-1 — TEMPO DE LEITURA (linha de base p/ o A1) | listarRegistrosLicitados: ' +
+        (tFimLeitura - tIniLeitura) + ' ms | filtrarRegistrosLicitados: ' +
+        (tFimFiltro - tIniFiltro) + ' ms | registros: ' +
+        (Array.isArray(recs) ? recs.length : '?') + ' | payload: ' +
+        (Array.isArray(recs) ? JSON.stringify(recs).length : 0) + ' bytes');
+    } catch (eLog) { }
   } catch (e) {
     _assert(false, 'a leitura por colunas lançou exceção: ' + e.message, mod, rel);
   }

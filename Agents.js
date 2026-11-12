@@ -44,6 +44,18 @@
 // `listarRegistrosLicitados` lê **286.443 células** (não 121.632) e a aba
 // Recebidos lê **329.017** na abertura. O **A1 conservador** projeta
 // **−77,9 %** na função e **−68,7 %** na aba Recebidos.
+// ⚠️ **Essas % são PROJEÇÃO DE LEITURA, não ganho de tempo** (decisão do
+// proprietário, 12/11/2026): o tempo só existe depois de medido no editor.
+// Por isso a suíte **v1.27** acrescenta ao caso `LEIT-01` um **probe de
+// tempo** (`⏱️ P1-1 — TEMPO DE LEITURA ...`, sem alterar a contagem de
+// asserções — segue 666) que serve de **linha de base antes do A1** e de
+// comparação depois dele.
+//
+// **A0 continua ABERTO** (decisão do proprietário, 12/11/2026): falta (1) a
+// suíte **666/666 e 0 falhas** e (2) o checklist **V1–V8** no `/dev`. **O A1
+// segue BLOQUEADO** até as duas evidências; quando passarem, o A1 conservador
+// deve preservar as expressões `d[i][COL_*]`, usar faixas iniciadas na
+// coluna 1 e **não** incluir A5, paginação nem alteração de payload.
 //
 // Próximos sub-lotes autorizados: **A1** (leitura por colunas em
 // `listarRegistrosLicitados`, **modo conservador** — faixa a partir da coluna 1,

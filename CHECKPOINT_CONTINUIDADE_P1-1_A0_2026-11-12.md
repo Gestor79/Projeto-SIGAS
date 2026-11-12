@@ -285,14 +285,29 @@ Como consequência o baseline real é **pior** do que projetei e o **ganho do A1
 | Console sem `Uncaught` (V7) | _pendente_ |
 | Atalho de console (`A0> N [...]`) | _pendente_ |
 
-### 7.6 Veredito
+### 7.6 Veredito — **A0 AINDA NÃO FECHADO** (decisão do proprietário, 12/11/2026)
 
 | Aspecto | Veredito |
 |---|---|
 | Código do A0 | ✅ **validado** (665/666, todos os 38 casos anteriores verdes; diagnóstico 24/4/0; equivalência byte a byte) |
-| Caso `LEIT-01` | ⚠️ **corrigido** (v1.26) — era bug do teste; precisa de **1 reexecução** para fechar |
-| `/dev` | ⏳ pendente |
-| **A1** | ⛔ **bloqueado** até a reexecução verde e a validação no `/dev` |
+| Caso `LEIT-01` | ✅ **corrigido** (v1.26, agora v1.27 com o probe de tempo) — era bug do teste; falta **1 reexecução** |
+| `/dev` | ⏳ **pendente** (V1–V8) |
+| **A0** | ⛔ **ABERTO** — o proprietário **não** o considera fechado ainda |
+| **A1** | ⛔ **BLOQUEADO** |
+
+> **Decisão do proprietário (12/11/2026):** *"O A0 ainda não deve ser considerado
+> fechado porque faltam duas evidências finais: (1) reexecutar a suíte v1.26
+> após a correção do teste, esperando 666/666, 0 falhas; (2) validar no `/dev`
+> o checklist V1–V8, principalmente V1 (Recebidos não vazio), V5 (filtro com
+> data), filtros, ordenação, cards, badge, PDFs e console."*
+> *"Se ambos passarem, considere o A0 fechado e prepare o A1 conservador."*
+> *"Os números de redução de células são projeções de leitura, não ainda ganho
+> de tempo. O A5 continuará exigindo medição específica no editor antes de ser
+> implementado."*
+
+**A1 — condições (do proprietário):** preservar os índices `d[i][COL_*]`, usar
+faixas iniciadas na coluna 1, **não** incluir A5, **não** incluir paginação,
+**não** alterar payload.
 
 ---
 
@@ -322,19 +337,29 @@ Como consequência o baseline real é **pior** do que projetei e o **ganho do A1
 
 ## 9. Sequência do A1 (próximo sub-lote, **não iniciado**)
 
+> **Decisão do proprietário (12/11/2026):** o A1 só é preparado/executado
+> **depois** de (1) a suíte v1.27 com **666/666 e 0 falhas** e (2) o checklist
+> **V1–V8** no `/dev` com evidência registrada. O A1 deve:
+> - **preservar** as expressões `d[i][COL_*]` (nenhum reindexamento);
+> - usar **faixas iniciadas na coluna 1**, com largura por `Math.max(COL_*)`;
+> - **não** incluir A5, **não** incluir paginação e **não** alterar payload.
+> **Os números de redução de células são PROJEÇÃO DE LEITURA, não ganho de
+> tempo** — só passam a ser ganho depois de medidos em tempo real no editor.
+
 **Alvo:** `listarRegistrosLicitados` (`mdlicitados.js`) — 3 leituras /
-**121.726 células** hoje (BDCAD-REC 43.036 + BDPROCESSOS 70.269 +
-BDLICITAÇÕES 8.421), das quais só **3** colunas do BDPROCESSOS e **2** da
+**286.443 células** hoje (BDCAD-REC 42.574 + BDPROCESSOS **235.469** +
+BDLICITAÇÕES ~8.400), das quais só **3** colunas do BDPROCESSOS e **2** da
 BDLICITAÇÕES são usadas.
 
 **Modo conservador (aprovado):**
 - **BDPROCESSOS**: `getRange(2, 1, ultima - 1, largura)` com
   `largura = Math.max(COL_PA_CODLIC, COL_PA_CODUNICO, COL_PA_CCUSTO) + 1` (= 4)
-  → 1190 × 4 = **4.760** células (vs. 70.269). Índice `d[i][COL_PA_*]` **intacto**.
+  → 3.991 × 4 = **15.964** células (vs. 235.469). Índice `d[i][COL_PA_*]` **intacto**.
 - **BDLICITAÇÕES**: `getRange(2, 1, ultima - 1, COL_LIC_CLASSIFICACAO + 1)` (= 12)
-  → 400 × 12 = **4.800** células (vs. 8.400). Índice `d[i][COL_LIC_*]` **intacto**.
+  → ~400 × 12 = **~4.800** células (vs. ~8.400). Índice `d[i][COL_LIC_*]` **intacto**.
 - **BDCAD-REC**: usa as **14/14** colunas → **manter `getDataRange()`** (não há ganho).
-- **Resultado:** 121.632 → **52.582 células (−56,8 %)** com as **mesmas 3 chamadas**.
+- **Resultado (PROJEÇÃO DE LEITURA, não ganho de tempo):** 286.443 → **63.338
+  células (−77,9 %)** com as **mesmas 3 chamadas**.
 - **Guardas obrigatórias:** `ultima < 2` (aba vazia) e
   `sh.getMaxColumns() < largura` (aba mais estreita → fallback para `getDataRange()`).
 - **Payload, guarda, assinatura e contrato público: inalterados.**
@@ -343,12 +368,35 @@ BDLICITAÇÕES são usadas.
   do payload; (c) `getLastRow()`/`getMaxColumns()` quando a aba estiver vazia
   ou mais estreita que o contrato.
 
-**Ganho por tela (projeção, com A1 apenas):** Recebidos 164.654 → **92.531
-(−43,8 %)** · Recebimento 140.420 → 140.420 (sem efeito) · filtro com data
-121.632 → **52.582 (−56,8 %)**.
+**Projeção por tela (leitura, não tempo):** Recebidos 329.017 → **102.871
+(−68,7 %)** · Recebimento 470.938 → 470.938 (sem efeito) · filtro com data
+286.443 → **63.338 (−77,9 %)**.
 
-**Ordem:** A0 → validação → A1 → validação → A2–A4 (conjunto ou sublotes
-pequenos) → T3/medição → decisão sobre A5.
+**⚠️ O que ainda falta para chamar isso de ganho — a medição de TEMPO:**
+
+A redução de células é uma **projeção de leitura**. O ganho de tempo **só
+existe se for medido**, e só pode ser medido no editor. O `LEIT-01` já traz
+um **probe de tempo** (v1.27) que registra, no Logger:
+
+```text
+⏱️ P1-1 — TEMPO DE LEITURA (linha de base p/ o A1) | listarRegistrosLicitados: X ms
+   | filtrarRegistrosLicitados: Y ms | registros: N | payload: B bytes
+```
+
+**Como usar (3 execuções da suíte):**
+
+| # | Quando | O que registrar |
+|---|---|---|
+| 1 | **já feita** — v1.25, 12/11 | caso `LEIT-01` = **23,7 s** (⚠️ incluiu 4 leituras completas: as 2 de token falso também executaram, por causa do bypass do editor) |
+| 2 | **v1.27**, antes do A1 | `X ms` / `Y ms` do probe + duração do caso `LEIT-01` → **linha de base** |
+| 3 | **depois do A1** (mesmo caso, mesmo token, mesma planilha) | `X' ms` / `Y' ms` + nova duração do caso → **ganho medido** |
+
+Sem a execução 2, o A1 não tem com o que se comparar. O probe fica **só no
+teste** — nenhum código de produção é instrumentado.
+
+**Ordem:** A0 → **validação (suite 666/666 + /dev V1–V8)** → A1 → validação
+(suite + probe + /dev) → A2–A4 (conjunto ou sublotes pequenos) →
+medição específica → decisão sobre A5.
 
 ---
 
@@ -391,16 +439,22 @@ pequenos) → T3/medição → decisão sobre A5.
 
 ## 12. Próxima ação segura
 
-1. **O proprietário roda no editor** `testarSistemaCompleto()` (catálogo v1.25,
-   **39 casos**, esperado ≈666 asserções / 0 falhas / `LEIT-01` 20/20) e
-   `diagnosticarSistema()` (esperado 24 ok / 4 avisos / 0 falhas), e anota o
-   `semOF` real. Instruções e valores esperados na **§6.1**.
-2. **O proprietário valida no `/dev`** o fluxo **Recebidos** e o filtro
-   relacionado (em especial o **filtro com data**, que é o caminho do servidor
-   que o A1 vai otimizar). Checklist na **§6.2** (V1–V8).
-3. **Eu registro** os resultados no **§7** deste checkpoint.
-4. **Só então** o **A1** é iniciado — modo conservador, conforme a **§9**.
-   Nada de A1 antes da evidência.
+1. **O proprietário reexecuta a suíte** no editor: `testarSistemaCompleto()`
+   (catálogo **v1.27**, **39 casos**, esperado **666 asserções / 666 OK /
+   0 falhas**, ≤ 6 min) e registra o número do **probe de tempo**
+   `⏱️ P1-1 — TEMPO DE LEITURA ...` (é a **linha de base** do A1) e a duração
+   do caso `LEIT-01`.
+2. **O proprietário valida no `/dev`** o checklist **V1–V8** (§6.2), com
+   registro: **V1** Recebidos **não vazio** (tabela, badge `X de Y`, os 4
+   selects, os 6 cards) · **V2–V4** badge/selects/cards · **V5** **filtro com
+   data** (o caminho do servidor que o A1 vai otimizar) · **V6** filtros de
+   texto · **V7** console sem `Uncaught` · **V8** PDF.
+3. **Eu registro** os dois resultados no **§7** deste checkpoint.
+4. **Só então** o A0 é considerado **fechado** e o **A1** conservador é
+   executado (§9), com as condições do proprietário: índices `d[i][COL_*]`
+   intactos, faixas iniciadas na coluna 1, **sem** A5, **sem** paginação,
+   **sem** alteração de payload — e com **medição de tempo antes/depois** pelo
+   probe, para converter a projeção de leitura em ganho real.
 
 **Rollback do A0 (se for preciso):** `git revert 9e0209e` (ou
 `git checkout 93b5e1d -- mdlicitados.js testeSistema.js Agents.js sigasMemory.md

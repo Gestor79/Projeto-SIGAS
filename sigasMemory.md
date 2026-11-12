@@ -1693,6 +1693,16 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   Recebimento **−32,2 %**, filtro com data **−77,9 %**, **sem** alteração de
   payload, guarda, assinatura ou contrato público. O **A1 sozinho** já entrega
   **−77,9 %** em `listarRegistrosLicitados`.
+  ⚠️ **ATENÇÃO (decisão do proprietário, 12/11/2026):** estes números são
+  **PROJEÇÃO DE LEITURA** (células que deixam de ser transferidas), **NÃO são
+  ganho de tempo**. O tempo só existe depois de **medido em tempo real no
+  editor**. O caso `LEIT-01` ganhou na **v1.27** um **probe de tempo**
+  (`⏱️ P1-1 — TEMPO DE LEITURA ... | listarRegistrosLicitados: X ms |
+  filtrarRegistrosLicitados: Y ms | registros: N | payload: B bytes`) que
+  **não acrescenta asserções** (o total continua **666**) e existe para
+  servir de **linha de base antes do A1** e de comparação depois dele — mesmo
+  caso, mesmo token, mesma planilha. Sem a linha de base, o A1 não tem com o
+  que se comparar.
   **Pendências:** (1) A0 aplicado, commitado, enviado ao `@HEAD` e **validado no
   editor** (suíte v1.25: 666 asserções, 665 OK, 1 falha **do próprio caso de
   teste**, já corrigido na v1.26; diagnóstico v4.24: 24 ok / 4 avisos / 0

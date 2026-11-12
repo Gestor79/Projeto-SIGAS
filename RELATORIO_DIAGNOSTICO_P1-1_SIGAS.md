@@ -289,6 +289,17 @@ negócio). Planilhas simuladas com os volumes da §3.1.
 
 ## 5. Projeção (medida, com o código real em VM — **volumes reais**)
 
+> ⚠️ **ATENÇÃO — o que estes números são e o que NÃO são.** Todas as % abaixo
+> são **projeções de LEITURA** (células que deixam de ser transferidas do
+> Sheets para o Apps Script). **NÃO são ganho de tempo.** O tempo depende da
+> latência da API, do volume de dados realmente gravado nas células e do
+> payload montado — só existe depois de **medido em tempo real no editor**.
+> O `LEIT-01` já traz um **probe de tempo** (suíte v1.27) justamente para isso:
+> ele cronometra `listarRegistrosLicitados` e `filtrarRegistrosLicitados` e
+> registra no Logger — a mesma execução serve de linha de base antes do A1 e
+> de comparação depois dele. **Só depois desses três números (antes / depois /
+> diferença) é que se pode afirmar ganho de tempo.**
+
 ### 5.0 Modo **CONSERVADOR** (o aprovado pelo proprietário: faixa a partir da coluna 1, largura por `Math.max(COL_*)`, expressões `d[i][COL_*]` intactas)
 
 | função | ATUAL (células) | A1–A4 conservador | Δ | + A5 (faixas) | Δ |
