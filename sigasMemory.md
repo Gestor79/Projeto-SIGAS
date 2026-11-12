@@ -60,12 +60,53 @@ silêncio (o `catch` engole e loga). **A produção `@559` nunca foi afetada.**
   em `listar` e em `filtrar`);
 - o caso `LEIT-01` **falha no HEAD** (2 asserções: `parametros` e
   `_obterDoCacheLeitura`) e **passa 20/20** no corrigido — o teste discrimina
-  antes/depois;
+  antes/depois — **nos DOIS contextos de runtime** (Web App e editor);
 - `AMB-01` (auto-teste do catálogo) **18/18**; cobertura **103/103**;
 - `node --check` **9/9** JS e **20/20** blocos `<script>`; `git diff --check`
   limpo; `verificar-escopo-clasp.ps1` **18/18**;
 - baseline de leituras **inalterado** (3 chamadas, 121.726 células, payload
   ~1,3 MB) — o A0 é neutro em desempenho por construção.
+
+### Validação real no editor — 12/11/2026 (suíte v1.25 e diagnóstico v4.24)
+
+| Verificação | Resultado |
+|---|---|
+| `testarSistemaCompleto()` — 08:32:39→08:36:42 | **39 casos · 666 asserções · 665 OK · 1 FALHA** · 243,02 s · cobertura 103/103 · **os outros 38 casos TODOS PASSOU** |
+| A falha | **do MEU TESTE**, não do código: `LEIT-01` 19/20 — a asserção *"token falso ⇒ lista vazia"* é **inválida no editor**, porque `exigirNivel()` devolve `via:'EDITOR'` quando `_editorDoProprietario()` autoriza o dono (bypass C03/C04 por design — o mesmo motivo do `leit_guard`: *"runtime fail-closed skipado no editor"*). O projeto **já tinha** o padrão certo no `GUARD-01` (que passou 33/33) e eu não segui. |
+| **Correção (v1.26)** | as 2 asserções de fail-closed runtime do `LEIT-01` rodam **apenas fora do editor**; no editor entram 2 asserções positivas de "SKIP runtime do editor" — **total mantido em 20** nos dois contextos. O guard **estático** (`exigirLeitura` presente) cobre a regra no editor; o caminho real é validado no Web App e pelo `GUARD-01`. |
+| `diagnosticarSistema()` — 08:56:29→08:56:57 | **v4.24 → 24 ok / 4 avisos / 0 falhas** — **mesmos 4 avisos** de dados (`infra_abas`, `forn_integ`, `proc_regras`, `fn_orfas`), **nenhum aviso/falha novo** · 103 funções em todos os módulos · `leit_guard` OK (23 leituras) |
+| Veredito | **o código do A0 está validado**; falta **1 reexecução** da suíte (v1.26) para fechar o caso e a validação no `/dev` |
+
+> ⚠️ **Lição (registrada no `Agents.js` §10.3):** um teste de **guard** que roda
+> **no editor** precisa considerar o **bypass do proprietário** — senão acusa
+> FALHA com o código **correto**. Antes de escrever a asserção, ver como os casos
+> vizinhos (`GUARD-01`) tratam.
+
+### Volumes REAIS medidos no editor (12/11/2026) — corrigem as estimativas do diagnóstico
+
+| Aba | Estimativa do diagnóstico | **REAL** | Fonte |
+|---|---|---|---|
+| BDCAD-REC | 3.073 | **3.041** | `rec_integ`: "3041 IDs únicos" |
+| **BDPROCESSOS** | ~1.190 ❌ | **3.991** | `cards` v2.9: "Linhas BDPROCESSOS (sem header): 3991" |
+| — linhas **sem** Nº de OF | ~1.190 | **1.193** | `cards`/`proc_agreg`: "linhas sem OF: 1193" |
+| BDFORNECEDORES | 464 | **466** | `forn_integ`: "466 fornecedor(es)" |
+| LOGS | ~4.000 ❌ | **856** | `logs_saude`: "LOGS: 856 linha(s)" |
+| LOGIN | 16 | **9** | `usr_integ`: "9 usuário(s)" |
+| SESSOES | 43 | **30** | `sess_saude`: "30 linha(s)" |
+| BDLICITAÇÕES | ~400 | **~400 (ESTIMATIVA)** | não sai no diagnóstico |
+
+**Erro meu:** li *"1,19 mil linhas sem Nº OF"* (`Agents.js:669`) como se fosse o
+**TOTAL** do BDPROCESSOS — é o subconjunto **sem** OF. O total é **3.991**
+(3,4× maior). O baseline real é **pior** e o **ganho do A1 é maior**:
+
+| função | ATUAL (real) | A1 conservador | Δ |
+|---|---|---|---|
+| `listarRegistrosLicitados` | **286.443** | **63.338** | **−77,9 %** |
+| `obterAnosRecebimento` | 235.469 | 83.811 | −64,4 % |
+| `listarRecebimentos` | 235.469 | 235.469 | 0 % (A5 pendente) |
+| **aba Recebidos (abrir)** | **329.017** | **102.871** | **−68,7 %** |
+| **aba Recebimento (abrir)** | **470.938** | **319.280** | **−32,2 %** |
+| **filtro com data** | 286.443 | **63.338** | **−77,9 %** |
 
 **Pendências do A0 (não dependem de mim):** `testarSistemaCompleto()` no editor
 (v1.25), `diagnosticarSistema()` e validação no `/dev` das telas Recebidos,
@@ -1642,21 +1683,29 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   replicar esse padrão é o suficiente (e é o que o A1/A2/A3/A4 farão, em **modo
   conservador** — faixa a partir da coluna 1, largura por `Math.max(COL_*)` e
   expressões `d[i][COL_*]` intactas).
-  **Medição do ciclo P1-1 (12/11/2026, harness Node/VM com o código real):**
-  `listarRegistrosLicitados` = 3 leituras / **121.726 células** (BDCAD-REC
-  43.036 + BDPROCESSOS 70.269 + BDLICITAÇÕES 8.421), das quais só **3** colunas
-  do BDPROCESSOS e **2** da BDLICITAÇÕES são usadas. Tela Recebidos = 164.654
-  células na abertura; tela Recebimento = 140.420.
-  **Ganho projetado (A1..A4, conservador):** Recebidos **−43,8 %**,
-  Recebimento **−32,2 %**, filtro com data **−56,8 %**, **sem** alteração de
-  payload, guarda, assinatura ou contrato público.
-  **Pendências:** (1) A0 aplicado e commitado (código morto removido);
-  (2) **A1 pendente** — depende da validação real do A0 no editor e da
-  autorização do proprietário; (3) A2–A4 depois, em sublotes pequenos;
-  (4) **A5 (listarRecebimentos em faixas) NÃO decidido** — exige medição
+  **Medição do ciclo P1-1 (12/11/2026, harness Node/VM com o código real e
+  volumes REAIS do editor):**
+  `listarRegistrosLicitados` = 3 leituras / **286.443 células** (BDCAD-REC
+  42.574 + BDPROCESSOS **235.469** + BDLICITAÇÕES ~8.400), das quais só **3**
+  colunas do BDPROCESSOS e **2** da BDLICITAÇÕES são usadas. Tela Recebidos =
+  **329.017** células na abertura; tela Recebimento = **470.938**.
+  **Ganho projetado (A1..A4, conservador):** Recebidos **−68,7 %**,
+  Recebimento **−32,2 %**, filtro com data **−77,9 %**, **sem** alteração de
+  payload, guarda, assinatura ou contrato público. O **A1 sozinho** já entrega
+  **−77,9 %** em `listarRegistrosLicitados`.
+  **Pendências:** (1) A0 aplicado, commitado, enviado ao `@HEAD` e **validado no
+  editor** (suíte v1.25: 666 asserções, 665 OK, 1 falha **do próprio caso de
+  teste**, já corrigido na v1.26; diagnóstico v4.24: 24 ok / 4 avisos / 0
+  falhas); (2) **reexecução da suíte v1.26 pendente**; (3) validação no `/dev`
+  pendente; (4) **A1 pendente** — depende da reexecução verde e da validação no
+  `/dev`; (5) A2–A4 depois, em sublotes pequenos; (6) **A5 (listarRecebimentos
+  em faixas) NÃO decidido** — exige medição
   comparável de tempo no editor (caminho atual × caminho em faixas: tempo
   total, tempo por faixa, células lidas, payload e comportamento com/sem
-  registros sem Nº OF); (5) paginação e limite de LOGS ficam **fora** do ciclo.
+  registros sem Nº OF) — agora ainda mais relevante, porque a aba tem **3.991
+  linhas** e `listarRecebimentos` lê **235.469 células** para devolver ~2.798
+  linhas úteis (1.193 são ignoradas por não terem Nº de OF); (7) paginação e
+  limite de LOGS ficam **fora** do ciclo.
 
 - [ ] **C23 — `SpreadsheetApp.openById` repetido.**
   **Ação:** cachear `Spreadsheet`/`Sheet` por execução.

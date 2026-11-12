@@ -181,22 +181,121 @@ com **N > 0** e **nessa ordem exata**.
 
 ## 7. Resultados da validação no editor e no `/dev`
 
-> **A PREENCHER pelo proprietário** (os comandos exatos estão na §6).
+### 7.1 Execução real de `testarSistemaCompleto()` — 12/11/2026 08:32:39 → 08:36:42
+
+| Métrica | Baseline (11/11, v1.24) | Execução real (12/11, v1.25) |
+|---|---|---|
+| Duração | 275,66 s | **243,02 s** |
+| Casos | 38 | **39** ✅ (o novo `LEIT-01` entrou) |
+| Asserções | 646 | **666** ✅ (exatamente 646 + 20 do `LEIT-01`) |
+| Aprovadas | 646 | **665** |
+| **Falhas** | 0 | **1** ❌ — **a falha era do MEU TESTE, não do código** (ver §7.3) |
+| Cobertura | 103/103 | **103/103** ✅ |
+| `LEIT-01` | — | **19/20 · FALHOU** (a asserção de fail-closed; as outras 19 OK) |
+| Todos os outros 38 casos | ✅ | ✅ **todos PASSOU** (RUN-01 79/79, SESS-CACHE-01 75/75, AVATAR-01 66/66, HTML-01 20/20, LIC-01 15/15, REC-01 5/5, CONS-01 38/38, SEGU-01 56/56, GUARD-01 33/33, AMB-01 18/18 …) |
+
+### 7.2 Execução real de `diagnosticarSistema()` — 12/11/2026 08:56:29 → 08:56:57
+
+| Métrica | Baseline (11/11) | Execução real (12/11) |
+|---|---|---|
+| Versão | v4.24 | **v4.24** ✅ |
+| ok / avisos / falhas | 24 / 4 / 0 | **24 / 4 / 0** ✅ **nenhuma falha, nenhum aviso novo** |
+| Os 4 avisos | `infra_abas`, `forn_integ`, `proc_regras`, `fn_orfas` | **os mesmos 4** ✅ (dados) |
+| Contrato de funções | 103 | **103 presentes em todos os módulos** ✅ |
+| `leit_guard` | 23 leituras com `exigirLeitura()` | ✅ **23** — e o relatório avisa: *"runtime fail-closed skipado no editor"* |
+
+**Conclusão: o A0 está tecnicamente validado.** A única falha da suíte é do
+caso `LEIT-01` que **eu escrevi** — não do código de produção (§7.3).
+
+### 7.3 A falha do `LEIT-01` — **bug do teste, não do código** (corrigido)
+
+**Asserção que falhou:**
+
+```text
+❌ FALHA em [LEITURA_COLUNAS_P1_1]: listarRegistrosLicitados com token falso
+   deve devolver lista vazia (fail-closed, C04)
+```
+
+**Causa raiz:** `exigirNivel()` (uteis.js) devolve `via:'EDITOR'` quando
+`_editorDoProprietario()` autoriza o dono — **bypass C03/C04 por design no
+editor**. O `catch` não estava em jogo: o log mostra
+`🔍 [listarRegistrosLicitados] Iniciando...` **antes** da asserção, ou seja,
+`exigirLeitura(token)` devolveu `ok:true` e a função executou de verdade. É o
+mesmo motivo pelo qual o `leit_guard` do diagnóstico reporta *"runtime
+fail-closed skipado no editor"*.
+
+**O próprio projeto já tinha o padrão certo** e eu não segui:
+`GUARD-01` (que **passou 33/33**) faz exatamente isto em `testeSistema.js:1430`:
+
+```js
+var contextoEditor = _editorDoProprietario();
+if (contextoEditor && contextoEditor.ok) {
+  _assert(true, 'SKIP runtime do editor: bypass C03 do proprietário ativo; ...', mod, rel);
+  return;
+}
+```
+
+**Correção aplicada (v1.26):** as 2 asserções de fail-closed runtime do
+`LEIT-01` passam a rodar **apenas fora do editor**; no editor entram 2
+asserções positivas de "SKIP runtime do editor" — **total mantido em 20** nos
+dois contextos. O guard **estático** (`exigirLeitura` presente) continua
+cobrindo a regra no editor, e o caminho real fail-closed é validado no Web App
+e pelo `GUARD-01`.
+
+**Prova (harness Node/VM, nos DOIS contextos):**
+
+| Contexto | base com resíduo (`93b5e1d`) | corrigido |
+|---|---|---|
+| **Web App** (fail-closed vale) | 18/20 · **2 falhas** ✅ detecta | **20/20** ✅ |
+| **Editor** (bypass por design) | 18/20 · **2 falhas** ✅ detecta | **20/20** ✅ |
+
+### 7.4 Volumes REAIS (o diagnóstico entregou o que faltava)
+
+| Aba | Estimativa minha | **REAL (12/11/2026)** | Fonte |
+|---|---|---|---|
+| BDCAD-REC | 3.073 | **3.041** | `rec_integ`: "3041 IDs únicos" |
+| **BDPROCESSOS** | ~1.190 ❌ | **3.991** | `cards` v2.9: "Linhas BDPROCESSOS (sem header): 3991" |
+| — linhas **sem** Nº de OF | ~1.190 | **1.193** | `cards`/`proc_agreg`: "linhas sem OF: 1193" |
+| BDFORNECEDORES | 464 | **466** | `forn_integ`: "466 fornecedor(es)" |
+| LOGS | ~4.000 ❌ | **856** | `logs_saude`: "LOGS: 856 linha(s)" |
+| LOGIN | 16 | **9** | `usr_integ`: "9 usuário(s)" |
+| SESSOES | 43 | **30** | `sess_saude`: "30 linha(s)" |
+| BDLICITAÇÕES | ~400 | **~400 (ESTIMATIVA)** | não sai no diagnóstico |
+
+**Erro meu:** li "1,19 mil linhas sem Nº OF" como se fosse o **total** do
+BDPROCESSOS. É o subconjunto **sem** OF. O total é **3.991** — **3,4× maior**.
+Como consequência o baseline real é **pior** do que projetei e o **ganho do A1
+é maior**:
+
+| função | ATUAL (real) | A1 conservador | Δ |
+|---|---|---|---|
+| `listarRegistrosLicitados` | **286.443** | **63.338** | **−77,9 %** |
+| `obterAnosRecebimento` | 235.469 | 83.811 | −64,4 % |
+| `listarRecebimentos` | 235.469 | 235.469 | 0 % (A5 pendente) |
+| **aba Recebidos (abrir)** | **329.017** | **102.871** | **−68,7 %** |
+| **aba Recebimento (abrir)** | **470.938** | **319.280** | **−32,2 %** |
+| **filtro com data** | 286.443 | **63.338** | **−77,9 %** |
+
+### 7.5 `/dev` — **PENDENTE**
 
 | Item | Valor |
 |---|---|
-| `testarSistemaCompleto()` — data/hora | _pendente_ |
-| — casos / asserções / falhas | _pendente_ |
-| — `LEIT-01` | _pendente_ |
-| `diagnosticarSistema()` — data/hora | _pendente_ |
-| — ok / avisos / falhas | _pendente_ |
-| — `semOF` real do BDPROCESSOS | _pendente_ |
-| `/dev` Recebidos — tabela, badge, selects, cards | _pendente_ |
-| `/dev` filtro com data (V5) | _pendente_ |
-| `/dev` console (V7) | _pendente_ |
-| Veredito do proprietário | _pendente_ |
+| Aba Recebidos — tabela, badge, selects, cards | _pendente_ |
+| Filtro com data (V5 — caminho do servidor) | _pendente_ |
+| Console sem `Uncaught` (V7) | _pendente_ |
+| Atalho de console (`A0> N [...]`) | _pendente_ |
+
+### 7.6 Veredito
+
+| Aspecto | Veredito |
+|---|---|
+| Código do A0 | ✅ **validado** (665/666, todos os 38 casos anteriores verdes; diagnóstico 24/4/0; equivalência byte a byte) |
+| Caso `LEIT-01` | ⚠️ **corrigido** (v1.26) — era bug do teste; precisa de **1 reexecução** para fechar |
+| `/dev` | ⏳ pendente |
+| **A1** | ⛔ **bloqueado** até a reexecução verde e a validação no `/dev` |
 
 ---
+
 
 
 ## 8. Decisões já tomadas (não reabrir)

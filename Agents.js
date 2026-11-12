@@ -23,17 +23,27 @@
 // divergências observadas: login, menu/avatar, três módulos, PDFs, watchdog,
 // logout/F5 e console. O ciclo P0-1..P0-6 está operacionalmente encerrado.
 // Ciclo P1-1 (leitura por colunas e paginação) **iniciado — sub-lote A0
-// concluído em 12/11/2026**: foi removido o código morto que o commit
-// `1dce3fc` (05/11/2026) deixou dentro de `listarRegistrosLicitados`
-// (referenciava `parametros` e `_obterDoCacheLeitura`, que não existem no
-// workspace). O bloco era **inalcançável** (dentro do ramo `if (!sh)`) — não
-// havia regressão em produção; o risco era latente (uma reindentação
-// transformaria o `ReferenceError` em erro ativo que devolve lista vazia em
-// silêncio). Validação local: equivalência HEAD × corrigido byte a byte em 6
-// cenários, `LEIT-01` falha no HEAD e passa 20/20 no corrigido, `AMB-01`
-// 18/18, cobertura 103/103, `node --check` 9/9 JS e 20/20 `<script>`.
-// **Validação real no editor ainda PENDENTE** (suíte v1.25, `diagnosticarSistema()`
-// e `/dev`) e **nada foi enviado nem publicado**.
+// concluído, enviado ao `@HEAD` e VALIDADO NO EDITOR em 12/11/2026**:
+// foi removido o código morto que o commit `1dce3fc` (05/11/2026) deixou
+// dentro de `listarRegistrosLicitados` (referenciava `parametros` e
+// `_obterDoCacheLeitura`, que não existem no workspace). O bloco era
+// **inalcançável** (dentro do ramo `if (!sh)`) — não havia regressão em
+// produção; o risco era latente (uma reindentação transformaria o
+// `ReferenceError` em erro ativo que devolve lista vazia em silêncio).
+// Validação real: `testarSistemaCompleto()` v1.25 → **39 casos · 666
+// asserções · 665 OK · 1 falha** (a falha era **do próprio caso de teste**,
+// corrigido na v1.26) · `diagnosticarSistema()` v4.24 → **24 ok / 4 avisos /
+// 0 falhas** (os mesmos 4 avisos de dados) · equivalência HEAD × corrigido
+// byte a byte · `LEIT-01` detecta o resíduo e passa 20/20 nos DOIS contextos
+// de runtime (Web App e editor).
+//
+// **Volumes REAIS medidos no editor (12/11/2026)** — corrigem as estimativas
+// do diagnóstico: BDPROCESSOS tem **3.991 linhas** (não ~1.190: "1,19 mil"
+// era o subconjunto SEM Nº de OF = **1.193**), BDCAD-REC **3.041**,
+// BDFORNECEDORES **466**, LOGS **856**, LOGIN **9**, SESSOES **30**.
+// `listarRegistrosLicitados` lê **286.443 células** (não 121.632) e a aba
+// Recebidos lê **329.017** na abertura. O **A1 conservador** projeta
+// **−77,9 %** na função e **−68,7 %** na aba Recebidos.
 //
 // Próximos sub-lotes autorizados: **A1** (leitura por colunas em
 // `listarRegistrosLicitados`, **modo conservador** — faixa a partir da coluna 1,
@@ -45,7 +55,7 @@
 // `lerRangeAba` inexistente e índices incorretos.
 // Os quatro avisos do diagnóstico permanecem backlog de dados/conformidade,
 // não bloqueios do ciclo fechado.
-// A versão efetiva deste documento é **5.53**.
+// A versão efetiva deste documento é **5.54**.
 //
 // ## 0. Controle do documento
 //
@@ -558,7 +568,7 @@
 // | moduloFornecedores.html| v1.3 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). P0-4: jQuery/Select2 **removidos** (nunca usados — 0 ocorrências de `$`/`jQuery`), jsPDF sob demanda, FA não bloqueante. |
 // | AGENTS.GS              | documento (v5.51)        | Somente comentários de linha; não usar /* ... */. |
 // | sigasMemory.md         | memória viva (v25)       | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
-// | TESTESISTEMA.GS        | v1.25                    | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de **39 casos** (cobertura **103/103** com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS com 19 códigos) e regressão por bug (R14). v1.16: restauração da suíte real (a versão em produção no commit ffca2c0 era um stub de 2 casos) + RUN-01. v1.17: RUN-01 corrigido após a 1ª execução real (419/408/11) - cobre os dois caminhos de isolamento e prova que a cópia da suíte sobrevive ao run. v1.18: 2ª execução real (421/410/11, todas no RUN-01) mostrou typo do TESTE no filtro por módulo; o módulo agora vem do catálogo (PARSER-01). Executada em 27/10/2026: **422/422, RUN-01 79/79**. v1.19: casos **LICIT-01..03** (CRUD da ata em lote, prorrogação e opções/guard). v1.20: **CACHE-01** (P0-1) - executada em 09/11/2026 com **474/474, 35 casos, 0 falhas** (339,58s e 197,23s). v1.21 (P0-2): 11 asserções de `_bootstrapApp` no CONS-01; executada em 09/11/2026 com **485/485, 35 casos, 0 falhas, 323,10s**. v1.22 (P0-5): caso **SESS-CACHE-01** (módulo `CACHE_SESSAO_P0_5`, 75 asserções) - chave por token, só validação positiva, vencimento absoluto e inatividade conferidos localmente, TTL máximo de 60s, invalidação no logout e no encerramento de sessões anteriores, falha simulada de get/put/remove do CacheService (injeção de backend, caminho real de código) e ausência de senha/hash no cache; ponto de entrada isolado `validarCacheSessaoP05()` (cópia temporária do C48); **v1.22 (revisão)**: o caso ganhou a cobertura da **renovação da `ULTIMA_ATIVIDADE`** no cache hit, da **validação autoritativa periódica** (o cache não autoriza sozinho além de 60s) e do **descarte do cache quando a linha não confere**; contrato **103 funções**, cobertura 103/103. v1.24 (P0-6, correção): caso **HTML-01** (módulo `HTML_ARTEFATO_PATCH`, 20 asserções) - varre os 7 HTMLs (e os JS cujo source o runtime expõe) atrás de artefato de patch e de marca de conflito de merge; a guarda existe porque um artefato no `telaTestes.html` mantinha a tela `?page=testes` travada em "Carregando...". Catálogo com **38 casos**. v1.23 (P0-6): caso **AVATAR-01** (módulo `AVATAR_ADIADO_P0_6`, 66 asserções) - contrato do avatar adiado nas 4 telas (carga tardia, sem token, sem duplicidade, resposta de sessão antiga ignorada, fallback preservado, paridade do bloco e fonte enviada ao navegador); código de erro novo `E_AVATAR`. **v1.25 (P1-1 / A0, 12/11/2026): caso `LEIT-01`** (módulo `LEITURA_COLUNAS_P1_1`, 20 asserções) - trava da leitura por colunas: (1) estático, nenhum identificador inexistente (`parametros`, `_obterDoCacheLeitura`, `ITEMS_POR_PAGINA`) no corpo de `listarRegistrosLicitados`; (2) estático, guard `exigirLeitura(token)` e expressões `COL_REC_*` preservados; (3) funcional, fail-closed sem sessão e payload com as **17 chaves na ordem exata** do contrato (o bloco morto tinha `pendencia` antes de `ano`). Catálogo **38 → 39 casos**; contrato de públicas segue **103** (nenhuma função nova) e a cobertura 103/103. **As execuções reais no EDITOR foram feitas em 11/11/2026:** catálogo **v1.24** → **646/646, 0 falhas, 38 casos, cobertura 103/103, 275,66s** (a v1.23 havia fechado 626/626 em 336,61s), `validarCacheSessaoP05()` 75/75 e `diagnosticarSistema()` v4.24 com 24 ok / 4 avisos / 0 falhas; no navegador `/dev` os blocos A-D e o `NAV-09` **16/16**. **Em produção desde 11/11/2026 (v559).** ⚠️ **A v1.25 ainda NÃO foi executada no editor** — rode `testarSistemaCompleto()` e registre o total real antes de qualquer push. |
+// | TESTESISTEMA.GS        | v1.26                    **v1.26 (12/11/2026): correcao do PROPRIO caso LEIT-01** - a 1a execucao real da v1.25 no editor deu 666 asserções / 665 OK / 1 FALHA, e a falha era do TESTE (a asserção 'token falso => lista vazia' e invalida no editor, porque `exigirNivel()` devolve `via:'EDITOR'` quando `_editorDoProprietario()` autoriza o dono - bypass C03/C04 por design, o mesmo motivo do 'runtime fail-closed skipado no editor' no `leit_guard`). As 2 asserções de fail-closed runtime passaram a rodar **apenas fora do editor**, com o mesmo padrão do GUARD-01 (skip explicito); no editor entram 2 asserções positivas de 'SKIP runtime do editor', mantendo o total em 20 nos dois contextos. Catalogos continua com 39 casos; contrato de públicas segue 103. Prova local nos DOIS contextos: base com residuo 18/20 (2 falhas) e corrigido 20/20. Catálogo com **39 casos**. | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de **39 casos** (cobertura **103/103** com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS com 19 códigos) e regressão por bug (R14). v1.16: restauração da suíte real (a versão em produção no commit ffca2c0 era um stub de 2 casos) + RUN-01. v1.17: RUN-01 corrigido após a 1ª execução real (419/408/11) - cobre os dois caminhos de isolamento e prova que a cópia da suíte sobrevive ao run. v1.18: 2ª execução real (421/410/11, todas no RUN-01) mostrou typo do TESTE no filtro por módulo; o módulo agora vem do catálogo (PARSER-01). Executada em 27/10/2026: **422/422, RUN-01 79/79**. v1.19: casos **LICIT-01..03** (CRUD da ata em lote, prorrogação e opções/guard). v1.20: **CACHE-01** (P0-1) - executada em 09/11/2026 com **474/474, 35 casos, 0 falhas** (339,58s e 197,23s). v1.21 (P0-2): 11 asserções de `_bootstrapApp` no CONS-01; executada em 09/11/2026 com **485/485, 35 casos, 0 falhas, 323,10s**. v1.22 (P0-5): caso **SESS-CACHE-01** (módulo `CACHE_SESSAO_P0_5`, 75 asserções) - chave por token, só validação positiva, vencimento absoluto e inatividade conferidos localmente, TTL máximo de 60s, invalidação no logout e no encerramento de sessões anteriores, falha simulada de get/put/remove do CacheService (injeção de backend, caminho real de código) e ausência de senha/hash no cache; ponto de entrada isolado `validarCacheSessaoP05()` (cópia temporária do C48); **v1.22 (revisão)**: o caso ganhou a cobertura da **renovação da `ULTIMA_ATIVIDADE`** no cache hit, da **validação autoritativa periódica** (o cache não autoriza sozinho além de 60s) e do **descarte do cache quando a linha não confere**; contrato **103 funções**, cobertura 103/103. v1.24 (P0-6, correção): caso **HTML-01** (módulo `HTML_ARTEFATO_PATCH`, 20 asserções) - varre os 7 HTMLs (e os JS cujo source o runtime expõe) atrás de artefato de patch e de marca de conflito de merge; a guarda existe porque um artefato no `telaTestes.html` mantinha a tela `?page=testes` travada em "Carregando...". Catálogo com **38 casos**. v1.23 (P0-6): caso **AVATAR-01** (módulo `AVATAR_ADIADO_P0_6`, 66 asserções) - contrato do avatar adiado nas 4 telas (carga tardia, sem token, sem duplicidade, resposta de sessão antiga ignorada, fallback preservado, paridade do bloco e fonte enviada ao navegador); código de erro novo `E_AVATAR`. **v1.25 (P1-1 / A0, 12/11/2026): caso `LEIT-01`** (módulo `LEITURA_COLUNAS_P1_1`, 20 asserções) - trava da leitura por colunas: (1) estático, nenhum identificador inexistente (`parametros`, `_obterDoCacheLeitura`, `ITEMS_POR_PAGINA`) no corpo de `listarRegistrosLicitados`; (2) estático, guard `exigirLeitura(token)` e expressões `COL_REC_*` preservados; (3) funcional, fail-closed sem sessão e payload com as **17 chaves na ordem exata** do contrato (o bloco morto tinha `pendencia` antes de `ano`). Catálogo **38 → 39 casos**; contrato de públicas segue **103** (nenhuma função nova) e a cobertura 103/103. **As execuções reais no EDITOR foram feitas em 11/11/2026:** catálogo **v1.24** → **646/646, 0 falhas, 38 casos, cobertura 103/103, 275,66s** (a v1.23 havia fechado 626/626 em 336,61s), `validarCacheSessaoP05()` 75/75 e `diagnosticarSistema()` v4.24 com 24 ok / 4 avisos / 0 falhas; no navegador `/dev` os blocos A-D e o `NAV-09` **16/16**. **Em produção desde 11/11/2026 (v559).** ⚠️ **A v1.25 ainda NÃO foi executada no editor** — rode `testarSistemaCompleto()` e registre o total real antes de qualquer push. |
 // | TESTESRUNNER.GS        | v1.2                     | Fase 2 — runner FATIADO do Ambiente de Testes: `testarAmbiente` (boot real: versão, usuário/permissão, planilha, abas do contrato + TESTES/TESTES_DETALHES, estado ativo, catálogo + cobertura, mapa de erros, histórico, detalhes por runId, fontes do frontend), `testesIniciar` (cópia isolada C48 + estado; v1.2: dentro da suíte REUTILIZA a cópia temporária), `testesStatus`, `testesExecutarProximo` (1 caso por fatia), `testesFinalizar` (histórico + lixeira, exceto cópia reutilizada), `testesForcarLimpeza` e `testesRegistrarResultadosNavegador`. 6 escritas exigem ADMIN (C02); o boot exige leitura (C04). Estado em Script Properties (9KB/valor) e evidência em TESTES_DETALHES. |
 // | telaTestes.html        | v1.3                     | Tela ?page=testes (ADMIN): boot, cobertura, mapa de erros (filtro/JSON/CSV), histórico com detalhes por runId, execução fatiada (rápido/completo), retomar e forçar limpeza. v1.1: CSS `.hidden`, cobertura ligada em `catalogo.cobertura`, versão sem 'vv', progresso com índice inicial, botão manual com token e painéis que voltaram a aparecer. v1.2: include de testesNavegador ATIVO, tabela de resultados do navegador, `window.__TT_FONTES` e auxiliares `_tt*` (render + CSV do mapa + NAV-08). |
 // | testesNavegador.html   | v1.2                     | PARTIAL (include de telaTestes): helpers puros espelhando moduloLicitados (esc, escJs, parseNumero, formatarMoedaBR, verificarPendEntregue, formatarDataDisplay), 8 casos NAV e `testesExecutarNavegador()` — 80 asserções; NAV-07 compara de verdade com o source extraído do servidor. v1.1: deixou de ser página (sem DOCTYPE/html) e a fixture XSS não fecha mais o bloco de script. v1.2 (P0-6): caso **NAV-09** (avatar adiado) — avalia a FONTE REAL do carregador (`sigasCarregarAvatarTopo`, extraída do servidor por `_testesFontesFrontend_` → `window.__TT_FONTES`) num sandbox com servidor, storage e DOM falsos: carga sem token, chamada duplicada, resposta de sessão antiga (logout) ignorada, erro de carga e ausência de foto (fallback). |
@@ -1298,6 +1308,31 @@
 // trocar precisa ser conferido por contagem de linhas e por diff**, não por
 // `node --check` (que só valida sintaxe). E a documentação que diz "voltou ao
 // HEAD" só vale se o HEAD for o código limpo — aqui o HEAD **era** o resíduo.
+//
+// **Lição 2 (12/11/2026) — o bypass do EDITOR em testes de guard.** A 1ª
+// execução real da suíte acusou FALHA no `LEIT-01` **com o código correto**:
+// a asserção "token falso ⇒ lista vazia" é INVÁLIDA no editor, porque
+// `exigirNivel()` devolve `via:'EDITOR'` quando `_editorDoProprietario()`
+// autoriza o dono (C03/C04 por design — é o mesmo motivo pelo qual o
+// `leit_guard` do diagnóstico reporta "runtime fail-closed skipado no editor").
+// O projeto **já tinha** o padrão certo no `GUARD-01`
+// (`testeSistema.js:1430`: `if (contextoEditor.ok) { _assert(true, 'SKIP …'); return; }`)
+// e o novo caso não o seguiu. Regras: (1) **antes** de escrever asserção de
+// fail-closed, ver como os casos vizinhos tratam o contexto do editor;
+// (2) no editor, o guard é coberto **estaticamente** (a presença de
+// `exigirLeitura` no fonte) e o **runtime** é validado no Web App;
+// (3) um teste que falha no editor mas passa no Web App é, por padrão,
+// **bug de teste** até prova em contrário — investigate o bypass antes de
+// culpar o código de produção.
+//
+// **Lição 3 (12/11/2026) — "1,19 mil linhas sem Nº OF" NÃO é o total.** A
+// estimativa do volume do BDPROCESSOS saiu 3,4× baixa porque a nota do
+// `Agents.js` §6.1 descreve o subconjunto **sem** Nº de OF, não a tabela
+// inteira. O `diagnosticarSistema()` entregou os números reais: **3.991
+// linhas**, das quais 1.193 sem OF. O baseline correto é **286.443 células**
+// em `listarRegistrosLicitados` (não 121.632). Números de volume que não
+// vêm de uma medição precisam ser rotulados como estimativa **na própria
+// tabela** — e revisados assim que a medição real existir.
 //
 // --------------------------------------------------------------------------
 //

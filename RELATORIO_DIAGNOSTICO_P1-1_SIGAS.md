@@ -145,7 +145,43 @@ o padrão já validado no mesmo arquivo. Nenhuma função nova, nenhum contrato 
 
 ## 3. Abas e volumes medidos
 
-### 3.1 Proveniência de cada número
+### 3.0 Volumes REAIS (medidos no editor em 12/11/2026 — substituem as estimativas)
+
+> **As medições reais invalidaram a estimativa mais pessimista do diagnóstico.**
+> Eu tinha lido "1,19 mil linhas sem Nº OF" (`Agents.js:669`) como se fosse o
+> **total** do BDPROCESSOS. **Não é**: é o subconjunto **sem** Nº de OF. O
+> total real é **3.991 linhas** — **3,4× maior** que a estimativa. Isso
+> **eleva** o ganho esperado do A1 (ver §5).
+
+| Aba | Linhas (dados) | Colunas | Células | Fonte da medição real (12/11/2026) |
+|---|---|---|---|---|
+| BDCAD-REC | **3.041** | 14 | 42.574 | `rec_integ`: "BDCAD-REC íntegro: **3041 IDs únicos**" · "Linhas BDCAD-REC com ANO='2026': **621**" |
+| BDPROCESSOS | **3.991** | 59 | **235.469** | `cards` v2.9: "Linhas BDPROCESSOS (sem header): **3991**" · "Linhas com Nº DA OF VAZIO: **1193**" (ignoradas por `listarRecebimentos`) · `proc_agreg`: "linhas sem OF: **1193**" |
+| BDLICITAÇÕES | **~400 (ESTIMATIVA)** | 21 | ~8.400 | **ainda não medida** — a aba não aparece no diagnóstico. É a única estimativa que restou |
+| BDFORNECEDORES | **466** | 11 | 5.126 | `forn_integ`: "**466 fornecedor(es)**" |
+| LOGS | **856** | 7 | 5.992 | `logs_saude`: "LOGS: **856 linha(s)**, 27 ações distintas" |
+| LOGIN | **9** | 6 | 54 | `usr_integ`: "LOGIN íntegro: **9 usuário(s)**" |
+| SESSOES | **30** | 7 | 210 | `sess_saude`: "SESSOES saudável: **30 linha(s)**" |
+
+**Erros de estimativa que os números reais expuseram** (a lição vale para o
+próximo ciclo):
+
+| Aba | Minha estimativa | Real | Erro |
+|---|---|---|---|
+| BDPROCESSOS | ~1.190 | **3.991** | **−70 % (subestimou)** — confundi "linhas sem OF" com o total |
+| BDCAD-REC | 3.073 | 3.041 | +1 % (boa) |
+| BDFORNECEDORES | 464 | 466 | boa |
+| LOGS | ~4.000 | 856 | +367 % (superestimou) |
+| LOGIN | 16 | 9 | +78 % (superestimou) |
+| SESSOES | 43 | 30 | +43 % (superestimou) |
+
+> **Nota de honestidade:** as % de **redução** do A1 são **razão de colunas** e
+> não dependem da contagem de linhas — então a projeção abaixo continua válida
+> como *percentual*. O que mudou foram os **absolutos**, que cresceram (BDPROCESSOS)
+> ou encolheram (LOGS/LOGIN) em relação à projeção inicial.
+
+### 3.1 Proveniência das estimativas originais (superadas)
+
 
 | Aba | Linhas | Colunas | Células | Origem do número |
 |---|---|---|---|---|
@@ -197,6 +233,28 @@ negócio). Planilhas simuladas com os volumes da §3.1.
 | `listarFornecedores` | 1 | 5.104 | ~163 KB | FORN 5.104 |
 | `listarUsuarios` | 1 | 96 | ~2 KB | LOGIN 96 |
 
+> ⚠️ **TABELA SUPERADA em 12/11/2026** pelos volumes REAIS (§3.0): o BDPROCESSOS
+> tem **3.991** linhas (não ~1.190), então `listarRegistrosLicitados` lê
+> **286.443** células (não 121.632) e `listarRecebimentos` lê **235.469**
+> (não 70.210), com payload de ~2,7 MB. **A §5.0 é a tabela válida.**
+> O baseline real, por função (mesmo harness, com os volumes reais):
+>
+> | função | chamadas | **células reais** | por aba |
+> |---|---|---|---|
+> | `listarRegistrosLicitados` | 3 | **286.537** | REC 42.588 · PROC 235.528 · LIC 8.421 |
+> | `filtrarRegistrosLicitados` | 3 | **286.537** | idem |
+> | `obterAnosLicitados` | 1 | **42.588** | REC 42.588 |
+> | `listarRecebimentos` | 1 | **235.528** | PROC 235.528 (payload ~2,7 MB) |
+> | `obterAnosRecebimento` | 1 | **235.528** | PROC 235.528 |
+> | `getOfRecebimentoCompleta` | 1 | **235.528** | PROC 235.528 |
+> | `getItensOfRecebimento` | 2 | **243.949** | PROC 235.528 · LIC 8.421 |
+> | `getDadosOfRecebimento` | 1 | **235.528** | PROC 235.528 |
+> | `listarLicitacoes` | 2 | **56.313** | LIC 8.421 · PROC 47.892 (12 col — já é faixa) |
+> | `listarLogs` / `getLogOptions` | 1 | **5.999** | LOGS 5.999 |
+> | `listarFornecedores` | 1 | **5.137** | FORN 5.137 |
+> | `listarUsuarios` | 1 | **60** | LOGIN 60 |
+
+
 ### 4.2 Por tela (abertura)
 
 | Tela / operação | chamadas | **células hoje** |
@@ -229,9 +287,36 @@ negócio). Planilhas simuladas com os volumes da §3.1.
 
 ---
 
-## 5. Projeção (medida, com o código real em VM)
+## 5. Projeção (medida, com o código real em VM — **volumes reais**)
 
-### 5.1 Por função — duas variantes
+### 5.0 Modo **CONSERVADOR** (o aprovado pelo proprietário: faixa a partir da coluna 1, largura por `Math.max(COL_*)`, expressões `d[i][COL_*]` intactas)
+
+| função | ATUAL (células) | A1–A4 conservador | Δ | + A5 (faixas) | Δ |
+|---|---|---|---|---|---|
+| `listarRegistrosLicitados` | 286.443 (3 cham.) | **63.338** (3) | **−77,9 %** | 63.338 (3) | −77,9 % |
+| `filtrarRegistrosLicitados` | 286.443 (3) | **63.338** (3) | **−77,9 %** | 63.338 (3) | −77,9 % |
+| `obterAnosLicitados` (A2) | 42.574 (1) | 39.533 (1) | −7,1 % | 3.041 (1) | −92,9 % |
+| `obterAnosRecebimento` (A3) | 235.469 (1) | 83.811 (1) | **−64,4 %** | 7.982 (1) | −96,6 % |
+| `listarRecebimentos` (A5) | 235.469 (1) | 235.469 (1) | 0 % | 83.811 (7) | −64,4 % |
+| `getDadosOfRecebimento` (A4) | 240.595 (2) | 236.867 (2) | −1,5 % | 85.209 (2) | −64,6 % |
+| `getOfRecebimentoCompleta` | 248.995 (3) | 245.267 (3) | −1,5 % | 93.609 (3) | −62,4 % |
+| `listarLogs` / `getLogOptions` | 5.992 (1) | 5.992 (1) | 0 % | 5.992 (1) | 0 % |
+| `listarFornecedores` | 5.126 (1) | 5.126 (1) | 0 % | 5.126 (1) | 0 % |
+
+| tela / operação | ATUAL | A1–A4 conservador | Δ | + A5 | Δ |
+|---|---|---|---|---|---|
+| **Recebidos (abrir)** | 329.017 | **102.871** | **−68,7 %** | 66.379 | −79,8 % |
+| **Recebimento (abrir)** | 470.938 | **319.280** | **−32,2 %** | 91.793 | −80,5 % |
+| **filtro com data** | 286.443 | **63.338** | **−77,9 %** | 63.338 | −77,9 % |
+| **abrir 1 OF** | 248.995 | 245.267 | −1,5 % | 93.609 | −62,4 % |
+| Recebidos + Recebimento | 799.955 | **422.151** | **−47,2 %** | 158.172 | −80,2 % |
+| Usuários > Logs | 11.984 | 11.984 | 0 % | 11.984 | 0 % |
+
+> **O A1 sozinho já entrega −77,9 %** em `listarRegistrosLicitados` (3.991
+> linhas × 59 colunas → 3.991 × 4 colunas no BDPROCESSOS) e leva a aba
+> **Recebidos de 329.017 para 102.871 células (−68,7 %)**.
+
+### 5.1 Projeção com as estimativas antigas (SUPERADA — mantida só para comparação)
 
 | função | ATUAL | **A1..A4 (índices preservados)** | Δ | A1..A4 + A5 (21 faixas) | Δ |
 |---|---|---|---|---|---|

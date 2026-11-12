@@ -179,6 +179,26 @@
  *        (o bloco morto tinha `pendencia` antes de `ano`: a ordem errada
  *        passaria despercebida). Catálogo 38 -> 39 casos; contrato de
  *        públicas segue 103 (nenhuma função nova).
+ * v1.26 - 12/11/2026: P1-1 / A0 — CORREÇÃO DO PRÓPRIO CASO LEIT-01.
+ *        A 1ª execução real da v1.25 no editor deu **666 asserções · 665 OK ·
+ *        1 FALHA** — e a falha era **do TESTE, não do código**: a asserção
+ *        "listarRegistrosLicitados com token falso deve devolver lista vazia"
+ *        é INVÁLIDA no editor, porque `exigirNivel()` devolve `via:'EDITOR'`
+ *        quando `_editorDoProprietario()` autoriza o dono (bypass C03/C04 por
+ *        design — o mesmo motivo pelo qual o `leit_guard` do diagnóstico
+ *        reporta "runtime fail-closed skipado no editor").
+ *        Correção: as 2 asserções de fail-closed runtime do LEIT-01 passaram a
+ *        ser executadas **apenas fora do editor**, com o **mesmo padrão do
+ *        GUARD-01** (`_editorDoProprietario()` → skip explícito). No editor
+ *        entram 2 asserções positivas de "SKIP runtime do editor", mantendo o
+ *        total em **20** nos dois contextos. O guard ESTÁTICO (exigirLeitura
+ *        presente) continua cobrindo a regra no editor, e o caminho real
+ *        fail-closed é validado no Web App e pelo GUARD-01.
+ *        ⚠️ Lição geral: **um teste de guard que roda no editor precisa
+ *        considerar o bypass do proprietário** — senão acusa FALHA com o código
+ *        correto. Verificar como os casos vizinhos (GUARD-01) tratam antes de
+ *        escrever a asserção.
+ *        Catálogo continua com 39 casos; contrato de públicas segue 103.
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -325,7 +345,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.25';
+var TESTES_VERSAO = 'v1.26';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -1098,12 +1118,25 @@ function testarLeituraPorColunasP11(rel) {
     'listarRegistrosLicitados deve ler a aba ABA_BDCAD_REC', mod, rel);
 
   // 3) FUNCIONAL — fail-closed sem sessão (C04): vazio, nunca dados.
-  var rFalso = listarRegistrosLicitados('TOKEN_FALSO_P11_A0_123456');
-  _assert(Array.isArray(rFalso) && rFalso.length === 0,
-    'listarRegistrosLicitados com token falso deve devolver lista vazia (fail-closed, C04)', mod, rel);
-  var fFalso = filtrarRegistrosLicitados({ ano: '1900' }, 'TOKEN_FALSO_P11_A0_123456');
-  _assert(Array.isArray(fFalso) && fFalso.length === 0,
-    'filtrarRegistrosLicitados com token falso deve devolver lista vazia (fail-closed, C04)', mod, rel);
+  //    ⚠️ SEGURANÇA DO PRÓPRIO TESTE (mesmo cuidado do GUARD-01): no editor o
+  //    dono é autorizado por design (_editorDoProprietario), então o
+  //    fail-closed RUNTIME não vale aqui — exigirNivel() devolve via:'EDITOR'.
+  //    Sem este skip, o caso acusaria FALHA no editor mesmo com o código
+  //    correto (o que aconteceu na 1ª execução da v1.25). O guard ESTÁTICO
+  //    (exigirLeitura presente) cobre a regra no editor; o caminho real
+  //    fail-closed é validado no Web App e pelo GUARD-01.
+  var contextoEditor = _editorDoProprietario();
+  if (contextoEditor && contextoEditor.ok) {
+    _assert(true, 'SKIP runtime do editor: bypass de leitura do proprietário ativo (C04) — o fail-closed real é validado no Web App e coberto pelo GUARD-01', mod, rel);
+    _assert(true, 'SKIP runtime do editor: idem para filtrarRegistrosLicitados (o guard estático acima cobre a regra)', mod, rel);
+  } else {
+    var rFalso = listarRegistrosLicitados('TOKEN_FALSO_P11_A0_123456');
+    _assert(Array.isArray(rFalso) && rFalso.length === 0,
+      'listarRegistrosLicitados com token falso deve devolver lista vazia (fail-closed, C04)', mod, rel);
+    var fFalso = filtrarRegistrosLicitados({ ano: '1900' }, 'TOKEN_FALSO_P11_A0_123456');
+    _assert(Array.isArray(fFalso) && fFalso.length === 0,
+      'filtrarRegistrosLicitados com token falso deve devolver lista vazia (fail-closed, C04)', mod, rel);
+  }
 
   var sessao = _obterTokenTesteParaCrud();
   if (!sessao || !sessao.token) {
