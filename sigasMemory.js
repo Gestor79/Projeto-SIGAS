@@ -1904,11 +1904,23 @@
 //   e os relatórios carregam dados de operação) e **não** entra no push do
 //   clasp (`verificar-escopo-clasp.ps1` continua em **18/18**). Ver a seção
 //   "Robô Smoke P1-1" acima.
-//   **Pendente:** (1) o proprietário rodar **uma vez** com `--headed` para
-//   autenticar o perfil no Google (o `/dev` exige sessão Google); (2) a primeira
-//   execução **completa** do checklist (V1–V8) pelo robô, com o relatório
-//   arquivado no checkpoint; (3) o reuso para a comparação **antes/depois** do
-//   A1.
+//   **Pendente:** (1) ~~o proprietário rodar **uma vez** com `--headed` para
+//   autenticar o perfil no Google~~ → **FEITO** (o login do Google agora é em
+//   **2 tempos**: `--login-google` abre uma janela NORMAL, sem automação, e o
+//   robô depois reabre o mesmo perfil com automação — o Google bloqueia login
+//   de navegador automatizado); (2) a primeira execução **completa** do
+//   checklist (V1–V8) pelo robô, com o relatório arquivado no checkpoint;
+//   (3) o reuso para a comparação **antes/depois** do A1.
+//
+// **Estado do robô em 12/11/2026 (fim do dia):**
+// - `--selftest` → **PASSOU, código 0** (encontra o app real e confirma o
+//   bridge `google.script.run` = objeto com `withSuccessHandler`).
+// - **login automatizado do SIGAS PROVADO** com credencial inválida: o app
+//   respondeu `"Usuário não encontrado"` — logo o bridge, o preenchimento do
+//   formulário e o envio **funcionam**.
+// - **Falta só:** rodar com credencial **válida**
+//   (`SIGAS_EMAIL`/`SIGAS_SENHA` no ambiente, ou `SIGAS_TOKEN` de sessão ativa)
+//   para a execução completa do V1–V8 e o relatório arquivado.
 //
 // ---
 //
@@ -2005,8 +2017,18 @@
 //   (`Target.getTargets` + `Target.attachToTarget`) e alcançar o app por
 //   **`contentDocument`** (é same-origin com o wrapper). Sem isso, o robô
 //   enxerga um documento de 2 KB e conclui — errado — que o app não carregou;
-// - `Target.setAutoAttach` **não** é confiável para 3 níveis: anexar por
-//   `Target.getTargets` é determinístico;
+// - **o BRIDGE só existe na sessão PRÓPRIA do app**: lá,
+//   `google.script.run` é um **OBJETO** (com `withSuccessHandler` etc.), **não**
+//   uma função. Pelo `contentDocument.defaultView` ou pelo `contentWindow` do
+//   iframe, ele aparece como uma **STRING** — o proxy cross-origin não expõe o
+//   bridge. E o `defaultView` do app não é o realm que roda o código do app.
+//   Consequência prática: o robô deve **avaliar sempre na sessão do app**;
+// - o container do Google entrega o HTML do app de forma **intermitente** (o
+//   iframe fica com o shell de ~4 KB e o conteúdo não chega): o robô detecta
+//   (iframe existe, app não) e **recarrega** a página (até 3 vezes);
+// - **não confiar na ORDEM** de chegada dos contextos CDP: indexar
+//   contexto → sessão e varrer **todos**, senão o alvo encontrado depende de
+//   qual evento chegou primeiro;
 //
 // ---
 //

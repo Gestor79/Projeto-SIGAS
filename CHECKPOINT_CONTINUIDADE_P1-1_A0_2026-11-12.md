@@ -7,6 +7,68 @@
 
 ---
 
+## 0. RETOMADA — o que fazer primeiro (12/11/2026, fim do dia)
+
+**Estado em uma frase:** o A0 (remoção do código morto) está **implementado,
+commitado, enviado ao `@HEAD` e validado no editor**; falta **uma** evidência
+formal (a suíte 666/666) e o **A1** está pronto para começar assim que ela
+aparecer.
+
+### 0.1 Pendências do proprietário (2 comandos)
+
+```powershell
+# (1) suíte — esperado: 39 casos, 666 asserções, 666 OK, 0 falhas
+#     anotar o número do probe: ⏱️ P1-1 — TEMPO DE LEITURA | listarRegistrosLicitados: X ms
+testarSistemaCompleto()          # no editor do Apps Script
+
+# (2) robô — 1ª execução COMPLETA do V1–V8 (o --selftest já passou: código 0)
+$env:SIGAS_EMAIL  = "seu.email@dominio"
+$env:SIGAS_SENHA = "sua senha"
+node smoke-p1-1\robo-smoke.mjs
+#     → smoke-p1-1/relatorios/<timestamp>/{relatorio.json, relatorio.md,
+#                                       evidencias/V1..V8.png, pdfs/}
+```
+
+*(Sem senha: `$env:SIGAS_TOKEN = "<token de sessão ATIVA>"`.)*
+
+### 0.2 O que eu faço com os resultados
+
+| Resultado | Ação |
+|---|---|
+| suíte **666/666** + robô com os 8 verdes | **fecho o A0** (registro na §7), registro a linha de base do tempo e **inicio o A1 conservador** |
+| suíte com falha | comparo com o baseline (646/646 em 38 casos) e corrijo o que for regressão minha |
+| robô com alguma verificação vermelha | investigo com o `relatorio.json` (evidência + console + chamadas ao servidor) |
+| `/dev` com Recebidos vazio | **paro**: é a assinatura do código morto ativo → reverto o A0 |
+
+### 0.3 O A1 (pronto para executar, modo conservador)
+
+| Item | Definição (aprovada pelo proprietário) |
+|---|---|
+| Alvo | `listarRegistrosLicitados` (`mdlicitados.js`) — 3 leituras, **286.443 células** hoje |
+| BDPROCESSOS | `getRange(2, 1, ultima-1, 4)` com `largura = Math.max(COL_PA_CODLIC, COL_PA_CODUNICO, COL_PA_CCUSTO) + 1` → 3991×4 = **15.964** (−93,2 %) |
+| BDLICITAÇÕES | `getRange(2, 1, ultima-1, COL_LIC_CLASSIFICACAO + 1)` → 400×12 = **~4.800** |
+| BDCAD-REC | usa 14/14 colunas → **manter `getDataRange()`** |
+| Resultado | 286.443 → **63.338 células (−77,9 %)**, **mesmas 3 chamadas** |
+| Guardas | `ultima < 2` (aba vazia) e `sh.getMaxColumns() < largura` (fallback para `getDataRange()`) |
+| **Proibido** | reindexar `d[i][COL_*]`, A5, paginação, alteração de payload, `config.js` |
+| Ganho por tela | Recebidos **329.017 → 102.871 (−68,7 %)** · Recebimento 470.938 → 319.280 (−32,2 %) · filtro com data 286.443 → 63.338 (−77,9 %) |
+| Prova | `LEIT-01` estendido (largura da faixa ≤4 e ≤12 lida do **fonte real**; equivalência campo a campo) + **probe de tempo** (linha de base já colhida) + **robô** (relatórios antes/depois) |
+
+### 0.4 Riscos abertos (do diagnóstico, sem mudança)
+
+- **A5** (`listarRecebimentos` em 7 faixas) **não está decidido**: exige medição
+  comparável no editor (tempo total, tempo por faixa, células lidas, payload,
+  comportamento com/sem registros sem Nº OF). Hoje lê **235.469 células**
+  (3991×59) para devolver ~2.798 linhas úteis (1.193 são ignoradas por não
+  terem Nº de OF).
+- **Paginação (A/B/C)** e **limite de LOGS (C28)** fora do ciclo.
+- **Constantes órfãs do `config.js`** registradas como **C50** (dívida técnica),
+  **não** removidas neste ciclo.
+- **Volumes estimados ainda por confirmar:** BDLICITAÇÕES (~400 linhas) — as % de
+  redução não dependem disso (são razão de colunas).
+
+---
+
 ## 1. Estado
 
 | Item | Valor |
@@ -330,38 +392,42 @@ zera a tabela — e só o `filtrarRegistrosLicitados` (servidor) consegue isso,
 porque o `aplicarFiltrosCliente` do front **não trata** `#fDataIni`/`#fDataFim`.
 O hook das chamadas ao servidor é *best effort* e serve só ao relatório.
 
-**Estado validado localmente:** sobe o Chrome (157.0.8103.78), conecta no
-CDP, navega e **encontra o app real**. **O `--selftest` PASSOU com código 0**
-(12/11/2026): `SELFTEST: PASSOU — frame do app: iframe:…` · origem do app
-`https://n-…-script.googleusercontent.com` · `temToken: false` (o login do
-**SIGAS** ainda não foi feito). Sem sessão Google ele sai com **código 2** e a
-remediação exata; **não deixa processo Chrome órfão** (duas execuções
-seguidas: zero remanescente); `node --check` OK.
+**Estado validado localmente (fim do dia 12/11/2026):**
+- `--selftest` → **PASSOU, código 0**: encontra o app real e confirma o bridge
+  `google.script.run` = **objeto** com `withSuccessHandler`;
+- **login automatizado do SIGAS PROVADO** com credencial inválida: o app
+  respondeu **"Usuário não encontrado"** ⇒ bridge, preenchimento do formulário
+  e envio **funcionam**;
+- sem sessão Google o robô sai com **código 2** e a remedição exata;
+- **não deixa processo Chrome órfão** (duas execuções seguidas: zero
+  remanescente); `node --check` OK.
 
 **Descoberta decisiva — ONDE O APP REAL MORA (explica a lição do P0-4):**
 o app fica a **TRÊS níveis** de iframe:
 `main` (container `script.google.com/macros/s/<ID>/dev`) → `#sandboxFrame`
 (`n-…-script.googleusercontent.com/userCodeAppPanel`) → **`#userHtmlFrame`
 (o app)**. Cada nível é cross-origin ⇒ OOPIF ⇒ sessão CDP própria, e o
-`userHtmlFrame` **não** aparece na árvore de frames da sessão principal — o
-robô via um documento de 2 KB e concluía (errado) que o app não carregara.
-**Solução:** anexar a sessão do wrapper (`Target.getTargets` +
-`Target.attachToTarget`) e alcançar o app por **`contentDocument`** (é
-same-origin com o wrapper). O `Target.setAutoAttach` **não** é confiável
-nesse nível.
+`userHtmlFrame` **não** aparece na árvore de frames da sessão principal.
+**Solução:** anexar as sessões por `Target.getTargets` + `attachToTarget` e
+avaliar **na sessão do app** — onde `document` é o DOM do app e `window` é a
+janela do app. **Armadilha:** pelo `defaultView`/`contentWindow`,
+`google.script.run` aparece como uma **STRING** (o proxy cross-origin não
+expõe o bridge) — e nesta API ele é um **objeto**, não uma função.
+**Outra armadilha:** o container entrega o HTML do app de forma
+**intermitente** (iframe com o shell de ~4 KB): o robô detecta e recarrega
+(até 3×).
 
-**Pendências do robô:**
-1. **O proprietário faz o login do Google (uma vez), em janela NORMAL:**
+**Pendências do robô (para amanhã):**
+1. **O proprietário roda com credencial válida do SIGAS:**
    ```powershell
-   node smoke-p1-1\robo-smoke.mjs --login-google --selftest
+   $env:SIGAS_EMAIL  = "seu.email@dominio"
+   $env:SIGAS_SENHA = "sua senha"
+   node smoke-p1-1\robo-smoke.mjs
    ```
-   (o robô abre o Chrome sem automação; faça login e **feche a janela**;
-   ele então reabre com automação e confirma que a sessão ficou salva)
-   → **JÁ FEITO** (o perfil está autenticado; o `--selftest` passou).
-2. **Primeira execução completa** (V1–V8) — precisa de credencial do **SIGAS**
-   (`SIGAS_EMAIL`/`SIGAS_SENHA` no ambiente) ou de um `SIGAS_TOKEN` de sessão
-   ativa. O relatório é arquivado aqui.
-3. O mesmo robô é usado na comparação **antes/depois** do A1.
+   → o relatório (`relatorio.json` + `relatorio.md` + `evidencias/` + `pdfs/`)
+   é arquivado na §7.7.
+   *(Alternativa sem senha: `$env:SIGAS_TOKEN = "<token de sessão ATIVA>"`.)*
+2. **A1** — depois da execução completa do robô e da suíte 666/666.
 
 **Lições da construção (registradas na memória):** `**/dev**` dentro de
 comentário de bloco **encerra o comentário** (a sequência `*/`); o `fetch`
