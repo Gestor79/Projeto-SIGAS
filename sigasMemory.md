@@ -69,10 +69,29 @@ silêncio (o `catch` engole e loga). **A produção `@559` nunca foi afetada.**
 
 **Pendências do A0 (não dependem de mim):** `testarSistemaCompleto()` no editor
 (v1.25), `diagnosticarSistema()` e validação no `/dev` das telas Recebidos,
-Recebimento e Licitações. **Nada foi enviado (`clasp push`) nem publicado.**
-O próximo sub-lote (**A1**) só começa depois do checkpoint e da validação real
-do A0 — e **apenas no modo conservador** (faixas a partir da coluna 1, largura
-por `Math.max(COL_*)`, expressões `d[i][COL_*]` intactas).
+Recebimento e Licitações.
+
+**Envio ao `@HEAD` (12/11/2026, 08:31:05):** `clasp push --force` — **18
+arquivos** (escopo conferido antes: 18/18). **SEM deploy**: `clasp push` não
+versiona nem implanta, a lista de versões continua terminando em 559 e a
+produção segue **`@559`** (`AKfycbwgfTogb7m-…`), intocada. Verificação por
+`clasp pull` numa pasta **temporária** (a árvore de trabalho não foi tocada):
+**SHA-256 18/18 idênticos** ao HEAD local; no remoto, `mdlicitados.js` está
+**sem** `parametros.pagina`/`_obterDoCacheLeitura` e **com** o guard +
+as 17 chaves, e `testeSistema.js` está com v1.25 + `LEIT-01`.
+
+**Dívida técnica registrada (decisão do proprietário, 12/11/2026):** as 3
+constantes órfãs do `config.js` (`ITEMS_POR_PAGINA`, `MAX_ITENS_POR_PAGINA`,
+`PAGINA_ATUAL_PARAMETRO`) **NÃO são removidas neste ciclo** — registradas como
+item **C50** na seção P3 desta memória e anotadas na tabela de arquivos do
+`Agents.js`. São **inertes**; o risco é apenas de leitura: o nome
+`ITEMS_POR_PAGINA` sugere um contrato de paginação que **não existe**.
+
+**Próximo sub-lote:** **A1** (leitura por colunas em `listarRegistrosLicitados`,
+**modo conservador**) — só começa depois da validação real do A0 no editor e no
+`/dev`, com o checkpoint atualizado. **A5** (`listarRecebimentos` em faixas)
+exige medição comparável de tempo no editor e **não está decidido**.
+
 
 
 ### Correção 11/11/2026 — P0-5 (cache de validação de sessão) e P0-6 (avatar adiado)
