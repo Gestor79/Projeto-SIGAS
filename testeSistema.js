@@ -162,6 +162,23 @@
  *        obterConstanteGlobal(). Catálogo continua com 35 casos; asserções
  *        sobem de 474 para 485 (11 novas). Contrato de funções passa de 92
  *        para 93 públicas (cobertura segue 100%).
+ * v1.25 - 12/11/2026: P1-1 / A0 — TRAVA DE REGRESSÃO DA LEITURA POR COLUNAS.
+ *        Contexto: o commit 1dce3fc ("fix de encoding") INSERIU (em vez de
+ *        substituir) um bloco de código de uma tentativa de P1-1 revertida
+ *        dentro de listarRegistrosLicitados. O bloco ficou dentro do ramo
+ *        `if (!sh)` — logo inalcançável — mas referenciava identificadores que
+ *        NÃO existem no workspace (`parametros`, `_obterDoCacheLeitura`,
+ *        `ITENS_POR_PAGINA`). Uma reindentação futura transformaria o
+ *        ReferenceError em erro ATIVO e a tela passaria a devolver lista
+ *        vazia em silêncio (o catch engole). O A0 removeu o bloco morto.
+ *        Novo caso LEIT-01 (módulo LEITURA_COLUNAS_P1_1) trava 3 invariantes:
+ *        (1) ESTÁTICO — nenhum identificador inexistente no corpo da função;
+ *        (2) ESTÁTICO — guard exigirLeitura (C04) e expressões de índice
+ *        COL_REC_* (R7) preservados; (3) FUNCIONAL — fail-closed sem sessão e
+ *        payload com o conjunto EXATO de chaves NA MESMA ORDEM do contrato
+ *        (o bloco morto tinha `pendencia` antes de `ano`: a ordem errada
+ *        passaria despercebida). Catálogo 38 -> 39 casos; contrato de
+ *        públicas segue 103 (nenhuma função nova).
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -308,7 +325,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.24';
+var TESTES_VERSAO = 'v1.25';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -397,7 +414,8 @@ function testesCatalogo_() {
     { id: 'MAN-01', modulo: 'MANUTENCAO_REPAROS', nome: 'Manutenção por SIMULAÇÃO (cancelar saldo) e diagnóstico de referências duplicadas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / diagnosticos.js', cobre: ['cancelarSaldoPendenteBdProcessos', 'diagnosticarReferenciasDuplicadas'], correcao: 'Manter a simulação sem gravação e a obrigatoriedade da lista de códigos (C47/C49).', executar: testarManutencaoEDiagsRep },
     { id: 'RUN-01', modulo: 'AMBIENTE_TESTES_F2_RUNNER', nome: 'Runner fatiado (Fase 2): boot do ambiente, guards ADMIN e ciclo iniciar→status→fatia→finalizar→limpeza', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TESTES_RUNNER', arquivo: 'testesRunner.js / telaTestes.html', cobre: ['testarAmbiente', 'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar', 'testesForcarLimpeza', 'testesRegistrarResultadosNavegador', '_testesChaveEstado_', '_testesLerEstado_', '_testesResumo_', '_testesNegado_', '_testesGarantirAbas_', '_testesGravarDetalhe_', '_testesLerHistorico_', '_testesLerDetalhes_', '_testesFontesFrontend_', '_testesExtrairFuncaoHtml_'], correcao: 'Restaurar o contrato do boot (testarAmbiente real com exigirLeitura) e o ciclo fatiado; dentro da suíte o run REUTILIZA a cópia temporária (nunca copiar a cópia nem mandá-la para a lixeira) e em produção a cópia isolada é obrigatória. Nunca rodar um run real sem chave interna de teste.', executar: testarRunnerFatiadoF2 },
     { id: 'SESS-CACHE-01', modulo: 'CACHE_SESSAO_P0_5', nome: 'P0-5: cache da validacao de sessao (chave por token, TTL 60s, vencimento/inatividade locais, invalidacao no logout)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TOKEN', arquivo: 'uteis.js (_chaveCacheSessao/_lerCacheSessao/_gravarCacheSessao/_removerCacheSessao/_cacheSessaoValido)', cobre: ['_chaveCacheSessao', '_lerCacheSessao', '_gravarCacheSessao', '_removerCacheSessao', '_cacheSessaoValido', '_backendCacheSessao', '_ttlCacheSessao', '_impressaoTokenSessao', '_atualizarCacheSessao', '_renovarAtividadeSessao'], correcao: 'Manter chave por token (nunca global), TTL no maximo de 60s, vencimento absoluto e inatividade conferidos localmente, armazenamento so de validacao POSITIVA e invalidacao no logout e no encerramento de sessoes anteriores. Erro do CacheService nunca pode virar autorizacao.', executar: testarCacheSessaoP05 },
-    { id: 'HTML-01', modulo: 'HTML_ARTEFATO_PATCH', nome: 'Artefato de patch ou conflito de merge nos HTMLs/JS (tela de testes travada em Carregando...)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'telaTestes.html / HTMLs / testeSistema.js (_artefatosPatchNoArquivo)', correcao: 'Remover o artefato: um "+" colado no codigo quebra o JavaScript do <script> inteiro e a tela fica presa em Carregando. Rodar node --check nos blocos <script> antes de publicar.', executar: testarHtmlArtefatoPatch }, { id: 'AVATAR-01', modulo: 'AVATAR_ADIADO_P0_6', nome: 'P0-6: avatar adiado (carga tardia, sem token, sem duplicidade, sessao antiga ignorada e fallback preservado)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_AVATAR', arquivo: 'menuPrincipal.html / moduloUsuarios.html / moduloLicitados.html / moduloFornecedores.html (sigasCarregarAvatarTopo)', cobre: [], correcao: 'Manter o avatar adiado nas 4 telas: carregar so depois da tela principal ficar pronta, nunca sem token, nunca duplicado, ignorar a resposta de uma sessao antiga e preservar o fallback visual. O comportamento em runtime e coberto pelo NAV-09.', executar: testarAvatarAdiadoP06 }
+    { id: 'HTML-01', modulo: 'HTML_ARTEFATO_PATCH', nome: 'Artefato de patch ou conflito de merge nos HTMLs/JS (tela de testes travada em Carregando...)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'telaTestes.html / HTMLs / testeSistema.js (_artefatosPatchNoArquivo)', correcao: 'Remover o artefato: um "+" colado no codigo quebra o JavaScript do <script> inteiro e a tela fica presa em Carregando. Rodar node --check nos blocos <script> antes de publicar.', executar: testarHtmlArtefatoPatch }, { id: 'AVATAR-01', modulo: 'AVATAR_ADIADO_P0_6', nome: 'P0-6: avatar adiado (carga tardia, sem token, sem duplicidade, sessao antiga ignorada e fallback preservado)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_AVATAR', arquivo: 'menuPrincipal.html / moduloUsuarios.html / moduloLicitados.html / moduloFornecedores.html (sigasCarregarAvatarTopo)', cobre: [], correcao: 'Manter o avatar adiado nas 4 telas: carregar so depois da tela principal ficar pronta, nunca sem token, nunca duplicado, ignorar a resposta de uma sessao antiga e preservar o fallback visual. O comportamento em runtime e coberto pelo NAV-09.', executar: testarAvatarAdiadoP06 },
+    { id: 'LEIT-01', modulo: 'LEITURA_COLUNAS_P1_1', nome: 'P1-1 (A0): leitura por colunas sem código morto — guard, índices COL_* e payload do contrato preservados', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'mdlicitados.js (listarRegistrosLicitados / filtrarRegistrosLicitados)', cobre: ['listarRegistrosLicitados', 'filtrarRegistrosLicitados'], correcao: 'Remover o resíduo do P1-1 revertido (identificadores inexistentes como parametros e _obterDoCacheLeitura) e nunca reintroduzi-lo; manter o guard exigirLeitura, as expressões de índice COL_* e o payload com as chaves do contrato na MESMA ordem.', executar: testarLeituraPorColunasP11 }
   ];
 }
 
@@ -1033,6 +1051,104 @@ function testarCacheSsSigasP0(rel) {
   _assert(!!ss3, 'P0-1: _ssSigas() deve abrir novamente a planilha depois de _esquecerSsSigas()', mod, rel);
   _assert(!!_SIGAS_SS_CACHE && _SIGAS_SS_CACHE.id === String(SPREADSHEET_ID || '') && _SIGAS_SS_CACHE.ss === ss3,
     'P0-1: a nova abertura deve repovoar o cache com o ID corrente', mod, rel);
+}
+
+/**
+ * P1-1 / A0 — TRAVA DE REGRESSÃO DA LEITURA POR COLUNAS (mdlicitados.js).
+ *
+ * CONTEXTO: o commit 1dce3fc ("fix de encoding") INSERIU (em vez de
+ * substituir) um bloco de código de uma tentativa de P1-1 revertida dentro de
+ * listarRegistrosLicitados. O bloco ficou dentro do ramo `if (!sh)` — logo
+ * inalcançável — mas referenciava identificadores que NÃO existem no workspace
+ * (`parametros`, `_obterDoCacheLeitura`, `ITENS_POR_PAGINA`). Uma reindentação
+ * futura transformaria o ReferenceError em erro ATIVO e a tela passaria a
+ * devolver lista vazia em silêncio (o catch engole a exceção).
+ *
+ * Este caso trava os 3 invariantes do A0:
+ *   1) ESTÁTICO — nenhum identificador inexistente no corpo da função;
+ *   2) ESTÁTICO — guard (C04) e expressões de índice (COL_*, R7) preservados;
+ *   3) FUNCIONAL — fail-closed sem sessão e payload com o conjunto EXATO de
+ *      chaves, NA MESMA ORDEM do contrato (o bloco morto tinha `pendencia`
+ *      antes de `ano` — a ordem errada passaria despercebida).
+ */
+function testarLeituraPorColunasP11(rel) {
+  var mod = 'LEITURA_COLUNAS_P1_1';
+  // Contrato do payload de listarRegistrosLicitados (17 chaves, ordem fixa).
+  var CHAVES_CONTRATO = ['id', 'linhaIndex', 'codigo', 'of', 'fornecedor', 'empenho',
+    'item', 'fEmb', 'qtd', 'nf', 'valorNf', 'recebEm', 'ano', 'pendencia',
+    'armazenado', 'consumidor', 'classificacao'];
+  // Identificadores que NUNCA podem existir no workspace (resíduo do P1-1 revertido).
+  var IDENTIFICADORES_INEXISTENTES = ['parametros', '_obterDoCacheLeitura',
+    'ITEMS_POR_PAGINA', 'MAX_ITENS_POR_PAGINA', 'PAGINA_ATUAL_PARAMETRO'];
+
+  // 1) + 2) ESTÁTICO — inspeção do fonte real da função.
+  var src = '';
+  try { src = Function.prototype.toString.call(listarRegistrosLicitados); } catch (e) { }
+  _assert(!!src, 'o fonte de listarRegistrosLicitados deve ser inspecionável (toString)', mod, rel);
+  IDENTIFICADORES_INEXISTENTES.forEach(function (ident) {
+    _assert(src.indexOf(ident) === -1,
+      'listarRegistrosLicitados NÃO pode conter o identificador inexistente "' + ident +
+      '" (resíduo do P1-1 revertido — erro ativo silencioso se voltar)', mod, rel);
+  });
+  _assert(src.indexOf('exigirLeitura(token)') !== -1,
+    'listarRegistrosLicitados deve manter o guard exigirLeitura(token) (C04 / fail-closed)', mod, rel);
+  _assert(src.indexOf('COL_REC_') !== -1,
+    'listarRegistrosLicitados deve manter as expressões de índice COL_REC_* (R7 — coluna posicional)', mod, rel);
+  _assert(src.indexOf('getSheetByName(ABA_BDCAD_REC)') !== -1,
+    'listarRegistrosLicitados deve ler a aba ABA_BDCAD_REC', mod, rel);
+
+  // 3) FUNCIONAL — fail-closed sem sessão (C04): vazio, nunca dados.
+  var rFalso = listarRegistrosLicitados('TOKEN_FALSO_P11_A0_123456');
+  _assert(Array.isArray(rFalso) && rFalso.length === 0,
+    'listarRegistrosLicitados com token falso deve devolver lista vazia (fail-closed, C04)', mod, rel);
+  var fFalso = filtrarRegistrosLicitados({ ano: '1900' }, 'TOKEN_FALSO_P11_A0_123456');
+  _assert(Array.isArray(fFalso) && fFalso.length === 0,
+    'filtrarRegistrosLicitados com token falso deve devolver lista vazia (fail-closed, C04)', mod, rel);
+
+  var sessao = _obterTokenTesteParaCrud();
+  if (!sessao || !sessao.token) {
+    _assert(false, 'Não foi possível obter sessão para testar a leitura por colunas: ' +
+      ((sessao && sessao.erro) || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  var token = sessao.token;
+
+  function conferirChaves(rotulo, arr) {
+    if (!Array.isArray(arr) || !arr.length) return;
+    var chaves = Object.keys(arr[0]);
+    var iguais = chaves.length === CHAVES_CONTRATO.length;
+    for (var i = 0; iguais && i < chaves.length; i++) {
+      if (chaves[i] !== CHAVES_CONTRATO[i]) iguais = false;
+    }
+    _assert(iguais, rotulo + ' deve devolver exatamente as ' + CHAVES_CONTRATO.length +
+      ' chaves do contrato, na MESMA ordem (obtidas: ' + chaves.join(',') + ')', mod, rel);
+  }
+
+  try {
+    var recs = listarRegistrosLicitados(token);
+    _assert(Array.isArray(recs), 'listarRegistrosLicitados deve retornar um Array', mod, rel);
+    conferirChaves('listarRegistrosLicitados', recs);
+    if (Array.isArray(recs) && recs.length) {
+      _assert(typeof recs[0].id === 'string' && recs[0].id.length > 0,
+        'o registro deve ter "id" preenchido (string)', mod, rel);
+      _assert(typeof recs[0].linhaIndex === 'number' && recs[0].linhaIndex >= 2,
+        'o registro deve ter "linhaIndex" numérico >= 2 (linha de dados, fora do cabeçalho)', mod, rel);
+      _assert(typeof recs[0].recebEm === 'string',
+        'o registro deve ter "recebEm" como string (normalizado em dd/MM/yyyy)', mod, rel);
+      _assert(typeof recs[0].consumidor === 'string' && typeof recs[0].classificacao === 'string',
+        'o registro deve ter "consumidor" e "classificacao" como string (join com BDPROCESSOS/BDLICITAÇÕES)', mod, rel);
+    }
+    // O filtro devolve o MESMO formato (subconjunto), nunca um contrato diferente.
+    var filtrados = filtrarRegistrosLicitados({}, token);
+    _assert(Array.isArray(filtrados), 'filtrarRegistrosLicitados deve retornar um Array', mod, rel);
+    conferirChaves('filtrarRegistrosLicitados', filtrados);
+    if (Array.isArray(recs) && Array.isArray(filtrados)) {
+      _assert(filtrados.length <= recs.length,
+        'filtrarRegistrosLicitados sem filtro não pode devolver mais linhas que listarRegistrosLicitados', mod, rel);
+    }
+  } catch (e) {
+    _assert(false, 'a leitura por colunas lançou exceção: ' + e.message, mod, rel);
+  }
 }
 
 function testarRegressoesLoteA(rel) {

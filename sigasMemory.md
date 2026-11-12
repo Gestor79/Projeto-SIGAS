@@ -13,6 +13,68 @@ P0 nem reutilizar a tentativa antiga de P1-1: ela foi revertida porque usava
 Os quatro avisos do diagnóstico permanecem backlog de dados/conformidade, não
 bloqueios do ciclo fechado.
 
+### Correção 12/11/2026 — P1-1 / A0 (remoção do código morto da tentativa revertida)
+
+**O que foi encontrado (e não era visível na documentação):** o commit `1dce3fc`
+("fix: encoding UTF-8 do config.js", 05/11/2026) deveria **substituir** um log
+com mojibake, mas **inseriu** um bloco inteiro de código de uma tentativa de
+P1-1 revertida dentro de `listarRegistrosLicitados` (`mdlicitados.js`). O bloco
+ficou **dentro** do ramo `if (!sh)` ("aba não encontrada") — logo **inalcançável**
+quando a aba existe — mas referenciava identificadores que **não existem no
+workspace**: `parametros` (em `parametros.pagina`) e `_obterDoCacheLeitura`, além
+de usar `cacheProc`/`cacheLic`/`d` antes de declarados. O `config.js` ficou com 3
+constantes órfãs (`ITEMS_POR_PAGINA`, `MAX_ITENS_POR_PAGINA`,
+`PAGINA_ATUAL_PARAMETRO`) referenciadas **só** por esse bloco.
+
+**Prova de que era inerte (e não uma regressão em produção):** execução do
+código real em Node/VM — `listarRegistrosLicitados` devolvia os 3 registros
+corretos no HEAD. **Não havia erro ativo.** O risco era latente: qualquer
+reindentação, refatoração ou remoção do guard `if (!sh)` transformaria o
+`ReferenceError` em erro **ativo**, e a leitura passaria a devolver `[]` em
+silêncio (o `catch` engole e loga). **A produção `@559` nunca foi afetada.**
+
+**O que o A0 fez (commit isolado):**
+- `mdlicitados.js`: removidas **54 linhas** de código morto (bloco de
+  paginação `parametros.pagina`, bloco de cache `_obterDoCacheLeitura`, logs
+  com mojibake e `var d` duplicados). O guard `if (!sh)` ficou **único e
+  correto**, com o log `❌ ERRO: Aba "..." não encontrada!` **byte a byte
+  preservado** e `return []` (fail-closed) na indentação correta.
+- **Única diferença observável:** o caminho "aba não encontrada" deixou de
+  emitir a **segunda** linha de log com mojibake (`â ERRO ... nÃo encontrada!`).
+  O valor de retorno ([]) é **idêntico** — provado por equivalência byte a byte.
+- `testeSistema.js` **v1.25**: novo caso **`LEIT-01`** (módulo
+  `LEITURA_COLUNAS_P1_1`) com 20 asserções que travam 3 invariantes:
+  (1) **estático** — nenhum identificador inexistente no corpo da função;
+  (2) **estático** — guard `exigirLeitura(token)` (C04) e expressões de índice
+  `COL_REC_*` (R7) preservados; (3) **funcional** — fail-closed sem sessão e
+  payload com o conjunto **exato** de 17 chaves **na mesma ordem** do contrato
+  (o bloco morto tinha `pendencia` **antes** de `ano`: a ordem errada passaria
+  despercebida). Catálogo **38 → 39 casos**; contrato de públicas segue **103**
+  (nenhuma função nova ⇒ `config.js`/`diagnosticos.js` intocados).
+- `config.js` **NÃO** foi tocado (restrição do proprietário): as 3 constantes
+  órfãs permanecem, inertes, até um ciclo autorizado.
+
+**Evidência local (harness Node/VM com o código real):**
+- equivalência HEAD × corrigido: payload **byte a byte idêntico** em 6 cenários
+  (listar, filtrar por ano, filtrar sem match, filtrar por data, aba ausente
+  em `listar` e em `filtrar`);
+- o caso `LEIT-01` **falha no HEAD** (2 asserções: `parametros` e
+  `_obterDoCacheLeitura`) e **passa 20/20** no corrigido — o teste discrimina
+  antes/depois;
+- `AMB-01` (auto-teste do catálogo) **18/18**; cobertura **103/103**;
+- `node --check` **9/9** JS e **20/20** blocos `<script>`; `git diff --check`
+  limpo; `verificar-escopo-clasp.ps1` **18/18**;
+- baseline de leituras **inalterado** (3 chamadas, 121.726 células, payload
+  ~1,3 MB) — o A0 é neutro em desempenho por construção.
+
+**Pendências do A0 (não dependem de mim):** `testarSistemaCompleto()` no editor
+(v1.25), `diagnosticarSistema()` e validação no `/dev` das telas Recebidos,
+Recebimento e Licitações. **Nada foi enviado (`clasp push`) nem publicado.**
+O próximo sub-lote (**A1**) só começa depois do checkpoint e da validação real
+do A0 — e **apenas no modo conservador** (faixas a partir da coluna 1, largura
+por `Math.max(COL_*)`, expressões `d[i][COL_*]` intactas).
+
+
 ### Correção 11/11/2026 — P0-5 (cache de validação de sessão) e P0-6 (avatar adiado)
 
 Ciclos **P0-5** e **P0-6** implementados em ciclos separados, com testes de regressão
@@ -1553,6 +1615,29 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
 - [ ] **C22 — `getDataRange()` em todas as leituras.**
   Abas grandes são lidas inteiras, inclusive para 1 registro.
   **Ação:** `getRange(2,1,lastRow-1,lastCol)` e projeção das colunas usadas.
+  **Estado em 12/11/2026 (ciclo P1-1):** o backlog continua **aberto**, mas o
+  caminho já existe **em produção** dentro do próprio projeto — `_mapaProcessosPorCodLic`
+  (`mdlicitados.js:1674`) lê BDPROCESSOS em **12/59 colunas** com
+  `getRange(2, 1, ultima - 1, largura)` e `largura = Math.max(COL_*) + 1`, e
+  `listarLicitacoes` já consome essa leitura. **Não criar `lerRangeAba`:**
+  replicar esse padrão é o suficiente (e é o que o A1/A2/A3/A4 farão, em **modo
+  conservador** — faixa a partir da coluna 1, largura por `Math.max(COL_*)` e
+  expressões `d[i][COL_*]` intactas).
+  **Medição do ciclo P1-1 (12/11/2026, harness Node/VM com o código real):**
+  `listarRegistrosLicitados` = 3 leituras / **121.726 células** (BDCAD-REC
+  43.036 + BDPROCESSOS 70.269 + BDLICITAÇÕES 8.421), das quais só **3** colunas
+  do BDPROCESSOS e **2** da BDLICITAÇÕES são usadas. Tela Recebidos = 164.654
+  células na abertura; tela Recebimento = 140.420.
+  **Ganho projetado (A1..A4, conservador):** Recebidos **−43,8 %**,
+  Recebimento **−32,2 %**, filtro com data **−56,8 %**, **sem** alteração de
+  payload, guarda, assinatura ou contrato público.
+  **Pendências:** (1) A0 aplicado e commitado (código morto removido);
+  (2) **A1 pendente** — depende da validação real do A0 no editor e da
+  autorização do proprietário; (3) A2–A4 depois, em sublotes pequenos;
+  (4) **A5 (listarRecebimentos em faixas) NÃO decidido** — exige medição
+  comparável de tempo no editor (caminho atual × caminho em faixas: tempo
+  total, tempo por faixa, células lidas, payload e comportamento com/sem
+  registros sem Nº OF); (5) paginação e limite de LOGS ficam **fora** do ciclo.
 
 - [ ] **C23 — `SpreadsheetApp.openById` repetido.**
   **Ação:** cachear `Spreadsheet`/`Sheet` por execução.
@@ -1755,6 +1840,7 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
 | 09/11/2026 | OpenCode / DeepSeek V4.1 Flash | **Higiene do cache + CACHE-01 robusto (ainda v1.20, não publicada).** `testeSistema.js`: `_executarComPlanilhaTemporaria()` passou a chamar `_esquecerSsSigas()` no `finally` (depois de restaurar `SPREADSHEET_ID` e antes de mandar a cópia para a lixeira); `testarCacheSsSigasP0` trocou a identidade `ss3 !== ss1` por duas verificações determinísticas — cache vazio (`id === ''` e `ss === null`) logo após `_esquecerSsSigas()` e repovoamento com `id === SPREADSHEET_ID` e `ss === ss3` na reabertura. A verificação de que uma nova abertura funciona (`!!ss3`) foi mantida. `uteis.js`, `moduloLicitados.html` e `diagnosticos.js` **não foram tocados** neste ciclo. | **Nada foi commitado, enviado (`clasp push`) ou deployado.** Validação real continua pendente no editor; o total de casos/asserções da v1.20 só vale depois do número real. A remoção de `#licItemFornecedor` do contrato `ui_contratos` continua bloqueada até o runtime validar o código atual. **Execução de 09/11 07:06 (editor): catálogo v1.19, 34 casos, 469/469, 0 falhas, 328,45s.** Banner v1.19 + ausência de `CACHE-01` provam que o editor ainda roda o snapshot anterior ao push: **essa execução não valida o P0-1**. Diagnóstico 07:13: **20 ok / 4 avisos / 1 falha** (`ui_contratos` → `#licItemFornecedor`), coerente com o estado pré-mudança. O log trouxe `lerRangeAba: erro O número de colunas...`; essa função não existe no working tree — o snapshot remoto ainda contém o P1-1 revertido; confirmar a divergência depois do push. **`clasp push` executado em 09/11/2026 07:17 e 07:18 (18 arquivos, sem deploy).** **Validação real da v1.20 (editor, 07:30): 474/474, 35 casos, 0 falhas, 339,58s; `CACHE-01` 5/5 em 10,5s; `lerRangeAba` não apareceu mais.** Diagnóstico (07:29): **19 ok / 5 avisos / 1 falha** — a falha segue sendo `ui_contratos` (`#licItemFornecedor`); o 5º aviso é `sess_saude` (1 sessão ATIVA vencida aguardando auto-cura, dado transitório). P0-1 validado tecnicamente; validação `/dev` liberada pelo proprietário. **Passo 6 aplicado:** `diagnosticos.js` **v4.19** remove `#licItemFornecedor` de `ui_contratos` (**68/68 IDs**), `Agents.js` registra a mudança. **`clasp push --force` executado em 09/11/2026 08:02 (18 arquivos, sem deploy; produção segue em `@492`).** **Confirmado no editor (08:06): banner v4.19, 21 ok / 4 avisos / 0 falhas; suíte 474/474 em 197,23s.** |
 | 09/11/2026 08:06-08:11 | OpenCode / DeepSeek V4.1 Flash | **P0-1 FECHADO.** `diagnosticos.js` v4.19 (contrato `ui_contratos` sem `licItemFornecedor`) enviado com `clasp push --force` às 08:02 (18 arquivos, sem deploy). Diagnóstico real: banner **v4.19**, **21 ok / 4 avisos / 0 falhas** — `ui_contratos` → "UI íntegra: 6 HTML(s) com todos os IDs contratados presentes"; `sess_saude` voltou a ✅ (auto-cura). Suíte repetida: **474/474, 35 casos, 0 falhas, 197,23s**, `CACHE-01` 5/5 (10,6s). | **P0-1 concluído e verificado.** Nenhuma falha na suíte nem no diagnóstico; restam 4 avisos de DADOS (`infra_abas`, `forn_integ`, `proc_regras`, `fn_orfas`). Produção segue em `@492`; nada commitado no Git. **Tempos: 328,45s sem cache / 339,58s e 197,23s com cache — variação entre execuções (142s) maior que o efeito do cache, logo sem evidência de ganho de performance.** Próximo: P0-2 (`_bootstrapApp()`) |
 | 11/11/2026 09:20-13:40 | OpenCode / DeepSeek V4.1 Flash | **P0-4 FECHADO (lazy load).** `bebb441` — 5 HTMLs: helper inline `window.sigasLazy` nos 3 módulos (carregamento memoizado + predicado de prontidão), jsPDF/autoTable **só no clique** dos 7 botões de PDF, jQuery/Select2 sob demanda (background no Licitados, só na aba Logs no Usuários, **removidos** do Fornecedores), FontAwesome `media="print" onload` nos 5 HTMLs, fallbacks nativos (`<select>`) no boot + helpers `_selVal`/`_selLimpar`. Docs: `2463e79`, `dc3d323`, `3e9e453`, `7e6bc77` + este. Memória **v25**. `clasp push --force` às 11:28:57 e 11:31:23 (18 arquivos). Implantação de teste **`@556 - P0-4 validacao`** criada (removendo a `@454` para liberar vaga no limite de 20 versionadas). | **Validação real na `@556`, toda verde:** Licitados — 4 filtros em select2 (264/1024/4/9 opções, `containersSelect2: 4`), tabela com 621 linhas, jsPDF ausente no boot e carregado no clique (1 request cada, `duplicados: []`); Usuários — Logs com select2 (14/28 opções) e PDFs OK; Fornecedores — **zero** request de jQuery/Select2, PDF sob demanda; FontAwesome com os woff2 dos ícones carregados; **0 erros** capturados em todas as telas. **Fallback de CDN exercitado** (jQuery+Select2 bloqueados): filtros viram `<select>` nativo **populado**, tela **não quebra**, `uncaught: 0`. **Produção intocada em `@553 - Teste4.1`** — a promoção do HEAD é passo seguinte, com autorização do proprietário. **Lições guardadas:** o probe tem de rodar no frame `UserHtmlFrame(UserCodeAppPanel)` (o shell `top` não serve); o `/exec` de uma implantação **versionada** serve o snapshot antigo (por isso `p04:false` na `@553`); `Invoke-WebRequest` nas URLs `/exec` devolve a página de login do Google (945 KB) — o HTML do app não é inspecionável por HTTP anônimo; o marcador do FA é `onload="this.media='all'"` (o `media="print"` some em runtime); e `select2` do Fornecedores foi **removido** por nunca ser usado (0 ocorrências de `$`/`jQuery`). **Próximo: P0-5** (cache de validação de sessão, `uteis.js`) |
+| 12/11/2026 | OpenCode / MiniMax M3.1 Flash | **P1-1 / A0 — código morto removido.** `mdlicitados.js`: 54 linhas mortas dentro de `listarRegistrosLicitados` (bloco `parametros.pagina`, bloco `_obterDoCacheLeitura`, logs com mojibake, `var d` duplicados) herdadas do commit `1dce3fc` (05/11/2026, que INSERIU em vez de substituir). Eram **inalcançáveis** (dentro do ramo `if (!sh)`) — provado por execução do código real em Node/VM: **não havia regressão em produção**. Risco latente: uma reindentação transformaria o `ReferenceError` em erro ativo que devolve `[]` em silêncio. `testeSistema.js` **v1.25**: novo caso **`LEIT-01`** (20 asserções, módulo `LEITURA_COLUNAS_P1_1`) — estático (nenhum identificador inexistente; guard `exigirLeitura` e índices `COL_*` preservados) + funcional (fail-closed e payload com as 17 chaves **na ordem exata**; o bloco morto tinha `pendencia` antes de `ano`). Catálogo **38 → 39**; contrato de públicas segue **103**. `config.js` **não** tocado (3 constantes órfãs permanecem, inertes). `Agents.js` e esta memória atualizados no mesmo commit. **Nada foi enviado nem publicado.** | **Validação real pendente:** `testarSistemaCompleto()` (v1.25), `diagnosticarSistema()` (0 falhas) e `/dev` nas telas Recebidos/Recebimento/Licitações. Evidência local: equivalência HEAD × corrigido **byte a byte** em 6 cenários; `LEIT-01` **falha no HEAD** (2 asserções) e **passa 20/20** no corrigido; `AMB-01` 18/18; cobertura 103/103; `node --check` 9/9 JS + 20/20 `<script>`; `git diff --check` limpo; escopo clasp 18/18; baseline de leituras inalterado (3 chamadas / 121.726 células). **Próximo sub-lote: A1** (leitura por colunas em `listarRegistrosLicitados`, **modo conservador**), só após o checkpoint e a validação real do A0 |
 
 ### Registro do estado atual — 09/11/2026
 
