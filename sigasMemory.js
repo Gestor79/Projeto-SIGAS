@@ -14,6 +14,19 @@
 //
 // # SIGAS — Memória de Correções
 //
+// ### Fechamento operacional confirmado — 12/11/2026
+//
+// A fumaça pós-deploy da produção `@559` foi executada pelo proprietário sem
+// divergências observadas: login, menu/avatar, três módulos, PDFs, watchdog,
+// logout/F5 e console. O ciclo P0-1..P0-6 está operacionalmente encerrado.
+//
+// Próximo ciclo seguro: **P1-1 — leitura por colunas e paginação**. Não reabrir os
+// P0 nem reutilizar a tentativa antiga de P1-1: ela foi revertida porque usava
+// `lerRangeAba`, função inexistente no workspace, e índices incorretos.
+//
+// Os quatro avisos do diagnóstico permanecem backlog de dados/conformidade, não
+// bloqueios do ciclo fechado.
+//
 // ### Correção 11/11/2026 — P0-5 (cache de validação de sessão) e P0-6 (avatar adiado)
 //
 // Ciclos **P0-5** e **P0-6** implementados em ciclos separados, com testes de regressão
@@ -57,7 +70,7 @@
 // **Validade** da tabela principal de Licitações. Não alterar os seletores
 // `.rec-itens-table`, pois a 5ª coluna dessa tabela é **MARCA**.
 //
-// **Versão:** v38 · **Criada em:** 20/10/2026 · **Atualizada em:** 11/11/2026 · **Agente:** OpenCode / MiniMax M3.1 Flash
+// **Versão:** v40 · **Criada em:** 20/10/2026 · **Atualizada em:** 12/11/2026 · **Agente:** Codex / GPT-5
 // **Fonte canônica:** `sigasMemory.md`
 // **Espelho para clasp:** `sigasMemory.js` (mesmo conteúdo, cada linha com `// `)
 // **HEAD do repositório:** `bb4739e` (**estado final do ciclo P0-5 + P0-6**, com a promoção para a versão 559 registrada; o `4167108` era o HEAD real quando este cabeçalho foi escrito pela primeira vez e já foi corrigido — **este commit de documentação vem logo depois**, então o HEAD real da branch `main` é o hash do último commit; este campo aponta para o commit de **código + promoção**) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@559`** (mesmo deployment ID e mesma URL `/exec`, **promovido de 557 → 558 → 559** em 11/11/2026 → **a produção agora serve o P0-5 + P0-6**; rollback = reverter o `versionNumber` para 557 (P0-4) ou 558 (mesmo código, sem as docs do fechamento)) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`** · **Implantação do HEAD fechado:** `AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng` = **`@557 - P0-4 fechado`**
@@ -426,8 +439,10 @@
 //
 // **90,5% de redução por validação no caminho quente** (432,6 ms → 41,3 ms; 391,3 ms por
 // validação; 10,5× mais rápido). Pior caso (cache miss, 1 a cada 60 s de uso contínuo) é 20,2%
-// **mais lento** que o caminho antigo (overhead do CacheService) — saldo líquido ≈ **−695 ms por
-// minuto de tela ativa** (≈ 42 s de servidor por hora de tela). Medido com a aba SESSOES em 51
+// **mais lento** que o caminho antigo (overhead do CacheService). Sob a hipótese operacional de
+// **3 validações por minuto** (2 hits + 1 miss), o saldo líquido estimado é ≈ **−695 ms por minuto
+// de tela ativa** (≈ 42 s de servidor por hora de tela). Isso não significa 3 validações a cada
+// 20 s: um ping individual a cada 20 s economiza **391,3 ms**. Medido com a aba SESSOES em 51
 // linhas; o ganho % **cresce** com o volume (caminho antigo é O(n), cache é O(1)). Detalhes,
 // método e limites na seção "Ganho real do P0-5 medido no editor" abaixo.
 //
@@ -443,8 +458,8 @@
 //
 // > ⚠️ **Tempo:** 336,61s contra o limite de 360s do editor. A variação entre execuções
 // > (197s → 339s → 336s) é maior que qualquer efeito do cache: **o tempo da suíte não serve
-// > como evidência de ganho de performance** (mesma lição do P0-1). O ganho real do P0-5 só
-// > aparece no tempo de tela, e ainda **não foi medido**.
+// > como evidência de ganho de performance** (mesma lição do P0-1). O ganho real do P0-5 foi
+// > medido separadamente na seção abaixo, com N=20 por caminho.
 //
 // ### Segurança 11/11/2026 — rotação das credenciais do `clasp`
 //
@@ -477,9 +492,16 @@
 // overhead é o `remove` + `put` do CacheService (~87 ms). Isso só acontece quando a entrada
 // expirou (TTL de 60 s) — **1 vez a cada 60 s de uso contínuo**, não a cada validação.
 //
-// **Saldo líquido por minuto de tela ativa** (3 validações a cada 20 s: 2 hits + 1 miss):
-// 2 × (−391,3 ms) + (+87,4 ms) ≈ **−695 ms por minuto**, ou seja **≈ 42 s de tempo de servidor
-// economizados por hora de tela ativa**.
+// **Saldo líquido por minuto de tela ativa** (hipótese: 3 validações no minuto, sendo 2 hits + 1
+// miss): 2 × (−391,3 ms) + (+87,4 ms) ≈ **−695 ms por minuto**, ou seja **≈ 42 s de tempo de
+// servidor economizados por hora de tela ativa**. Para um único ping a cada 20 s, o ganho é
+// **391,3 ms por ping**, não 1.173,9 ms por ping.
+//
+// **Auditoria da interpretação (11/11/2026):** o resultado de 90,5% é válido como comparação
+// dos caminhos A × B nesta amostra. A frase “3 validações a cada 20 s” estava incorreta e foi
+// substituída pela hipótese explícita de 3 validações por minuto. O valor de 1.173,9 ms por 20 s
+// não é uma métrica válida. A função de cronometragem permanece em `testeSistema.js` para
+// repetição, mas não foi promovida para o `@559`.
 //
 // **Observação importante (o ganho cresce com o volume):** a medição foi feita com a aba SESSOES
 // com **51 linhas** (357 células). O caminho B é **O(n)** na tabela e o caminho A é **O(1)**:

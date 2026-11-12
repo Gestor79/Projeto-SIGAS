@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.51 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.52 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -16,6 +16,18 @@
 // > são exatamente o código que está rodando naquele momento.
 //
 // --------------------------------------------------------------------------
+//
+// ## Estado de continuidade confirmado em 12/11/2026
+//
+// A fumaça pós-deploy da produção (`@559`) foi executada pelo proprietário sem
+// divergências observadas: login, menu/avatar, três módulos, PDFs, watchdog,
+// logout/F5 e console. O ciclo P0-1..P0-6 está operacionalmente encerrado.
+// Próximo ciclo autorizado para planejamento: P1-1 (leitura por colunas e
+// paginação). Não reabrir P0 nem reutilizar a tentativa antiga de P1-1, que
+// foi revertida por usar `lerRangeAba` inexistente e índices incorretos.
+// Os quatro avisos do diagnóstico permanecem backlog de dados/conformidade,
+// não bloqueios do ciclo fechado.
+// A versão efetiva deste documento é **5.52**.
 //
 // ## 0. Controle do documento
 //
@@ -1112,7 +1124,9 @@
 //   **GANHO REAL MEDIDO (11/11/2026 13:07):** `cronometrarCacheSessaoP05()` (sem tocar em
 //   `uteis.js`) — com cache (hit) **41,3 ms** vs caminho antigo **432,6 ms** → **90,5% de
 //   redução** por validação (391,3 ms; 10,5× mais rápido; pela mediana 89,2%); pior caso
-//   (cache miss) **520 ms**; saldo ≈ **−695 ms por minuto de tela ativa**. Detalhes, método e
+//   (cache miss) **520 ms**; saldo ≈ **−695 ms por minuto de tela ativa**, sob a hipótese explícita
+//   de 3 validações por minuto (2 hits + 1 miss). Um ping individual a cada 20 s economiza
+//   **391,3 ms**, não 1.173,9 ms. Detalhes, método e
 //   limites na memória (seção "Ganho real do P0-5 medido no editor").
 //   **FIM DO CICLO (11/11/2026):** **P0-5 e P0-6 FECHADOS.** O Bloco D foi confirmado
 //   (tela `?page=testes` → "Testes do Navegador" → **NAV-09 PASSOU 16/16**) e os blocos A, B
@@ -1213,9 +1227,13 @@
 //   caso (cache miss, 1 a cada 60 s de uso contínuo) é **520 ms** (+20,2% vs o antigo — o overhead
 //   do CacheService). Saldo líquido ≈ **−695 ms por minuto de tela ativa** (≈ 42 s de servidor
 //   por hora de tela). Medido com a SESSOES em 51 linhas: o ganho % **cresce** com o volume (o
-//   caminho antigo é O(n), o cache é O(1)).
+//   caminho antigo é O(n), o cache é O(1)). A hipótese correta para o saldo é 3 validações
+//   por minuto (2 hits + 1 miss); não são 3 validações a cada 20 s. Um ping individual a cada
+//   20 s economiza 391,3 ms. O valor de 1.173,9 ms por 20 s não é válido.
 //   **PROMOVIDO PARA A PRODUÇÃO** com autorização explícita do proprietário: v557 → v558 →
-//   **v559**, **mesma URL `/exec`**, conteúdo servidor **byte-a-byte igual ao git HEAD**
+//   **v559**, **mesma URL `/exec`**, conteúdo servidor **byte-a-byte igual ao HEAD de promoção
+//   `bb4739e`**. A instrumentação posterior de cronometragem em `testeSistema.js` não está no
+//   `@559`
 //   (SHA-256 de 18/18 arquivos). **Rollback:** reverter o `versionNumber` para 557.
 //   **ÚNICO PASSO OPERACIONAL RESTANTE:** a **fumaça pós-deploy** (§3.3) na URL de produção —
 //   login, menu e avatar · três módulos · PDFs · watchdog e "Permanecer" · logout e F5 ·
