@@ -163,9 +163,12 @@
 // **683/684** — única falha = assert do LEIT-02; LEIT-01 20/20; probe
 // **8128 ms** (vs 8781 ms na base); payload idêntico; 103/103. Robô 15:32:
 // V1–V4, V6, V7 ✅; **V5 ❌** (placeholder `<tr>` contado — bug do robô, corrigido);
-// **V8 ❌** (timeout 90 s; jsPDF via CDN/sandbox; passou 3× após o push — sem
-// evidência de regressão do A1). **Pendente:** push da **v1.29** + revalidação
-// (editor → esperado 684/684; robô `--suite` + V1–V8).
+// **V8 ❌** (timeout 90 s; transitório). **Robô 15:45: 8/8 PASSOU** — V5 ✅ 20,6 s,
+// **V8 ✅ 2,1 s** (PDF `SIGAS_Recebidos_20261113_1246.pdf`, 9.307.325 bytes, `%PDF`)
+// → falha das 15:32 era transitória, sem relação com o A1. **v1.29 commitada
+// localmente (`b3b8539`); push do `@HEAD` NÃO autorizado ainda.** Pendente para
+// o fechamento do A1: autorização do push da v1.29 → suíte no editor (esperado
+// **684/684**, anotar probe LEIT-01) → robô `--suite` → registro final/fecho.
 //
 //
 //

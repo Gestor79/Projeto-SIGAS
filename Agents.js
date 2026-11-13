@@ -81,8 +81,13 @@
 // **V5 ❌** (badge "0 de 3041" + `vazio=true`; a "1 linha" era o `<tr>`
 // placeholder — bug do robô, corrigido para aceitar `vazio`); **V8 ❌** (timeout
 // 90 s; jsPDF via CDN/sandbox — **passou 3× após o push**; sem evidência de
-// regressão do A1). **Pendente:** push da **v1.29** e revalidação (editor →
-// esperado 684/684; robô `--suite` + V1–V8).
+// regressão do A1). **Robô 15:45 (`relatorios\2026-11-13T15-45-37`): 8/8
+// PASSOU** — V5 ✅ 20,6 s · **V8 ✅ 2,1 s** (PDF `SIGAS_Recebidos_20261113_1246.pdf`,
+// 9.307.325 bytes, assinatura `%PDF`) → falha das 15:32 era transitória.
+// **v1.29 commitada localmente (`b3b8539`); `clasp push` do @HEAD NÃO
+// autorizado ainda. Pendente para o fechamento do A1:** autorização do push
+// da v1.29 → suíte no editor (esperado **40 casos · 684/684**, anotar probe
+// LEIT-01) → robô `--suite` (684/684) → registro final e commit de fecho.
 //
 // **V1–V8 foram executados À MÃO pelo proprietário em 12/11/2026 e passaram
 // todos** — mas, por decisão do mesmo dia, **isso não fecha o critério**: "a

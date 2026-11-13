@@ -1,9 +1,18 @@
-# CHECKPOINT DE CONTINUIDADE — P1-1 / A0 (12/11/2026)
+# CHECKPOINT DE CONTINUIDADE — P1-1 / A0 → A1 (12–13/11/2026)
 
-> Ciclo **P1-1 — leitura por colunas e paginação**. Sub-lote **A0** concluído e
-> commitado. **A1 NÃO foi iniciado** (aguardando a validação real do A0 no
-> editor e o checkpoint do proprietário).
-> Fonte de verdade: `Agents.js` v5.53 · `sigasMemory.md` v40 · `config.js` v1.14.
+> ⚠️ **ESTADO ATUAL (13/11/2026, fim do dia)** — atualizado; as seções abaixo
+> preservam o histórico. **A0 FECHADO** (10:52, 666/666, 328,07 s). **A1
+> implementado, commitado e enviado ao `@HEAD`** (commit `659ac7f`, 18/18 às
+> 12:25:10; produção **@559** INTOCADA). Suíte 12:30:35 (@HEAD v1.28):
+> **683/684** — única falha = assert estático do próprio LEIT-02
+> (17/18; funcionais 3/3 OK); **corrigido em v1.29** (commit **`b3b8539`**).
+> Robô: 15:32 falhou V5 (bug do robô — placeholder `<tr>` contado como dado;
+> corrigido) e V8 (transitório); **15:45: 8/8 PASSOU**. **Pendente:** `clasp
+> push` do `@HEAD` da **v1.29** — **NÃO autorizado ainda** (Git local já tem
+> a v1.29); depois: suíte no editor (esperado **40 casos · 684/684**) → robô
+> `--suite` → registro final/fecho do A1. Fonte de verdade: `Agents.js`
+> v5.55 · `sigasMemory.md` (espelho regenerado) · `config.js` v1.14.
+> Histórico do A0 preservado nas seções abaixo.
 
 ---
 
@@ -391,9 +400,9 @@ faixas iniciadas na coluna 1, **não** incluir A5, **não** incluir paginação,
 
 ---
 
-## 9. Sequência do A1 — **@HEAD v1.28/v1.29 · push feito · editor 683/684 (única falha = teste, corrigida) · revalidação pendente**
+## 9. Sequência do A1 — **@HEAD v1.28 · robô V1–V8 8/8 (15:45) · v1.29 commitada localmente (b3b8539), push NÃO autorizado**
 
-> **Status (13/11/2026, 16:00): A1 no `@HEAD` — aguardando revalidação com a v1.29.**
+> **Status (13/11/2026, fim do dia): A1 validado no navegador (8/8); revalidação da suíte e push da v1.29 pendentes.**
 > Aplicado em `mdlicitados.js` (`listarRegistrosLicitados`): BDPROCESSOS
 > `getRange(2, 1, ultimaProc - 1, larguraProc)` com largura
 > `Math.max(COL_PA_CODLIC, COL_PA_CODUNICO, COL_PA_CCUSTO) + 1`; BDLICITAÇÕES
@@ -425,11 +434,24 @@ faixas iniciadas na coluna 1, **não** incluir A5, **não** incluir paginação,
 > após o push** (12:43, 13:13, 13:27) e falhou só nessa execução — não há
 > evidência de regressão do A1 (que não toca esse caminho). Diagnóstico
 > acrescentado ao robô (msgBox, `window.jspdf`, `filteredRegistros`, botão).
-> **Pendente:** (1) autorização para novo `clasp push` do `@HEAD` com a
-> **v1.29**; (2) suíte no editor → **684/684 esperados**; (3) robô:
-> `--suite` (esperado 40 casos · 684/684) e padrão V1–V8 (V5 deve passar;
-> V8 a confirmar — se falhar com o diagnóstico, decidir: jsPDF local vs CDN);
-> (4) registrar os números finais nos docs e commit de fechamento do A1.
+> **Robô (15:45:37) — 8/8 PASSOU** (registro `relatorios\2026-11-13T15-45-37\`;
+> sessão usada via perfil, sem credenciais no comando; 84,27 s; Chrome
+> 157.0.8103.78): V1 90 ms · V2 91 ms · V3 101 ms · V4 120 ms · **V5 ✅ 20,6 s**
+> (janela impossível → badge "0 de 3041", `vazio=true`, hook viu
+> `filtrarRegistrosLicitados` 3×; critério corrigido agora aceita o
+> placeholder) · V6 ✅ 1,7 s · V7 ✅ 111 ms · **V8 ✅ 2,1 s** — PDF
+> `SIGAS_Recebidos_20261113_1246.pdf` **9.307.325 bytes, assinatura `%PDF`** →
+> confirma que a falha das 15:32 era **transitória** (CDN/sandbox), sem
+> relação com o A1. Nenhuma alteração no app/produção por causa do robô.
+> **v1.29 commitada localmente** (commit `b3b8539`: testeSistema.js + docs;
+> espelho regenerado) — **`clasp push` do `@HEAD` NÃO foi autorizado ainda**;
+> `git status` limpo (só não rastreados pré-existentes).
+> **Pendente para o fechamento do A1:** (1) autorização explícita para
+> `clasp push` do `@HEAD` com a **v1.29** (produção @559 permanece intocada);
+> (2) suíte no editor → **40 casos · 684/684 esperados** (anotar probe
+> LEIT-01 para comparar com 8128 ms); (3) robô `--suite` (esperado 40 casos ·
+> 684/684) — o smoke V1–V8 já está verde (8/8); (4) registrar os números
+> finais (Agents.js/sigasMemory/checkpoint) + commit de fechamento do A1.
 
 > **Decisão do proprietário (12/11/2026):** o A1 só é preparado/executado
 > **depois** de (1) a suíte v1.27 com **666/666 e 0 falhas** e (2) o checklist
@@ -533,23 +555,33 @@ medição específica → decisão sobre A5.
 
 ## 12. Próxima ação segura
 
-1. **O proprietário reexecuta a suíte** no editor: `testarSistemaCompleto()`
-   (catálogo **v1.27**, **39 casos**, esperado **666 asserções / 666 OK /
-   0 falhas**, ≤ 6 min) e registra o número do **probe de tempo**
-   `⏱️ P1-1 — TEMPO DE LEITURA ...` (é a **linha de base** do A1) e a duração
-   do caso `LEIT-01`.
-2. **O propriedade autentica o perfil do robô** (uma vez):
-   ```powershell
-   node smoke-p1-1\robo-smoke.mjs --url "https://script.google.com/macros/s/AKfycbygVz44T4n_n189_LnmJa_qDeu8rMnf0SVoJ5mzSOYQ/dev" --headed --selftest
-   ```
-   e depois roda a **1ª execução completa** do checklist pelo robô
-   (`SIGAS_EMAIL`/`SIGAS_SENHA` no ambiente) — o relatório é arquivado na §7.7.
-3. **Eu registro** os dois resultados no **§7** deste checkpoint.
-4. **Só então** o A0 é considerado **fechado** e o **A1** conservador é
-   executado (§9), com as condições do proprietário: índices `d[i][COL_*]`
-   intactos, faixas iniciadas na coluna 1, **sem** A5, **sem** paginação,
-   **sem** alteração de payload — e com **medição de tempo antes/depois** pelo
-   probe da suíte **e** pelo robô (relatórios antes/depois).
+> **Nota (13/11/2026, fim do dia — substitui as instruções antigas abaixo):**
+> A0 **FECHADO** (10:52, 666/666, 328,07 s). **A1 no `@HEAD`** (commit
+> `659ac7f`, 18/18 às 12:25:10; 18/18 SHA-256 Git↔@HEAD; produção **@559**
+> intocada). Suíte 12:30:35 (@HEAD v1.28): **683/684** — única falha = o
+> assert estático do próprio LEIT-02 (17/18; funcionais 3/3); corrigido na
+> **v1.29** (commit **`b3b8539`**). Robô: 15:32 falhou V5 (bug do robô — a
+> linha placeholder "Nenhum registro encontrado" contada como dado;
+> corrigido para aceitar `vazio=true`) e V8 (transitório, jsPDF via CDN/
+> sandbox); **15:45 = 8/8 PASSOU** (V5 20,6 s · V8 2,1 s · PDF
+> `SIGAS_Recebidos_20261113_1246.pdf`, 9.307.325 bytes, `%PDF`).
+
+1. **Autorizar (ou não) o `clasp push` do `@HEAD` da v1.29** — sem autorização
+   explícita, a v1.29 fica só no Git local (produção @559 intocada de qualquer
+   forma; `clasp deploy` nunca).
+2. Rodar `testarSistemaCompleto()` no editor → esperado **40 casos · 684/684 ·
+   0 falhas** (v1.29) e anotar o **probe LEIT-01** (base: 8781 ms pré-A1 →
+   8128 ms no v1.28; esperado ≈8,1 s) e `filtrarRegistrosLicitados` (≈6,9 s).
+3. Rodar `node smoke-p1-1\robo-smoke.mjs --suite` → esperado **40 casos ·
+   684/684** (o smoke V1–V8 já está verde: 8/8).
+4. Eu registro os números finais nos docs (Agents.js, sigasMemory.md/espelho,
+   este checkpoint §9) e faço o **commit de fechamento do A1**.
+
+**Rollback do A1 (se for preciso):** `git revert b3b8539` (v1.29) e/ou
+`git revert 659ac7f` (A1), seguido de `clasp push --force` do `@HEAD` e
+reexecução da suíte e do diagnóstico. Não usar `git reset --hard`; não apagar
+backups (`%TEMP%\opencode\a1-push-backup\`, `%TEMP%\opencode\clasp-sync-check\`).
+Em produção, nada foi publicado.
 
 **Rollback do A0 (se for preciso):** `git revert 9e0209e` (ou
 `git checkout 93b5e1d -- mdlicitados.js testeSistema.js Agents.js sigasMemory.md
