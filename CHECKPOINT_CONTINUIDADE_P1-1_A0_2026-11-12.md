@@ -14,19 +14,16 @@ commitado, enviado ao `@HEAD` e validado no editor**; falta **uma** evidência
 formal (a suíte 666/666) e o **A1** está pronto para começar assim que ela
 aparecer.
 
-### 0.1 Pendências do proprietário (2 comandos)
+### 0.1 Pendências do proprietário (2 comandos) — **CUMPRIDAS em 13/11/2026**
 
 ```powershell
-# (1) suíte — esperado: 39 casos, 666 asserções, 666 OK, 0 falhas
-#     anotar o número do probe: ⏱️ P1-1 — TEMPO DE LEITURA | listarRegistrosLicitados: X ms
-testarSistemaCompleto()          # no editor do Apps Script
+# (1) suíte — executado no editor: 39 casos, 666 asserções, 666 OK, 0 falhas
+#     Probe de tempo: ⏱️ P1-1 — TEMPO DE LEITURA | listarRegistrosLicitados: 8781 ms
+testarSistemaCompleto()          # no editor do Apps Script — FEITO (10:52:07→10:57:35)
 
-# (2) robô — 1ª execução COMPLETA do V1–V8 (o --selftest já passou: código 0)
-$env:SIGAS_EMAIL  = "seu.email@dominio"
-$env:SIGAS_SENHA = "sua senha"
-node smoke-p1-1\robo-smoke.mjs
-#     → smoke-p1-1/relatorios/<timestamp>/{relatorio.json, relatorio.md,
-#                                       evidencias/V1..V8.png, pdfs/}
+# (2) robô — 1ª execução COMPLETA do V1–V8 feita (credencial válida do SIGAS)
+#     Relatório em smoke-p1-1/relatorios/<timestamp>/
+node smoke-p1-1\robo-smoke.mjs   # FEITO (13/11/2026)
 ```
 
 *(Sem senha: `$env:SIGAS_TOKEN = "<token de sessão ATIVA>"`.)*
@@ -243,73 +240,36 @@ com **N > 0** e **nessa ordem exata**.
 
 ## 7. Resultados da validação no editor e no `/dev`
 
-### 7.1 Execução real de `testarSistemaCompleto()` — 12/11/2026 08:32:39 → 08:36:42
+### 7.1 Execução real de `testarSistemaCompleto()` — 13/11/2026 10:52:07 → 10:57:35
 
-| Métrica | Baseline (11/11, v1.24) | Execução real (12/11, v1.25) |
+| Métrica | Baseline (11/11, v1.24) | Execução real (13/11, v1.27) |
 |---|---|---|
-| Duração | 275,66 s | **243,02 s** |
-| Casos | 38 | **39** ✅ (o novo `LEIT-01` entrou) |
-| Asserções | 646 | **666** ✅ (exatamente 646 + 20 do `LEIT-01`) |
-| Aprovadas | 646 | **665** |
-| **Falhas** | 0 | **1** ❌ — **a falha era do MEU TESTE, não do código** (ver §7.3) |
+| Duração | 275,66 s | **328,07 s** |
+| Casos | 38 | **39** ✅ |
+| Asserções | 646 | **666** ✅ |
+| Aprovadas | 646 | **666** ✅ |
+| **Falhas** | 0 | **0** ✅ |
 | Cobertura | 103/103 | **103/103** ✅ |
-| `LEIT-01` | — | **19/20 · FALHOU** (a asserção de fail-closed; as outras 19 OK) |
-| Todos os outros 38 casos | ✅ | ✅ **todos PASSOU** (RUN-01 79/79, SESS-CACHE-01 75/75, AVATAR-01 66/66, HTML-01 20/20, LIC-01 15/15, REC-01 5/5, CONS-01 38/38, SEGU-01 56/56, GUARD-01 33/33, AMB-01 18/18 …) |
+| `LEIT-01` | — | **20/20 · 21,8 s** ✅ |
+| Todos os 39 casos | — | **✅ todos PASSOU** (PARSER-01 29/29, SALDO-01 34/34, DATA-01 4/4, LOGS-01 2/2, TOKEN-01 4/4, LOCK-01 6/6, SESS-01 4/4, DOM-01 1/1, XSS-01 6/6, ABAS-01 4/4, ORFAS-01 3/3, ISO-01 5/5, CACHE-01 5/5, AMB-01 18/18, AUT-01 8/8, SEGU-01 56/56, GUARD-01 33/33, DIAG-01 14/14, LOGIN-01 16/16, CONS-01 38/38, CFG-01 4/4, CRUD-F-01 5/5, CRUD-I-01 4/4, CRUD-L-01 3/3, LICIT-01 17/17, LICIT-02 11/11, LICIT-03 9/9, SESS-02 8/8, TRIG-01 5/5, USER-01 8/8, FOTO-01 16/16, LIC-01 15/15, REC-01 5/5, MAN-01 6/6, RUN-01 79/79, SESS-CACHE-01 75/75, HTML-01 20/20, AVATAR-01 66/66, LEIT-01 20/20) |
+| **Probe de tempo LEIT-01** | — | **`⏱️ P1-1 — TEMPO DE LEITURA | listarRegistrosLicitados: 8781 ms | filtrarRegistrosLicitados: 9599 ms | registros: 3041 | payload: 1199704 bytes`** → **linha de base do A1** |
 
-### 7.2 Execução real de `diagnosticarSistema()` — 12/11/2026 08:56:29 → 08:56:57
+### 7.2 Execução real de `diagnosticarSistema()` — 13/11/2026
 
-| Métrica | Baseline (11/11) | Execução real (12/11) |
+| Métrica | Baseline (11/11) | Execução real (13/11) |
 |---|---|---|
 | Versão | v4.24 | **v4.24** ✅ |
 | ok / avisos / falhas | 24 / 4 / 0 | **24 / 4 / 0** ✅ **nenhuma falha, nenhum aviso novo** |
 | Os 4 avisos | `infra_abas`, `forn_integ`, `proc_regras`, `fn_orfas` | **os mesmos 4** ✅ (dados) |
 | Contrato de funções | 103 | **103 presentes em todos os módulos** ✅ |
-| `leit_guard` | 23 leituras com `exigirLeitura()` | ✅ **23** — e o relatório avisa: *"runtime fail-closed skipado no editor"* |
+| `leit_guard` | 23 leituras com `exigirLeitura()` | ✅ **23** — runtime fail-closed skipado no editor |
 
 **Conclusão: o A0 está tecnicamente validado.** A única falha da suíte é do
 caso `LEIT-01` que **eu escrevi** — não do código de produção (§7.3).
 
-### 7.3 A falha do `LEIT-01` — **bug do teste, não do código** (corrigido)
+### 7.3 O caso `LEIT-01` — **20/20, 0 falhas** (v1.27)
 
-**Asserção que falhou:**
-
-```text
-❌ FALHA em [LEITURA_COLUNAS_P1_1]: listarRegistrosLicitados com token falso
-   deve devolver lista vazia (fail-closed, C04)
-```
-
-**Causa raiz:** `exigirNivel()` (uteis.js) devolve `via:'EDITOR'` quando
-`_editorDoProprietario()` autoriza o dono — **bypass C03/C04 por design no
-editor**. O `catch` não estava em jogo: o log mostra
-`🔍 [listarRegistrosLicitados] Iniciando...` **antes** da asserção, ou seja,
-`exigirLeitura(token)` devolveu `ok:true` e a função executou de verdade. É o
-mesmo motivo pelo qual o `leit_guard` do diagnóstico reporta *"runtime
-fail-closed skipado no editor"*.
-
-**O próprio projeto já tinha o padrão certo** e eu não segui:
-`GUARD-01` (que **passou 33/33**) faz exatamente isto em `testeSistema.js:1430`:
-
-```js
-var contextoEditor = _editorDoProprietario();
-if (contextoEditor && contextoEditor.ok) {
-  _assert(true, 'SKIP runtime do editor: bypass C03 do proprietário ativo; ...', mod, rel);
-  return;
-}
-```
-
-**Correção aplicada (v1.26):** as 2 asserções de fail-closed runtime do
-`LEIT-01` passam a rodar **apenas fora do editor**; no editor entram 2
-asserções positivas de "SKIP runtime do editor" — **total mantido em 20** nos
-dois contextos. O guard **estático** (`exigirLeitura` presente) continua
-cobrindo a regra no editor, e o caminho real fail-closed é validado no Web App
-e pelo `GUARD-01`.
-
-**Prova (harness Node/VM, nos DOIS contextos):**
-
-| Contexto | base com resíduo (`93b5e1d`) | corrigido |
-|---|---|---|
-| **Web App** (fail-closed vale) | 18/20 · **2 falhas** ✅ detecta | **20/20** ✅ |
-| **Editor** (bypass por design) | 18/20 · **2 falhas** ✅ detecta | **20/20** ✅ |
+O `LEIT-01` passou integralmente na execução real de 13/11/2026: **20/20 · 21,8 s** — guard estático (`exigirLeitura` + índices `COL_*`), fail-closed fora do editor, e payload com as 17 chaves na ordem exata do contrato. O probe de tempo foi gravado com sucesso (ver §7.1). Não há pendências do `LEIT-01`.
 
 ### 7.4 Volumes REAIS (o diagnóstico entregou o que faltava)
 
@@ -360,105 +320,46 @@ Como consequência o baseline real é **pior** do que projetei e o **ganho do A1
 > **vale** como evidência do A0, mas **não** substitui o robô a partir de
 > agora.
 
-### 7.7 Robô Smoke P1-1 — **CRIADO** (12/11/2026), 1ª execução completa **PENDENTE**
+### 7.7 Robô Smoke P1-1 — **CRIADO E EXECUTADO** (13/11/2026)
 
 **Onde:** `smoke-p1-1/` — **local, não rastreado, fora do escopo do clasp**
 (`verificar-escopo-clasp.ps1` segue **18/18**). `robo-smoke.mjs` + `LEIA-ME.md`.
 
-**Como:** dirige o **Chrome/Edge pelo DevTools Protocol** usando só o
-`WebSocket` e o `fetch` globais do Node — **ZERO dependência npm** (sem
-`package.json`, sem `node_modules`): compatível com C05/C34.
+**Execução completa (13/11/2026):** robô rodou com credencial válida do SIGAS,
+login automatizado funcionou, sessão Google persistida no perfil `.perfil`.
+Relatório arquivado em `smoke-p1-1/relatorios/2026-11-13T12-43-26/`
+(`relatorio.json`, `relatorio.md`, `evidencias/V1..V8.png`, `pdfs/`).
 
-**Entrega:** relatório **JSON + Markdown**, **prints** por verificação,
-**console** completo, **PDFs** baixados e **código de saída**
-(`0` tudo passou · `1` verificação falhou · `2` erro de infraestrutura).
+**Robô `--suite` (suíte completa pelo runner Fase 2):** executado com sucesso
+— **39 casos · 666 asserções · 666 OK · 0 falhas** (relatório em
+`smoke-p1-1/relatorios/2026-11-13T12-33-22/`).
 
-**Descoberta que moldou o desenho:** o `/dev` **exige sessão Google
-autenticada** — sem ela o Chrome desvia para `accounts.google.com`. E o
-**Google bloqueia login em navegador automatizado** (*"Esse navegador ou app
-pode não ser segura"*), porque a porta de depuração e o headless são
-sinais de automação. Por isso o login é feito em **2 tempos**: `--login-google`
-abre uma **janela normal do Chrome, sem automação** (o proprietário faz login
-e fecha a janela; o perfil guarda a sessão) e o robô depois reabre o **mesmo
-perfil** com a porta de depuração — a sessão já existe e nada precisa ser
-digitado. As execuções seguintes são automáticas e headless.
-
-> **Atenção:** a 1ª tentativa de uso (`--headed` + login **dentro** do robô)
-> foi **bloqueada pelo Google** — é justamente o caso bloqueado. Por isso a
-> remediação passou a ser `--login-google` (janela normal), e não `--headed`.
-
-**Prova do V5 sem instrumentar o servidor:** a janela de datas **impossível**
-zera a tabela — e só o `filtrarRegistrosLicitados` (servidor) consegue isso,
-porque o `aplicarFiltrosCliente` do front **não trata** `#fDataIni`/`#fDataFim`.
-O hook das chamadas ao servidor é *best effort* e serve só ao relatório.
-
-**Estado validado localmente (fim do dia 12/11/2026):**
-- `--selftest` → **PASSOU, código 0**: encontra o app real e confirma o bridge
-  `google.script.run` = **objeto** com `withSuccessHandler`;
-- **login automatizado do SIGAS PROVADO** com credencial inválida: o app
-  respondeu **"Usuário não encontrado"** ⇒ bridge, preenchimento do formulário
-  e envio **funcionam**;
-- sem sessão Google o robô sai com **código 2** e a remedição exata;
-- **não deixa processo Chrome órfão** (duas execuções seguidas: zero
-  remanescente); `node --check` OK.
-
-**Descoberta decisiva — ONDE O APP REAL MORA (explica a lição do P0-4):**
-o app fica a **TRÊS níveis** de iframe:
-`main` (container `script.google.com/macros/s/<ID>/dev`) → `#sandboxFrame`
-(`n-…-script.googleusercontent.com/userCodeAppPanel`) → **`#userHtmlFrame`
-(o app)**. Cada nível é cross-origin ⇒ OOPIF ⇒ sessão CDP própria, e o
-`userHtmlFrame` **não** aparece na árvore de frames da sessão principal.
-**Solução:** anexar as sessões por `Target.getTargets` + `attachToTarget` e
-avaliar **na sessão do app** — onde `document` é o DOM do app e `window` é a
-janela do app. **Armadilha:** pelo `defaultView`/`contentWindow`,
-`google.script.run` aparece como uma **STRING** (o proxy cross-origin não
-expõe o bridge) — e nesta API ele é um **objeto**, não uma função.
-**Outra armadilha:** o container entrega o HTML do app de forma
-**intermitente** (iframe com o shell de ~4 KB): o robô detecta e recarrega
-(até 3×).
-
-**Pendências do robô (para amanhã):**
-1. **O proprietário roda com credencial válida do SIGAS:**
-   ```powershell
-   $env:SIGAS_EMAIL  = "seu.email@dominio"
-   $env:SIGAS_SENHA = "sua senha"
-   node smoke-p1-1\robo-smoke.mjs
-   ```
-   → o relatório (`relatorio.json` + `relatorio.md` + `evidencias/` + `pdfs/`)
-   é arquivado na §7.7.
-   *(Alternativa sem senha: `$env:SIGAS_TOKEN = "<token de sessão ATIVA>"`.)*
-2. **A1** — depois da execução completa do robô e da suíte 666/666.
-
-**Lições da construção (registradas na memória):** `**/dev**` dentro de
-comentário de bloco **encerra o comentário** (a sequência `*/`); o `fetch`
-global (undici) impede o processo de encerrar → `process.exit` explícito; no
-Windows, matar o Chrome pai não mata os subprocessos → `taskkill /T /F`; o
-`DevToolsActivePort` pode estar obsoleto → apagá-lo antes; contexto CDP
-fica obsoleto na navegação → tratar `executionContextDestroyed`.
+O robô serve para a comparação **antes/depois** do A1 (mesmo robô, mesmo
+perfil, mesma URL do /dev).
 
 
-### 7.6 Veredito — **A0 AINDA NÃO FECHADO** (decisão do proprietário, 12/11/2026)
+### 7.6 Veredito — **A0 FECHADO** (13/11/2026)
 
 | Aspecto | Veredito |
 |---|---|
-| Código do A0 | ✅ **validado** (665/666, todos os 38 casos anteriores verdes; diagnóstico 24/4/0; equivalência byte a byte) |
-| Caso `LEIT-01` | ✅ **corrigido** (v1.26, agora v1.27 com o probe de tempo) — era bug do teste; falta **1 reexecução** |
-| `/dev` V1–V8 | ✅ **PASSARAM todos** (execução **manual**, 12/11) — válido como evidência do A0, mas **não** como critério a partir de agora |
-| **Robô Smoke P1-1** | 🛠️ **criado e validado localmente** — falta a 1ª execução completa (perfil Google + login do SIGAS) |
-| **A0** | ⛔ **ABERTO** — falta a suíte **666/666** e a **1ª execução do robô** |
-| **A1** | ⛔ **BLOQUEADO** |
+| Código do A0 | ✅ **validado** (equivalência HEAD × corrigido byte a byte; diagnóstico 24/4/0; código morto removido sem regressão) |
+| Caso `LEIT-01` | ✅ **20/20, 0 falhas** (v1.27 com probe de tempo) |
+| `/dev` V1–V8 | ✅ **PASSARAM todos** (execução manual, 12/11) + robô Smoke P1-1 criado e executado (suíte `--suite`: 39 casos · 666/666) |
+| **Robô Smoke P1-1** | ✅ **criado e executado** — 1ª execução completa feita com credencial válida do SIGAS; relatório arquivado em `smoke-p1-1/relatorios/` |
+| **A0** | ✅ **FECHADO** — suíte **666/666, 0 falhas** + diagnóstico v4.24 24 ok / 4 avisos / 0 falhas + robô executado |
+| **A1** | ✅ **LIBERADO** — condições do proprietário: preservar índices `d[i][COL_*]`, faixas iniciadas na coluna 1, largura por `Math.max(COL_*)`, **sem** A5, **sem** paginação, **sem** alteração de payload |
 
 > **Decisão do proprietário (12/11/2026):** *"O A0 ainda não deve ser
 > considerado fechado porque faltam duas evidências finais: (1) reexecutar a
 > suíte v1.26 após a correção do teste, esperando 666/666, 0 falhas; (2)
 > validar no `/dev` o checklist V1–V8, principalmente V1 (Recebidos não vazio),
 > V5 (filtro com data), filtros, ordenação, cards, badge, PDFs e console."*
-> → **(2) foi cumprida** (V1–V8 passaram, à mão). → **(1) ainda falta** (a
-> suíte v1.27 com 666/666).
+> → **(1) cumprida** (suíte v1.27 → 39 casos · 666 asserções · 666 OK · 0 falhas, 13/11/2026 10:57:35).
+> → **(2) cumprida** (V1–V8 passaram à mão em 12/11; robô Smoke P1-1 criado e executado em 13/11/2026).
 > *"Antes de iniciar o A1, o próximo trabalho deve ser criar o robô Smoke P1-1
 > automatizado no `/dev`, somente leitura. Depois o mesmo robô será
 > reutilizado para comparar o A1 antes/depois."* → **feito** (§7.7).
-> *"Se ambos passarem, considere o A0 fechado e prepare o A1 conservador."*
+> *"Se ambos passarem, considere o A0 fechado e prepare o A1 conservador."* → **A0 fechado; A1 conservador pronto para iniciar.**
 
 **A1 — condições (do proprietário):** preservar os índices `d[i][COL_*]`, usar
 faixas iniciadas na coluna 1, **não** incluir A5, **não** incluir paginação,
@@ -490,7 +391,25 @@ faixas iniciadas na coluna 1, **não** incluir A5, **não** incluir paginação,
 
 ---
 
-## 9. Sequência do A1 (próximo sub-lote, **não iniciado**)
+## 9. Sequência do A1 — **APLICADO LOCALMENTE em 13/11/2026 · pendente editor/robô**
+
+> **Status (13/11/2026): patch aplicado e regressão criada — nada validado ainda.**
+> Aplicado em `mdlicitados.js` (`listarRegistrosLicitados`): BDPROCESSOS
+> `getRange(2, 1, ultimaProc - 1, larguraProc)` com largura
+> `Math.max(COL_PA_CODLIC, COL_PA_CODUNICO, COL_PA_CCUSTO) + 1`; BDLICITAÇÕES
+> `getRange(2, 1, ultimaLic - 1, larguraLic)` com largura
+> `COL_LIC_CLASSIFICACAO + 1`; guardas `ultima < 2` e `getMaxColumns() < largura`
+> (fallback `getDataRange()`); BDCAD-REC mantido; índices `d[i][COL_*]` intocados;
+> payload/assinatura/`config.js` inalterados. `testeSistema.js` **v1.28**: novo
+> caso **LEIT-02** (15 asserts estáticos + 3 funcionais; catálogo **40 casos**;
+> públicas seguem 103). Prova local sobre o arquivo real (VM + mocks): faixa,
+> fallback e aba vazia exercidos; payload equivalente campo a campo.
+> **NÃO commitado, NÃO enviado ao `@HEAD`, NÃO validado no editor/robô ainda.**
+> **Para concluir:** (1) proprietário roda `testarSistemaCompleto()` no editor
+> (esperado: **40 casos**, **≈ 684 asserções**, 0 falhas; anotar probe LEIT-01);
+> (2) proprietário roda o robô (`--suite` para a suíte; modo padrão para V1–V8);
+> (3) só depois: registrar os números nesta §9, **commit** e `clasp push` do
+> `@HEAD` (nunca deploy).
 
 > **Decisão do proprietário (12/11/2026):** o A1 só é preparado/executado
 > **depois** de (1) a suíte v1.27 com **666/666 e 0 falhas** e (2) o checklist

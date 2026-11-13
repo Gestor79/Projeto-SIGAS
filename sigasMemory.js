@@ -27,7 +27,7 @@
 // Os quatro avisos do diagnóstico permanecem backlog de dados/conformidade, não
 // bloqueios do ciclo fechado.
 //
-// ### Correção 12/11/2026 — P1-1 / A0 (remoção do código morto da tentativa revertida)
+// ### Correção 12/11/2026 — P1-1 / A0 (remoção do código morto da tentativa revertida) — **FECHADO 13/11/2026**
 //
 // **O que foi encontrado (e não era visível na documentação):** o commit `1dce3fc`
 // ("fix: encoding UTF-8 do config.js", 05/11/2026) deveria **substituir** um log
@@ -89,7 +89,7 @@
 // | A falha | **do MEU TESTE**, não do código: `LEIT-01` 19/20 — a asserção *"token falso ⇒ lista vazia"* é **inválida no editor**, porque `exigirNivel()` devolve `via:'EDITOR'` quando `_editorDoProprietario()` autoriza o dono (bypass C03/C04 por design — o mesmo motivo do `leit_guard`: *"runtime fail-closed skipado no editor"*). O projeto **já tinha** o padrão certo no `GUARD-01` (que passou 33/33) e eu não segui. |
 // | **Correção (v1.26)** | as 2 asserções de fail-closed runtime do `LEIT-01` rodam **apenas fora do editor**; no editor entram 2 asserções positivas de "SKIP runtime do editor" — **total mantido em 20** nos dois contextos. O guard **estático** (`exigirLeitura` presente) cobre a regra no editor; o caminho real é validado no Web App e pelo `GUARD-01`. |
 // | `diagnosticarSistema()` — 08:56:29→08:56:57 | **v4.24 → 24 ok / 4 avisos / 0 falhas** — **mesmos 4 avisos** de dados (`infra_abas`, `forn_integ`, `proc_regras`, `fn_orfas`), **nenhum aviso/falha novo** · 103 funções em todos os módulos · `leit_guard` OK (23 leituras) |
-// | Veredito | **o código do A0 está validado**; falta **1 reexecução** da suíte (v1.26) para fechar o caso e a validação no `/dev` |
+// | Veredito | **A0 FECHADO (13/11/2026)**: `testarSistemaCompleto()` v1.27 → **39 casos · 666 asserções · 666 OK · 0 falhas** · 328,07 s · cobertura 103/103; `diagnosticarSistema()` **v4.24 → 24 ok / 4 avisos / 0 falhas** (os mesmos 4 avisos de dados). Linha de base do tempo do A1 (probe LEIT-01): `⏱️ P1-1 — TEMPO DE LEITURA | listarRegistrosLicitados: 8781 ms | filtrarRegistrosLicitados: 9599 ms | registros: 3041 | payload: 1199704 bytes`. O A1 conservador está **LIBERADO**. |
 //
 // > ⚠️ **Lição (registrada no `Agents.js` §10.3):** um teste de **guard** que roda
 // > **no editor** precisa considerar o **bypass do proprietário** — senão acusa
@@ -122,9 +122,7 @@
 // | **aba Recebimento (abrir)** | **470.938** | **319.280** | **−32,2 %** |
 // | **filtro com data** | 286.443 | **63.338** | **−77,9 %** |
 //
-// **Pendências do A0 (não dependem de mim):** `testarSistemaCompleto()` no editor
-// (v1.25), `diagnosticarSistema()` e validação no `/dev` das telas Recebidos,
-// Recebimento e Licitações.
+// **A0 concluído (13/11/2026):** validação real no editor feita — `testarSistemaCompleto()` v1.27 → **39 casos · 666 asserções · 666 OK · 0 falhas**; `diagnosticarSistema()` v4.24 → **24 ok / 4 avisos / 0 falhas** (mesmos 4 avisos de dados). Robô Smoke P1-1 executado com sucesso (suíte `--suite`: 39 casos · 666/666).
 //
 // **Envio ao `@HEAD` (12/11/2026, 08:31:05):** `clasp push --force` — **18
 // arquivos** (escopo conferido antes: 18/18). **SEM deploy**: `clasp push` não
@@ -143,9 +141,26 @@
 // `ITEMS_POR_PAGINA` sugere um contrato de paginação que **não existe**.
 //
 // **Próximo sub-lote:** **A1** (leitura por colunas em `listarRegistrosLicitados`,
-// **modo conservador**) — só começa depois da validação real do A0 no editor e no
-// `/dev`, com o checkpoint atualizado. **A5** (`listarRecebimentos` em faixas)
-// exige medição comparável de tempo no editor e **não está decidido**.
+// **modo conservador**) — **LIBERADO a partir de 13/11/2026** (após fechamento do
+// A0). Preservar índices `d[i][COL_*]`, faixas iniciadas na coluna 1, largura por
+// `Math.max(COL_*)`, **sem** A5, **sem** paginação, **sem** alteração de payload.
+// **A5** (`listarRecebimentos` em faixas) exige medição comparável de tempo no
+// editor e **não está decidido**.
+//
+// **A1 aplicado LOCALMENTE em 13/11/2026 — pendente validação no editor:**
+// faixas iniciadas na coluna 1 em `listarRegistrosLicitados` (BDPROCESSOS:
+// `getRange(2, 1, ultimaProc - 1, larguraProc)`, larguraProc =
+// `Math.max(COL_PA_CODLIC, COL_PA_CODUNICO, COL_PA_CCUSTO) + 1`; BDLICITAÇÕES:
+// `getRange(2, 1, ultimaLic - 1, larguraLic)`, larguraLic =
+// `COL_LIC_CLASSIFICACAO + 1`); guardas `ultima < 2` e `getMaxColumns() < largura`
+// (fallback `getDataRange()`); BDCAD-REC mantido com `getDataRange()`; índices
+// `d[i][COL_*]` intocados; payload, assinatura e `config.js` inalterados.
+// `testeSistema.js` **v1.28** traz o caso **LEIT-02** (catálogo **40 casos**).
+// Prova local (VM + planilhas mockadas sobre o arquivo real): caminhos
+// faixa/fallback/aba vazia exercidos; payload equivalente campo a campo.
+// **NÃO commitado, NÃO enviado, NÃO validado no editor ainda.** O A1 só pode ser
+// registrado como validado após reexecução da suíte no editor (esperado:
+// **40 casos**) e reexecução do robô.
 //
 //
 //

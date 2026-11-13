@@ -182,33 +182,69 @@ function listarRegistrosLicitados(token) {
     if (d.length < 2) return [];
 
     // Cache BDPROCESSOS (codUnico → {consumidor, codLic})
+    // ⚡ P1-1 / A1 — LEITURA POR FAIXA (modo conservador): a aba tem 59 colunas
+    // e aqui só 3 importam (CODLIC, CODUNICO, CCUSTO). Faixa iniciada na COLUNA 1
+    // ⇒ os índices dProc[i][COL_PA_*] seguem válidos (R7, intocados).
     var cacheProc = {};
     try {
       var shProc = _ssSigas().getSheetByName(ABA_BDPROCESSOS);
       if (shProc) {
-        var dProc = shProc.getDataRange().getValues();
-        for (var i = 1; i < dProc.length; i++) {
-          var codUnico = _str(dProc[i][COL_PA_CODUNICO]).trim().toUpperCase();
-          if (codUnico && !cacheProc[codUnico]) {
-            cacheProc[codUnico] = {
-              consumidor: _str(dProc[i][COL_PA_CCUSTO]),
-              codLic: _str(dProc[i][COL_PA_CODLIC]).trim().toUpperCase()
-            };
+        var ultimaProc = shProc.getLastRow();
+        if (ultimaProc < 2) {
+          // aba vazia → nada a carregar
+        } else {
+          var larguraProc = Math.max(COL_PA_CODLIC, COL_PA_CODUNICO, COL_PA_CCUSTO) + 1;
+          var dProc = null;
+          var offProc = 0;
+          if (shProc.getMaxColumns() < larguraProc) {
+            // Aba mais estreita que o contrato: leitura completa (fallback).
+            dProc = shProc.getDataRange().getValues();
+            offProc = 1; // inclui o cabeçalho
+          } else {
+            dProc = shProc.getRange(2, 1, ultimaProc - 1, larguraProc).getValues();
+            offProc = 0; // a faixa já começa na 1ª linha de dados
+          }
+          for (var i = offProc; i < dProc.length; i++) {
+            var codUnico = _str(dProc[i][COL_PA_CODUNICO]).trim().toUpperCase();
+            if (codUnico && !cacheProc[codUnico]) {
+              cacheProc[codUnico] = {
+                consumidor: _str(dProc[i][COL_PA_CCUSTO]),
+                codLic: _str(dProc[i][COL_PA_CODLIC]).trim().toUpperCase()
+              };
+            }
           }
         }
       }
     } catch (eProc) { Logger.log('❌ ERRO ao carregar BDPROCESSOS: ' + eProc.message); }
 
     // Cache BDLICITAÇÕES (codLic → classificacao)
+    // ⚡ P1-1 / A1 — LEITURA POR FAIXA (modo conservador): a aba tem 21 colunas
+    // e aqui só 2 importam (CODIGO e CLASSIFICACAO). Faixa iniciada na COLUNA 1
+    // ⇒ os índices dLic[i][COL_LIC_*] seguem válidos (R7, intocados).
     var cacheLic = {};
     try {
       var shLic = _ssSigas().getSheetByName(ABA_BDLICITACOES);
       if (shLic) {
-        var dLic = shLic.getDataRange().getValues();
-        for (var i = 1; i < dLic.length; i++) {
-          var codLic = _str(dLic[i][COL_LIC_CODIGO]).trim().toUpperCase();
-          if (codLic && !cacheLic[codLic]) {
-            cacheLic[codLic] = { classificacao: _str(dLic[i][COL_LIC_CLASSIFICACAO]) };
+        var ultimaLic = shLic.getLastRow();
+        if (ultimaLic < 2) {
+          // aba vazia → nada a carregar
+        } else {
+          var larguraLic = COL_LIC_CLASSIFICACAO + 1;
+          var dLic = null;
+          var offLic = 0;
+          if (shLic.getMaxColumns() < larguraLic) {
+            // Aba mais estreita que o contrato: leitura completa (fallback).
+            dLic = shLic.getDataRange().getValues();
+            offLic = 1; // inclui o cabeçalho
+          } else {
+            dLic = shLic.getRange(2, 1, ultimaLic - 1, larguraLic).getValues();
+            offLic = 0; // a faixa já começa na 1ª linha de dados
+          }
+          for (var i = offLic; i < dLic.length; i++) {
+            var codLic = _str(dLic[i][COL_LIC_CODIGO]).trim().toUpperCase();
+            if (codLic && !cacheLic[codLic]) {
+              cacheLic[codLic] = { classificacao: _str(dLic[i][COL_LIC_CLASSIFICACAO]) };
+            }
           }
         }
       }

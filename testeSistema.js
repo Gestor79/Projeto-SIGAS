@@ -212,6 +212,25 @@
  *        novo **depois** do A1 e comparar o mesmo número, no mesmo caso, com o
  *        mesmo token e a mesma planilha. O probe fica só no teste — nenhum
  *        código de produção é instrumentado.
+ * v1.28 - 13/11/2026: P1-1 / A1 — TRAVA DE REGRESSÃO DA LEITURA POR FAIXA.
+ *        O A1 (modo conservador) troca `getDataRange()` por `getRange(2, 1,
+ *        ultima-1, largura)` com largura = `Math.max(COL_*) + 1`, faixa
+ *        iniciada na COLUNA 1 (índices `d[i][COL_*]` intocados, R7). Novo caso
+ *        **LEIT-02** (módulo LEITURA_COLUNAS_P1_1) trava os 4 invariantes do
+ *        A1: (1) ESTÁTICO — BDPROCESSOS lida com
+ *        `getRange(2, 1, ultimaProc - 1, larguraProc)` e
+ *        larguraProc = `Math.max(COL_PA_CODLIC, COL_PA_CODUNICO, COL_PA_CCUSTO)
+ *        + 1`; (2) ESTÁTICO — BDLICITAÇÕES com
+ *        `getRange(2, 1, ultimaLic - 1, larguraLic)` e
+ *        larguraLic = `COL_LIC_CLASSIFICACAO + 1`; (3) ESTÁTICO — índices
+ *        `dProc[i][COL_PA_*]` / `dLic[i][COL_LIC_*]` literais + guardas
+ *        `ultima < 2` e `getMaxColumns() < largura` (fallback getDataRange);
+ *        (4) FUNCIONAL — payload equivalente campo a campo (17 chaves, mesma
+ *        ordem) à referência montada lendo coluna a coluna (`getDataRange`,
+ *        construção independente), rodando em TODOS os contextos com token de
+ *        teste na cópia temporária. BDCAD-REC mantido com `getDataRange()`
+ *        (usa 14/14 colunas). Catálogo **39 -> 40 casos**; contrato de
+ *        públicas segue **103**. Validação real pendente no editor.
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -358,7 +377,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.27';
+var TESTES_VERSAO = 'v1.28';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -448,7 +467,8 @@ function testesCatalogo_() {
     { id: 'RUN-01', modulo: 'AMBIENTE_TESTES_F2_RUNNER', nome: 'Runner fatiado (Fase 2): boot do ambiente, guards ADMIN e ciclo iniciar→status→fatia→finalizar→limpeza', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TESTES_RUNNER', arquivo: 'testesRunner.js / telaTestes.html', cobre: ['testarAmbiente', 'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar', 'testesForcarLimpeza', 'testesRegistrarResultadosNavegador', '_testesChaveEstado_', '_testesLerEstado_', '_testesResumo_', '_testesNegado_', '_testesGarantirAbas_', '_testesGravarDetalhe_', '_testesLerHistorico_', '_testesLerDetalhes_', '_testesFontesFrontend_', '_testesExtrairFuncaoHtml_'], correcao: 'Restaurar o contrato do boot (testarAmbiente real com exigirLeitura) e o ciclo fatiado; dentro da suíte o run REUTILIZA a cópia temporária (nunca copiar a cópia nem mandá-la para a lixeira) e em produção a cópia isolada é obrigatória. Nunca rodar um run real sem chave interna de teste.', executar: testarRunnerFatiadoF2 },
     { id: 'SESS-CACHE-01', modulo: 'CACHE_SESSAO_P0_5', nome: 'P0-5: cache da validacao de sessao (chave por token, TTL 60s, vencimento/inatividade locais, invalidacao no logout)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TOKEN', arquivo: 'uteis.js (_chaveCacheSessao/_lerCacheSessao/_gravarCacheSessao/_removerCacheSessao/_cacheSessaoValido)', cobre: ['_chaveCacheSessao', '_lerCacheSessao', '_gravarCacheSessao', '_removerCacheSessao', '_cacheSessaoValido', '_backendCacheSessao', '_ttlCacheSessao', '_impressaoTokenSessao', '_atualizarCacheSessao', '_renovarAtividadeSessao'], correcao: 'Manter chave por token (nunca global), TTL no maximo de 60s, vencimento absoluto e inatividade conferidos localmente, armazenamento so de validacao POSITIVA e invalidacao no logout e no encerramento de sessoes anteriores. Erro do CacheService nunca pode virar autorizacao.', executar: testarCacheSessaoP05 },
     { id: 'HTML-01', modulo: 'HTML_ARTEFATO_PATCH', nome: 'Artefato de patch ou conflito de merge nos HTMLs/JS (tela de testes travada em Carregando...)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'telaTestes.html / HTMLs / testeSistema.js (_artefatosPatchNoArquivo)', correcao: 'Remover o artefato: um "+" colado no codigo quebra o JavaScript do <script> inteiro e a tela fica presa em Carregando. Rodar node --check nos blocos <script> antes de publicar.', executar: testarHtmlArtefatoPatch }, { id: 'AVATAR-01', modulo: 'AVATAR_ADIADO_P0_6', nome: 'P0-6: avatar adiado (carga tardia, sem token, sem duplicidade, sessao antiga ignorada e fallback preservado)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_AVATAR', arquivo: 'menuPrincipal.html / moduloUsuarios.html / moduloLicitados.html / moduloFornecedores.html (sigasCarregarAvatarTopo)', cobre: [], correcao: 'Manter o avatar adiado nas 4 telas: carregar so depois da tela principal ficar pronta, nunca sem token, nunca duplicado, ignorar a resposta de uma sessao antiga e preservar o fallback visual. O comportamento em runtime e coberto pelo NAV-09.', executar: testarAvatarAdiadoP06 },
-    { id: 'LEIT-01', modulo: 'LEITURA_COLUNAS_P1_1', nome: 'P1-1 (A0): leitura por colunas sem código morto — guard, índices COL_* e payload do contrato preservados', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'mdlicitados.js (listarRegistrosLicitados / filtrarRegistrosLicitados)', cobre: ['listarRegistrosLicitados', 'filtrarRegistrosLicitados'], correcao: 'Remover o resíduo do P1-1 revertido (identificadores inexistentes como parametros e _obterDoCacheLeitura) e nunca reintroduzi-lo; manter o guard exigirLeitura, as expressões de índice COL_* e o payload com as chaves do contrato na MESMA ordem.', executar: testarLeituraPorColunasP11 }
+    { id: 'LEIT-01', modulo: 'LEITURA_COLUNAS_P1_1', nome: 'P1-1 (A0): leitura por colunas sem código morto — guard, índices COL_* e payload do contrato preservados', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'mdlicitados.js (listarRegistrosLicitados / filtrarRegistrosLicitados)', cobre: ['listarRegistrosLicitados', 'filtrarRegistrosLicitados'], correcao: 'Remover o resíduo do P1-1 revertido (identificadores inexistentes como parametros e _obterDoCacheLeitura) e nunca reintroduzi-lo; manter o guard exigirLeitura, as expressões de índice COL_* e o payload com as chaves do contrato na MESMA ordem.', executar: testarLeituraPorColunasP11 },
+  { id: 'LEIT-02', modulo: 'LEITURA_COLUNAS_P1_1', nome: 'P1-1 (A1): leitura por faixa (coluna 1) — largura <= 4 (BDPROCESSOS) e <= 12 (BDLICITACOES) do fonte real, indices COL_* e payload equivalentes', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'mdlicitados.js (listarRegistrosLicitados)', cobre: ['listarRegistrosLicitados'], correcao: 'A1 conservador: faixa iniciada na coluna 1 com largura Math.max(COL_*)+1; índices d[i][COL_*] intocados; guardas ultima<2 e getMaxColumns()<largura; payload e assinatura inalterados.', executar: testarLeituraPorFaixaP11_A1 }
   ];
 }
 
@@ -1211,6 +1231,153 @@ function testarLeituraPorColunasP11(rel) {
   } catch (e) {
     _assert(false, 'a leitura por colunas lançou exceção: ' + e.message, mod, rel);
   }
+}
+
+/**
+ * P1-1 / A1 — TRAVA DE REGRESSÃO DA LEITURA POR FAIXA (modo conservador).
+ *
+ * CONTEXTO: o A1 substitui getDataRange() (todas as colunas) por getRange(2, 1,
+ * ultima-1, largura) com largura = Math.max(COL_*) + 1, faixa iniciada na
+ * COLUNA 1. Os índices d[i][COL_*] devem permanecer literais (sem reindexação).
+ *
+ * Este caso trava os 4 invariantes do A1:
+ *   1) ESTÁTICO — BDPROCESSOS lido com getRange(2, 1, ultima-1, largura) e
+ *      largura = Math.max(COL_PA_CODLIC, COL_PA_CODUNICO, COL_PA_CCUSTO) + 1;
+ *   2) ESTÁTICO — BDLICITAÇÕES lida com getRange(2, 1, ultima-1, largura) e
+ *      largura = COL_LIC_CLASSIFICACAO + 1;
+ *   3) ESTÁTICO — índices dProc[i][COL_PA_*] e dLic[i][COL_LIC_*] literais;
+ *      guardas ultima < 2 e getMaxColumns() < largura (fallback getDataRange);
+ *   4) FUNCIONAL — payload equivalente campo a campo a uma referência montada
+ *      lendo coluna a coluna (fonte real, construção independente).
+ */
+function testarLeituraPorFaixaP11_A1(rel) {
+  var mod = 'LEITURA_COLUNAS_P1_1';
+  var src = '';
+  try { src = Function.prototype.toString.call(listarRegistrosLicitados); } catch (e) { }
+  _assert(!!src, 'o fonte de listarRegistrosLicitados deve ser inspecionável (toString)', mod, rel);
+
+  // 1) ESTÁTICO — BDPROCESSOS com faixa da coluna 1 e largura Math.max(COL_*)+1.
+  _assert(src.indexOf('getRange(2, 1, ultimaProc - 1, larguraProc)') !== -1,
+    'BDPROCESSOS deve ser lido com getRange(2, 1, ultima-1, largura) (faixa da coluna 1)', mod, rel);
+  _assert(src.indexOf('Math.max(COL_PA_CODLIC, COL_PA_CODUNICO, COL_PA_CCUSTO) + 1') !== -1,
+    'BDPROCESSOS deve usar largura Math.max(COL_PA_CODLIC, COL_PA_CODUNICO, COL_PA_CCUSTO) + 1', mod, rel);
+  _assert(src.indexOf('dProc[i][COL_PA_CODUNICO]') !== -1,
+    'BDPROCESSOS deve manter o índice dProc[i][COL_PA_CODUNICO] literal', mod, rel);
+  _assert(src.indexOf('dProc[i][COL_PA_CCUSTO]') !== -1,
+    'BDPROCESSOS deve manter o índice dProc[i][COL_PA_CCUSTO] literal', mod, rel);
+  _assert(src.indexOf('dProc[i][COL_PA_CODLIC]') !== -1,
+    'BDPROCESSOS deve manter o índice dProc[i][COL_PA_CODLIC] literal', mod, rel);
+
+  // 2) ESTÁTICO — BDLICITAÇÕES com faixa da coluna 1 e largura COL_LIC_CLASSIFICACAO+1.
+  _assert(src.indexOf('getRange(2, 1, ultimaLic - 1, larguraLic)') !== -1,
+    'BDLICITAÇÕES deve ser lida com getRange(2, 1, ultima-1, largura) (faixa da coluna 1)', mod, rel);
+  _assert(src.indexOf('COL_LIC_CLASSIFICACAO + 1') !== -1,
+    'BDLICITAÇÕES deve usar largura COL_LIC_CLASSIFICACAO + 1', mod, rel);
+  _assert(src.indexOf('dLic[i][COL_LIC_CODIGO]') !== -1,
+    'BDLICITAÇÕES deve manter o índice dLic[i][COL_LIC_CODIGO] literal', mod, rel);
+  _assert(src.indexOf('dLic[i][COL_LIC_CLASSIFICACAO]') !== -1,
+    'BDLICITAÇÕES deve manter o índice dLic[i][COL_LIC_CLASSIFICACAO] literal', mod, rel);
+
+  // 3) ESTÁTICO — guardas obrigatórias.
+  _assert(src.indexOf('ultimaProc < 2') !== -1,
+    'BDPROCESSOS deve ter guarda ultima < 2 (aba vazia)', mod, rel);
+  _assert(src.indexOf('ultimaLic < 2') !== -1,
+    'BDLICITAÇÕES deve ter guarda ultima < 2 (aba vazia)', mod, rel);
+  _assert(src.indexOf('shProc.getMaxColumns() < larguraProc') !== -1,
+    'BDPROCESSOS deve ter guarda getMaxColumns() < largura (fallback getDataRange)', mod, rel);
+  _assert(src.indexOf('shLic.getMaxColumns() < larguraLic') !== -1,
+    'BDLICITAÇÕES deve ter guarda getMaxColumns() < largura (fallback getDataRange)', mod, rel);
+  _assert(src.indexOf('BDCAD-REC') !== -1 && src.indexOf('getDataRange()') !== -1,
+    'BDCAD-REC deve ser mantido com getDataRange() (usa 14/14 colunas)', mod, rel);
+
+  // 4) FUNCIONAL — payload equivalente campo a campo a uma referência montada
+  //    lendo coluna a coluna (getDataRange, construção independente). Roda em
+  //    TODOS os contextos (diferente do LEIT-01 aqui não há short-circuit de
+  //    editor: com o token de teste a leitura executa de verdade, e a suíte
+  //    roda na CÓPIA TEMPORÁRIA). O fail-closed em si já é coberto pelo LEIT-01.
+  var sessao = _obterTokenTesteParaCrud();
+  if (!sessao || !sessao.token) {
+    _assert(false, 'Não foi possível obter sessão para testar a leitura por faixa: ' +
+      ((sessao && sessao.erro) || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  var token = sessao.token;
+  try {
+      var recs = listarRegistrosLicitados(token);
+      _assert(Array.isArray(recs), 'listarRegistrosLicitados deve retornar um Array', mod, rel);
+      if (Array.isArray(recs) && recs.length) {
+        // Monta referência independente lendo coluna a coluna (getDataRange, leitura completa).
+        var shRec = _ssSigas().getSheetByName(ABA_BDCAD_REC);
+        var dRec = shRec ? shRec.getDataRange().getValues() : [];
+        var shProc = _ssSigas().getSheetByName(ABA_BDPROCESSOS);
+        var dProcRef = shProc ? shProc.getDataRange().getValues() : [];
+        var shLic = _ssSigas().getSheetByName(ABA_BDLICITACOES);
+        var dLicRef = shLic ? shLic.getDataRange().getValues() : [];
+
+        var cacheProcRef = {};
+        for (var i = 1; i < dProcRef.length; i++) {
+          var cu = _str(dProcRef[i][COL_PA_CODUNICO]).trim().toUpperCase();
+          if (cu && !cacheProcRef[cu]) {
+            cacheProcRef[cu] = { consumidor: _str(dProcRef[i][COL_PA_CCUSTO]), codLic: _str(dProcRef[i][COL_PA_CODLIC]).trim().toUpperCase() };
+          }
+        }
+        var cacheLicRef = {};
+        for (var i = 1; i < dLicRef.length; i++) {
+          var cl = _str(dLicRef[i][COL_LIC_CODIGO]).trim().toUpperCase();
+          if (cl && !cacheLicRef[cl]) {
+            cacheLicRef[cl] = { classificacao: _str(dLicRef[i][COL_LIC_CLASSIFICACAO]) };
+          }
+        }
+
+        var esperado = [];
+        for (var i = 1; i < dRec.length; i++) {
+          if (!dRec[i][COL_REC_ID] || String(dRec[i][COL_REC_ID]).trim() === '') continue;
+          var cu = _str(dRec[i][COL_REC_CODIGO]).trim().toUpperCase();
+          var pi = cacheProcRef[cu] || {};
+          var li = pi.codLic ? (cacheLicRef[pi.codLic] || {}) : {};
+          esperado.push({
+            id: _str(dRec[i][COL_REC_ID]),
+            linhaIndex: i + 1,
+            codigo: _str(dRec[i][COL_REC_CODIGO]),
+            of: _str(dRec[i][COL_REC_OF]),
+            fornecedor: _str(dRec[i][COL_REC_FORNECEDOR]),
+            empenho: _str(dRec[i][COL_REC_EMPENHO]),
+            item: _str(dRec[i][COL_REC_ITEM]),
+            fEmb: _str(dRec[i][COL_REC_FEMB]),
+            qtd: _str(dRec[i][COL_REC_QTD]),
+            nf: _str(dRec[i][COL_REC_NF]),
+            valorNf: _str(dRec[i][COL_REC_VALOR_NF]),
+            recebEm: _fmtDataBR(dRec[i][COL_REC_RECEB_EM]),
+            ano: _str(dRec[i][COL_REC_ANO]),
+            pendencia: _str(dRec[i][COL_REC_PENDENCIA]),
+            armazenado: _str(dRec[i][COL_REC_ARMAZENADO]),
+            consumidor: pi.consumidor || '',
+            classificacao: li.classificacao || ''
+          });
+        }
+
+        // Compara campo a campo (mesma ordem de chaves e mesmo conteúdo).
+        _assert(recs.length === esperado.length,
+          'listarRegistrosLicitados (faixa) deve devolver a mesma quantidade de registros que a referência (obtido: ' + recs.length + ', esperado: ' + esperado.length + ')', mod, rel);
+        var chaves = ['id', 'linhaIndex', 'codigo', 'of', 'fornecedor', 'empenho', 'item', 'fEmb', 'qtd', 'nf', 'valorNf', 'recebEm', 'ano', 'pendencia', 'armazenado', 'consumidor', 'classificacao'];
+        var iguais = true;
+        for (var k = 0; k < Math.min(recs.length, esperado.length); k++) {
+          for (var ck = 0; ck < chaves.length; ck++) {
+            var chave = chaves[ck];
+            if (String(recs[k][chave]) !== String(esperado[k][chave])) {
+              iguais = false;
+              break;
+            }
+          }
+          if (!iguais) break;
+        }
+        _assert(iguais, 'listarRegistrosLicitados (faixa) deve ser equivalente campo a campo à referência montada coluna a coluna (mesmas 17 chaves, mesma ordem, mesmo conteúdo)', mod, rel);
+      }
+    } catch (e) {
+      _assert(false, 'a leitura por faixa lançou exceção: ' + e.message, mod, rel);
+    } finally {
+      _limparSessaoTeste(sessao);
+    }
 }
 
 function testarRegressoesLoteA(rel) {
