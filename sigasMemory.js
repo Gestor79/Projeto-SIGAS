@@ -155,12 +155,17 @@
 // `COL_LIC_CLASSIFICACAO + 1`); guardas `ultima < 2` e `getMaxColumns() < largura`
 // (fallback `getDataRange()`); BDCAD-REC mantido com `getDataRange()`; índices
 // `d[i][COL_*]` intocados; payload, assinatura e `config.js` inalterados.
-// `testeSistema.js` **v1.28** traz o caso **LEIT-02** (catálogo **40 casos**).
-// Prova local (VM + planilhas mockadas sobre o arquivo real): caminhos
-// faixa/fallback/aba vazia exercidos; payload equivalente campo a campo.
-// **NÃO commitado, NÃO enviado, NÃO validado no editor ainda.** O A1 só pode ser
-// registrado como validado após reexecução da suíte no editor (esperado:
-// **40 casos**) e reexecução do robô.
+// `testeSistema.js` **v1.28** traz o caso **LEIT-02** (catálogo **40 casos**);
+// **v1.29** corrige o seu único assert estático errado (literal `BDCAD-REC`
+// inexistente no fonte → `ABA_BDCAD_REC` + `var d = sh.getDataRange().getValues()`).
+// **A1 enviado ao `@HEAD`** (commit `659ac7f`, 18/18 às 12:25:10; 18/18 SHA-256
+// Git↔@HEAD; produção **@559** intocada). Editor 12:30:35 (@HEAD v1.28):
+// **683/684** — única falha = assert do LEIT-02; LEIT-01 20/20; probe
+// **8128 ms** (vs 8781 ms na base); payload idêntico; 103/103. Robô 15:32:
+// V1–V4, V6, V7 ✅; **V5 ❌** (placeholder `<tr>` contado — bug do robô, corrigido);
+// **V8 ❌** (timeout 90 s; jsPDF via CDN/sandbox; passou 3× após o push — sem
+// evidência de regressão do A1). **Pendente:** push da **v1.29** + revalidação
+// (editor → esperado 684/684; robô `--suite` + V1–V8).
 //
 //
 //

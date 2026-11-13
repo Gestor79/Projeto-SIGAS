@@ -231,6 +231,16 @@
  *        teste na cópia temporária. BDCAD-REC mantido com `getDataRange()`
  *        (usa 14/14 colunas). Catálogo **39 -> 40 casos**; contrato de
  *        públicas segue **103**. Validação real pendente no editor.
+ * v1.29 - 13/11/2026: P1-1 / A1 — CORREÇÃO DO ASSERT ESTÁTICO DO LEIT-02.
+ *        O assert "BDCAD-REC deve ser mantido com getDataRange()" procurava
+ *        o literal `BDCAD-REC` no fonte de listarRegistrosLicitados — mas o
+ *        código usa a constante `ABA_BDCAD_REC` (nunca o literal), então a
+ *        asserção falhava sempre (única falha da execução 12:30:35, 683/684;
+ *        os 3 asserts funcionais do caso passaram). Corrigido para exigir
+ *        `ABA_BDCAD_REC` + a leitura literal
+ *        `var d = sh.getDataRange().getValues()` (que existe no fonte).
+ *        Nenhuma outra asserção mudou; catálogo segue **40 casos**; contrato
+ *        de públicas segue **103**. Mesmo padrão do v1.25 -> v1.26.
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -377,7 +387,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.28';
+var TESTES_VERSAO = 'v1.29';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -1287,7 +1297,9 @@ function testarLeituraPorFaixaP11_A1(rel) {
     'BDPROCESSOS deve ter guarda getMaxColumns() < largura (fallback getDataRange)', mod, rel);
   _assert(src.indexOf('shLic.getMaxColumns() < larguraLic') !== -1,
     'BDLICITAÇÕES deve ter guarda getMaxColumns() < largura (fallback getDataRange)', mod, rel);
-  _assert(src.indexOf('BDCAD-REC') !== -1 && src.indexOf('getDataRange()') !== -1,
+  // O fonte usa a constante ABA_BDCAD_REC (nunca o literal "BDCAD-REC");
+  // o invariante é a leitura de BDCAD-REC continuar via getDataRange().
+  _assert(src.indexOf('ABA_BDCAD_REC') !== -1 && src.indexOf('var d = sh.getDataRange().getValues()') !== -1,
     'BDCAD-REC deve ser mantido com getDataRange() (usa 14/14 colunas)', mod, rel);
 
   // 4) FUNCIONAL — payload equivalente campo a campo a uma referência montada

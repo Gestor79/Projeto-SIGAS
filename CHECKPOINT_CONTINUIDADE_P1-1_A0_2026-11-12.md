@@ -391,9 +391,9 @@ faixas iniciadas na coluna 1, **não** incluir A5, **não** incluir paginação,
 
 ---
 
-## 9. Sequência do A1 — **APLICADO LOCALMENTE em 13/11/2026 · pendente editor/robô**
+## 9. Sequência do A1 — **@HEAD v1.28/v1.29 · push feito · editor 683/684 (única falha = teste, corrigida) · revalidação pendente**
 
-> **Status (13/11/2026): patch aplicado e regressão criada — nada validado ainda.**
+> **Status (13/11/2026, 16:00): A1 no `@HEAD` — aguardando revalidação com a v1.29.**
 > Aplicado em `mdlicitados.js` (`listarRegistrosLicitados`): BDPROCESSOS
 > `getRange(2, 1, ultimaProc - 1, larguraProc)` com largura
 > `Math.max(COL_PA_CODLIC, COL_PA_CODUNICO, COL_PA_CCUSTO) + 1`; BDLICITAÇÕES
@@ -401,15 +401,35 @@ faixas iniciadas na coluna 1, **não** incluir A5, **não** incluir paginação,
 > `COL_LIC_CLASSIFICACAO + 1`; guardas `ultima < 2` e `getMaxColumns() < largura`
 > (fallback `getDataRange()`); BDCAD-REC mantido; índices `d[i][COL_*]` intocados;
 > payload/assinatura/`config.js` inalterados. `testeSistema.js` **v1.28**: novo
-> caso **LEIT-02** (15 asserts estáticos + 3 funcionais; catálogo **40 casos**;
-> públicas seguem 103). Prova local sobre o arquivo real (VM + mocks): faixa,
-> fallback e aba vazia exercidos; payload equivalente campo a campo.
-> **NÃO commitado, NÃO enviado ao `@HEAD`, NÃO validado no editor/robô ainda.**
-> **Para concluir:** (1) proprietário roda `testarSistemaCompleto()` no editor
-> (esperado: **40 casos**, **≈ 684 asserções**, 0 falhas; anotar probe LEIT-01);
-> (2) proprietário roda o robô (`--suite` para a suíte; modo padrão para V1–V8);
-> (3) só depois: registrar os números nesta §9, **commit** e `clasp push` do
-> `@HEAD` (nunca deploy).
+> caso **LEIT-02**; **v1.29**: correção do seu único assert estático errado
+> (esperava o literal `BDCAD-REC`, inexistente no fonte — usa `ABA_BDCAD_REC`;
+> agora exige `ABA_BDCAD_REC` + `var d = sh.getDataRange().getValues()`).
+> Prova local sobre o arquivo real (VM + mocks): faixa, fallback e aba vazia
+> exercidos; payload equivalente campo a campo.
+> **Push `@HEAD` feito em 13/11 às 12:25:10** (commit `659ac7f`, 6 arquivos;
+> `clasp push --force` 18/18; verificação via pull temporário: **18/18 SHA-256
+> Git↔@HEAD idênticos**; produção **@559 INTOCADA**).
+> **Editor 12:30:35 (@HEAD v1.28): 40 casos · 684 asserções · 683 OK · 1
+> FALHA** — só o assert estático do LEIT-02 (17/18; os 3 asserts funcionais
+> passaram); LEIT-01 20/20 (17,6 s) · probe **`listarRegistrosLicitados: 8128
+> ms`** (antes: 8781 ms) · `filtrarRegistrosLicitados: 6875 ms` (antes: 9599
+> ms) · 3.041 registros · payload **1.199.704 bytes (idêntico)** · duração
+> 330,57 s · cobertura 103/103. Execução completou no editor (diferente das
+> de 08:56/09:59/10:43/12:14, que estouraram os 6 min).
+> **Robô (15:32):** V1, V2, V3, V4, V6, V7 ✅ · **V5 ❌** — janela impossível →
+> badge "0 de 3041" + `vazio=true` (a "1 linha" é o `<tr>` placeholder
+> "Nenhum registro encontrado", contado pelo check `impossivel.linhas === 0`;
+> o hook viu `filtrarRegistrosLicitados` 3×) — **bug do robô**, corrigido para
+> aceitar `vazio === true` (o app está correto). **V8 ❌** — timeout de 90 s sem
+> PDF; jsPDF carrega via CDN (cdnjs) e o iframe é sandboxed; **V8 passou 3×
+> após o push** (12:43, 13:13, 13:27) e falhou só nessa execução — não há
+> evidência de regressão do A1 (que não toca esse caminho). Diagnóstico
+> acrescentado ao robô (msgBox, `window.jspdf`, `filteredRegistros`, botão).
+> **Pendente:** (1) autorização para novo `clasp push` do `@HEAD` com a
+> **v1.29**; (2) suíte no editor → **684/684 esperados**; (3) robô:
+> `--suite` (esperado 40 casos · 684/684) e padrão V1–V8 (V5 deve passar;
+> V8 a confirmar — se falhar com o diagnóstico, decidir: jsPDF local vs CDN);
+> (4) registrar os números finais nos docs e commit de fechamento do A1.
 
 > **Decisão do proprietário (12/11/2026):** o A1 só é preparado/executado
 > **depois** de (1) a suíte v1.27 com **666/666 e 0 falhas** e (2) o checklist
