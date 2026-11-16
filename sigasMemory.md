@@ -261,6 +261,58 @@ número bate com o do editor, mas em ambiente sem bypass e automatizado.
 corretamente. **Não invalida o run de 11:46** — o JSON estava certo, só a
 linha de console estava errada.
 
+**`@HEAD` sincronizado e conferido (16/11/2026):** a comparação SHA-256 antes
+do push acusou **17/18** — só o `sigasMemory.js` divergia (o espelho foi
+regenerado depois do último envio). `clasp push --force` enviou os 18 e o
+`clasp pull` em pasta temporária confirmou **18/18 idênticos, 0
+divergentes**. `verificar-escopo-clasp.ps1` → **escopo correto, 18 arquivos,
+nenhum proibido**. **Nenhum deploy**: a lista de versões termina em **559** e a
+produção segue nela.
+
+### ⏸️ PONTO DE RETOMADA — P1-1 fechado, falta só promover o `v560` (16/11/2026)
+
+> **Onde parar e como voltar.** Nada mais precisa ser feito em código: A0, A1 e
+> C30 estão implementados, validados e commitados. O que falta é **promoção**,
+> e ela começa por dois gates que dependem do proprietário.
+
+**Estado exato ao parar:**
+
+| Item | Valor |
+|---|---|
+| git HEAD local | commit do registro deste checkpoint (5 à frente do `origin/main` antes dele) |
+| `@HEAD` (dev) | **18/18 SHA-256 idênticos** ao workspace |
+| Produção | **`@559`** — deployment `AKfycbwgfTogb7m-eCGIJ4VSZtm9E3btdOWkeZcKIMDRJaZVtEzFvrfs9RC2E7HHvCpurHJ-OA` |
+| Próxima versão a criar | **560** (a lista termina em 559) |
+| Suíte no editor | v1.30 → 41 casos · 695/695 · 0 falhas · 233,14 s · 103/103 |
+| Robô V1–V8 no `/dev` | 8/8 · C30 provado · V5 1.756 ms |
+| Robô `--suite` (web app) | 41 casos · 695/695 · 0 falhas · 414,34 s |
+
+**Retomar exatamente por aqui, nesta ordem:**
+
+1. **`NAV-10` no navegador** — `/dev?page=testes` → **Testes do Navegador**.
+   Esperado **10 casos** (`NAV-01..NAV-10`), todos `PASSOU`, com `NAV-10`
+   **11/11** (`E_FILTRO_DATA`; avalia a **fonte real** vinda de
+   `_testesFontesFrontend_`). Se acusar *"fontes do filtro de data ausentes"*,
+   é **boot incompleto**: recarregar a tela e repetir.
+2. **`diagnosticarSistema()` no editor** — esperado **24 ok / 4 avisos / 0
+   falhas**, `leit_guard` OK e os mesmos 4 avisos de **dados** (`infra_abas`,
+   `forn_integ`, `proc_regras`, `fn_orfas`). **Falha nova bloqueia a
+   promoção.**
+3. **Promoção — só com autorização explícita do proprietário:**
+   `clasp version "P1-1: A1 + C30 fechados"` (cria a **560**) e depois
+   `PUT` em `projects.deployments.update` no deployment acima com
+   `{"deploymentConfig": {"versionNumber": 560}}` — o `{"versionNumber": N}`
+   puro é **rejeitado com 400**. Mesma URL `/exec`, mesma configuração
+   `ANYONE`/`USER_ACCESSING`. **Rollback = voltar o `versionNumber` para 559.**
+   Antes do PUT, repetir a conferência **SHA-256 18/18** e, depois, fazer a
+   fumaça na URL de produção (`§3.3` do `Agents.js`) e uma passada do robô
+   contra o `/exec`.
+
+**Não fazer ao retomar:** reabrir A0/A1/C30 (validados), começar A2/A4, mexer
+em A5 sem medição, ou implementar paginação no servidor. Também **não** repetir
+o run de 10:57 como se fosse evidência: aquele mediu página antiga em cache.
+
+
 
 
 ### Correção 11/11/2026 — P0-5 (cache de validação de sessão) e P0-6 (avatar adiado)
@@ -2150,6 +2202,7 @@ continua em **18/18**.
 
 | Data | Agente | O que foi feito | Próximo |
 |---|---|---|---|
+| 16/11/2026 | OpenCode / DeepSeek V4.1 Flash | **P1-1 FECHADO (A1 + C30) — validado no editor, no `/dev` e pelo robô.** A1 (leitura por faixa a partir da coluna 1, largura `Math.max(COL_*)`, índices `d[i][COL_*]` intactos) e C30 (filtro de data no cliente, sem segunda leitura) com evidência real: suíte **v1.30 → 41 casos · 695/695 · 0 falhas · 233,14 s · cobertura 103/103** (`FILTRO-01` 11/11, `LEIT-02` 18/18, `LEIT-01` 20/20, `RUN-01` 79/79); probe do A1 `listarRegistrosLicitados` **5340 ms** (−39,2 %) e `filtrarRegistrosLicitados` **5036 ms** (−47,5 %), payload **1.199.704 bytes idêntico**; robô V1–V8 no `/dev` **8/8** com o V5 reescrito provando `c30NoFrame` e **zero** `filtrarRegistrosLicitados` (**1.756 ms** contra 9.468 ms do código antigo); robô `--suite` no **web app** (sem bypass do proprietário, cópia isolada descartada) **41 casos · 695/695 · 0 falhas · 414,34 s**. `@HEAD` conferido **18/18 SHA-256**; `verificar-escopo-clasp.ps1` OK. **Nenhum deploy: produção continua `@559`.** Commits desta rodada: `fe6be81`, `fef864b`, `033c9b0`, `89c8649`, `b50ad7d`. | **PONTO DE RETOMADA:** `NAV-10` no navegador → `diagnosticarSistema()` → `clasp version` (560) + `PUT` do deployment, **só com autorização explícita** (rollback = 559) |
 | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-5** — cache de validação de sessão em `uteis.js` v1.14 (chave por token, só validação positiva, vencimento absoluto e inatividade locais, TTL ≤ 60s com teto absoluto, invalidação no logout e no encerramento de sessões anteriores, `validarTokenSessao` como autoridade final e `_tokenRotaValido` sem bypass) + `config.js` v1.14 + diagnóstico v4.23 (`cache_sessao`) + suíte v1.23 (`SESS-CACHE-01`, 75 asserções). Commits `ad8a85d` e `afa6a3a`. | Validar no editor e no `/dev` |
 | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-6** — avatar adiado nas 4 telas (menu + 3 módulos): carga só depois do sinal `sigasTelaPronta` + `requestIdleCallback`; sem token, sem duplicidade, resposta de sessão antiga ignorada, fallback preservado e bloco idêntico nas 4 telas. `NAV-09` (módulo de navegador, avalia a fonte real), `AVATAR-01` na suíte v1.23 (66 asserções) e diagnóstico v4.23 (`avatar_p06`). Commits `c2f8f3b`, `5bca4ce` e `d1f1df9`. | Validar no navegador |
 | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **PROMOÇÃO FINAL (11/11/2026, 12:05):** o proprietário **rotacionou as credenciais do `clasp`** (revogou o `refresh_token` antigo por causa de uma exposição no log de uma ferramenta) e refez o login. O `.clasprc.json` **do projeto** ficou com o token revogado (`invalid_grant`) — foi **sincronizado** com o global (sem apagar nada do dono) e o `clasp status` voltou a listar **18/18** arquivos. Como o push das docs tinha entrado **depois** da versão 558, foi criada e promovida a **versão 559** ("P0-5 + P0-6 fechados — docs do fechamento"): a produção agora serve **byte-a-byte o git HEAD** (SHA-256 de 18/18). **Rollback:** 557 (P0-4) ou 558 (mesmo código). | Fumaça pós-deploy na URL de produção |

@@ -115,6 +115,48 @@
 // numa **única suíte** no @HEAD v1.30 (esperado **41 casos · 695 asserções**;
 // o A1 já tinha os 3 asserts funcionais verdes na v1.28).
 //
+// **P1-1 VALIDADO (16/11/2026) — A1 + C30 verdes, produção ainda @559:**
+// (1) **suíte no editor** às 08:27:45→08:31:38: `testarSistemaCompleto()`
+// **v1.30 → 41 casos · 695/695 · 0 falhas · 233,14 s · cobertura 103/103**,
+// com `FILTRO-01` 11/11, `LEIT-02` 18/18, `LEIT-01` 20/20, `RUN-01` 79/79 e
+// probe do A1 `listarRegistrosLicitados` **5340 ms** (base 8781, **−39,2 %**)
+// e `filtrarRegistrosLicitados` **5036 ms** (base 9599, **−47,5 %**), payload
+// **1.199.704 bytes idêntico**;
+// (2) **robô V1–V8 no `/dev`** às 11:42:59→11:43:37: **8/8**, e o V5 foi
+// reescrito para provar o **caminho do cliente** — `c30NoFrame`
+// `{filtrarPorDataCliente:true, _dataFiltroCliente:true}`, `hookViuChamada:
+// false`, **zero** `filtrarRegistrosLicitados` e V5 em **1.756 ms** (antes
+// 9.468 ms com 3 idas ao servidor). O run anterior (10:57) era **página
+// velha em cache** e não provava nada: o robô passou a desligar o cache HTTP
+// na sessão e nos OOPIFs e a pôr `&_cb=` na URL do módulo;
+// (3) **robô `--suite`** às 11:46:54→11:53:49, no **web app** (sem o bypass do
+// proprietário), em **cópia isolada descartada**: **41 casos · 695/695 · 0
+// falhas · 414,34 s** — este é o **proxy repetível** do P1-1;
+// (4) `clasp push` do espelho da memória e conferência final: **18/18
+// SHA-256 idênticos** ao `@HEAD`. **Nenhum deploy foi feito: produção
+// continua `@559`** (`AKfycbwgfTogb7m-eCGIJ4VSZtm9E3btdOWkeZcKIMDRJaZVtEzFvrfs9RC2E7HHvCpurHJ-OA`).
+//
+// **PONTO DE RETOMADA (P1-1 → v560), estado exato em 16/11/2026:**
+// falta **só a promoção**, em 3 passos, nesta ordem:
+//   1. **NAV-10 no navegador** (`/dev?page=testes` → "Testes do Navegador"):
+//      esperado **10 casos** (`NAV-01..NAV-10`), todos `PASSOU`, com
+//      `NAV-10` **11/11** (`E_FILTRO_DATA`, avalia a fonte REAL do filtro).
+//      Se acusar "fontes do filtro de data ausentes", é boot incompleto:
+//      recarregar e repetir;
+//   2. **`diagnosticarSistema()` no editor**: esperado **24 ok / 4 avisos /
+//      0 falhas**, com `leit_guard` OK e os mesmos 4 avisos de **dados**
+//      (`infra_abas`, `forn_integ`, `proc_regras`, `fn_orfas`). **Falha nova
+//      bloqueia a promoção**;
+//   3. **promoção, só com autorização explícita do proprietário:**
+//      `clasp version "P1-1: A1 + C30 fechados"` (cria a **560**) e depois
+//      `PUT` em `projects.deployments.update` do deployment de produção com
+//      `{"deploymentConfig": {"versionNumber": 560}}` — o `{"versionNumber":N}`
+//      puro é rejeitado com **400**. Mesma URL `/exec`; **rollback = voltar o
+//      `versionNumber` para 559**. Pós-deploy: fumaça na URL de produção
+//      (§3.3) e fumaça do robô contra `/exec`.
+// Não reabrir A0/A1/C30: estão validados e provados. Não começar A2/A4 nem
+// A5 sem medição, nem paginação no servidor.
+//
 // **V1–V8 foram executados À MÃO pelo proprietário em 12/11/2026 e passaram
 // todos** — mas, por decisão do mesmo dia, **isso não fecha o critério**: "a
 // partir do próximo ciclo, V1–V8 devem ser executados por um robô
@@ -137,13 +179,26 @@
 // `lerRangeAba` inexistente e índices incorretos.
 // Os quatro avisos do diagnóstico permanecem backlog de dados/conformidade,
 // não bloqueios do ciclo fechado.
-// A versão efetiva deste documento é **5.56**.
+// A versão efetiva deste documento é **5.57**.
 //
 // ## 0. Controle do documento
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.53 - **P1-1 / A0 APLICADO (12/11/2026)** — removido o
+// - Versão do documento: 5.57 - **P1-1 FECHADO (A1 + C30) — validado no editor,
+//   no `/dev` e pelo robô; produção ainda `@559`** (16/11/2026). A1 (leitura por
+//   faixa a partir da coluna 1) e C30 (filtro de data no cliente, sem segunda
+//   leitura do servidor) têm evidência real: suíte v1.30 no editor **41 casos ·
+//   695/695 · 0 falhas · cobertura 103/103**; robô V1–V8 no `/dev` **8/8** com o
+//   V5 provando `c30NoFrame` e **zero** `filtrarRegistrosLicitados` (1.756 ms
+//   contra 9.468 ms); robô `--suite` no web app **41 casos · 695/695 · 0 falhas ·
+//   414,34 s** em cópia isolada. Probe do A1: **−39,2 %** em
+//   `listarRegistrosLicitados` e **−47,5 %** em `filtrarRegistrosLicitados`, com
+//   payload de **1.199.704 bytes idêntico**. `@HEAD` conferido **18/18 SHA-256**.
+//   **Falta só a promoção**: NAV-10 no navegador → `diagnosticarSistema()` →
+//   `clasp version` (560) + `PUT` do deployment, este último **apenas com
+//   autorização explícita**. Rollback = voltar `versionNumber` para **559**.
+// - Versão do documento anterior: 5.53 - **P1-1 / A0 APLICADO (12/11/2026)** — removido o
 //   código morto que o commit `1dce3fc` (05/11/2026) deixou dentro de
 //   `listarRegistrosLicitados`: o bloco referenciava `parametros` e
 //   `_obterDoCacheLeitura` (nenhum dos dois existe no workspace) e ficou dentro
