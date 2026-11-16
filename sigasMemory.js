@@ -257,6 +257,24 @@
 // `&_cb=` na URL do módulo. **O V5 antigo passava nos dois códigos** (afirmava
 // que "o cliente não tem lógica de data") — verde que não discriminava nada.
 //
+// **SUÍTE PELO ROBÔ `--suite` (16/11/2026, 11:46:54→11:53:49) — 41 casos ·
+// 695/695 · 0 falhas · 414,34 s · `runId RUN-20261116-084659-7398`:**
+// rodou no **WEB APP** (não no editor — o bypass do proprietário não vale ali),
+// numa **cópia isolada** descartada ao final (`copiaDescartada: true`, C48
+// limpo). Conferência independente do JSON: 41 `verificacoes`, soma das
+// asserções **695**, aprovadas **695**, **nenhum** caso fora de `PASSOU`;
+// `resumoFinalizador` = `{total:41, passou:41, falhou:0, parcial:false,
+// ignorado:0, xpasso:0, xfail:0}`. Isso fecha o **proxy repetível** do P1-1: o
+// número bate com o do editor, mas em ambiente sem bypass e automatizado.
+//
+// **Bug cosmético corrigido no robô (v1.2, mesmo dia):** o log por caso lia
+// `c.status === 'OK'` (o runner devolve `PASSOU`) e imprimia
+// `undefined/undefined` (lia `assercoes`/`aprovadas` no resultado cru, que usa
+// `total`/`aprovados`). Resultado: a suíte verde aparecia como 41 linhas
+// "AVISO". O log agora lê o caso já mapeado e rotula `OK`/`FALHA`/`AVISO`
+// corretamente. **Não invalida o run de 11:46** — o JSON estava certo, só a
+// linha de console estava errada.
+//
 //
 //
 // ### Correção 11/11/2026 — P0-5 (cache de validação de sessão) e P0-6 (avatar adiado)
