@@ -1,5 +1,11 @@
-<!-- ===TESTESNAVEGADOR.HTML | v1.2 - PARTIAL de telaTestes.html (casos puros do frontend) - INICIO === -->
+<!-- ===TESTESNAVEGADOR.HTML | v1.3 - PARTIAL de telaTestes.html (casos puros do frontend) - INICIO === -->
 <!--
+  v1.3 (16/11/2026) - C30: entra o caso NAV-10 (filtro de data no cliente).
+    Ele avalia o codigo REAL de filtrarPorDataCliente/_dataFiltroCliente
+    (fonte extraida do servidor por _testesFontesFrontend_ ->
+    window.__TT_FONTES): parse local sem recuo UTC, limites do dia
+    (00:00:00.000 e 23:59:59.999), registros sem data/invalidos fora de
+    intervalo e lista original intocada.
   v1.2 (11/11/2026) - P0-6: entra o caso NAV-09 (avatar adiado). Ele avalia o
     codigo REAL do carregador de avatar (fonte extraida do servidor por
     _testesFontesFrontend_ -> window.__TT_FONTES) num sandbox com servidor,
@@ -91,10 +97,10 @@ function tnIgual(r, obtido, esperado, msg) {
 }
 
 /* ############################################################################
-   BLOCO 3 — CASOS DO NAVEGADOR (NAV-01..NAV-08)
+   BLOCO 3 — CASOS DO NAVEGADOR (NAV-01..NAV-10)
    ############################################################################ */
 var TESTES_NAVEGADOR = {
-  versao: 'v1.2',
+  versao: 'v1.3',
   casos: [
     {
       id: 'NAV-01', modulo: 'NAVEGADOR', nome: 'escape HTML (esc)', severidade: 'media',
@@ -367,6 +373,51 @@ var TESTES_NAVEGADOR = {
           try { document.body.removeChild(alvo); } catch (e3) { }
         }
       }
+    },
+    {
+      id: 'NAV-10', modulo: 'NAVEGADOR', nome: 'filtro de data no cliente (C30): parse local, limites do dia e sem segunda leitura', severidade: 'alta',
+      cobre: ['_dataFiltroCliente', 'filtrarPorDataCliente'],
+      codigoErro: 'E_FILTRO_DATA',
+      correcao: 'Manter o filtro de data no cliente sobre allRegistros (recebEm): parse local sem UTC, limite 00:00:00.000/23:59:59.999, descartar registro sem data quando há limite e nunca voltar ao servidor só pela data.',
+      executar: function (r) {
+        var fontes = (typeof window !== 'undefined' && window.__TT_FONTES) ? window.__TT_FONTES : null;
+        if ((!fontes || typeof fontes !== 'object') && typeof estadoTela !== 'undefined' && estadoTela && estadoTela.fontesFrontend) {
+          fontes = estadoTela.fontesFrontend;
+        }
+        if (!fontes || !fontes._dataFiltroCliente || !fontes.filtrarPorDataCliente) {
+          tnOk(r, false, 'fontes do filtro de data ausentes — abra a tela pelo boot (testarAmbiente) antes de rodar');
+          return;
+        }
+        var api;
+        try {
+          api = new Function(fontes._dataFiltroCliente + '\n' + fontes.filtrarPorDataCliente +
+            '\nreturn { _dataFiltroCliente: _dataFiltroCliente, filtrarPorDataCliente: filtrarPorDataCliente };')();
+        } catch (e) {
+          tnOk(r, false, 'não foi possível avaliar a fonte real do filtro de data: ' + e.message);
+          return;
+        }
+        var ymd = function (d) { return d ? [d.getFullYear(), d.getMonth(), d.getDate()].join('-') : 'null'; };
+        tnIgual(r, ymd(api._dataFiltroCliente('2026-10-19')), '2026-9-19', 'ISO aaaa-mm-dd é lida no fuso local (sem recuo UTC)');
+        tnIgual(r, ymd(api._dataFiltroCliente('19/10/2026')), '2026-9-19', 'dd/mm/aaaa continua aceita');
+        tnIgual(r, api._dataFiltroCliente(''), null, 'data vazia vira null');
+        tnIgual(r, api._dataFiltroCliente('data inválida'), null, 'data inválida vira null');
+
+        var lista = [
+          { id: 1, recebEm: '18/10/2026' },
+          { id: 2, recebEm: '19/10/2026' },
+          { id: 3, recebEm: '20/10/2026' },
+          { id: 4, recebEm: '' },
+          { id: 5, recebEm: 'data inválida' },
+          { id: 6, recebEm: '20/10/2026 23:59:59' }
+        ];
+        var ids = function (l) { return l.map(function (x) { return x.id; }).join(','); };
+        tnIgual(r, ids(api.filtrarPorDataCliente(lista, '2026-10-19', '2026-10-19')), '2', 'intervalo de um dia inclui só aquele dia');
+        tnIgual(r, ids(api.filtrarPorDataCliente(lista, '2026-10-20', '')), '3,6', 'data inicial inclui o dia inteiro (inclusive 23:59:59)');
+        tnIgual(r, ids(api.filtrarPorDataCliente(lista, '', '2026-10-19')), '1,2', 'data final fecha o dia e descarta os sem data');
+        tnIgual(r, api.filtrarPorDataCliente(lista, '', '').length, lista.length, 'sem datas devolve todos os registros');
+        tnOk(r, api.filtrarPorDataCliente(lista, '', '') !== lista, 'sem datas devolve cópia (não substitui allRegistros)');
+        tnIgual(r, lista.length, 6, 'a lista original não é alterada pelo filtro');
+      }
     }
   ]
 };
@@ -397,4 +448,4 @@ function testesExecutarNavegador() {
   return out;
 }
 </script>
-<!-- ===TESTESNAVEGADOR.HTML | v1.2 - PARTIAL de telaTestes.html (casos puros do frontend) - FINAL === -->
+<!-- ===TESTESNAVEGADOR.HTML | v1.3 - PARTIAL de telaTestes.html (casos puros do frontend) - FINAL === -->

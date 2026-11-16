@@ -241,6 +241,19 @@
  *        `var d = sh.getDataRange().getValues()` (que existe no fonte).
  *        Nenhuma outra asserção mudou; catálogo segue **40 casos**; contrato
  *        de públicas segue **103**. Mesmo padrão do v1.25 -> v1.26.
+ * v1.30 - 16/11/2026: P1-1 / C30 — FILTRO DE DATA NO CLIENTE.
+ *        `aplicarFiltros` voltava ao servidor (`filtrarRegistrosLicitados`)
+ *        sempre que havia data — uma SEGUNDA leitura completa da planilha
+ *        (~7-11 s por clique), apesar de o cliente já ter `allRegistros`.
+ *        Agora o filtro de data roda no cliente (`filtrarPorDataCliente` +
+ *        `_dataFiltroCliente`) sobre `recebEm`, com parse local (sem UTC) e
+ *        limites 00:00:00.000 / 23:59:59.999, iguais ao servidor. Novo caso
+ *        **FILTRO-01** (estático, lendo o HTML real) trava o C30: sem
+ *        `filtrarRegistrosLicitados` em `aplicarFiltros`, `fDi/fDf` repassados,
+ *        helpers presentes, contrato público preservado e fontes expostas ao
+ *        navegador. O comportamento em runtime é coberto pelo **NAV-10**
+ *        (testesNavegador.html v1.3). Catálogo **40 -> 41 casos**; contrato de
+ *        públicas segue **103**. Validação real pendente no editor.
  * 
  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
@@ -387,7 +400,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.29';
+var TESTES_VERSAO = 'v1.30';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -400,6 +413,7 @@ var TESTES_MAPA_ERROS = {
   E_PARSE: { causa: 'Parser/formatador quebra com entrada real ou devolve formato errado.', correcao: 'Corrigir a função pura apontada e registrar o exemplo que quebrou como regressão.', arquivo: 'uteis.js / mdlicitados.js' },
   E_REGRA_STATUS: { causa: 'Regra única de status/saldo de BDPROCESSOS divergiu (C47/C49).', correcao: 'Conferir _pendStatusSaldo(recebida, saldo, statusEmpenho) e a trava; os 4 exemplos canônicos do proprietário são a régua.', arquivo: 'mdlicitados.js (_pendStatusSaldo)' },
   E_DATA: { causa: 'Filtro de data (C07) inclui/exclui lançamentos errados (limite do dia/timezone).', correcao: 'Conferir a normalização da data no servidor; testar 23h59 e virada de mês.', arquivo: 'mdlicitados.js (filtro de data)' },
+  E_FILTRO_DATA: { causa: 'C30: filtro de data do cliente divergiu — voltou ao servidor (segunda leitura), parse com UTC ou limite do dia errado.', correcao: 'Manter filtrarPorDataCliente/_dataFiltroCliente em moduloLicitados.html sobre recebEm: parse local sem UTC, 00:00:00.000/23:59:59.999, nunca chamar filtrarRegistrosLicitados em aplicarFiltros e manter o contrato público do servidor. Runtime coberto pelo NAV-10.', arquivo: 'moduloLicitados.html (aplicarFiltros/filtrarPorDataCliente) / testesNavegador.html (NAV-10)' },
   E_LOGS: { causa: 'Auditoria (C08) sem autoria/ciclo ou com formato quebrado.', correcao: 'Conferir o registro de log: usuário, ação, status e data no formato do contrato.', arquivo: 'uteis.js (registrarLog)' },
   E_TOKEN: { causa: 'Token/sessão inválido, expirado ou sem ciclo completo (C10/C13/C44).', correcao: 'Conferir registro/validação de sessão, expiração e dados do usuário no token.', arquivo: 'mdusuarios.js / uteis.js' },
   E_LOCK: { causa: 'Escrita sem passar pelo lock (_executarComLock/_...SemLock, C12) — gravação pode ser perdida.', correcao: 'Encaminhar a escrita pelo lock; a suíte segue a delegação e acusa helper inexistente.', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js' },
@@ -478,7 +492,8 @@ function testesCatalogo_() {
     { id: 'SESS-CACHE-01', modulo: 'CACHE_SESSAO_P0_5', nome: 'P0-5: cache da validacao de sessao (chave por token, TTL 60s, vencimento/inatividade locais, invalidacao no logout)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_TOKEN', arquivo: 'uteis.js (_chaveCacheSessao/_lerCacheSessao/_gravarCacheSessao/_removerCacheSessao/_cacheSessaoValido)', cobre: ['_chaveCacheSessao', '_lerCacheSessao', '_gravarCacheSessao', '_removerCacheSessao', '_cacheSessaoValido', '_backendCacheSessao', '_ttlCacheSessao', '_impressaoTokenSessao', '_atualizarCacheSessao', '_renovarAtividadeSessao'], correcao: 'Manter chave por token (nunca global), TTL no maximo de 60s, vencimento absoluto e inatividade conferidos localmente, armazenamento so de validacao POSITIVA e invalidacao no logout e no encerramento de sessoes anteriores. Erro do CacheService nunca pode virar autorizacao.', executar: testarCacheSessaoP05 },
     { id: 'HTML-01', modulo: 'HTML_ARTEFATO_PATCH', nome: 'Artefato de patch ou conflito de merge nos HTMLs/JS (tela de testes travada em Carregando...)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'telaTestes.html / HTMLs / testeSistema.js (_artefatosPatchNoArquivo)', correcao: 'Remover o artefato: um "+" colado no codigo quebra o JavaScript do <script> inteiro e a tela fica presa em Carregando. Rodar node --check nos blocos <script> antes de publicar.', executar: testarHtmlArtefatoPatch }, { id: 'AVATAR-01', modulo: 'AVATAR_ADIADO_P0_6', nome: 'P0-6: avatar adiado (carga tardia, sem token, sem duplicidade, sessao antiga ignorada e fallback preservado)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_AVATAR', arquivo: 'menuPrincipal.html / moduloUsuarios.html / moduloLicitados.html / moduloFornecedores.html (sigasCarregarAvatarTopo)', cobre: [], correcao: 'Manter o avatar adiado nas 4 telas: carregar so depois da tela principal ficar pronta, nunca sem token, nunca duplicado, ignorar a resposta de uma sessao antiga e preservar o fallback visual. O comportamento em runtime e coberto pelo NAV-09.', executar: testarAvatarAdiadoP06 },
     { id: 'LEIT-01', modulo: 'LEITURA_COLUNAS_P1_1', nome: 'P1-1 (A0): leitura por colunas sem código morto — guard, índices COL_* e payload do contrato preservados', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'mdlicitados.js (listarRegistrosLicitados / filtrarRegistrosLicitados)', cobre: ['listarRegistrosLicitados', 'filtrarRegistrosLicitados'], correcao: 'Remover o resíduo do P1-1 revertido (identificadores inexistentes como parametros e _obterDoCacheLeitura) e nunca reintroduzi-lo; manter o guard exigirLeitura, as expressões de índice COL_* e o payload com as chaves do contrato na MESMA ordem.', executar: testarLeituraPorColunasP11 },
-  { id: 'LEIT-02', modulo: 'LEITURA_COLUNAS_P1_1', nome: 'P1-1 (A1): leitura por faixa (coluna 1) — largura <= 4 (BDPROCESSOS) e <= 12 (BDLICITACOES) do fonte real, indices COL_* e payload equivalentes', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'mdlicitados.js (listarRegistrosLicitados)', cobre: ['listarRegistrosLicitados'], correcao: 'A1 conservador: faixa iniciada na coluna 1 com largura Math.max(COL_*)+1; índices d[i][COL_*] intocados; guardas ultima<2 e getMaxColumns()<largura; payload e assinatura inalterados.', executar: testarLeituraPorFaixaP11_A1 }
+  { id: 'LEIT-02', modulo: 'LEITURA_COLUNAS_P1_1', nome: 'P1-1 (A1): leitura por faixa (coluna 1) — largura <= 4 (BDPROCESSOS) e <= 12 (BDLICITACOES) do fonte real, indices COL_* e payload equivalentes', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'mdlicitados.js (listarRegistrosLicitados)', cobre: ['listarRegistrosLicitados'], correcao: 'A1 conservador: faixa iniciada na coluna 1 com largura Math.max(COL_*)+1; índices d[i][COL_*] intocados; guardas ultima<2 e getMaxColumns()<largura; payload e assinatura inalterados.', executar: testarLeituraPorFaixaP11_A1 },
+    { id: 'FILTRO-01', modulo: 'FILTRO_DATA_CLIENTE_C30', nome: 'P1-1 (C30): filtro de data no cliente — sem segunda leitura no servidor, limites do dia e contrato preservado', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_FILTRO_DATA', arquivo: 'moduloLicitados.html (aplicarFiltros / filtrarPorDataCliente) / testesRunner.js', cobre: [], correcao: 'Manter o filtro de data no cliente (parse local sem UTC; 00:00:00.000/23:59:59.999) sobre allRegistros e nunca voltar ao servidor só pela data; filtrarRegistrosLicitados segue público como contrato.', executar: testarFiltroDataClienteC30 }
   ];
 }
 
@@ -968,6 +983,45 @@ function testarFiltroDataC07(rel) {
   var d3 = _parseDataFiltroLocal('2026-10-19'); d3.setHours(0, 0, 0, 0);
   _assertEqual(d3.getTime(), new Date(2026, 9, 19, 0, 0, 0, 0).getTime(),
     'C07: inicio do dia nao pode recuar para 18/10', mod, rel);
+}
+
+/**
+ * C30 - o filtro de data da tela de licitados roda no CLIENTE sobre
+ * allRegistros: nenhuma segunda leitura no servidor so por causa da data.
+ * Estatico de proposito (le o HTML real); o comportamento em runtime e
+ * coberto pelo NAV-10 em testesNavegador.html.
+ */
+function testarFiltroDataClienteC30(rel) {
+  var mod = 'FILTRO_DATA_CLIENTE_C30';
+  var src = '';
+  try { src = String(HtmlService.createTemplateFromFile('moduloLicitados').getRawContent() || ''); } catch (e) { }
+  _assert(!!src, 'C30: moduloLicitados.html deve ser legivel', mod, rel);
+  _assert(src.indexOf('function filtrarPorDataCliente(') !== -1,
+    'C30: filtrarPorDataCliente deve existir no cliente', mod, rel);
+  _assert(src.indexOf('function _dataFiltroCliente(') !== -1,
+    'C30: _dataFiltroCliente (parse local) deve existir no cliente', mod, rel);
+  var iIni = src.indexOf('function aplicarFiltros(');
+  var iFim = src.indexOf('function _dataFiltroCliente(');
+  var trecho = (iIni !== -1 && iFim > iIni) ? src.substring(iIni, iFim) : '';
+  _assert(!!trecho, 'C30: bloco de aplicarFiltros deve ser localizavel', mod, rel);
+  _assert(trecho.indexOf('filtrarRegistrosLicitados') === -1,
+    'C30: aplicarFiltros nao pode voltar ao servidor so pela data', mod, rel);
+  _assert(trecho.indexOf('fDi, fDf') !== -1,
+    'C30: aplicarFiltros deve repassar fDi/fDf ao filtro do cliente', mod, rel);
+  _assert(src.indexOf('fClassP, fClassS, fDi, fDf)') !== -1,
+    'C30: aplicarFiltrosCliente deve receber fDi/fDf', mod, rel);
+  _assert(src.indexOf('filtrarPorDataCliente(r, fDi, fDf)') !== -1,
+    'C30: aplicarFiltrosCliente deve aplicar o filtro de data no cliente', mod, rel);
+  _assert(typeof filtrarRegistrosLicitados === 'function',
+    'C30: filtrarRegistrosLicitados continua publico (contrato preservado)', mod, rel);
+  var fontes = '';
+  try { fontes = Function.prototype.toString.call(_testesFontesFrontend_); } catch (e2) { }
+  _assert(fontes.indexOf('filtrarPorDataCliente') !== -1 && fontes.indexOf('_dataFiltroCliente') !== -1,
+    'C30: _testesFontesFrontend_ deve expor as fontes do filtro de data (NAV-10)', mod, rel);
+  var nav = '';
+  try { nav = String(HtmlService.createTemplateFromFile('testesNavegador').getRawContent() || ''); } catch (e3) { }
+  _assert(nav.indexOf("id: 'NAV-10'") !== -1,
+    'C30: testesNavegador.html deve ter o caso NAV-10 (runtime do filtro de data)', mod, rel);
 }
 
 function testarLogsC08(rel) {

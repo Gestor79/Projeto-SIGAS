@@ -170,6 +170,56 @@
 // o fechamento do A1: autorização do push da v1.29 → suíte no editor (esperado
 // **684/684**, anotar probe LEIT-01) → robô `--suite` → registro final/fecho.
 //
+// **v1.29 enviada ao `@HEAD` em 16/11/2026 (07:57:54)** — `clasp push --force`,
+// **18 arquivos** (escopo `verificar-escopo-clasp.ps1` 18/18 conferido antes).
+// Backup local dos 18 arquivos em `%TEMP%\opencode\a1-v129-push-backup-*`.
+// Verificação por `clasp pull` em pasta **temporária**: **18/18 SHA-256
+// idênticos**, `TESTES_VERSAO = 'v1.29'`. Produção segue **@559** (sem deploy).
+// Pendente: suíte no editor (esperado **40 casos · 684/684**) + robô `--suite`.
+//
+// ### Correção 16/11/2026 — P1-1 / C30 (filtro de data no cliente) — **pendente de validação no editor**
+//
+// **Problema:** `aplicarFiltros` (moduloLicitados.html) chamava
+// `filtrarRegistrosLicitados` **sempre que havia data** no filtro, embora o
+// cliente já tivesse `allRegistros` completo. Era uma **segunda leitura integral**
+// da planilha por clique: ~9,6 s medidos antes do A1 e ~6,9 s depois (payload
+// 1.199.704 bytes, 3.041 registros) — o único filtro que voltava ao servidor.
+//
+// **O que o C30 fez (local, mesmo ciclo do A1):**
+// - `moduloLicitados.html`: novos helpers `_dataFiltroCliente` (parse local,
+//   aceita `AAAA-MM-DD` e `DD/MM/AAAA`, **sem UTC**) e `filtrarPorDataCliente`
+//   (filtra `recebEm`, limites **00:00:00.000** e **23:59:59.999**, descarta
+//   registro sem data/inválida quando há limite). `aplicarFiltrosCliente` recebe
+//   `fDi/fDf` e aplica o filtro no fim; `aplicarFiltros` só chama o cliente.
+//   A semântica é a mesma do servidor (`_parseDataFiltroLocal` /
+//   `_converterDataBRParaDate`).
+// - `mdlicitados.js` **não** foi tocado: `filtrarRegistrosLicitados` continua
+//   público como contrato (e continua coberto pelo `LEIT-01`/`LIC-01`).
+// - `testeSistema.js` **v1.30**: caso **FILTRO-01** (estático, lê o HTML real via
+//   `HtmlService`) + código **E_FILTRO_DATA** no mapa. Trava: helpers presentes,
+//   `aplicarFiltros` **sem** `filtrarRegistrosLicitados`, `fDi/fDf` repassados,
+//   fontes expostas ao navegador e `NAV-10` existente. Catálogo **40 → 41 casos**;
+//   contrato de públicas segue **103**.
+// - `testesRunner.js` **v1.3**: `_testesFontesFrontend_` expõe
+//   `_dataFiltroCliente`/`filtrarPorDataCliente` (o NAV-10 avalia o código real).
+// - `testesNavegador.html` **v1.3**: caso **NAV-10** — parse ISO sem recuo UTC,
+//   intervalo de um dia, 23:59:59 incluído, registros sem data/inválidos fora do
+//   intervalo, sem datas devolve cópia e a lista original fica intocada.
+//
+// **Projeção:** o custo de servidor do filtro com data vai a **zero** (o
+// `filtrarRegistrosLicitados` deixa de ser chamado pela tela); a linha
+// "filtro com data 286.443 → 63.338 (−77,9 %)" da tabela de volumes fica
+// **superada** — o ganho agora é não ler. O tempo percebido passa a ser só o
+// filtro em memória (3.041 registros).
+//
+// **Validação local (16/11/2026):** `node --check` 3/3 JS · blocos `<script>`
+// 8/8 (moduloLicitados 6, testesNavegador 1, telaTestes 1) · harness Node com o
+// código real extraído do HTML: ISO `2026-10-19` → 19/10 local, BR idem, vazio e
+// inválida → `null`, um dia → só o dia, `>=` inclui 23:59:59, `<=` fecha o dia e
+// descarta sem data, sem datas devolve cópia · `verificar-escopo-clasp.ps1` 18/18.
+// Pendente: suíte no editor (**41 casos**; contar as asserções no run) e NAV-10
+// no navegador `/dev`.
+//
 //
 //
 // ### Correção 11/11/2026 — P0-5 (cache de validação de sessão) e P0-6 (avatar adiado)

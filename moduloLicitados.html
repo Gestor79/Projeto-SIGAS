@@ -4067,19 +4067,36 @@ function aplicarFiltros() {
 var fOf = val('fOf').toUpperCase(), fFor = val('fFornecedor').toUpperCase(), fNf = val('fNf').trim(), fEmp = val('fEmpenho').toUpperCase(), fItem = val('fItem').toUpperCase();
 var fAno = val('fAno'), fPend = val('fPendencia'), fArm = val('fArmazenado'), fDi = val('fDataIni'), fDf = val('fDataFim');
 var fCons = val('fConsumidor').toUpperCase(), fClassP = val('fClassPrincipal'), fClassS = val('fClassSecundaria').toUpperCase();
-var temData = fDi || fDf;
-if (temData) {
-google.script.run.withSuccessHandler(function(d) {
-var lista = d || [];
-lista = aplicarFiltrosCliente(lista, fOf, fFor, fNf, fEmp, fItem, fAno, fPend, fArm, fCons, fClassP, fClassS);
-filteredRegistros = lista; renderTabela();
-}).withFailureHandler(function(e) { showFatalError("Erro filtro: " + e.message); }).filtrarRegistrosLicitados({ of: fOf, fornecedor: fFor, nf: fNf, empenho: fEmp, item: fItem, ano: fAno, dataInicio: fDi, dataFim: fDf }, tokenAtual);
-} else {
-filteredRegistros = aplicarFiltrosCliente(allRegistros, fOf, fFor, fNf, fEmp, fItem, fAno, fPend, fArm, fCons, fClassP, fClassS);
+filteredRegistros = aplicarFiltrosCliente(allRegistros, fOf, fFor, fNf, fEmp, fItem, fAno, fPend, fArm, fCons, fClassP, fClassS, fDi, fDf);
 renderTabela();
 }
+// C30 - filtro de data no cliente. O cliente ja tem allRegistros completo;
+// voltar ao servidor so por causa da data custava uma segunda leitura (~7-11s).
+// Parse local (sem UTC), limites 00:00:00.000 e 23:59:59.999, igual ao servidor.
+function _dataFiltroCliente(s) {
+if (!s) return null;
+var t = String(s).trim();
+var iso = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+if (iso) return new Date(+iso[1], +iso[2] - 1, +iso[3]);
+var br = t.split(' ')[0].split('/');
+if (br.length === 3) return new Date(+br[2], +br[1] - 1, +br[0]);
+var d = new Date(t);
+return isNaN(d.getTime()) ? null : d;
 }
-function aplicarFiltrosCliente(lista, fOf, fFor, fNf, fEmp, fItem, fAno, fPend, fArm, fCons, fClassP, fClassS) {
+function filtrarPorDataCliente(lista, dataIni, dataFim) {
+var di = _dataFiltroCliente(dataIni), df = _dataFiltroCliente(dataFim);
+if (di) di.setHours(0, 0, 0, 0);
+if (df) df.setHours(23, 59, 59, 999);
+if (!di && !df) return lista.slice();
+return lista.filter(function(x) {
+var d = _dataFiltroCliente(x.recebEm);
+if (!d) return false;
+if (di && d < di) return false;
+if (df && d > df) return false;
+return true;
+});
+}
+function aplicarFiltrosCliente(lista, fOf, fFor, fNf, fEmp, fItem, fAno, fPend, fArm, fCons, fClassP, fClassS, fDi, fDf) {
 var r = lista.slice();
 if (fOf) r = r.filter(function(x) { return (x.of||'').toUpperCase().indexOf(fOf) !== -1; });
 if (fFor) r = r.filter(function(x) { return (x.fornecedor||'').toUpperCase().indexOf(fFor) !== -1; });
@@ -4103,6 +4120,7 @@ var mapa = { 'MEDICAMENTOS': ['REMUME','RENAME'], 'CORRELATOS': ['RECOR'], 'S. B
 var classesPermitidas = mapa[fClassP] || [];
 r = r.filter(function(x) { var c = (x.classificacao||'').toUpperCase(); return classesPermitidas.some(function(p) { return c.indexOf(p) !== -1; }); });
 }
+if (fDi || fDf) r = filtrarPorDataCliente(r, fDi, fDf);
 return r;
 }
 function limparFiltros() {

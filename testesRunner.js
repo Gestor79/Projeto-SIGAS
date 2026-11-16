@@ -1,6 +1,12 @@
 //===TESTESRUNNER.GS - INICIO ===================================================================//
 /**
- * SIGAS — RUNNER FATIADO DO AMBIENTE DE TESTES (Fase 2) — v1.2 (27/10/2026)
+ * SIGAS — RUNNER FATIADO DO AMBIENTE DE TESTES (Fase 2) — v1.3 (16/11/2026)
+ *
+ * v1.3 — C30 (P1-1): `_testesFontesFrontend_` passa a expor também
+ *        `_dataFiltroCliente` e `filtrarPorDataCliente` de
+ *        moduloLicitados.html, para o caso NAV-10 (testesNavegador.html v1.3)
+ *        avaliar o código REAL do filtro de data no cliente. Nenhum contrato
+ *        do runner mudou (mesmas chaves do boot/histórico).
  *
  * v1.2 — ISOLAMENTO SEM CÓPIA ANINHADA (correção do RUN-01). Quando o runner
  *        roda DENTRO da suíte, o SPREADSHEET_ID já é uma cópia descartável
@@ -60,7 +66,7 @@
  *      durante a execução de um caso (o lock é do SCRIPT inteiro; segurá-lo
  *      por minutos bloquearia gravações de produção de outros usuários).
  */
-var TESTES_RUNNER_VERSAO = 'v1.2';
+var TESTES_RUNNER_VERSAO = 'v1.3';
 // Chave padrão do estado ativo (ver _testesChaveEstado_ para o parâmetro interno).
 var PROP_TESTES_ATIVO = 'SIGAS_TESTES_ATIVO';
 var TESTES_MODO_PADRAO = 'rapido';
@@ -286,7 +292,9 @@ function _testesExtrairFuncaoHtml_(nomeArquivo, nomeFuncao) {
 function _testesFontesFrontend_() {
   // P0-6: a fonte do carregador de avatar entra no contrato de paridade
   // (o caso NAV-09 avalia o codigo REAL que vai para producao).
-  var alvos = ['esc', 'escJs', 'parseNumero', 'formatarMoedaBR', 'verificarPendEntregue', 'formatarDataDisplay', 'sigasCarregarAvatarTopo'];
+  // C30: os helpers do filtro de data do cliente entram no mesmo contrato
+  // (o caso NAV-10 avalia o codigo REAL de moduloLicitados.html).
+  var alvos = ['esc', 'escJs', 'parseNumero', 'formatarMoedaBR', 'verificarPendEntregue', 'formatarDataDisplay', 'sigasCarregarAvatarTopo', '_dataFiltroCliente', 'filtrarPorDataCliente'];
   var out = {};
   alvos.forEach(function (n) { out[n] = _testesExtrairFuncaoHtml_('moduloLicitados', n); });
   return out;
