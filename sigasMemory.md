@@ -217,6 +217,17 @@ corrigido na v1.29 (verificado no fonte). Esperado: **41 casos · 695
 asserções** (684 + 11 do FILTRO-01), contrato **103**, probe do LEIT-01
 anotado; depois robô `--suite` e **NAV-10** no `/dev`.
 
+**VALIDAÇÃO REAL NO EDITOR (16/11/2026, 08:27:45→08:31:38) — A1 + C30 VERDES:**
+`testarSistemaCompleto()` **v1.30 → 41 casos · 695 asserções · 695 OK · 0
+falhas · 233,14 s · cobertura 103/103**. Casos novos com folha limpa:
+`FILTRO-01` **11/11**, `LEIT-02` **18/18**, `LEIT-01` **20/20**, `RUN-01`
+**79/79**, `AMB-01` **18/18**. Probe do A1 (mesma planilha, 3.041 registros):
+`listarRegistrosLicitados` **5340 ms** (base **8781 ms**, **−39,2 %**) ·
+`filtrarRegistrosLicitados` **5036 ms** (base **9599 ms**, **−47,5 %**) ·
+payload **1.199.704 bytes idêntico**. O log com “❌ FALHA em [X]”, “Y-TESTE
+XPASSO” e “W-TESTE exceção: boom proposital” é o **auto-teste do catálogo**
+(AMB-01) exercitando os estados de propósito — não é falha da suíte.
+
 
 
 ### Correção 11/11/2026 — P0-5 (cache de validação de sessão) e P0-6 (avatar adiado)
