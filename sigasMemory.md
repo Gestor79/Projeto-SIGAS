@@ -163,7 +163,7 @@ Verificação por `clasp pull` em pasta **temporária**: **18/18 SHA-256
 idênticos**, `TESTES_VERSAO = 'v1.29'`. Produção segue **@559** (sem deploy).
 Pendente: suíte no editor (esperado **40 casos · 684/684**) + robô `--suite`.
 
-### Correção 16/11/2026 — P1-1 / C30 (filtro de data no cliente) — **pendente de validação no editor**
+### Correção 16/11/2026 — P1-1 / C30 (filtro de data no cliente) — **enviado ao `@HEAD`, validação no editor pendente**
 
 **Problema:** `aplicarFiltros` (moduloLicitados.html) chamava
 `filtrarRegistrosLicitados` **sempre que havia data** no filtro, embora o
@@ -203,8 +203,19 @@ filtro em memória (3.041 registros).
 código real extraído do HTML: ISO `2026-10-19` → 19/10 local, BR idem, vazio e
 inválida → `null`, um dia → só o dia, `>=` inclui 23:59:59, `<=` fecha o dia e
 descarta sem data, sem datas devolve cópia · `verificar-escopo-clasp.ps1` 18/18.
-Pendente: suíte no editor (**41 casos**; contar as asserções no run) e NAV-10
-no navegador `/dev`.
+
+**Enviado ao `@HEAD` em 16/11/2026 (08:14:32)** — `clasp push --force`,
+**18 arquivos** (backup local antes); `clasp pull` em pasta temporária:
+**18/18 SHA-256 idênticos**, `TESTES_VERSAO = 'v1.30'`,
+`TESTES_RUNNER_VERSAO = 'v1.3'`, `NAV-10` e `filtrarPorDataCliente` presentes
+no remoto. Produção segue **@559** (sem deploy).
+
+**Decisão do proprietário (16/11/2026):** validar **A1 + C30 numa única
+suíte** no `@HEAD` v1.30, em vez de duas rodadas — o A1 já tinha os 3 asserts
+funcionais verdes na v1.28 e o único item não rodado era o assert estático
+corrigido na v1.29 (verificado no fonte). Esperado: **41 casos · 695
+asserções** (684 + 11 do FILTRO-01), contrato **103**, probe do LEIT-01
+anotado; depois robô `--suite` e **NAV-10** no `/dev`.
 
 
 

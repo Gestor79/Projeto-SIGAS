@@ -95,8 +95,8 @@
 // Backup local dos 18 arquivos antes do push. Produção segue **@559**.
 // Pendente: suíte no editor (esperado **40 casos · 684/684**) + robô `--suite`.
 //
-// **C30 aplicado LOCALMENTE em 16/11/2026 — pendente de validação:** o filtro
-// de data deixou de voltar ao servidor. `aplicarFiltros` chamava
+// **C30 enviado ao @HEAD em 16/11/2026 (08:14:32) — pendente de validação:**
+// o filtro de data deixou de voltar ao servidor. `aplicarFiltros` chamava
 // `filtrarRegistrosLicitados` sempre que havia data (uma SEGUNDA leitura da
 // planilha, ~7–11 s por clique) mesmo com `allRegistros` completo no cliente.
 // Agora `aplicarFiltrosCliente` recebe `fDi/fDf` e aplica
@@ -108,6 +108,12 @@
 // `testesRunner.js` expõe as duas fontes e `testesNavegador.html` **v1.3** traz
 // o caso **NAV-10** (runtime: parse local, limites do dia, registro sem data
 // fora de intervalo, lista original intocada). Fecha o **P1-1** (A1 + C30).
+// **Push do v1.30 em 16/11/2026 (08:14:32):** 18 arquivos; `clasp pull` em
+// pasta temporária → **18/18 SHA-256 idênticos**, `TESTES_VERSAO='v1.30'`,
+// `TESTES_RUNNER_VERSAO='v1.3'`, NAV-10 e `filtrarPorDataCliente` no remoto;
+// produção **@559** intocada. **Decisão do proprietário:** validar A1 + C30
+// numa **única suíte** no @HEAD v1.30 (esperado **41 casos · 695 asserções**;
+// o A1 já tinha os 3 asserts funcionais verdes na v1.28).
 //
 // **V1–V8 foram executados À MÃO pelo proprietário em 12/11/2026 e passaram
 // todos** — mas, por decisão do mesmo dia, **isso não fecha o critério**: "a
