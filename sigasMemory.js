@@ -239,8 +239,23 @@
 // `listarRegistrosLicitados` **5340 ms** (base **8781 ms**, **−39,2 %**) ·
 // `filtrarRegistrosLicitados` **5036 ms** (base **9599 ms**, **−47,5 %**) ·
 // payload **1.199.704 bytes idêntico**. O log com “❌ FALHA em [X]”, “Y-TESTE
-// XPASSO” e “W-TESTE exceção: boom proposital” é o **auto-teste do catálogo**
+// XPASSO" e "W-TESTE exceção: boom proposital" é o **auto-teste do catálogo**
 // (AMB-01) exercitando os estados de propósito — não é falha da suíte.
+//
+// **C30 PROVADO NO `/dev` (16/11/2026, 11:42:59→11:43:37) — robô smoke v1.2:**
+// 8/8 verificações, 37,52 s. O V5 foi reescrito para provar o **caminho do
+// cliente** e o resultado é inequívoco: `c30NoFrame`
+// `{filtrarPorDataCliente:true, _dataFiltroCliente:true}`, `hookViuChamada:
+// false`, **zero** `filtrarRegistrosLicitados` nas `chamadasServidor` (só as 2
+// `listarRegistrosLicitados` do boot menu→licitados), janela impossível zerada
+// com `waited: 0` (badge `0 de 3041`) e V5 em **1.756 ms**. Comparação com o run
+// anterior (10:57, página antiga em cache): 3 chamadas ao servidor, `hookViu`
+// `true`, janela impossível com `waited: 7.882 ms` e V5 em 9.468 ms — **5,4×
+// mais rápido e sem rede**. O run anterior **não** era evidência do C30 (media
+// o código v1.29); a causa era cache de HTML no perfil do robô, agora
+// neutralizado por `Network.setCacheDisabled` na sessão e nos OOPIFs +
+// `&_cb=` na URL do módulo. **O V5 antigo passava nos dois códigos** (afirmava
+// que "o cliente não tem lógica de data") — verde que não discriminava nada.
 //
 //
 //
