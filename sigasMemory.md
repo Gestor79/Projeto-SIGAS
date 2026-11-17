@@ -325,9 +325,27 @@ produção segue nela.
    aplica **prazo por sondagem**, aceita `alert`/`confirm` automaticamente e
    tem o modo **`--dump`** (frames + `validarToken` no servidor + print).
 
+### ✅ Fumaça §3.3 AUTOMATIZADA — PASSOU 12/12 (17/11/2026)
+
+> Com credenciais em **variável de ambiente** (nunca no comando nem em arquivo),
+> o robô fez o **login real** (`modoAuth: login`) e rodou, além do V1–V8, os
+> quatro testes de navegação do modo **`--fumaca`**:
+> **12/12 · 0 falhas · 95,23 s**.
+
+| Teste | Evidência |
+|---|---|
+| **F1 menu** | nome **"Gestor"**, papel **"Administrador(a)"**, 4 cards (Usuários · Gestão de Licitados · Gestão de Fornecedores · Notificações e Sanções), botão de sair visível, **SIGAS V.1.13.0**; avatar **sem foto** → fallback pelo ícone (esperado no P0-6) |
+| **F2 módulos** | Usuários, Licitados e Fornecedores abrem pelo token, títulos corretos, **nenhum** cai no login |
+| **F3 watchdog** | `watchdog v2.6 iniciado` · `params servidor {"avisoSeg":20,"validadeHoras":24,"timeoutMin":20}` · `validação inicial valida=true` |
+| **F4 logout** | "Encerrar Sessão" **limpa** localStorage e sessionStorage; o **token encerrado é recusado pelo gate** ao tentar reabrir `?page=licitados` (volta ao login) |
+
+Depois do F4 o robô **refaz o login**, então o perfil segue utilizável e a
+próxima execução não precisa de credencial. O que continua humano é só a
+**conferência visual** das telas — o robô salva print de cada passo.
+
 **Pendências (não bloqueiam o ciclo):**
-1. fumaça manual §3.3 na URL de produção para o que o V1–V8 não cobre
-   (login/logout, menu e avatar, os 3 módulos, watchdog, F5 pós-logout);
+1. a fumaça §3.3 **deixou de ser manual** (F1–F4 a cobrem); resta a conferência
+   visual das telas pelos prints;
 2. subir esta documentação ao `@HEAD` — **feito em 17/11/2026**, junto com as
    versões seguintes à 560 (só comentários): `@HEAD` e produção estão
    byte-a-byte iguais;
@@ -2226,6 +2244,7 @@ continua em **18/18**.
 
 | Data | Agente | O que foi feito | Próximo |
 |---|---|---|---|
+| 17/11/2026 | OpenCode / DeepSeek V4.1 Flash | **Fumaça §3.3 AUTOMATIZADA: PASSOU 12/12** (robô `--exec --fumaca`, login real `modoAuth: login`, **95,23 s**). Com credenciais só em variável de ambiente: **F1** menu (nome **Gestor**, papel **Administrador(a)**, 4 cards, sair visível, SIGAS V.1.13.0; avatar sem foto → fallback do P0-6), **F2** os 3 módulos abrem pelo token sem cair no login, **F3** watchdog (`iniciado` + `params servidor avisoSeg:20` + `validação inicial valida=true`), **F4** logout limpa localStorage/sessionStorage e o **token encerrado é recusado pelo gate** ao reabrir `?page=licitados`. Robô refaz o login ao final (perfil segue utilizável). Antes, **V1–V8 de produção 8/8** com login por credenciais (36,31 s). | Conferência visual dos prints; backlog de dados |
 | 17/11/2026 | OpenCode / DeepSeek V4.1 Flash | **Smoke AUTOMATIZADO da produção: PASSOU 8/8** (robô v1.3 `--exec` contra o `/exec` da versão em produção, **26,04 s**, `ambiente: producao (/exec)`, auth por token). Evidências: tabela **621 linhas**/13 colunas, badge **"621 de 3041"**, selects **264/1024/4/9**, 6 cards (**411 · 621 · 125 · 30 · 606 · R$ 11,89 mi**), **C30 provado no ar** (`filtrarPorDataCliente` + `_dataFiltroCliente`, janela impossível → **0 de 3041**, **zero** chamada de filtro ao servidor), filtro `3MED` → **5 de 3041**, console **16 eventos · 0 suspeitas**, PDF **9.307.335 bytes** `%PDF`. **Armadilhas registradas:** (1) o módulo **não lê `?t=`** — o app apaga o parâmetro e usa `localStorage.token_sessao`, então o robô precisa **plantar** o token (perfil limpo caía em `?page=login` com token válido); (2) `_tokenRotaValido` é **somente leitura** — sessão parada >20 min é recusada na rota mesmo que `validarToken` a renove; (3) `Runtime.evaluate` em iframe **destruído** fica pendurado — o robô agora descarta sessões destacadas, aplica prazo por sondagem, trata diálogos e tem o modo **`--dump`**. | Fumaça manual §3.3 (login/logout, menu/avatar, 3 módulos, watchdog, F5) |
 | 17/11/2026 | OpenCode / DeepSeek V4.1 Flash | **P1-1 PROMOVIDO — produção em `@560`.** Gates do dia: navegador **10 casos · 106/106** (`NAV-10` 10/10, `E_FILTRO_DATA`); `diagnosticarSistema()` v4.24 **24 ok / 4 avisos / 0 falhas** (`leit_guard` OK); suíte v1.30 **41 casos · 695/695 · 0 falhas · 245,66 s · 103/103**, probe A1 **6.217 ms** (−29,2 %) / **7.120 ms** (−25,8 %) com payload 1.199.704 bytes idêntico. `clasp version` → **560**, conteúdo da versão **18/18 SHA-256** idêntico ao workspace, `clasp update-deployment … -V 560` (mesma URL `/exec`, `ANYONE`/`USER_ACCESSING`; rollback = 559). **Correções:** `NAV-10` = **10** asserções (não 11), total **106** (não 107); teste de navegador roda no `/dev` da implantação **`@HEAD`** — o `/dev` de implantação versionada serve o snapshot dela (causa do falso "9 casos"). **Robô novo:** modo **`--exec`** (V1–V8 contra a produção; `--suite` bloqueado). Limite: sessão do app expira por inatividade em 20 min. | Fumaça manual §3.3 na produção; subir docs ao `@HEAD` e (com autorização) criar/promover a **561** |
 | 16/11/2026 | OpenCode / DeepSeek V4.1 Flash | **P1-1 FECHADO (A1 + C30) — validado no editor, no `/dev` e pelo robô.** A1 (leitura por faixa a partir da coluna 1, largura `Math.max(COL_*)`, índices `d[i][COL_*]` intactos) e C30 (filtro de data no cliente, sem segunda leitura) com evidência real: suíte **v1.30 → 41 casos · 695/695 · 0 falhas · 233,14 s · cobertura 103/103** (`FILTRO-01` 11/11, `LEIT-02` 18/18, `LEIT-01` 20/20, `RUN-01` 79/79); probe do A1 `listarRegistrosLicitados` **5340 ms** (−39,2 %) e `filtrarRegistrosLicitados` **5036 ms** (−47,5 %), payload **1.199.704 bytes idêntico**; robô V1–V8 no `/dev` **8/8** com o V5 reescrito provando `c30NoFrame` e **zero** `filtrarRegistrosLicitados` (**1.756 ms** contra 9.468 ms do código antigo); robô `--suite` no **web app** (sem bypass do proprietário, cópia isolada descartada) **41 casos · 695/695 · 0 falhas · 414,34 s**. `@HEAD` conferido **18/18 SHA-256**; `verificar-escopo-clasp.ps1` OK. **Nenhum deploy: produção continua `@559`.** Commits desta rodada: `fe6be81`, `fef864b`, `033c9b0`, `89c8649`, `b50ad7d`. | **PONTO DE RETOMADA:** `NAV-10` no navegador → `diagnosticarSistema()` → `clasp version` (560) + `PUT` do deployment, **só com autorização explícita** (rollback = 559) |

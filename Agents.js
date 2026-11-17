@@ -191,10 +191,28 @@
 //      automaticamente e tem o modo **`--dump`** (radiografia de frames +
 //      `validarToken` no servidor + print).
 //
-// **Pendências assumidas no fechamento (17/11/2026):** (a) **fumaça manual**
-// da produção (§3.3) para o que o V1–V8 não cobre (login/logout, menu e
-// avatar, os 3 módulos, watchdog, F5 pós-logout) — o caminho de dados da
-// produção já está provado pelo robô;
+// **Fumaça §3.3 AUTOMATIZADA — PASSOU 12/12 (17/11/2026, 11:57Z):** com
+// credenciais em variável de ambiente (nunca no comando nem em arquivo), o robô
+// fez o **login real** (`modoAuth: login`) e rodou, além do V1–V8, a fumaça de
+// navegação (`--fumaca`): **12/12 · 0 falhas · 95,23 s**. Evidências:
+//   - **F1 menu** — nome **"Gestor"**, papel **"Administrador(a)"**, 4 cards
+//     (Usuários · Gestão de Licitados · Gestão de Fornecedores · Notificações e
+//     Sanções), botão de sair visível, **SIGAS V.1.13.0**; avatar **sem foto**
+//     → fallback pelo ícone (comportamento esperado do P0-6, não é falha);
+//   - **F2 módulos** — Usuários, Licitados e Fornecedores abrem pelo token, com
+//     os títulos corretos e **nenhum** caindo na tela de login;
+//   - **F3 watchdog** — `watchdog v2.6 iniciado`, `params servidor
+//     {"avisoSeg":20,"validadeHoras":24,"timeoutMin":20}` e
+//     `validação inicial valida=true` no console;
+//   - **F4 logout** — clicar em "Encerrar Sessão" **limpa** localStorage e
+//     sessionStorage e o **token encerrado é recusado pelo gate** ao tentar
+//     reabrir `?page=licitados` (volta para o login).
+// Depois do F4 o robô refaz o login, para o perfil seguir utilizável.
+//
+// **Pendências assumidas no fechamento (17/11/2026):** (a) a fumaça §3.3
+// **deixou de ser manual**: F1–F4 a cobrem de ponta a ponta na produção (o
+// único item que continua humano é a conferência **visual** das telas, para a
+// qual o robô salva print de cada passo);
 // (b) esta documentação subiu ao `@HEAD`; as versões criadas depois da 560
 // são **só comentários** e o conteúdo servido é byte-a-byte igual ao `@HEAD`;
 // (c) nada mais pendente de código neste ciclo.
