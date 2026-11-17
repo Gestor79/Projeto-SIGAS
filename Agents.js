@@ -162,10 +162,39 @@
 // dela — foi isso que produziu o falso "9 casos" na véspera do deploy.
 // **Rollback da promoção:** mover o `versionNumber` de volta para **559**.
 //
+// **Smoke AUTOMATIZADO de produção — PASSOU em 17/11/2026 (17/11, 11:44Z):**
+// o robô rodou **V1–V8 contra o `/exec` da versão em produção** (`--exec`) e
+// devolveu **8/8 · 0 falhas · 26,04 s** · `ambiente: producao (/exec)` ·
+// autenticação por token. Evidências reais: tabela **621 linhas** (13 colunas,
+// amostra `0394/2026 · L FERREIRA · 4864/2026 · Ciprofloxacino…`), badge
+// **"621 de 3041 registro(s)"**, 4 selects (**264 / 1024 / 4 / 9**), 6 cards
+// (**411 OFs · 621 filtrados · 125 fornecedores · 30 pendências · 606
+// armazenados · R$ 11,89 mi**), **C30 provado no ar** (`filtrarPorDataCliente`
+// e `_dataFiltroCliente` presentes; janela ampla 621 linhas, janela impossível
+// **0 de 3041** com tabela vazia; **nenhuma** chamada de filtro ao servidor),
+// filtro de texto `3MED` → **5 de 3041** (5 linhas), console com **16 eventos e
+// 0 suspeitas**, PDF **9.307.335 bytes** com cabeçalho `%PDF`
+// (`SIGAS_Recebidos_20261117_0845.pdf`).
+//
+// **Três armadilhas descobertas nessa execução (valem para o futuro):**
+//   1. o módulo **não lê `?t=`**: o `doGet` valida (C21) e o app **apaga** o
+//      parâmetro da URL (`history.replaceState`); a partir daí o token vem de
+//      `localStorage.token_sessao`. Num perfil limpo o robô precisa **plantar**
+//      o token no storage do app antes de abrir a tela interna — sem isso o app
+//      volta para `?page=login` mesmo com token válido;
+//   2. `_tokenRotaValido` é **somente leitura** (não faz ping): sessão parada há
+//      mais de **20 min** é recusada na ROTA, embora `validarToken` ainda a
+//      renove — logo, smoke de produção exige token **fresco**;
+//   3. sessão CDP de iframe **destruído** não devolve `Runtime.evaluate` (fica
+//      pendurada até o timeout global). O robô agora descarta sessões
+//      destacadas, aplica **prazo por sondagem**, trata `alert`/`confirm`
+//      automaticamente e tem o modo **`--dump`** (radiografia de frames +
+//      `validarToken` no servidor + print).
+//
 // **Pendências assumidas no fechamento (17/11/2026):** (a) **fumaça manual**
-// da produção (§3.3) — o robô ganhou o modo **`--exec`** (mesmo V1–V8 contra
-// o `/exec`), mas a execução exige token/sessão viva: a sessão do app expira
-// por **inatividade em 20 min** e token vencido cai na tela de login;
+// da produção (§3.3) para o que o V1–V8 não cobre (login/logout, menu e
+// avatar, os 3 módulos, watchdog, F5 pós-logout) — o caminho de dados da
+// produção já está provado pelo robô;
 // (b) esta documentação subiu ao `@HEAD`; as versões criadas depois da 560
 // são **só comentários** e o conteúdo servido é byte-a-byte igual ao `@HEAD`;
 // (c) nada mais pendente de código neste ciclo.

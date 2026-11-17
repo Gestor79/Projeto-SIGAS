@@ -308,17 +308,40 @@
 //    serve o snapshot da própria versão. Foi o que fez a tela de testes mostrar
 //    **9 casos** (catálogo v1.2, o da 559) em vez de 10.
 //
-// **Ferramenta nova:** o robô ganhou o modo **`--exec`** (ou URL terminada em
-// `/exec`), que roda o **mesmo V1–V8** contra a produção — mesmo relatório,
-// mesmas evidências. `--suite` é proibido nesse modo (o runner cria cópia e grava
-// histórico). Limite operacional descoberto: a sessão do app expira por
-// **inatividade em 20 min**; token vencido faz o robô cair na tela de login, então
-// a execução precisa de token/sessão fresca (`--token`, `SIGAS_EMAIL`/`SIGAS_SENHA`
-// ou perfil recém-logado).
+// ### ✅ Smoke AUTOMATIZADO da produção — PASSOU 8/8 (17/11/2026)
+//
+// > **O critério do robô está cumprido na produção.** V1–V8 no `/exec` da versão
+// > em produção: **8/8 · 0 falhas · 26,04 s** · `ambiente: producao (/exec)`.
+//
+// | Verificação | Evidência real |
+// |---|---|
+// | V1 tabela | **621 linhas** · 13 colunas · `0394/2026 · L FERREIRA · 4864/2026 · Ciprofloxacino…` |
+// | V2 badge | **"621 de 3041 registro(s)"** |
+// | V3 selects | 4 populados: **264 / 1024 / 4 / 9** |
+// | V4 cards | 6 com valor: **411 OFs · 621 filtrados · 125 fornecedores · 30 pendências · 606 armazenados · R$ 11,89 mi** |
+// | V5 C30 | `filtrarPorDataCliente` + `_dataFiltroCliente` presentes; janela ampla **621**, janela impossível **0 de 3041** com tabela vazia; **zero** chamada de filtro ao servidor |
+// | V6 filtro texto | `3MED` → **5 de 3041** (5 linhas) |
+// | V7 console | **16 eventos · 0 suspeitas** |
+// | V8 PDF | **9.307.335 bytes**, cabeçalho `%PDF`, `SIGAS_Recebidos_20261117_0845.pdf` |
+//
+// **Três armadilhas descobertas (valem para o futuro):**
+//
+// 1. **O módulo não lê `?t=`.** O `doGet` valida (C21) e o app **apaga** o
+//    parâmetro da URL (`history.replaceState`); daí em diante o token vem de
+//    `localStorage.token_sessao`. Em perfil limpo, o robô precisa **plantar** o
+//    token no storage do app antes de abrir a tela interna — sem isso o app cai
+//    em `?page=login` **mesmo com token válido**.
+// 2. **`_tokenRotaValido` é somente leitura** (não faz ping de atividade):
+//    sessão parada há mais de **20 min** é recusada **na rota**, embora
+//    `validarToken` ainda a renove. Smoke de produção exige token **fresco**.
+// 3. **Sessão CDP de iframe destruído não responde** (`Runtime.evaluate` fica
+//    pendurado até o timeout global). O robô agora descarta sessões destacadas,
+//    aplica **prazo por sondagem**, aceita `alert`/`confirm` automaticamente e
+//    tem o modo **`--dump`** (frames + `validarToken` no servidor + print).
 //
 // **Pendências (não bloqueiam o ciclo):**
-// 1. fumaça manual §3.3 na URL de produção (login, menu/avatar, 3 módulos, PDFs,
-//    watchdog, logout/F5, console);
+// 1. fumaça manual §3.3 na URL de produção para o que o V1–V8 não cobre
+//    (login/logout, menu e avatar, os 3 módulos, watchdog, F5 pós-logout);
 // 2. subir esta documentação ao `@HEAD` — **feito em 17/11/2026**, junto com as
 //    versões seguintes à 560 (só comentários): `@HEAD` e produção estão
 //    byte-a-byte iguais;
@@ -2217,6 +2240,7 @@
 //
 // | Data | Agente | O que foi feito | Próximo |
 // |---|---|---|---|
+// | 17/11/2026 | OpenCode / DeepSeek V4.1 Flash | **Smoke AUTOMATIZADO da produção: PASSOU 8/8** (robô v1.3 `--exec` contra o `/exec` da versão em produção, **26,04 s**, `ambiente: producao (/exec)`, auth por token). Evidências: tabela **621 linhas**/13 colunas, badge **"621 de 3041"**, selects **264/1024/4/9**, 6 cards (**411 · 621 · 125 · 30 · 606 · R$ 11,89 mi**), **C30 provado no ar** (`filtrarPorDataCliente` + `_dataFiltroCliente`, janela impossível → **0 de 3041**, **zero** chamada de filtro ao servidor), filtro `3MED` → **5 de 3041**, console **16 eventos · 0 suspeitas**, PDF **9.307.335 bytes** `%PDF`. **Armadilhas registradas:** (1) o módulo **não lê `?t=`** — o app apaga o parâmetro e usa `localStorage.token_sessao`, então o robô precisa **plantar** o token (perfil limpo caía em `?page=login` com token válido); (2) `_tokenRotaValido` é **somente leitura** — sessão parada >20 min é recusada na rota mesmo que `validarToken` a renove; (3) `Runtime.evaluate` em iframe **destruído** fica pendurado — o robô agora descarta sessões destacadas, aplica prazo por sondagem, trata diálogos e tem o modo **`--dump`**. | Fumaça manual §3.3 (login/logout, menu/avatar, 3 módulos, watchdog, F5) |
 // | 17/11/2026 | OpenCode / DeepSeek V4.1 Flash | **P1-1 PROMOVIDO — produção em `@560`.** Gates do dia: navegador **10 casos · 106/106** (`NAV-10` 10/10, `E_FILTRO_DATA`); `diagnosticarSistema()` v4.24 **24 ok / 4 avisos / 0 falhas** (`leit_guard` OK); suíte v1.30 **41 casos · 695/695 · 0 falhas · 245,66 s · 103/103**, probe A1 **6.217 ms** (−29,2 %) / **7.120 ms** (−25,8 %) com payload 1.199.704 bytes idêntico. `clasp version` → **560**, conteúdo da versão **18/18 SHA-256** idêntico ao workspace, `clasp update-deployment … -V 560` (mesma URL `/exec`, `ANYONE`/`USER_ACCESSING`; rollback = 559). **Correções:** `NAV-10` = **10** asserções (não 11), total **106** (não 107); teste de navegador roda no `/dev` da implantação **`@HEAD`** — o `/dev` de implantação versionada serve o snapshot dela (causa do falso "9 casos"). **Robô novo:** modo **`--exec`** (V1–V8 contra a produção; `--suite` bloqueado). Limite: sessão do app expira por inatividade em 20 min. | Fumaça manual §3.3 na produção; subir docs ao `@HEAD` e (com autorização) criar/promover a **561** |
 // | 16/11/2026 | OpenCode / DeepSeek V4.1 Flash | **P1-1 FECHADO (A1 + C30) — validado no editor, no `/dev` e pelo robô.** A1 (leitura por faixa a partir da coluna 1, largura `Math.max(COL_*)`, índices `d[i][COL_*]` intactos) e C30 (filtro de data no cliente, sem segunda leitura) com evidência real: suíte **v1.30 → 41 casos · 695/695 · 0 falhas · 233,14 s · cobertura 103/103** (`FILTRO-01` 11/11, `LEIT-02` 18/18, `LEIT-01` 20/20, `RUN-01` 79/79); probe do A1 `listarRegistrosLicitados` **5340 ms** (−39,2 %) e `filtrarRegistrosLicitados` **5036 ms** (−47,5 %), payload **1.199.704 bytes idêntico**; robô V1–V8 no `/dev` **8/8** com o V5 reescrito provando `c30NoFrame` e **zero** `filtrarRegistrosLicitados` (**1.756 ms** contra 9.468 ms do código antigo); robô `--suite` no **web app** (sem bypass do proprietário, cópia isolada descartada) **41 casos · 695/695 · 0 falhas · 414,34 s**. `@HEAD` conferido **18/18 SHA-256**; `verificar-escopo-clasp.ps1` OK. **Nenhum deploy: produção continua `@559`.** Commits desta rodada: `fe6be81`, `fef864b`, `033c9b0`, `89c8649`, `b50ad7d`. | **PONTO DE RETOMADA:** `NAV-10` no navegador → `diagnosticarSistema()` → `clasp version` (560) + `PUT` do deployment, **só com autorização explícita** (rollback = 559) |
 // | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-5** — cache de validação de sessão em `uteis.js` v1.14 (chave por token, só validação positiva, vencimento absoluto e inatividade locais, TTL ≤ 60s com teto absoluto, invalidação no logout e no encerramento de sessões anteriores, `validarTokenSessao` como autoridade final e `_tokenRotaValido` sem bypass) + `config.js` v1.14 + diagnóstico v4.23 (`cache_sessao`) + suíte v1.23 (`SESS-CACHE-01`, 75 asserções). Commits `ad8a85d` e `afa6a3a`. | Validar no editor e no `/dev` |
