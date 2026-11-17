@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.56 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.58 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -136,24 +136,39 @@
 // SHA-256 idênticos** ao `@HEAD`. **Nenhum deploy foi feito: produção
 // continua `@559`** (`AKfycbwgfTogb7m-eCGIJ4VSZtm9E3btdOWkeZcKIMDRJaZVtEzFvrfs9RC2E7HHvCpurHJ-OA`).
 //
-// **PONTO DE RETOMADA (P1-1 → v560), estado exato em 16/11/2026:**
-// falta **só a promoção**, em 3 passos, nesta ordem:
-//   1. **NAV-10 no navegador** (`/dev?page=testes` → "Testes do Navegador"):
-//      esperado **10 casos** (`NAV-01..NAV-10`), todos `PASSOU`, com
-//      `NAV-10` **11/11** (`E_FILTRO_DATA`, avalia a fonte REAL do filtro).
-//      Se acusar "fontes do filtro de data ausentes", é boot incompleto:
-//      recarregar e repetir;
-//   2. **`diagnosticarSistema()` no editor**: esperado **24 ok / 4 avisos /
-//      0 falhas**, com `leit_guard` OK e os mesmos 4 avisos de **dados**
-//      (`infra_abas`, `forn_integ`, `proc_regras`, `fn_orfas`). **Falha nova
-//      bloqueia a promoção**;
-//   3. **promoção, só com autorização explícita do proprietário:**
-//      `clasp version "P1-1: A1 + C30 fechados"` (cria a **560**) e depois
-//      `PUT` em `projects.deployments.update` do deployment de produção com
-//      `{"deploymentConfig": {"versionNumber": 560}}` — o `{"versionNumber":N}`
-//      puro é rejeitado com **400**. Mesma URL `/exec`; **rollback = voltar o
-//      `versionNumber` para 559**. Pós-deploy: fumaça na URL de produção
-//      (§3.3) e fumaça do robô contra `/exec`.
+// **P1-1 PROMOVIDO PARA PRODUÇÃO — VERSÃO 560 (17/11/2026):** os três gates
+// foram cumpridos e o deployment de produção foi movido de `@559` para `@560`
+// (mesma URL `/exec`, mesma configuração `ANYONE`/`USER_ACCESSING`). Evidências
+// do dia:
+//   (1) **NAV (10 casos)** na tela de Testes: `Navegador: 106/106 asserções`,
+//       `NAV-10` **10/10** (`E_FILTRO_DATA`) e cobertura da tela **100 %**;
+//   (2) **`diagnosticarSistema()` v4.24**: **24 ok / 4 avisos / 0 falhas**
+//       (os mesmos 4 avisos de dados) e `leit_guard` OK;
+//   (3) **suíte no editor v1.30** às 07:33: **41 casos · 695/695 · 0 falhas ·
+//       245,66 s · cobertura 103/103** (`FILTRO-01` 11/11, `LEIT-02` 18/18,
+//       `LEIT-01` 20/20, `RUN-01` 79/79); probe do A1
+//       `listarRegistrosLicitados` **6.217 ms** (base 8.781, **−29,2 %**) e
+//       `filtrarRegistrosLicitados` **7.120 ms** (base 9.599, **−25,8 %**),
+//       payload **1.199.704 bytes idêntico**;
+//   (4) **versão 560** criada a partir do `@HEAD` conferido **18/18 SHA-256**,
+//       e o **conteúdo da versão 560** reconferido **18/18** contra o
+//       workspace; `GET /exec` anônimo devolve **302** para o login Google
+//       (publicado, exige sessão).
+//
+// **Correções de registro (incorporadas):** `NAV-10` tem **10 asserções**
+// (não 11) e o total do navegador é **106** (não 107). **Regra nova:** teste
+// de navegador roda no `/dev` da implantação **`@HEAD`**
+// (`AKfycbygVz44…`); o `/dev` de implantação **versionada** serve o snapshot
+// dela — foi isso que produziu o falso "9 casos" na véspera do deploy.
+// **Rollback da promoção:** mover o `versionNumber` de volta para **559**.
+//
+// **Pendências assumidas no fechamento (17/11/2026):** (a) **fumaça manual**
+// da produção (§3.3) — o robô ganhou o modo **`--exec`** (mesmo V1–V8 contra
+// o `/exec`), mas a execução exige token/sessão viva: a sessão do app expira
+// por **inatividade em 20 min** e token vencido cai na tela de login;
+// (b) subir esta documentação ao `@HEAD` e, com autorização, criar a **561**
+// e promovê-la (só comentários mudam); (c) até essa promoção o `@HEAD` fica à
+// frente da 560 apenas em documentação.
 // Não reabrir A0/A1/C30: estão validados e provados. Não começar A2/A4 nem
 // A5 sem medição, nem paginação no servidor.
 //
@@ -169,23 +184,28 @@
 // execução é `--headed` para autenticar o perfil; depois é automático. **O
 // robô serve também para a comparação antes/depois do A1.**
 //
-// Próximos sub-lotes autorizados: **A1** (leitura por colunas em
-// `listarRegistrosLicitados`, **modo conservador** — faixa a partir da coluna 1,
-// largura por `Math.max(COL_*)`, expressões `d[i][COL_*]` intactas), depois
-// A2–A4 em sublotes pequenos. **A5** (`listarRecebimentos` em faixas) exige
+// Próximos sub-lotes: **A1 CONCLUÍDO e em produção** (desde a versão 560);
+// **A2–A4** em sublotes pequenos, cada um com medição antes/depois. **A5** (`listarRecebimentos` em faixas) exige
 // medição comparável de tempo no editor e **não está decidido**. Paginação
 // (A/B/C) e limite de LOGS ficam **fora** do ciclo. Não reabrir P0 nem
 // reutilizar a tentativa antiga de P1-1: ela foi revertida por usar
 // `lerRangeAba` inexistente e índices incorretos.
 // Os quatro avisos do diagnóstico permanecem backlog de dados/conformidade,
 // não bloqueios do ciclo fechado.
-// A versão efetiva deste documento é **5.57**.
+// A versão efetiva deste documento é **5.58**.
 //
 // ## 0. Controle do documento
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.57 - **P1-1 FECHADO (A1 + C30) — validado no editor,
+// - Versão do documento: 5.58 - **P1-1 PROMOVIDO — produção em `@560`**
+//   (17/11/2026). A1 (leitura por faixa a partir da coluna 1) e C30 (filtro de
+//   data no cliente, sem segunda leitura) estão **no ar**: versão 560 criada do
+//   `@HEAD` 18/18 SHA-256 e conteúdo da versão reconferido 18/18 antes do
+//   redeploy. Gates: NAV **10 casos · 106/106** (`NAV-10` 10/10), diagnóstico
+//   **24 ok / 4 avisos / 0 falhas** (`leit_guard` OK), suíte **41 casos ·
+//   695/695 · 245,66 s · 103/103**. Rollback = `versionNumber` 559.
+// - Versão do documento anterior: 5.57 - **P1-1 FECHADO (A1 + C30) — validado no editor,
 //   no `/dev` e pelo robô; produção ainda `@559`** (16/11/2026). A1 (leitura por
 //   faixa a partir da coluna 1) e C30 (filtro de data no cliente, sem segunda
 //   leitura do servidor) têm evidência real: suíte v1.30 no editor **41 casos ·

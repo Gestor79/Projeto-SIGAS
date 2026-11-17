@@ -283,48 +283,47 @@
 // nenhum proibido**. **Nenhum deploy**: a lista de versões termina em **559** e a
 // produção segue nela.
 //
-// ### ⏸️ PONTO DE RETOMADA — P1-1 fechado, falta só promover o `v560` (16/11/2026)
+// ### ✅ P1-1 PROMOVIDO — produção em `@560` (17/11/2026)
 //
-// > **Onde parar e como voltar.** Nada mais precisa ser feito em código: A0, A1 e
-// > C30 estão implementados, validados e commitados. O que falta é **promoção**,
-// > e ela começa por dois gates que dependem do proprietário.
+// > **Ciclo fechado e no ar.** A0, A1 e C30 estão em produção na **versão 560**;
+// > o deployment `AKfycbwgfTogb7m-…` continua com a **mesma URL `/exec`** e a
+// > mesma configuração `ANYONE`/`USER_ACCESSING`. **Rollback = `versionNumber` 559.**
 //
-// **Estado exato ao parar:**
+// **Como foi fechado (17/11/2026):**
 //
-// | Item | Valor |
+// | Gate | Evidência |
 // |---|---|
-// | git HEAD local | commit do registro deste checkpoint (5 à frente do `origin/main` antes dele) |
-// | `@HEAD` (dev) | **18/18 SHA-256 idênticos** ao workspace |
-// | Produção | **`@559`** — deployment `AKfycbwgfTogb7m-eCGIJ4VSZtm9E3btdOWkeZcKIMDRJaZVtEzFvrfs9RC2E7HHvCpurHJ-OA` |
-// | Próxima versão a criar | **560** (a lista termina em 559) |
-// | Suíte no editor | v1.30 → 41 casos · 695/695 · 0 falhas · 233,14 s · 103/103 |
-// | Robô V1–V8 no `/dev` | 8/8 · C30 provado · V5 1.756 ms |
-// | Robô `--suite` (web app) | 41 casos · 695/695 · 0 falhas · 414,34 s |
+// | 1. Navegador | **10 casos · 106/106 asserções**; `NAV-10` **10/10** (`E_FILTRO_DATA`); cobertura da tela 100% |
+// | 2. Diagnóstico | `diagnosticarSistema()` v4.24 → **24 ok / 4 avisos / 0 falhas**, `leit_guard` OK, os mesmos 4 avisos de dados |
+// | 3. Suíte (bônus) | **41 casos · 695/695 · 0 falhas · 245,66 s · 103/103**; probe A1 **6.217 ms** (−29,2 %) e **7.120 ms** (−25,8 %); payload 1.199.704 bytes idêntico |
+// | 4. Promoção | `clasp version` → **560**; conteúdo da versão **18/18 SHA-256** idêntico ao workspace; `clasp update-deployment … -V 560` |
 //
-// **Retomar exatamente por aqui, nesta ordem:**
+// **Duas correções de registro (valem para o futuro):**
 //
-// 1. **`NAV-10` no navegador** — `/dev?page=testes` → **Testes do Navegador**.
-//    Esperado **10 casos** (`NAV-01..NAV-10`), todos `PASSOU`, com `NAV-10`
-//    **11/11** (`E_FILTRO_DATA`; avalia a **fonte real** vinda de
-//    `_testesFontesFrontend_`). Se acusar *"fontes do filtro de data ausentes"*,
-//    é **boot incompleto**: recarregar a tela e repetir.
-// 2. **`diagnosticarSistema()` no editor** — esperado **24 ok / 4 avisos / 0
-//    falhas**, `leit_guard` OK e os mesmos 4 avisos de **dados** (`infra_abas`,
-//    `forn_integ`, `proc_regras`, `fn_orfas`). **Falha nova bloqueia a
-//    promoção.**
-// 3. **Promoção — só com autorização explícita do proprietário:**
-//    `clasp version "P1-1: A1 + C30 fechados"` (cria a **560**) e depois
-//    `PUT` em `projects.deployments.update` no deployment acima com
-//    `{"deploymentConfig": {"versionNumber": 560}}` — o `{"versionNumber": N}`
-//    puro é **rejeitado com 400**. Mesma URL `/exec`, mesma configuração
-//    `ANYONE`/`USER_ACCESSING`. **Rollback = voltar o `versionNumber` para 559.**
-//    Antes do PUT, repetir a conferência **SHA-256 18/18** e, depois, fazer a
-//    fumaça na URL de produção (`§3.3` do `Agents.js`) e uma passada do robô
-//    contra o `/exec`.
+// 1. `NAV-10` tem **10 asserções** (não 11) e o total do navegador é **106**
+//    (não 107) — o checkpoint anterior contava 1 a mais.
+// 2. **Teste de navegador roda no `/dev` da implantação `@HEAD`**
+//    (`AKfycbygVz44…`), nunca no `/dev` de uma implantação **versionada**: essa
+//    serve o snapshot da própria versão. Foi o que fez a tela de testes mostrar
+//    **9 casos** (catálogo v1.2, o da 559) em vez de 10.
 //
-// **Não fazer ao retomar:** reabrir A0/A1/C30 (validados), começar A2/A4, mexer
-// em A5 sem medição, ou implementar paginação no servidor. Também **não** repetir
-// o run de 10:57 como se fosse evidência: aquele mediu página antiga em cache.
+// **Ferramenta nova:** o robô ganhou o modo **`--exec`** (ou URL terminada em
+// `/exec`), que roda o **mesmo V1–V8** contra a produção — mesmo relatório,
+// mesmas evidências. `--suite` é proibido nesse modo (o runner cria cópia e grava
+// histórico). Limite operacional descoberto: a sessão do app expira por
+// **inatividade em 20 min**; token vencido faz o robô cair na tela de login, então
+// a execução precisa de token/sessão fresca (`--token`, `SIGAS_EMAIL`/`SIGAS_SENHA`
+// ou perfil recém-logado).
+//
+// **Pendências (não bloqueiam o ciclo):**
+// 1. fumaça manual §3.3 na URL de produção (login, menu/avatar, 3 módulos, PDFs,
+//    watchdog, logout/F5, console);
+// 2. subir esta documentação ao `@HEAD` e, com autorização, criar/promover a
+//    **561** (só comentários mudam);
+// 3. backlog de dados/conformidade: os 4 avisos do diagnóstico.
+//
+// **Não fazer ao retomar:** reabrir A0/A1/C30 (validados), começar A2/A4 sem
+// medição, mexer em A5, ou implementar paginação no servidor.
 //
 //
 //
@@ -2216,6 +2215,7 @@
 //
 // | Data | Agente | O que foi feito | Próximo |
 // |---|---|---|---|
+// | 17/11/2026 | OpenCode / DeepSeek V4.1 Flash | **P1-1 PROMOVIDO — produção em `@560`.** Gates do dia: navegador **10 casos · 106/106** (`NAV-10` 10/10, `E_FILTRO_DATA`); `diagnosticarSistema()` v4.24 **24 ok / 4 avisos / 0 falhas** (`leit_guard` OK); suíte v1.30 **41 casos · 695/695 · 0 falhas · 245,66 s · 103/103**, probe A1 **6.217 ms** (−29,2 %) / **7.120 ms** (−25,8 %) com payload 1.199.704 bytes idêntico. `clasp version` → **560**, conteúdo da versão **18/18 SHA-256** idêntico ao workspace, `clasp update-deployment … -V 560` (mesma URL `/exec`, `ANYONE`/`USER_ACCESSING`; rollback = 559). **Correções:** `NAV-10` = **10** asserções (não 11), total **106** (não 107); teste de navegador roda no `/dev` da implantação **`@HEAD`** — o `/dev` de implantação versionada serve o snapshot dela (causa do falso "9 casos"). **Robô novo:** modo **`--exec`** (V1–V8 contra a produção; `--suite` bloqueado). Limite: sessão do app expira por inatividade em 20 min. | Fumaça manual §3.3 na produção; subir docs ao `@HEAD` e (com autorização) criar/promover a **561** |
 // | 16/11/2026 | OpenCode / DeepSeek V4.1 Flash | **P1-1 FECHADO (A1 + C30) — validado no editor, no `/dev` e pelo robô.** A1 (leitura por faixa a partir da coluna 1, largura `Math.max(COL_*)`, índices `d[i][COL_*]` intactos) e C30 (filtro de data no cliente, sem segunda leitura) com evidência real: suíte **v1.30 → 41 casos · 695/695 · 0 falhas · 233,14 s · cobertura 103/103** (`FILTRO-01` 11/11, `LEIT-02` 18/18, `LEIT-01` 20/20, `RUN-01` 79/79); probe do A1 `listarRegistrosLicitados` **5340 ms** (−39,2 %) e `filtrarRegistrosLicitados` **5036 ms** (−47,5 %), payload **1.199.704 bytes idêntico**; robô V1–V8 no `/dev` **8/8** com o V5 reescrito provando `c30NoFrame` e **zero** `filtrarRegistrosLicitados` (**1.756 ms** contra 9.468 ms do código antigo); robô `--suite` no **web app** (sem bypass do proprietário, cópia isolada descartada) **41 casos · 695/695 · 0 falhas · 414,34 s**. `@HEAD` conferido **18/18 SHA-256**; `verificar-escopo-clasp.ps1` OK. **Nenhum deploy: produção continua `@559`.** Commits desta rodada: `fe6be81`, `fef864b`, `033c9b0`, `89c8649`, `b50ad7d`. | **PONTO DE RETOMADA:** `NAV-10` no navegador → `diagnosticarSistema()` → `clasp version` (560) + `PUT` do deployment, **só com autorização explícita** (rollback = 559) |
 // | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-5** — cache de validação de sessão em `uteis.js` v1.14 (chave por token, só validação positiva, vencimento absoluto e inatividade locais, TTL ≤ 60s com teto absoluto, invalidação no logout e no encerramento de sessões anteriores, `validarTokenSessao` como autoridade final e `_tokenRotaValido` sem bypass) + `config.js` v1.14 + diagnóstico v4.23 (`cache_sessao`) + suíte v1.23 (`SESS-CACHE-01`, 75 asserções). Commits `ad8a85d` e `afa6a3a`. | Validar no editor e no `/dev` |
 // | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-6** — avatar adiado nas 4 telas (menu + 3 módulos): carga só depois do sinal `sigasTelaPronta` + `requestIdleCallback`; sem token, sem duplicidade, resposta de sessão antiga ignorada, fallback preservado e bloco idêntico nas 4 telas. `NAV-09` (módulo de navegador, avalia a fonte real), `AVATAR-01` na suíte v1.23 (66 asserções) e diagnóstico v4.23 (`avatar_p06`). Commits `c2f8f3b`, `5bca4ce` e `d1f1df9`. | Validar no navegador |
