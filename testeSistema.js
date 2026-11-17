@@ -2972,6 +2972,23 @@ function testarConsultasRecebimentoAdm(rel) {
     _assertEqual(anos.length, Object.keys(esperados).length,
       'obterAnosRecebimento deve devolver os anos distintos de anoProcesso (' + Object.keys(esperados).length + ')', mod, rel);
 
+    // ⏱️ P1-1 / A2–A4 — TEMPO REAL DENTRO DO SERVIDOR (sem rede, sem bridge):
+    // mede a leitura CHEIA de BDPROCESSOS (listarRecebimentos, 58 de 59 colunas)
+    // contra a leitura POR FAIXA (obterAnosRecebimento, 21 colunas) e a de
+    // BDLICITAÇÕES (obterAtasLicitacoes, 8 de 21 colunas). Ambas já aquecidas
+    // pelas chamadas acima. Não é limiar (não falha por tempo): é registro do
+    // antes/depois do ciclo P1-1.
+    try {
+      var tA0 = new Date().getTime(); var _anosMs = obterAnosRecebimento(token); var msA2 = new Date().getTime() - tA0;
+      var tL0 = new Date().getTime(); var _recMs = listarRecebimentos(token); var msA5 = new Date().getTime() - tL0;
+      var tT0 = new Date().getTime(); var _atasMs = obterAtasLicitacoes(token); var msA3 = new Date().getTime() - tT0;
+      _assert(Array.isArray(_anosMs) && Array.isArray(_recMs) && _atasMs && Array.isArray(_atasMs.dados),
+        '⏱️ P1-1 tempos (servidor, ms): obterAnosRecebimento(A2)=' + msA2 +
+        ' | listarRecebimentos(A5, leitura cheia)=' + msA5 + ' | obterAtasLicitacoes(A3)=' + msA3, mod, rel);
+    } catch (eTempo) {
+      _assert(false, 'a medição de tempo do P1-1 falhou: ' + eTempo.message, mod, rel);
+    }
+
     if (rows.length) {
       var numOF = rows[0].numOF;
       var completa = getOfRecebimentoCompleta(numOF, token);

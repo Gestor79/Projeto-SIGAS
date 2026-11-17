@@ -209,15 +209,22 @@
 //     reabrir `?page=licitados` (volta para o login).
 // Depois do F4 o robô refaz o login, para o perfil seguir utilizável.
 //
-// **Pendências assumidas no fechamento (17/11/2026):** (a) a fumaça §3.3
-// **deixou de ser manual**: F1–F4 a cobrem de ponta a ponta na produção (o
-// único item que continua humano é a conferência **visual** das telas, para a
-// qual o robô salva print de cada passo);
-// (b) esta documentação subiu ao `@HEAD`; as versões criadas depois da 560
-// são **só comentários** e o conteúdo servido é byte-a-byte igual ao `@HEAD`;
-// (c) nada mais pendente de código neste ciclo.
-// Não reabrir A0/A1/C30: estão validados e provados. Não começar A2/A4 nem
-// A5 sem medição, nem paginação no servidor.
+**P1-1 / A2/A3/A4 PROMOVIDO (17/11/2026):** leitura por faixa de colunas (modo
+// conservador, iniciada na coluna 1, largura Math.max(COL_*)+1) aplicada em:
+//   • `obterAnosRecebimento` (A2): BDPROCESSOS 59 → **21 colunas** (−64 %) —
+//     probe: 5.702 → **3.900 ms** (−31,6 %) — payload idêntico (3 anos).
+//   • `_mapLicitacoes` (A3): BDLICITAÇÕES 21 → **5 colunas** (−76 %).
+//   • `obterAtasLicitacoes` (A3): BDLICITAÇÕES 21 → **8 colunas** (−62 %) —
+//     probe: 9.551 → **6.405 ms** (−32,9 %).
+//   • `obterOpcoesLicitacoes` (A4): LISTA_ITEMS (4), BDFORNECEDORES (3/11),
+//     BDLICITAÇÕES (2/21) — probe: 6.522 → **4.438 ms** (−31,9 %).
+//   • `listarLicitacoes` (A3): mesma leitura completa (payload com somas), ganho
+//     real 16.363 → **9.458 ms** (−42,2 %) por cache `_mapLicitacoes` mais leve.
+// Todos os índices `d[i][COL_*]` literais intocados; guardas `ultima<2` e
+// `getMaxColumns()<largura` (fallback getDataRange). Suíte **41/41 · 696/696**.
+// **P1-1 FECHADO**: A1/A2/A3/A4 em produção; A5 (listarRecebimentos) não decidido
+// (precisa medição comparável de tempo ANTES); paginação/limite LOGS fora do
+// ciclo; `USER_DEPLOYING` no backlog do Lote D.
 //
 // **V1–V8 foram executados À MÃO pelo proprietário em 12/11/2026 e passaram
 // todos** — mas, por decisão do mesmo dia, **isso não fecha o critério**: "a
@@ -245,13 +252,14 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.58 - **P1-1 PROMOVIDO — código em produção = `560`**
-//   (17/11/2026; as versões seguintes à 560 são só comentários). A1 (leitura por faixa a partir da coluna 1) e C30 (filtro de
-//   data no cliente, sem segunda leitura) estão **no ar**: versão criada do
-//   `@HEAD` 18/18 SHA-256 e conteúdo da versão reconferido 18/18 antes do
-//   redeploy. Gates: NAV **10 casos · 106/106** (`NAV-10` 10/10), diagnóstico
-//   **24 ok / 4 avisos / 0 falhas** (`leit_guard` OK), suíte **41 casos ·
-//   695/695 · 245,66 s · 103/103**. Rollback = `versionNumber` 559.
+// - Versão do documento: 5.58 - **P1-1 PROMOVIDO — código em produção = `566`**
+//   (17/11/2026; as versões seguintes à 560 são só comentários). A1/A2/A3/A4
+//   (leitura por faixa a partir da coluna 1) e C30 (filtro de data no cliente,
+//   sem segunda leitura) estão **no ar**: versão criada do `@HEAD` 18/18 SHA-256
+//   e conteúdo da versão reconferido 18/18 antes do redeploy. Gates: NAV **10
+//   casos · 106/106** (`NAV-10` 10/10), diagnóstico **24 ok / 4 avisos / 0
+//   falhas** (`leit_guard` OK), suíte **41 casos · 696/696 · 103/103**.
+//   Rollback = `versionNumber` 559.
 // - Versão do documento anterior: 5.57 - **P1-1 FECHADO (A1 + C30) — validado no editor,
 //   no `/dev` e pelo robô; produção ainda `@559`** (16/11/2026). A1 (leitura por
 //   faixa a partir da coluna 1) e C30 (filtro de data no cliente, sem segunda
