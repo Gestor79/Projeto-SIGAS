@@ -269,12 +269,35 @@ divergentes**. `verificar-escopo-clasp.ps1` → **escopo correto, 18 arquivos,
 nenhum proibido**. **Nenhum deploy**: a lista de versões termina em **559** e a
 produção segue nela.
 
-### ✅ P1-1 PROMOVIDO — código em produção = `566` (17/11/2026)
+### ✅ P1-1 / A5 DECIDIDO — NÃO APLICÁVEL (17/11/2026)
 
-> **Ciclo fechado e no ar.** A0, A1, **A2, A3, A4** e C30 estão em produção: a **566** é o
-> código validado; as versões 561–565 são **só documentação** (mesmo
+> **A5 (`listarRecebimentos`) rejeitado por medição; cache rejeitado por limite
+> do `CacheService`.** Nenhum código de A5/cache fica no repositório: o
+> workspace foi revertido ao conteúdo commitado (`HEAD`, o conteúdo validado da
+> @567); a produção passou a servir esse conteúdo em **@569** (18/18 SHA-256
+> idêntico ao workspace; fumaça **12/12**).
+
+| Decisão | Evidência | Conclusão |
+|---|---|---|
+| A5 — faixa por colunas (padrão conservador) | colunas usadas vão de `COL_PA_NUMOF` (0) a `COL_PA_EMBREVE3` (**57**) ⇒ largura mínima real = **58 de 59** (~**1,7 %** menos células) | **sem ganho** — padrão não se aplica |
+| A5 — `listarRecebimentos` com cache 5 min (TTL 300 s, invalidação no CRUD) | payload medido pelo probe em 2798 registros: **1.455.884 bytes** > limite de **100.000 bytes** do `_cacheSet` → `_cacheSet` **ignora silenciosamente** e `_cacheGet` **nunca acerta** | cache **inútil e código morto** — revertido |
+| A5 — probe controle @567 (min/3) | 7.146 / 7.192 / 7.330 ms; probe @568 (com cache) 4.715 / 5.543 ms ⇒ diferença **dentro do ruído**, cache nunca acertou | nada a otimizar por esta via |
+
+`listarRecebimentos` fica **como está** (leitura completa de BDPROCESSOS):
+7 s aceitos; a aba Recebidos usa o filtro de data no cliente (C30), fora do
+caminho crítico de abertura. Para ganho real seria preciso outro formato
+(paginação, colunas seletivas, `CacheService` de chunking) — decisão do
+proprietário, com medição antes.
+
+### ✅ P1-1 PROMOVIDO — código em produção = `569` (17/11/2026)
+
+> **Ciclo fechado e no ar.** A0, A1, **A2, A3, A4** e C30 estão em produção: a **569** é o
+> código validado (== @567 + revert do cache rejeitado + docs; conteúdo 18/18
+> SHA-256 idêntico ao workspace). Marcos do ciclo: 566 = A2/A3/A4, 567 = docs,
+> **568 = cache morto de `listarRecebimentos` (rejeitado e revertido)**. Mesmo
 > deployment `AKfycbwgfTogb7m-…`, mesma URL `/exec`, mesma configuração
-> `ANYONE`/`USER_ACCESSING`). **Rollback = `versionNumber` 559.**
+> `ANYONE`/`USER_ACCESSING`. **Rollback = `versionNumber` 567** (conteúdo
+> validado anterior) ou 559 (início do ciclo).
 
 **Como foi fechado (17/11/2026):**
 
@@ -283,7 +306,7 @@ produção segue nela.
 | 1. Navegador | **10 casos · 106/106 asserções**; `NAV-10` **10/10** (`E_FILTRO_DATA`); cobertura da tela 100% |
 | 2. Diagnóstico | `diagnosticarSistema()` v4.24 → **24 ok / 4 avisos / 0 falhas**, `leit_guard` OK, os mesmos 4 avisos de dados |
 | 3. Suíte (bônus) | **41 casos · 696/696 · 0 falhas · 103/103**; probe A1 **6.217 ms** (−29,2 %) e **7.120 ms** (−25,8 %); payload 1.199.704 bytes idêntico |
-| 4. Promoção | `clasp version` → **566**; conteúdo da versão **18/18 SHA-256** idêntico ao workspace; `clasp update-deployment … -V 566` |
+| 4. Promoção | `clasp version` → **569**; conteúdo da versão **18/18 SHA-256** idêntico ao workspace; `clasp update-deployment … -V 569`; fumaça §3.3 **12/12** em @569 (V1–V8 + F1–F4) |
 
 **P1-1 / A2/A3/A4 — leitura por faixa de colunas (modo conservador, coluna 1):**
 
@@ -2259,7 +2282,7 @@ continua em **18/18**.
 |---|---|---|---|
 | 17/11/2026 | OpenCode / DeepSeek V4.1 Flash | **Fumaça §3.3 AUTOMATIZADA: PASSOU 12/12** (robô `--exec --fumaca`, login real `modoAuth: login`, **95,23 s**). Com credenciais só em variável de ambiente: **F1** menu (nome **Gestor**, papel **Administrador(a)**, 4 cards, sair visível, SIGAS V.1.13.0; avatar sem foto → fallback do P0-6), **F2** os 3 módulos abrem pelo token sem cair no login, **F3** watchdog (`iniciado` + `params servidor avisoSeg:20` + `validação inicial valida=true`), **F4** logout limpa localStorage/sessionStorage e o **token encerrado é recusado pelo gate** ao reabrir `?page=licitados`. Robô refaz o login ao final (perfil segue utilizável). Antes, **V1–V8 de produção 8/8** com login por credenciais (36,31 s). | Conferência visual dos prints; backlog de dados |
 | 17/11/2026 | OpenCode / DeepSeek V4.1 Flash | **Smoke AUTOMATIZADO da produção: PASSOU 8/8** (robô v1.3 `--exec` contra o `/exec` da versão em produção, **26,04 s**, `ambiente: producao (/exec)`, auth por token). Evidências: tabela **621 linhas**/13 colunas, badge **"621 de 3041"**, selects **264/1024/4/9**, 6 cards (**411 · 621 · 125 · 30 · 606 · R$ 11,89 mi**), **C30 provado no ar** (`filtrarPorDataCliente` + `_dataFiltroCliente`, janela impossível → **0 de 3041**, **zero** chamada de filtro ao servidor), filtro `3MED` → **5 de 3041**, console **16 eventos · 0 suspeitas**, PDF **9.307.335 bytes** `%PDF`. **Armadilhas registradas:** (1) o módulo **não lê `?t=`** — o app apaga o parâmetro e usa `localStorage.token_sessao`, então o robô precisa **plantar** o token (perfil limpo caía em `?page=login` com token válido); (2) `_tokenRotaValido` é **somente leitura** — sessão parada >20 min é recusada na rota mesmo que `validarToken` a renove; (3) `Runtime.evaluate` em iframe **destruído** fica pendurado — o robô agora descarta sessões destacadas, aplica prazo por sondagem, trata diálogos e tem o modo **`--dump`**. | Fumaça manual §3.3 (login/logout, menu/avatar, 3 módulos, watchdog, F5) |
-| 17/11/2026 | OpenCode / DeepSeek V4.1 Flash | **P1-1 / A2/A3/A4 PROMOVIDO — produção em `@566`.** Leitura por faixa de colunas (modo conservador, coluna 1): **A2** `obterAnosRecebimento` (BDPROCESSOS 59→21 col, probe 5.702→3.900 ms, −31,6%); **A3** `_mapLicitacoes` (BDLICITAÇÕES 21→5), `obterAtasLicitacoes` (21→8, 9.551→6.405 ms, −32,9%), `listarLicitacoes` (mesma leitura completa, 16.363→9.458 ms, −42,2% via cache mais leve); **A4** `obterOpcoesLicitacoes` (LISTA_ITEMS 4, BDFORNECEDORES 3/11, BDLICITAÇÕES 2/21, 6.522→4.438 ms, −31,9%). Suíte **41/41 · 696/696**; probe A1 mantido (6.217/7.120 ms). Conteúdo da 566 **18/18 SHA-256** idêntico ao workspace. **P1-1 FECHADO**: A1/A2/A3/A4 no ar; A5 não decidido; paginação/LOGS fora do ciclo; `USER_DEPLOYING` no backlog. | A5 só com medição; 4 avisos de dados; `git push` e conferir prints |
+| 17/11/2026 | OpenCode / DeepSeek V4.1 Flash | **P1-1 / A2/A3/A4 PROMOVIDO — produção em `@566`** (depois **@567** só-docs, **@568** cache rejeitado e revertido, **@569** = volta ao conteúdo validado). Leitura por faixa de colunas (modo conservador, coluna 1): **A2** `obterAnosRecebimento` (BDPROCESSOS 59→21 col, probe 5.702→3.900 ms, −31,6%); **A3** `_mapLicitacoes` (BDLICITAÇÕES 21→5), `obterAtasLicitacoes` (21→8, 9.551→6.405 ms, −32,9%), `listarLicitacoes` (mesma leitura completa, 16.363→9.458 ms, −42,2%); **A4** `obterOpcoesLicitacoes` (LISTA_ITEMS 4, BDFORNECEDORES 3/11, BDLICITAÇÕES 2/21, 6.522→4.438 ms, −31,9%). Suíte **41/41 · 696/696**; probe A1 mantido. **A5 REJEITADO**: colunas 0–57 ⇒ faixa 58/59 (~1,7%, sem ganho); cache 5 min **nunca acerta** (payload 1.455.884 B > 100.000 B do `_cacheSet`) — código revertido; **@569** criado do `@HEAD`, **18/18 SHA-256** idêntico ao workspace, `update-deployment -V 569`, fumaça §3.3 **12/12** (`smoke-p1-1/relatorios/prod-569`). **P1-1 FECHADO**: A1/A2/A3/A4 no ar; paginação/LOGS fora do ciclo; `USER_DEPLOYING` no backlog. | 3 prints F1/F2/F4 para conferência humana; 4 avisos de dados; lote final P2 |
 | 16/11/2026 | OpenCode / DeepSeek V4.1 Flash | **P1-1 FECHADO (A1 + C30) — validado no editor, no `/dev` e pelo robô.** A1 (leitura por faixa a partir da coluna 1, largura `Math.max(COL_*)`, índices `d[i][COL_*]` intactos) e C30 (filtro de data no cliente, sem segunda leitura) com evidência real: suíte **v1.30 → 41 casos · 695/695 · 0 falhas · 233,14 s · cobertura 103/103** (`FILTRO-01` 11/11, `LEIT-02` 18/18, `LEIT-01` 20/20, `RUN-01` 79/79); probe do A1 `listarRegistrosLicitados` **5340 ms** (−39,2 %) e `filtrarRegistrosLicitados` **5036 ms** (−47,5 %), payload **1.199.704 bytes idêntico**; robô V1–V8 no `/dev` **8/8** com o V5 reescrito provando `c30NoFrame` e **zero** `filtrarRegistrosLicitados` (**1.756 ms** contra 9.468 ms do código antigo); robô `--suite` no **web app** (sem bypass do proprietário, cópia isolada descartada) **41 casos · 695/695 · 0 falhas · 414,34 s**. `@HEAD` conferido **18/18 SHA-256**; `verificar-escopo-clasp.ps1` OK. **Nenhum deploy: produção continua `@559`.** Commits desta rodada: `fe6be81`, `fef864b`, `033c9b0`, `89c8649`, `b50ad7d`. | **PONTO DE RETOMADA:** `NAV-10` no navegador → `diagnosticarSistema()` → `clasp version` (560) + `PUT` do deployment, **só com autorização explícita** (rollback = 559) |
 | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-5** — cache de validação de sessão em `uteis.js` v1.14 (chave por token, só validação positiva, vencimento absoluto e inatividade locais, TTL ≤ 60s com teto absoluto, invalidação no logout e no encerramento de sessões anteriores, `validarTokenSessao` como autoridade final e `_tokenRotaValido` sem bypass) + `config.js` v1.14 + diagnóstico v4.23 (`cache_sessao`) + suíte v1.23 (`SESS-CACHE-01`, 75 asserções). Commits `ad8a85d` e `afa6a3a`. | Validar no editor e no `/dev` |
 | 11/11/2026 | OpenCode / MiniMax M3.1 Flash | **P0-6** — avatar adiado nas 4 telas (menu + 3 módulos): carga só depois do sinal `sigasTelaPronta` + `requestIdleCallback`; sem token, sem duplicidade, resposta de sessão antiga ignorada, fallback preservado e bloco idêntico nas 4 telas. `NAV-09` (módulo de navegador, avalia a fonte real), `AVATAR-01` na suíte v1.23 (66 asserções) e diagnóstico v4.23 (`avatar_p06`). Commits `c2f8f3b`, `5bca4ce` e `d1f1df9`. | Validar no navegador |

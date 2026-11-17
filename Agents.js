@@ -222,9 +222,13 @@
 //     real 16.363 → **9.458 ms** (−42,2 %) por cache `_mapLicitacoes` mais leve.
 // Todos os índices `d[i][COL_*]` literais intocados; guardas `ultima<2` e
 // `getMaxColumns()<largura` (fallback getDataRange). Suíte **41/41 · 696/696**.
-// **P1-1 FECHADO**: A1/A2/A3/A4 em produção; A5 (listarRecebimentos) não decidido
-// (precisa medição comparável de tempo ANTES); paginação/limite LOGS fora do
-// ciclo; `USER_DEPLOYING` no backlog do Lote D.
+// **P1-1 FECHADO**: A1/A2/A3/A4 em produção; **A5 REJEITADO por medição**
+// (17/11/2026): `listarRecebimentos` usa colunas 0–57 (largura conservadora
+// 58/59, ~1,7 %, sem ganho) e o cache de 5 min (TTL 300 s, invalidação no CRUD)
+// nunca acerta: payload **1.455.884 bytes** > limite de **100.000 bytes** do
+// `_cacheSet` (ignora silenciosamente). O código do cache foi revertido do
+// repositório; a produção volta ao conteúdo validado na próxima versão (@569).
+// Paginação/limite LOGS fora do ciclo; `USER_DEPLOYING` no backlog do Lote D.
 //
 // **V1–V8 foram executados À MÃO pelo proprietário em 12/11/2026 e passaram
 // todos** — mas, por decisão do mesmo dia, **isso não fecha o critério**: "a
@@ -239,27 +243,35 @@
 // robô serve também para a comparação antes/depois do A1.**
 //
 // Próximos sub-lotes: **A1 CONCLUÍDO e em produção** (desde a versão 560);
-// **A2–A4** em sublotes pequenos, cada um com medição antes/depois. **A5** (`listarRecebimentos` em faixas) exige
-// medição comparável de tempo no editor e **não está decidido**. Paginação
-// (A/B/C) e limite de LOGS ficam **fora** do ciclo. Não reabrir P0 nem
-// reutilizar a tentativa antiga de P1-1: ela foi revertida por usar
-// `lerRangeAba` inexistente e índices incorretos.
+// **A2–A4** em sublotes pequenos, cada um com medição antes/depois. **A5**
+// (`listarRecebimentos` em faixas) **REJEITADO em 17/11/2026** — colunas
+// 0–57 ⇒ faixa 58/59 (~1,7 %, sem ganho); cache também rejeitado (payload
+// 1.455.884 bytes > 100.000 do `_cacheSet`). Paginação (A/B/C) e limite de
+// LOGS ficam **fora** do ciclo. Não reabrir P0 nem reutilizar a tentativa
+// antiga de P1-1: ela foi revertida por usar `lerRangeAba` inexistente e
+// índices incorretos.
 // Os quatro avisos do diagnóstico permanecem backlog de dados/conformidade,
 // não bloqueios do ciclo fechado.
-// A versão efetiva deste documento é **5.58**.
+// A versão efetiva deste documento é **5.59**.
 //
 // ## 0. Controle do documento
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.58 - **P1-1 PROMOVIDO — código em produção = `566`**
-//   (17/11/2026; as versões seguintes à 560 são só comentários). A1/A2/A3/A4
+// - Versão do documento: 5.59 - **P1-1 FECHADO — código em produção = `569`**
+//   (17/11/2026; @566 = A2/A3/A4, @567 = docs, @568 = cache rejeitado e revertido,
+//   **@569 = conteúdo validado da @567 + A5 rejeitado**). A1/A2/A3/A4
 //   (leitura por faixa a partir da coluna 1) e C30 (filtro de data no cliente,
 //   sem segunda leitura) estão **no ar**: versão criada do `@HEAD` 18/18 SHA-256
 //   e conteúdo da versão reconferido 18/18 antes do redeploy. Gates: NAV **10
 //   casos · 106/106** (`NAV-10` 10/10), diagnóstico **24 ok / 4 avisos / 0
 //   falhas** (`leit_guard` OK), suíte **41 casos · 696/696 · 103/103**.
-//   Rollback = `versionNumber` 559.
+//   Fumaça @569 **12/12**. **A5 rejeitado por medição** (colunas 0–57 ⇒ faixa
+//   58/59, ~1,7 %; cache 5 min nunca acerta: payload 1.455.884 B > 100.000 B do
+//   `_cacheSet`) — código revertido. Rollback = `versionNumber` **567**
+//   (voltar ao conteúdo validado anterior; 559 = início do ciclo).
+// - Versão do documento anterior: 5.58 - **P1-1 PROMOVIDO — produção `@566`**
+//   (17/11/2026: A2/A3/A4 no ar, 18/18 SHA-256, rollback 559).
 // - Versão do documento anterior: 5.57 - **P1-1 FECHADO (A1 + C30) — validado no editor,
 //   no `/dev` e pelo robô; produção ainda `@559`** (16/11/2026). A1 (leitura por
 //   faixa a partir da coluna 1) e C30 (filtro de data no cliente, sem segunda
