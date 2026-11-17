@@ -232,7 +232,8 @@
 // 58/59, ~1,7 %, sem ganho) e o cache de 5 min (TTL 300 s, invalidação no CRUD)
 // nunca acerta: payload **1.455.884 bytes** > limite de **100.000 bytes** do
 // `_cacheSet` (ignora silenciosamente). O código do cache foi revertido do
-// repositório; a produção volta ao conteúdo validado na próxima versão (@569).
+// repositório; a produção voltou ao conteúdo validado na @569 e a @570
+// acrescenta só os docs finais (sincronização clasp/git/memória).
 // Paginação/limite LOGS fora do ciclo; `USER_DEPLOYING` no backlog do Lote D.
 //
 // **V1–V8 foram executados À MÃO pelo proprietário em 12/11/2026 e passaram
@@ -263,18 +264,20 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.59 - **P1-1 FECHADO — código em produção = `569`**
+// - Versão do documento: 5.59 - **P1-1 FECHADO — código em produção = `570`**
 //   (17/11/2026; @566 = A2/A3/A4, @567 = docs, @568 = cache rejeitado e revertido,
-//   **@569 = conteúdo validado da @567 + A5 rejeitado**). A1/A2/A3/A4
+//   @569 = conteúdo validado da @567 + A5 rejeitado,
+//   **@570 = @569 + docs finais — código idêntico, 18/18 SHA-256**). A1/A2/A3/A4
 //   (leitura por faixa a partir da coluna 1) e C30 (filtro de data no cliente,
 //   sem segunda leitura) estão **no ar**: versão criada do `@HEAD` 18/18 SHA-256
 //   e conteúdo da versão reconferido 18/18 antes do redeploy. Gates: NAV **10
 //   casos · 106/106** (`NAV-10` 10/10), diagnóstico **24 ok / 4 avisos / 0
 //   falhas** (`leit_guard` OK), suíte **41 casos · 696/696 · 103/103**.
-//   Fumaça @569 **12/12**. **A5 rejeitado por medição** (colunas 0–57 ⇒ faixa
-//   58/59, ~1,7 %; cache 5 min nunca acerta: payload 1.455.884 B > 100.000 B do
-//   `_cacheSet`) — código revertido. Rollback = `versionNumber` **567**
-//   (voltar ao conteúdo validado anterior; 559 = início do ciclo).
+//   Fumaça @569 **12/12** (código idêntico na @570; §3.3 encerrada com a
+//   conferência visual dos prints pelo proprietário). **A5 rejeitado por medição**
+//   (colunas 0–57 ⇒ faixa 58/59, ~1,7 %; cache 5 min nunca acerta: payload
+//   1.455.884 B > 100.000 B do `_cacheSet`) — código revertido. Rollback =
+//   `versionNumber` **569** (ou 567, conteúdo validado anterior).
 // - Versão do documento anterior: 5.58 - **P1-1 PROMOVIDO — produção `@566`**
 //   (17/11/2026: A2/A3/A4 no ar, 18/18 SHA-256, rollback 559).
 // - Versão do documento anterior: 5.57 - **P1-1 FECHADO (A1 + C30) — validado no editor,
