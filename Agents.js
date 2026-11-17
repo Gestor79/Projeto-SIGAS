@@ -209,7 +209,7 @@
 //     reabrir `?page=licitados` (volta para o login).
 // Depois do F4 o robô refaz o login, para o perfil seguir utilizável.
 //
-**P1-1 / A2/A3/A4 PROMOVIDO (17/11/2026):** leitura por faixa de colunas (modo
+// **P1-1 / A2/A3/A4 PROMOVIDO (17/11/2026):** leitura por faixa de colunas (modo
 // conservador, iniciada na coluna 1, largura Math.max(COL_*)+1) aplicada em:
 //   • `obterAnosRecebimento` (A2): BDPROCESSOS 59 → **21 colunas** (−64 %) —
 //     probe: 5.702 → **3.900 ms** (−31,6 %) — payload idêntico (3 anos).
