@@ -885,8 +885,21 @@ function _mapLicitacoes() {
   var map = {};
   var sh = _ssSigas().getSheetByName(ABA_BDLICITACOES);
   if (!sh) return map;
-  var d = sh.getDataRange().getValues();
-  for (var i = 1; i < d.length; i++) {
+  // ⚡ P1-1 / A3 — LEITURA POR FAIXA: BDLICITAÇÕES tem 21 colunas e aqui só 5
+  // importam (CODIGO, PREGAO, VALORUNITARIO, ANVISA, MARCA). Faixa iniciada na
+  // COLUNA 1 ⇒ índices intactos; leitura completa só se a aba for mais estreita.
+  var ultima = sh.getLastRow();
+  if (ultima < 2) return map;
+  var largura = Math.max(COL_LIC_CODIGO, COL_LIC_PREGAO, COL_LIC_VALORUNITARIO, COL_LIC_ANVISA, COL_LIC_MARCA) + 1;
+  var d = null;
+  var off = 0;
+  if (sh.getMaxColumns() < largura) {
+    d = sh.getDataRange().getValues();
+    off = 1;
+  } else {
+    d = sh.getRange(2, 1, ultima - 1, largura).getValues();
+  }
+  for (var i = off; i < d.length; i++) {
     var code = _str(d[i][COL_LIC_CODIGO]).trim().toUpperCase();
     if (!code) continue;
     if (!map[code]) map[code] = { pregao: '', vUn: '', anvisa: '', marca: '' };
@@ -1157,11 +1170,31 @@ function _confirmarRecebimentoSemLock(dados, token) {
 function obterAnosRecebimento(token) {
   try {
     if (!exigirLeitura(token).ok) return [];
-    var rows = listarRecebimentos(token);
+    // ⚡ P1-1 / A2 — LEITURA POR FAIXA (modo conservador): BDPROCESSOS tem 59
+    // colunas e aqui só 2 importam (NUMOF para o filtro que listarRecebimentos
+    // aplica e ANOPROCESSO que é o dado). Faixa iniciada na COLUNA 1 ⇒ os
+    // índices d[i][COL_PA_*] seguem válidos (R7, intocados). Resultado
+    // idêntico ao de listarRecebimentos (mesmo filtro de NUMOF vazio).
+    var sh = _ssSigas().getSheetByName(ABA_BDPROCESSOS);
+    if (!sh) return [];
+    var ultima = sh.getLastRow();
+    if (ultima < 2) return [];
+    var largura = Math.max(COL_PA_NUMOF, COL_PA_ANOPROCESSO) + 1;
+    var d = null;
+    var off = 0;
+    if (sh.getMaxColumns() < largura) {
+      d = sh.getDataRange().getValues(); // aba mais estreita: leitura completa
+      off = 1;
+    } else {
+      d = sh.getRange(2, 1, ultima - 1, largura).getValues();
+    }
     var set = {};
-    rows.forEach(function(r) {
-      if (r.anoProcesso) set[r.anoProcesso] = 1;
-    });
+    for (var i = off; i < d.length; i++) {
+      var numOF = _str(d[i][COL_PA_NUMOF]).trim();
+      if (!numOF) continue;
+      var ano = _str(d[i][COL_PA_ANOPROCESSO]).trim();
+      if (ano) set[ano] = 1;
+    }
     return Object.keys(set).sort().reverse();
   } catch (e) {
     return [];
@@ -1866,9 +1899,22 @@ function obterAtasLicitacoes(token) {
     if (!exigirLeitura(token).ok) return { sucesso: false, mensagem: MSG_LEITURA_NEGADA, dados: [] };
     var sh = _ssSigas().getSheetByName(ABA_BDLICITACOES);
     if (!sh) return { sucesso: false, mensagem: 'Aba BDLICITAÇÕES não encontrada.', dados: [] };
-    var d = sh.getDataRange().getValues();
+    // ⚡ P1-1 / A3 — LEITURA POR FAIXA: 3 colunas importam (ATA, SITUACAO,
+    // VALIDADE). Como ATA/SITUACAO estão à direita de VALIDADE, a largura é
+    // max(SITUACAO)+1 = 8 de 21 ⇒ ~62% menos células lidas.
+    var ultima = sh.getLastRow();
+    if (ultima < 2) return { sucesso: true, dados: [] };
+    var largura = Math.max(COL_LIC_ATA, COL_LIC_SITUACAO, COL_LIC_VALIDADE) + 1;
+    var d = null;
+    var off = 0;
+    if (sh.getMaxColumns() < largura) {
+      d = sh.getDataRange().getValues();
+      off = 1;
+    } else {
+      d = sh.getRange(2, 1, ultima - 1, largura).getValues();
+    }
     var mapa = {};
-    for (var i = 1; i < d.length; i++) {
+    for (var i = off; i < d.length; i++) {
       var ata = _str(d[i][COL_LIC_ATA]).trim();
       if (!ata) continue;
       var sit = _normLic(d[i][COL_LIC_SITUACAO]);
@@ -1900,8 +1946,20 @@ function obterOpcoesLicitacoes(token) {
     var listaItens = [];
     var shLi = ss.getSheetByName(ABA_LISTA_ITEMS);
     if (shLi) {
-      var dLi = shLi.getDataRange().getValues();
-      for (var i = 1; i < dLi.length; i++) {
+      // ⚡ P1-1 / A4 — LEITURA POR FAIXA (4 colunas usadas).
+      var uLi = shLi.getLastRow();
+      var dLi = [];
+      var offLi = 1;
+      if (uLi >= 2) {
+        var largLi = Math.max(COL_LI_CODIGO_BR, COL_LI_DESCRICAO, COL_LI_CLASSIFICACAO, COL_LI_PADRONIZACAO) + 1;
+        if (shLi.getMaxColumns() < largLi) {
+          dLi = shLi.getDataRange().getValues();
+        } else {
+          dLi = shLi.getRange(2, 1, uLi - 1, largLi).getValues();
+          offLi = 0;
+        }
+      }
+      for (var i = offLi; i < dLi.length; i++) {
         var desc = _str(dLi[i][COL_LI_DESCRICAO]).trim();
         if (!desc) continue;
         listaItens.push({
@@ -1918,8 +1976,20 @@ function obterOpcoesLicitacoes(token) {
     var fornecedores = {};
     var shF = ss.getSheetByName(ABA_BDFORNECEDORES);
     if (shF) {
-      var dF = shF.getDataRange().getValues();
-      for (var k = 1; k < dF.length; k++) {
+      // ⚡ P1-1 / A4 — LEITURA POR FAIXA: só REFERENCIA (3 de 11 colunas).
+      var uF = shF.getLastRow();
+      var dF = [];
+      var offF = 1;
+      if (uF >= 2) {
+        var largF = COL_FORN_REFERENCIA + 1;
+        if (shF.getMaxColumns() < largF) {
+          dF = shF.getDataRange().getValues();
+        } else {
+          dF = shF.getRange(2, 1, uF - 1, largF).getValues();
+          offF = 0;
+        }
+      }
+      for (var k = offF; k < dF.length; k++) {
         var ref = _str(dF[k][COL_FORN_REFERENCIA]).trim();
         if (ref) fornecedores[ref] = 1;
       }
@@ -1931,8 +2001,20 @@ function obterOpcoesLicitacoes(token) {
     LIC_COTAS_PADRAO.forEach(function (c) { cotas[c] = 1; });
     var shL = ss.getSheetByName(ABA_BDLICITACOES);
     if (shL) {
-      var dL = shL.getDataRange().getValues();
-      for (var j = 1; j < dL.length; j++) {
+      // ⚡ P1-1 / A4 — LEITURA POR FAIXA: COTA e CONSUMIDOR (19 de 21 colunas).
+      var uL = shL.getLastRow();
+      var dL = [];
+      var offL = 1;
+      if (uL >= 2) {
+        var largL = Math.max(COL_LIC_COTA, COL_LIC_CONSUMIDOR) + 1;
+        if (shL.getMaxColumns() < largL) {
+          dL = shL.getDataRange().getValues();
+        } else {
+          dL = shL.getRange(2, 1, uL - 1, largL).getValues();
+          offL = 0;
+        }
+      }
+      for (var j = offL; j < dL.length; j++) {
         var cons = _str(dL[j][COL_LIC_CONSUMIDOR]).trim();
         var cota = _str(dL[j][COL_LIC_COTA]).trim();
         if (cons) consumidores[cons] = 1;
