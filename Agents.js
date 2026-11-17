@@ -208,6 +208,11 @@
 //     sessionStorage e o **token encerrado é recusado pelo gate** ao tentar
 //     reabrir `?page=licitados` (volta para o login).
 // Depois do F4 o robô refaz o login, para o perfil seguir utilizável.
+// **Conferência visual CONFIRMADA PELO PROPRIETÁRIO em 17/11/2026** nos prints
+// `smoke-p1-1/relatorios/prod-569/evidencias/F1.png`, `F2.png` e `F4.png`:
+// menu/cards/avatar/sair OK, módulo Fornecedores aberto dentro do app (os
+// outros 2 comprovados por título no JSON) e tela de login após o logout.
+// **§3.3 ENCERRADA — nenhum passo humano restante no ciclo P1-1.**
 //
 // **P1-1 / A2/A3/A4 PROMOVIDO (17/11/2026):** leitura por faixa de colunas (modo
 // conservador, iniciada na coluna 1, largura Math.max(COL_*)+1) aplicada em:
