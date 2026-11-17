@@ -283,11 +283,12 @@
 // nenhum proibido**. **Nenhum deploy**: a lista de versões termina em **559** e a
 // produção segue nela.
 //
-// ### ✅ P1-1 PROMOVIDO — produção em `@560` (17/11/2026)
+// ### ✅ P1-1 PROMOVIDO — produção em `@561` (17/11/2026)
 //
-// > **Ciclo fechado e no ar.** A0, A1 e C30 estão em produção na **versão 560**;
-// > o deployment `AKfycbwgfTogb7m-…` continua com a **mesma URL `/exec`** e a
-// > mesma configuração `ANYONE`/`USER_ACCESSING`. **Rollback = `versionNumber` 559.**
+// > **Ciclo fechado e no ar.** A0, A1 e C30 estão em produção: a **560** é o
+// > código validado e a **561** acrescenta só esta documentação (mesmo
+// > deployment `AKfycbwgfTogb7m-…`, mesma URL `/exec`, mesma configuração
+// > `ANYONE`/`USER_ACCESSING`). **Rollback = `versionNumber` 559.**
 //
 // **Como foi fechado (17/11/2026):**
 //
@@ -319,7 +320,8 @@
 // 1. fumaça manual §3.3 na URL de produção (login, menu/avatar, 3 módulos, PDFs,
 //    watchdog, logout/F5, console);
 // 2. subir esta documentação ao `@HEAD` e, com autorização, criar/promover a
-//    **561** (só comentários mudam);
+//    **561** (só comentários mudam) — **feito em 17/11/2026**: `@HEAD` e produção
+//    estão byte-a-byte iguais;
 // 3. backlog de dados/conformidade: os 4 avisos do diagnóstico.
 //
 // **Não fazer ao retomar:** reabrir A0/A1/C30 (validados), começar A2/A4 sem

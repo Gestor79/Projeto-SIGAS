@@ -166,9 +166,10 @@
 // da produção (§3.3) — o robô ganhou o modo **`--exec`** (mesmo V1–V8 contra
 // o `/exec`), mas a execução exige token/sessão viva: a sessão do app expira
 // por **inatividade em 20 min** e token vencido cai na tela de login;
-// (b) subir esta documentação ao `@HEAD` e, com autorização, criar a **561**
-// e promovê-la (só comentários mudam); (c) até essa promoção o `@HEAD` fica à
-// frente da 560 apenas em documentação.
+// (b) esta documentação subiu ao `@HEAD` e a **561** foi criada e promovida
+// em seguida, então **`@HEAD` e produção estão byte-a-byte iguais** (a 560 é
+// só o código; a 561 acrescenta estes comentários); (c) nada mais pendente de
+// código neste ciclo.
 // Não reabrir A0/A1/C30: estão validados e provados. Não começar A2/A4 nem
 // A5 sem medição, nem paginação no servidor.
 //
@@ -198,9 +199,10 @@
 //
 // - Projeto: SIGAS — Gestão de Aquisição e Suprimentos de insumos de saúde
 // - Documento: AGENTS_SIGAS
-// - Versão do documento: 5.58 - **P1-1 PROMOVIDO — produção em `@560`**
-//   (17/11/2026). A1 (leitura por faixa a partir da coluna 1) e C30 (filtro de
-//   data no cliente, sem segunda leitura) estão **no ar**: versão 560 criada do
+// - Versão do documento: 5.58 - **P1-1 PROMOVIDO — produção em `@561`**
+//   (17/11/2026; a **560** é o código validado e a **561** acrescenta só estes
+//   comentários). A1 (leitura por faixa a partir da coluna 1) e C30 (filtro de
+//   data no cliente, sem segunda leitura) estão **no ar**: versão criada do
 //   `@HEAD` 18/18 SHA-256 e conteúdo da versão reconferido 18/18 antes do
 //   redeploy. Gates: NAV **10 casos · 106/106** (`NAV-10` 10/10), diagnóstico
 //   **24 ok / 4 avisos / 0 falhas** (`leit_guard` OK), suíte **41 casos ·
