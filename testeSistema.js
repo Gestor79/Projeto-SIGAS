@@ -400,7 +400,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.30';
+var TESTES_VERSAO = 'v1.31';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -414,6 +414,7 @@ var TESTES_MAPA_ERROS = {
   E_REGRA_STATUS: { causa: 'Regra única de status/saldo de BDPROCESSOS divergiu (C47/C49).', correcao: 'Conferir _pendStatusSaldo(recebida, saldo, statusEmpenho) e a trava; os 4 exemplos canônicos do proprietário são a régua.', arquivo: 'mdlicitados.js (_pendStatusSaldo)' },
   E_DATA: { causa: 'Filtro de data (C07) inclui/exclui lançamentos errados (limite do dia/timezone).', correcao: 'Conferir a normalização da data no servidor; testar 23h59 e virada de mês.', arquivo: 'mdlicitados.js (filtro de data)' },
   E_FILTRO_DATA: { causa: 'C30: filtro de data do cliente divergiu — voltou ao servidor (segunda leitura), parse com UTC ou limite do dia errado.', correcao: 'Manter filtrarPorDataCliente/_dataFiltroCliente em moduloLicitados.html sobre recebEm: parse local sem UTC, 00:00:00.000/23:59:59.999, nunca chamar filtrarRegistrosLicitados em aplicarFiltros e manter o contrato público do servidor. Runtime coberto pelo NAV-10.', arquivo: 'moduloLicitados.html (aplicarFiltros/filtrarPorDataCliente) / testesNavegador.html (NAV-10)' },
+  E_ESCRITA_LOTE: { causa: 'P1-2: escrita de recebimento voltou a gravar item a item (appendRow/setValue por linha) ou perdeu a validação atômica do lote.', correcao: 'Manter validação de todos os itens antes de qualquer escrita, cálculo em memória, 1 setValues em BDCAD-REC + 3 em BDPROCESSOS, formato @ do código e as regras C47/C49 (_pendStatusSaldo/_statusTravado).', arquivo: 'mdlicitados.js (_confirmarRecebimentoSemLock / recalcularAgregadosCodigoUnico)' },
   E_LOGS: { causa: 'Auditoria (C08) sem autoria/ciclo ou com formato quebrado.', correcao: 'Conferir o registro de log: usuário, ação, status e data no formato do contrato.', arquivo: 'uteis.js (registrarLog)' },
   E_TOKEN: { causa: 'Token/sessão inválido, expirado ou sem ciclo completo (C10/C13/C44).', correcao: 'Conferir registro/validação de sessão, expiração e dados do usuário no token.', arquivo: 'mdusuarios.js / uteis.js' },
   E_LOCK: { causa: 'Escrita sem passar pelo lock (_executarComLock/_...SemLock, C12) — gravação pode ser perdida.', correcao: 'Encaminhar a escrita pelo lock; a suíte segue a delegação e acusa helper inexistente.', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js' },
@@ -493,7 +494,8 @@ function testesCatalogo_() {
     { id: 'HTML-01', modulo: 'HTML_ARTEFATO_PATCH', nome: 'Artefato de patch ou conflito de merge nos HTMLs/JS (tela de testes travada em Carregando...)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'telaTestes.html / HTMLs / testeSistema.js (_artefatosPatchNoArquivo)', correcao: 'Remover o artefato: um "+" colado no codigo quebra o JavaScript do <script> inteiro e a tela fica presa em Carregando. Rodar node --check nos blocos <script> antes de publicar.', executar: testarHtmlArtefatoPatch }, { id: 'AVATAR-01', modulo: 'AVATAR_ADIADO_P0_6', nome: 'P0-6: avatar adiado (carga tardia, sem token, sem duplicidade, sessao antiga ignorada e fallback preservado)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_AVATAR', arquivo: 'menuPrincipal.html / moduloUsuarios.html / moduloLicitados.html / moduloFornecedores.html (sigasCarregarAvatarTopo)', cobre: [], correcao: 'Manter o avatar adiado nas 4 telas: carregar so depois da tela principal ficar pronta, nunca sem token, nunca duplicado, ignorar a resposta de uma sessao antiga e preservar o fallback visual. O comportamento em runtime e coberto pelo NAV-09.', executar: testarAvatarAdiadoP06 },
     { id: 'LEIT-01', modulo: 'LEITURA_COLUNAS_P1_1', nome: 'P1-1 (A0): leitura por colunas sem código morto — guard, índices COL_* e payload do contrato preservados', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'mdlicitados.js (listarRegistrosLicitados / filtrarRegistrosLicitados)', cobre: ['listarRegistrosLicitados', 'filtrarRegistrosLicitados'], correcao: 'Remover o resíduo do P1-1 revertido (identificadores inexistentes como parametros e _obterDoCacheLeitura) e nunca reintroduzi-lo; manter o guard exigirLeitura, as expressões de índice COL_* e o payload com as chaves do contrato na MESMA ordem.', executar: testarLeituraPorColunasP11 },
   { id: 'LEIT-02', modulo: 'LEITURA_COLUNAS_P1_1', nome: 'P1-1 (A1): leitura por faixa (coluna 1) — largura <= 4 (BDPROCESSOS) e <= 12 (BDLICITACOES) do fonte real, indices COL_* e payload equivalentes', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'mdlicitados.js (listarRegistrosLicitados)', cobre: ['listarRegistrosLicitados'], correcao: 'A1 conservador: faixa iniciada na coluna 1 com largura Math.max(COL_*)+1; índices d[i][COL_*] intocados; guardas ultima<2 e getMaxColumns()<largura; payload e assinatura inalterados.', executar: testarLeituraPorFaixaP11_A1 },
-    { id: 'FILTRO-01', modulo: 'FILTRO_DATA_CLIENTE_C30', nome: 'P1-1 (C30): filtro de data no cliente — sem segunda leitura no servidor, limites do dia e contrato preservado', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_FILTRO_DATA', arquivo: 'moduloLicitados.html (aplicarFiltros / filtrarPorDataCliente) / testesRunner.js', cobre: [], correcao: 'Manter o filtro de data no cliente (parse local sem UTC; 00:00:00.000/23:59:59.999) sobre allRegistros e nunca voltar ao servidor só pela data; filtrarRegistrosLicitados segue público como contrato.', executar: testarFiltroDataClienteC30 }
+    { id: 'FILTRO-01', modulo: 'FILTRO_DATA_CLIENTE_C30', nome: 'P1-1 (C30): filtro de data no cliente — sem segunda leitura no servidor, limites do dia e contrato preservado', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_FILTRO_DATA', arquivo: 'moduloLicitados.html (aplicarFiltros / filtrarPorDataCliente) / testesRunner.js', cobre: [], correcao: 'Manter o filtro de data no cliente (parse local sem UTC; 00:00:00.000/23:59:59.999) sobre allRegistros e nunca voltar ao servidor só pela data; filtrarRegistrosLicitados segue público como contrato.', executar: testarFiltroDataClienteC30 },
+    { id: 'ESCRITA-01', modulo: 'ESCRITA_LOTE_P1_2', nome: 'P1-2: escrita em lote no recebimento — sem appendRow/setValue por item, validação atômica, formato @ e regras C47/C49 preservadas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_ESCRITA_LOTE', arquivo: 'mdlicitados.js (_confirmarRecebimentoSemLock / recalcularAgregadosCodigoUnico)', cobre: ['confirmarRecebimento', 'recalcularAgregadosCodigoUnico'], correcao: 'Manter a validação de todos os itens antes de gravar, o cálculo em memória, setValues em lote, o formato @ do código e as regras _pendStatusSaldo/_statusTravado (C47/C49). Item inválido no meio do lote deve abortar sem gravação parcial.', executar: testarEscritaEmLoteP12 }
   ];
 }
 
@@ -1022,6 +1024,58 @@ function testarFiltroDataClienteC30(rel) {
   try { nav = String(HtmlService.createTemplateFromFile('testesNavegador').getRawContent() || ''); } catch (e3) { }
   _assert(nav.indexOf("id: 'NAV-10'") !== -1,
     'C30: testesNavegador.html deve ter o caso NAV-10 (runtime do filtro de data)', mod, rel);
+}
+
+/**
+ * P1-2 — TRAVA DE REGRESSÃO DA ESCRITA EM LOTE (performance, R14).
+ *
+ * `confirmarRecebimento` fazia ~3 chamadas de gravação POR ITEM (appendRow +
+ * setNumberFormat/setValue em BDCAD-REC, 3 setValue em BDPROCESSOS). Agora
+ * valida o lote inteiro antes de escrever (falha atômica) e grava em bloco.
+ * `recalcularAgregadosCodigoUnico` também deixou de usar setValue por linha.
+ *
+ * Este caso trava:
+ *   1) ESTÁTICO — nenhum appendRow/setValue por item no corpo da função;
+ *   2) ESTÁTICO — setValues presente, formato '@' do código preservado;
+ *   3) ESTÁTICO — regras de negócio C47/C49 intactas;
+ *   4) FUNCIONAL — fail-closed de escrita (C02) fora do editor.
+ */
+function testarEscritaEmLoteP12(rel) {
+  var mod = 'ESCRITA_LOTE_P1_2';
+  var srcConf = '', srcRec = '';
+  try { srcConf = Function.prototype.toString.call(_confirmarRecebimentoSemLock); } catch (e) { }
+  try { srcRec = Function.prototype.toString.call(recalcularAgregadosCodigoUnico); } catch (e) { }
+  _assert(!!srcConf, 'o fonte de _confirmarRecebimentoSemLock deve ser inspecionável', mod, rel);
+  _assert(!!srcRec, 'o fonte de recalcularAgregadosCodigoUnico deve ser inspecionável', mod, rel);
+
+  _assert(srcConf.indexOf('exigirSessao(token, PERMISSAO_COLAB)') !== -1,
+    'P1-2:confirmarRecebimento deve manter o guard exigirSessao(token, PERMISSAO_COLAB) (C02)', mod, rel);
+  _assert(srcConf.indexOf('shRec.appendRow') === -1,
+    'P1-2: BDCAD-REC não pode usar appendRow por item (deve gravar em lote)', mod, rel);
+  _assert(srcConf.indexOf('.setValues(linhasRec)') !== -1,
+    'P1-2: BDCAD-REC deve ser gravado com Um setValues em linhasRec', mod, rel);
+  _assert(srcConf.indexOf("setNumberFormat('@')") !== -1,
+    'P1-2: o formato de texto (@) da coluna CÓDIGO deve ser preservado', mod, rel);
+  _assert(srcConf.indexOf('_codKey(iv.codigoUnico)') !== -1 && srcConf.indexOf('_numBR(iv.recebido)') !== -1,
+    'P1-2: a validação de TODOS os itens (código + quantidade) deve acontecer antes de gravar', mod, rel);
+  _assert(srcConf.indexOf('Nenhum registro foi gravado') !== -1,
+    'P1-2: item inválido no meio do lote deve abortar com erro claro e sem gravação parcial', mod, rel);
+  _assert(srcConf.indexOf('_pendStatusSaldo(') !== -1 && srcConf.indexOf('_statusTravado(') !== -1,
+    'P1-2: as regras C47/C49 (saldo e trava pegajosa) devem ser preservadas', mod, rel);
+  _assert(srcConf.indexOf('.setValues(valores)') !== -1,
+    'P1-2: BDPROCESSOS deve ser atualizado em lote (setValues)', mod, rel);
+  _assert(srcRec.indexOf('.setValues(valores)') !== -1 && srcRec.indexOf('.setValue(') === -1,
+    'P1-2: recalcularAgregadosCodigoUnico não pode usar setValue por linha', mod, rel);
+  _assert(srcRec.indexOf('_statusTravado(') !== -1,
+    'P1-2: recalcularAgregadosCodigoUnico deve manter a trava C47/C49', mod, rel);
+
+  var ctx = _editorDoProprietario();
+  if (ctx && ctx.ok) {
+    _assert(true, 'SKIP runtime do editor: bypass de escrita do proprietário (C02) — o fail-closed real é validado no Web App e pelo SEGU-01', mod, rel);
+  } else {
+    var r = confirmarRecebimento({ itens: [{ codigoUnico: 'TESTE_P12_FALSO', recebido: 1 }] }, 'TOKEN_FALSO_P12_123456');
+    _assert(r && r.sucesso === false, 'P1-2: confirmarRecebimento com token falso deve falhar (fail-closed C02)', mod, rel);
+  }
 }
 
 function testarLogsC08(rel) {

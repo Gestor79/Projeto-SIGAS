@@ -539,14 +539,28 @@ function recalcularAgregadosCodigoUnico(codigo, token) {
       }
     }
     var dProc = shProc.getDataRange().getValues();
+    // ⚡ P1-2 — recálculo em lote: antes eram 3 setValue por linha; agora 3 setValues
+    // cobrindo todas as linhas do código (valores das linhas não tocadas preservados).
+    var linhasAlt = [], mapaAlt = {};
     for (var k = 1; k < dProc.length; k++) {
       if (_codKey(dProc[k][COL_PA_CODUNICO]) === cod) {
         var r = _pendStatusSaldo(dProc[k][COL_PA_QTD], soma, dProc[k][COL_PA_SALDOCANCELADO], dProc[k][COL_PA_STATUSEMP]);
         var curSt = String(dProc[k][COL_PA_STATUSENTREGA] || '').trim().toUpperCase();
         var stFin = _statusTravado(curSt, r.status);   // ✅ C47 trava (CANCELADO/SALDO CANCELADO)
-        shProc.getRange(k + 1, COL_PA_QTDRECEBIDA + 1).setValue(soma);
-        shProc.getRange(k + 1, COL_PA_QTDPENDENCIA + 1).setValue(r.pend);
-        shProc.getRange(k + 1, COL_PA_STATUSENTREGA + 1).setValue(stFin);
+        linhasAlt.push(k + 1);
+        mapaAlt[k + 1] = [soma, r.pend, stFin];
+      }
+    }
+    if (linhasAlt.length) {
+      var primeiro = linhasAlt[0], ultimo = linhasAlt[linhasAlt.length - 1];
+      var COLS = [COL_PA_QTDRECEBIDA, COL_PA_QTDPENDENCIA, COL_PA_STATUSENTREGA];
+      for (var ci = 0; ci < COLS.length; ci++) {
+        var col = COLS[ci], valores = [];
+        for (var rr = primeiro; rr <= ultimo; rr++) {
+          var v = mapaAlt[rr];
+          valores.push([v ? v[ci] : dProc[rr - 1][col]]);
+        }
+        shProc.getRange(primeiro, col + 1, valores.length, 1).setValues(valores);
       }
     }
   } catch (e) { Logger.log('recalcularAgregadosCodigoUnico: ' + e.message); }
@@ -1096,7 +1110,19 @@ function _confirmarRecebimentoSemLock(dados, token) {
     if (!shProc) return { sucesso: false, mensagem: 'Aba BDPROCESSOS não encontrada' };
     var itens = dados.itens || [];
     if (!itens.length) return { sucesso: false, mensagem: 'Nenhum item para receber.' };
-    // 1. GRAVA NA ABA BDCAD-REC
+
+    // ⚡ P1-2 (1/4) — validar TODO o lote ANTES de qualquer escrita.
+    // Um item inválido no meio do lote aborta a operação inteira (sem gravação parcial).
+    for (var v = 0; v < itens.length; v++) {
+      var iv = itens[v];
+      if (!_codKey(iv.codigoUnico) || _numBR(iv.recebido) <= 0) {
+        var msgInv = 'Item ' + (v + 1) + ' inválido (código único ou quantidade). Nenhum registro foi gravado.';
+        registrarLog('ERRO', ator, 'confirmarRecebimento', 'ERRO', msgInv, '');
+        return { sucesso: false, mensagem: msgInv };
+      }
+    }
+
+    // ⚡ P1-2 (2/4) — calcular TODAS as linhas de BDCAD-REC em memória.
     var dRec = shRec.getDataRange().getValues();
     var maxId = 0;
     for (var i = 1; i < dRec.length; i++) {
@@ -1108,11 +1134,11 @@ function _confirmarRecebimentoSemLock(dados, token) {
     var ano = hoje.getFullYear();
     var nid = maxId;
     var resumo = [];
+    var linhasRec = [];
     for (var k = 0; k < itens.length; k++) {
       var it = itens[k];
       nid++;
-      var linhaNova = shRec.getLastRow() + 1;
-      shRec.appendRow([
+      linhasRec.push([
         nid,
         it.codigoUnico || '',
         dados.fornecedor || '',
@@ -1128,35 +1154,59 @@ function _confirmarRecebimentoSemLock(dados, token) {
         ano,
         ''
       ]);
-      shRec.getRange(linhaNova, COL_REC_CODIGO + 1)
-           .setNumberFormat('@')
-           .setValue(it.codigoUnico || '');
       resumo.push(it.descricao + ' (QTD ' + it.recebido + ')');
     }
-    // 2. ATUALIZA A ABA BDPROCESSOS (incremental + SALDO CANCELADO + código EXATO)
+
+    // ⚡ P1-2 (3/4) — calcular TODAS as atualizações de BDPROCESSOS em memória.
+    // C49/R9 preservados: STATUS EMPENHO + _statusTravado (trava pegajosa).
     var dProc = shProc.getDataRange().getValues();
+    var atualProc = {};
     for (var j = 0; j < itens.length; j++) {
       var itAtual = itens[j];
       var codUnicoExato = _codKey(itAtual.codigoUnico);
       var qtdRecebidaAgora = _numBR(itAtual.recebido);
       if (!codUnicoExato || qtdRecebidaAgora <= 0) continue;
       for (var p = 1; p < dProc.length; p++) {
-        var codProcExato = _codKey(dProc[p][COL_PA_CODUNICO]);
-        if (codProcExato === codUnicoExato) {
+        if (_codKey(dProc[p][COL_PA_CODUNICO]) === codUnicoExato) {
           var qtdPedido = _numBR(dProc[p][COL_PA_QTD]);
           var recebidaAteAgora = _numBR(dProc[p][COL_PA_QTDRECEBIDA]);
           var saldoCanc = _numBR(dProc[p][COL_PA_SALDOCANCELADO]);
           var novaRecebida = recebidaAteAgora + qtdRecebidaAgora;
           var rPS = _pendStatusSaldo(qtdPedido, novaRecebida, saldoCanc, dProc[p][COL_PA_STATUSEMP]);
-          shProc.getRange(p + 1, COL_PA_QTDRECEBIDA + 1).setValue(novaRecebida);
-          shProc.getRange(p + 1, COL_PA_QTDPENDENCIA + 1).setValue(rPS.pend);
-          // ✅ C49/R9 — trava pegajosa: um recebimento novo nunca sobrescreve
-          // status CANCELADO/SALDO CANCELADO já gravado.
-          shProc.getRange(p + 1, COL_PA_STATUSENTREGA + 1).setValue(_statusTravado(String(dProc[p][COL_PA_STATUSENTREGA] || '').trim(), rPS.status));
+          atualProc[p + 1] = [
+            novaRecebida,
+            rPS.pend,
+            _statusTravado(String(dProc[p][COL_PA_STATUSENTREGA] || '').trim(), rPS.status)
+          ];
           break;
         }
       }
     }
+
+    // ⚡ P1-2 (4/4) — gravar em lote: 1 setValues em BDCAD-REC e 3 em BDPROCESSOS,
+    // independentemente da quantidade de itens (antes: ~3 chamadas por item).
+    var linhaInicial = shRec.getLastRow() + 1;
+    shRec.getRange(linhaInicial, COL_REC_CODIGO + 1, linhasRec.length, 1).setNumberFormat('@');
+    shRec.getRange(linhaInicial, 1, linhasRec.length, 14).setValues(linhasRec);
+
+    var chaves = Object.keys(atualProc);
+    if (chaves.length) {
+      var linhas = [];
+      for (var c = 0; c < chaves.length; c++) linhas.push(Number(chaves[c]));
+      linhas.sort(function (a, b) { return a - b; });
+      var primeiro = linhas[0], ultimo = linhas[linhas.length - 1];
+      var COLS = [COL_PA_QTDRECEBIDA, COL_PA_QTDPENDENCIA, COL_PA_STATUSENTREGA];
+      for (var ci = 0; ci < COLS.length; ci++) {
+        var col = COLS[ci];
+        var valores = [];
+        for (var r = primeiro; r <= ultimo; r++) {
+          var tri = atualProc[r];
+          valores.push([tri ? tri[ci] : dProc[r - 1][col]]);
+        }
+        shProc.getRange(primeiro, col + 1, valores.length, 1).setValues(valores);
+      }
+    }
+
     registrarLog('RECEBIMENTO_CONFIRMADO', ator, 'SISTEMA', 'SUCESSO', 'OF: ' + dados.numOF + ' | NF: ' + dados.nf + ' | Itens: ' + itens.length, resumo.join(' | '));
     return {
       sucesso: true,

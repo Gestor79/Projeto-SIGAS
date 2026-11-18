@@ -14,6 +14,43 @@
 //
 // # SIGAS — Memória de Correções
 //
+// ### ✅ PERFORMANCE / P1-2 — escrita em lote — **implementado localmente (18/11/2026), pendente validação no editor**
+//
+// > Autorização do proprietário em 18/11/2026 para concluir **todos** os ajustes de
+// > performance, inclusive reverter decisões registradas e promover ao deploy.
+// > Execução por lotes, nesta ordem: **P1-2 (este)** → P1-3 (fotos) → C28 (LOGS) →
+// > C29/paginação → A5 (remediçāo) → P2 (SPA/agregação).
+//
+// **O que mudou (`mdlicitados.js`):**
+// - `_confirmarRecebimentoSemLock`: (1) valida **todos** os itens antes de qualquer
+//   escrita — item sem código ou com quantidade ≤ 0 aborta o lote inteiro com erro
+//   claro e **zero gravações**; (2) calcula as 14 colunas de cada linha de
+//   `BDCAD-REC` em memória; (3) calcula as 3 atualizações de `BDPROCESSOS` em
+//   memória com `_pendStatusSaldo` + `_statusTravado` (C47/C49 intactos); (4) grava
+//   com **1 `setValues`** em BDCAD-REC + **3 `setValues`** em BDPROCESSOS (linhas
+//   não tocadas da faixa preservadas da matriz já lida). `setNumberFormat('@')` do
+//   CÓDIGO preservado; `appendRow`/`setValue` por item **eliminados**.
+// - `recalcularAgregadosCodigoUnico`: 3 `setValues` no lugar de 3 `setValue` por
+//   linha; mesma trava C47/C49.
+// - **Não há cache a invalidar:** `mapLic_v1`/`mapForn_v1` dependem de
+//   BDLICITAÇÕES/BDFORNECEDORES, não alterados por recebimento.
+//
+// **Prova local (harness Node/VM com o código real, antes × depois):**
+// - payload final de `BDCAD-REC`, `BDPROCESSOS` e retorno **byte a byte idênticos**
+//   em cenário com 3 itens (inclui CANCELADO e EXCEDENTE);
+// - chamadas de gravação: **ANTES 18** (3 `appendRow` + 3 `setNumberFormat` +
+//   12 `setValue`) → **DEPOIS 5** (1 `setNumberFormat` + 4 `setValues`);
+// - item inválido no meio do lote → `sucesso:false`, **0 gravações** (atômico).
+//
+// **Teste de regressão (R14):** `testeSistema.js` **v1.31**, caso **ESCRITA-01**
+// (módulo `ESCRITA_LOTE_P1_2`, 11 asserções): estático — sem `appendRow`/`setValue`
+// por item, `setValues` presente, formato `@`, validação atômica, guard C02,
+// `_pendStatusSaldo`/`_statusTravado` preservados; funcional — fail-closed de
+// escrita fora do editor. Código de erro `E_ESCRITA_LOTE`. Catálogo **41 → 42
+// casos**; contrato de públicas segue **103**. `node --check` OK, `git diff --check`
+// limpo. **Pendente:** suíte no editor (esperado **42 casos**), diagnóstico e fumaça
+// do fluxo de recebimento; **nenhum deploy ainda**.
+//
 // ### Fechamento operacional confirmado — 12/11/2026
 //
 // A fumaça pós-deploy da produção `@559` foi executada pelo proprietário sem
