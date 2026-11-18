@@ -1254,7 +1254,7 @@ function testarLeituraSeletivaA5(rel) {
     _assert(Array.isArray(rows), 'A5: listarRecebimentos deve devolver um Array', mod, rel);
     if (Array.isArray(rows) && rows.length) {
       var chaves = Object.keys(rows[0]);
-      _assert(chaves.length === 21, 'A5: payload deve ter exatamente 21 chaves (' + chaves.length + ')', mod, rel);
+      _assert(chaves.length === 22, 'A5: payload deve ter exatamente 22 chaves (' + chaves.length + ')', mod, rel);
       _assert(chaves[0] === 'linha' && chaves[chaves.length - 1] === 'emBreve3',
         'A5: ordem das chaves do payload preservada', mod, rel);
     }

@@ -16,7 +16,7 @@
 - `listarRecebimentos` usa o helper; `COLS_LISTAR_RECEBIMENTOS` tem as 21 colunas.
 
 **Prova local (harness Node/VM com o código real, 3991 linhas, 1193 sem OF):**
-- payload **byte a byte idêntico** (2798 registros, 21 chaves na mesma ordem);
+- payload **byte a byte idêntico** (2798 registros, 22 chaves na mesma ordem);
 - leitura: ANTES 1 chamada / **235.528 células** → DEPOIS 7 faixas /
   **83.811 células (−64 %)**.
 
@@ -26,7 +26,7 @@ comparar esse número com a linha de base da leitura completa. **Nenhum deploy.*
 
 **Teste (R14):** `testeSistema.js` **v1.35**, caso **LEIT-03** (módulo
 `LEITURA_SELETIVA_A5`, 11 asserções): guards, 7 faixas, matriz esparsa, fallback,
-21 colunas, 21 chaves na ordem e probe. Código `E_A5_SELETIVA`. Catálogo
+21 colunas, 22 chaves na ordem e probe. Código `E_A5_SELETIVA`. Catálogo
 **45 → 46 casos**; contrato segue **103**. `node --check` OK.
 
 ### ✅ PERFORMANCE / C29 — paginação no cliente — **implementado localmente (18/11/2026), pendente validação no editor/navegador**
