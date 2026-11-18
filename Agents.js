@@ -17,6 +17,42 @@
 //
 // --------------------------------------------------------------------------
 //
+// ## ✅ CONTINUIDADE 18/11/2026 — PERFORMANCE (5 lotes implementados localmente)
+//
+// Autorização do proprietário em 18/11/2026 para concluir TODOS os ajustes de
+// performance pendentes, inclusive reverter decisões registradas (A5) e
+// promover ao deploy após validação. Lotes executados nesta sessão (commits
+// 1a9bf5b, 464ce49, 9193bfb, 7920eff, 4ac8a74):
+//
+//   • P1-2 — ESCRITA EM LOTE (`mdlicitados.js`): validação atômica de todo o
+//     lote, cálculo em memória, 1 setValues em BDCAD-REC + 3 em BDPROCESSOS.
+//     Prova VM: payload idêntico; 18 → 5 chamadas de gravação. Teste ESCRITA-01.
+//   • P1-3 — FOTOS (`uteis.js`): getThumbnail() antes de getBlob() nas listas,
+//     forcarOriginal no preview, MIME allowlist + magic bytes + 2 MB no upload.
+//     Prova VM: original não é baixado; MIME inválido/>2 MB barrados sem Drive.
+//     Teste FOTO-02.
+//   • C28 — LOGS (`mdusuarios.js`): _janelaLogs_ lê só as últimas 2000 linhas
+//     (2 getRange, sem getDataRange) com filtro de 365 dias no payload.
+//     Prova VM: 5000 → 1990 linhas no payload, formato preservado. Teste LOGS-02.
+//   • C29 — PAGINAÇÃO (`moduloLicitados.html`): renderTabela renderiza 1000
+//     linhas por página, controles locais (zero google.script.run). Page size
+//     1000 mantém o filtro padrão de 621 linhas — smoke V1/V2 inalterado.
+//     Prova VM: 621/1000/1000/41 <tr>, zero chamadas ao servidor. Teste PAGINACAO-01.
+//   • A5 (reaberto) — LEITURA SELETIVA (`mdlicitados.js`): 21 colunas em 7
+//     faixas com matriz esparsa (índices COL_PA_* intactos). Prova VM: payload
+//     de 2798 registros byte a byte idêntico; 235.528 → 83.811 células (−64 %).
+//     ⚠️ Tempo REAL ainda por medir: 7 chamadas podem anular o ganho. O caso
+//     LEIT-03 registra probe no Logger. Teste LEIT-03.
+//
+// Suíte: TESTES_VERSAO v1.35, catálogo 41 → 46 casos, contrato de públicas 103.
+// Nenhuma função pública nova ⇒ config.js/diagnosticos.js intocados.
+// Gates PENDENTES (não executáveis por IA): testarSistemaCompleto() no editor
+// (esperado 46 casos), diagnosticarSistema() v4.24, NAV no /dev e robô smoke
+// V1–V8. Só depois deles: clasp version/update-deployment (produção @570).
+// P2 (SPA no iframe / agregação no servidor) fica FORA deste lote: é
+// replanejamento opcional (§5 do relatório de performance) e exige ciclo
+// próprio com validação de navegação/auth — não é "ajuste pendente".
+//
 // ## Estado de continuidade confirmado em 12/11/2026
 //
 // A fumaça pós-deploy da produção (`@559`) foi executada pelo proprietário sem
