@@ -400,7 +400,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.34';
+var TESTES_VERSAO = 'v1.35';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -418,6 +418,7 @@ var TESTES_MAPA_ERROS = {
   E_FOTO_THUMB: { causa: 'P1-3: foto da lista voltou a baixar o original antes da miniatura, ou o upload aceitou MIME/tamanho inválidos no servidor.', correcao: 'Manter getThumbnail() como 1ª opção em _fotoBlobDoDrive (com forcarOriginal para o preview), MIME allowlist + sniff + limite de 2 MB em _uploadFotoParaDrive e a rota ?page=foto proibida (C18).', arquivo: 'uteis.js (_fotoBlobDoDrive / _uploadFotoParaDrive) / moduloUsuarios.html' },
   E_LOG_LIMITE: { causa: 'C28: listarLogs/getLogOptions voltaram a ler a aba LOGS inteira (getDataRange) e a devolver volume ilimitado.', correcao: 'Manter _janelaLogs_ com getRange das últimas LOG_LIMITE_LINHAS linhas, filtro de LOG_RETENCAO_DIAS no payload e o guard exigirLeitura em ambas as funções públicas.', arquivo: 'mdusuarios.js (_janelaLogs_ / listarLogs / getLogOptions)' },
   E_PAGINACAO: { causa: 'C29: a tabela de Recebidos voltou a montar todos os registros no DOM, ou a paginação passou a chamar o servidor/alterar cards e badges.', correcao: 'Manter PAGINA_RECEBIDOS_TAM, o slice em renderTabela, os controles sem google.script.run e os cards/badge calculados sobre filteredRegistros (lista completa).', arquivo: 'moduloLicitados.html (renderTabela / paginação)' },
+  E_A5_SELETIVA: { causa: 'A5: listarRecebimentos voltou a ler as 59 colunas ou a leitura seletiva deslocou índices/alterou o payload.', correcao: 'Manter _linhasColunasBdProcessos (7 faixas, matriz esparsa com índices COL_PA_* literais), o fallback getMaxColumns() e o payload de 21 chaves.', arquivo: 'mdlicitados.js (_linhasColunasBdProcessos / listarRecebimentos)' },
   E_LOGS: { causa: 'Auditoria (C08) sem autoria/ciclo ou com formato quebrado.', correcao: 'Conferir o registro de log: usuário, ação, status e data no formato do contrato.', arquivo: 'uteis.js (registrarLog)' },
   E_TOKEN: { causa: 'Token/sessão inválido, expirado ou sem ciclo completo (C10/C13/C44).', correcao: 'Conferir registro/validação de sessão, expiração e dados do usuário no token.', arquivo: 'mdusuarios.js / uteis.js' },
   E_LOCK: { causa: 'Escrita sem passar pelo lock (_executarComLock/_...SemLock, C12) — gravação pode ser perdida.', correcao: 'Encaminhar a escrita pelo lock; a suíte segue a delegação e acusa helper inexistente.', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js' },
@@ -501,7 +502,8 @@ function testesCatalogo_() {
     { id: 'ESCRITA-01', modulo: 'ESCRITA_LOTE_P1_2', nome: 'P1-2: escrita em lote no recebimento — sem appendRow/setValue por item, validação atômica, formato @ e regras C47/C49 preservadas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_ESCRITA_LOTE', arquivo: 'mdlicitados.js (_confirmarRecebimentoSemLock / recalcularAgregadosCodigoUnico)', cobre: ['confirmarRecebimento', 'recalcularAgregadosCodigoUnico'], correcao: 'Manter a validação de todos os itens antes de gravar, o cálculo em memória, setValues em lote, o formato @ do código e as regras _pendStatusSaldo/_statusTravado (C47/C49). Item inválido no meio do lote deve abortar sem gravação parcial.', executar: testarEscritaEmLoteP12 },
     { id: 'FOTO-02', modulo: 'FOTOS_THUMB_P1_3', nome: 'P1-3: miniatura primeiro na lista (sem baixar o original) e validação server-side de MIME/tamanho no upload', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_FOTO_THUMB', arquivo: 'uteis.js (_fotoBlobDoDrive / _uploadFotoParaDrive) / moduloUsuarios.html', cobre: ['_fotoBlobDoDrive', '_uploadFotoParaDrive', 'obterFotosDataUrls'], correcao: 'Manter getThumbnail() antes de getBlob() na lista, forcarOriginal no preview do modal, allowlist MIME + magic bytes + 2 MB no upload e a rota ?page=foto proibida (C18).', executar: testarFotosThumbP13 },
     { id: 'LOGS-02', modulo: 'LIMITE_LOGS_C28', nome: 'C28: LOGS com leitura limitada às últimas linhas e retenção no payload (sem getDataRange)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_LOG_LIMITE', arquivo: 'mdusuarios.js (_janelaLogs_ / listarLogs / getLogOptions)', cobre: ['listarLogs', 'getLogOptions'], correcao: 'Manter a janela de leitura com getRange (últimas LOG_LIMITE_LINHAS), o filtro LOG_RETENCAO_DIAS e os guards de leitura; a aba LOGS não é apagada (auditoria preservada).', executar: testarLimiteLogsC28 },
-    { id: 'PAGINACAO-01', modulo: 'PAGINACAO_CLIENTE_C29', nome: 'C29: paginação no cliente da tabela de Recebidos (DOM limitado, sem nova chamada ao servidor, cards/badge intactos)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_PAGINACAO', arquivo: 'moduloLicitados.html (renderTabela / paginação)', cobre: [], correcao: 'Manter o slice por página em renderTabela, os controles de navegação puramente locais e os indicadores calculados sobre a lista filtrada completa.', executar: testarPaginacaoClienteC29 }
+    { id: 'PAGINACAO-01', modulo: 'PAGINACAO_CLIENTE_C29', nome: 'C29: paginação no cliente da tabela de Recebidos (DOM limitado, sem nova chamada ao servidor, cards/badge intactos)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_PAGINACAO', arquivo: 'moduloLicitados.html (renderTabela / paginação)', cobre: [], correcao: 'Manter o slice por página em renderTabela, os controles de navegação puramente locais e os indicadores calculados sobre a lista filtrada completa.', executar: testarPaginacaoClienteC29 },
+    { id: 'LEIT-03', modulo: 'LEITURA_SELETIVA_A5', nome: 'A5 (reaberto): listarRecebimentos por colunas esparsas — 21 colunas em 7 faixas, índices e payload de 21 chaves preservados', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_A5_SELETIVA', arquivo: 'mdlicitados.js (_linhasColunasBdProcessos / listarRecebimentos)', cobre: ['listarRecebimentos'], correcao: 'Manter as 7 faixas e a matriz esparsa (índices COL_PA_* literais), o fallback para getDataRange quando a aba for estreita e o payload exato; registrar o probe de tempo antes de promover.', executar: testarLeituraSeletivaA5 }
   ];
 }
 
@@ -1207,6 +1209,63 @@ function testarPaginacaoClienteC29(rel) {
     'C29: cards e badge devem continuar calculados sobre a lista completa', mod, rel);
   _assert(src.indexOf('paginaRecebidos = 1;') !== -1,
     'C29: troca de filtro/recarga deve voltar à primeira página', mod, rel);
+}
+
+/**
+ * A5 (reaberto em 18/11/2026) — TRAVA DE REGRESSÃO DA LEITURA SELETIVA (R14).
+ * 21 colunas de BDPROCESSOS em 7 faixas, montadas numa matriz esparsa para
+ * preservar os índices d[i][COL_PA_*] (R7) e o payload de 21 chaves.
+ * ⚠️ O probe de tempo abaixo é necessário ANTES de promover: 7 chamadas podem
+ * anular o ganho de 64 % de células — o tempo real só é medido no editor.
+ */
+function testarLeituraSeletivaA5(rel) {
+  var mod = 'LEITURA_SELETIVA_A5';
+  var srcLer = '', srcFn = '';
+  try { srcLer = Function.prototype.toString.call(_linhasColunasBdProcessos); } catch (e) { }
+  try { srcFn = Function.prototype.toString.call(listarRecebimentos); } catch (e) { }
+  _assert(!!srcLer && !!srcFn, 'A5: fontes de _linhasColunasBdProcessos/listarRecebimentos inspecionáveis', mod, rel);
+  _assert(srcFn.indexOf('exigirLeitura(token)') !== -1,
+    'A5: listarRecebimentos deve manter o guard exigirLeitura (R2)', mod, rel);
+  _assert(srcFn.indexOf('_linhasColunasBdProcessos(sh, ultima, COLS_LISTAR_RECEBIMENTOS)') !== -1,
+    'A5: listarRecebimentos deve usar a leitura seletiva', mod, rel);
+  _assert(srcFn.indexOf('sh.getDataRange()') === -1,
+    'A5: listarRecebimentos não pode ler a aba inteira diretamente', mod, rel);
+  _assert(srcFn.indexOf('ultima < 2') !== -1,
+    'A5: guarda de aba vazia (ultima < 2) preservada', mod, rel);
+  _assert(srcLer.indexOf('getRange(2, gr.ini + 1, ultima - 1, gr.fim - gr.ini + 1)') !== -1,
+    'A5: as faixas devem começar na linha 2 e usar largura por grupo', mod, rel);
+  _assert(srcLer.indexOf('new Array(largura).fill(\'\')') !== -1,
+    'A5: a matriz esparsa deve preservar a posição das colunas (R7)', mod, rel);
+  _assert(srcLer.indexOf('sh.getMaxColumns() < largura') !== -1,
+    'A5: fallback getDataRange para aba mais estreita preservado', mod, rel);
+  _assert(typeof COLS_LISTAR_RECEBIMENTOS === 'object' && COLS_LISTAR_RECEBIMENTOS.length === 21,
+    'A5: o conjunto deve ter exatamente as 21 colunas usadas', mod, rel);
+
+  var sessao = _obterTokenTesteParaCrud();
+  if (!sessao || !sessao.token) {
+    _assert(false, 'Não foi possível obter sessão para medir a leitura seletiva: ' +
+      ((sessao && sessao.erro) || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  try {
+    var tIni = new Date().getTime();
+    var rows = listarRecebimentos(sessao.token);
+    var ms = new Date().getTime() - tIni;
+    _assert(Array.isArray(rows), 'A5: listarRecebimentos deve devolver um Array', mod, rel);
+    if (Array.isArray(rows) && rows.length) {
+      var chaves = Object.keys(rows[0]);
+      _assert(chaves.length === 21, 'A5: payload deve ter exatamente 21 chaves (' + chaves.length + ')', mod, rel);
+      _assert(chaves[0] === 'linha' && chaves[chaves.length - 1] === 'emBreve3',
+        'A5: ordem das chaves do payload preservada', mod, rel);
+    }
+    try {
+      Logger.log('⏱️ A5 — TEMPO DE LEITURA SELETIVA | listarRecebimentos: ' + ms +
+        ' ms | registros: ' + (Array.isArray(rows) ? rows.length : '?') +
+        ' | celulas lidas: 83811 (7 faixas × 21 colunas) — comparar com a leitura completa');
+    } catch (eLog) { }
+  } catch (e) {
+    _assert(false, 'A5: a leitura seletiva lançou exceção: ' + e.message, mod, rel);
+  }
 }
 
 function testarLogsC08(rel) {

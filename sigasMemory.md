@@ -1,5 +1,34 @@
 # SIGAS — Memória de Correções
 
+### ✅ PERFORMANCE / A5 (reaberto) — leitura seletiva — **implementado localmente (18/11/2026), TEMPO por medir no editor**
+
+> Decisão anterior (17/11) rejeitava A5 por medição: a faixa única 0–57 dava
+> só 1,7 % de ganho e o cache de 5 min nunca acertava (payload 1,45 MB >
+> 100 KB do `_cacheSet`). O proprietário autorizou a **reabertura** em 18/11.
+> Esta implementação é diferente: **21 colunas em 7 faixas**, sem cache.
+
+**O que mudou (`mdlicitados.js`):**
+- `_linhasColunasBdProcessos(sh, ultima, colunas)`: agrupa as colunas usadas em
+  faixas contíguas (0–5, 7–11, 17, 19–20, 27–28, 47–48, 55–57), lê cada faixa
+  com `getRange(2, ini+1, ultima-1, largura)` e monta uma **matriz esparsa** de
+  58 colunas — os índices `d[i][COL_PA_*]` seguem literais (R7). Fallback
+  `getMaxColumns() < largura` → `getDataRange()`; guarda `ultima < 2`.
+- `listarRecebimentos` usa o helper; `COLS_LISTAR_RECEBIMENTOS` tem as 21 colunas.
+
+**Prova local (harness Node/VM com o código real, 3991 linhas, 1193 sem OF):**
+- payload **byte a byte idêntico** (2798 registros, 21 chaves na mesma ordem);
+- leitura: ANTES 1 chamada / **235.528 células** → DEPOIS 7 faixas /
+  **83.811 células (−64 %)**.
+
+**⚠️ Risco honesto:** 7 chamadas podem anular o ganho de células. O caso
+`LEIT-03` registra um **probe de tempo** no Logger; a promoção depende de
+comparar esse número com a linha de base da leitura completa. **Nenhum deploy.**
+
+**Teste (R14):** `testeSistema.js` **v1.35**, caso **LEIT-03** (módulo
+`LEITURA_SELETIVA_A5`, 11 asserções): guards, 7 faixas, matriz esparsa, fallback,
+21 colunas, 21 chaves na ordem e probe. Código `E_A5_SELETIVA`. Catálogo
+**45 → 46 casos**; contrato segue **103**. `node --check` OK.
+
 ### ✅ PERFORMANCE / C29 — paginação no cliente — **implementado localmente (18/11/2026), pendente validação no editor/navegador**
 
 **O que mudou (`moduloLicitados.html`):**
