@@ -1224,15 +1224,26 @@ return false;
 }
 function _uploadFotoParaDrive(email, base64, mime, nomeOriginal) {
 if (!base64 || !mime) return null;
-var folder = DriveApp.getFolderById(ID_PASTA_FOTOS_DRIVE);
+// ⚡ P1-3 — validação SERVER-SIDE de MIME e tamanho (o cliente já valida, mas
+// google.script.run é chamada pública: nunca confiar apenas no navegador).
+var mimeNorm = String(mime).toLowerCase().split(';')[0].trim();
+if (mimeNorm === 'image/jpg') mimeNorm = 'image/jpeg';
+var MIME_OK = { 'image/jpeg': true, 'image/png': true, 'image/gif': true, 'image/webp': true };
+if (!MIME_OK[mimeNorm]) return null;
+var bytes;
+try { bytes = Utilities.base64Decode(base64); } catch (e) { return null; }
+if (!bytes || !bytes.length || bytes.length > 2 * 1024 * 1024) return null;
+var sniff = _fotoSniffMime(bytes);
+if (!MIME_OK[sniff]) return null;
+if (sniff !== mimeNorm) mimeNorm = sniff; // ✅ magic bytes são a autoridade
 var ext = 'jpg';
-if (mime.indexOf('png') >= 0) ext = 'png';
-else if (mime.indexOf('gif') >= 0) ext = 'gif';
-else if (mime.indexOf('webp') >= 0) ext = 'webp';
+if (mimeNorm.indexOf('png') >= 0) ext = 'png';
+else if (mimeNorm.indexOf('gif') >= 0) ext = 'gif';
+else if (mimeNorm.indexOf('webp') >= 0) ext = 'webp';
+var folder = DriveApp.getFolderById(ID_PASTA_FOTOS_DRIVE);
 var emailSeguro = String(email || 'sem-email').replace(/[^a-zA-Z0-9._-]/g, '_');
 var nomeArquivo = 'USER_' + emailSeguro + '_' + new Date().getTime() + '.' + ext;
-var bytes = Utilities.base64Decode(base64);
-var blob = Utilities.newBlob(bytes, mime, nomeArquivo);
+var blob = Utilities.newBlob(bytes, mimeNorm, nomeArquivo);
 var file = folder.createFile(blob);
 return file.getId(); // ✅ v1.7: salva só o ID; a URL servível é montada na leitura
 }
@@ -1339,17 +1350,31 @@ var bytes = blob.getBytes();
 var mime = _fotoSniffMime(bytes); // ✅ nunca confia em getContentType()
 return 'data:' + mime + ';base64,' + Utilities.base64Encode(bytes);
 }
-function _fotoBlobDoDrive(id, preferThumbnail) {
+function _fotoBlobDoDrive(id, preferThumbnail, forcarOriginal) {
 try {
 var file = DriveApp.getFileById(id);
-var blob = file.getBlob(); // original: mime garantido pelo upload
-var du = _fotoBlobParaDataUrl(blob);
-if (du.length > 400000 && preferThumbnail) {
+// ⚡ P1-3 — miniatura PRIMEIRO: antes o blob original era baixado e convertido
+// em Base64 para só então (se > 400 KB) tentar getThumbnail(). Com listas de
+// usuários isso baixava a foto inteira de todos. Agora a miniatura é a 1ª
+// opção (≤ 200 KB de data URL) e o original só é lido se não houver miniatura.
+// `forcarOriginal` preserva a qualidade do preview do modal (obterFotoDataUrlPorId).
+if (preferThumbnail && !forcarOriginal) {
 var th = null;
 try { th = file.getThumbnail(); } catch (e) { th = null; }
 if (th) {
-var du2 = _fotoBlobParaDataUrl(th); // mime sniffado nos magic bytes
-if (du2.length <= 400000) return th;
+var duT = _fotoBlobParaDataUrl(th);
+if (duT.length > 0 && duT.length <= 200000) return th;
+}
+}
+var blob = file.getBlob(); // original: mime garantido pelo upload
+if (!preferThumbnail || forcarOriginal) return blob;
+var du = _fotoBlobParaDataUrl(blob);
+if (du.length > 400000) {
+var th2 = null;
+try { th2 = file.getThumbnail(); } catch (e) { th2 = null; }
+if (th2) {
+var du2 = _fotoBlobParaDataUrl(th2); // mime sniffado nos magic bytes
+if (du2.length <= 400000) return th2;
 }
 }
 return blob;
@@ -1385,7 +1410,7 @@ var u = buscarUsuarioPorId(idUsuario, token);
 if (!u) return { sucesso: false, foto: '' };
 var id = _extrairIdDriveDeUrl(u.foto);
 if (!id) return { sucesso: true, foto: '' };
-var blob = _fotoBlobDoDrive(id, true);
+var blob = _fotoBlobDoDrive(id, true, true); // preview do modal: qualidade original
 if (!blob) return { sucesso: true, foto: '' };
 var du = _fotoBlobParaDataUrl(blob);
 if (du.length > 400000) return { sucesso: true, foto: '' };

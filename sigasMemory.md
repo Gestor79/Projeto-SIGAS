@@ -1,5 +1,34 @@
 # SIGAS — Memória de Correções
 
+### ✅ PERFORMANCE / P1-3 — fotos/thumbnails — **implementado localmente (18/11/2026), pendente validação no editor**
+
+**O que mudou (`uteis.js`):**
+- `_fotoBlobDoDrive(id, preferThumbnail, forcarOriginal)`: `getThumbnail()` passou
+  a ser a **primeira** opção (data URL ≤ 200 KB) — antes o blob **original** era
+  baixado e convertido em Base64 para só então (se > 400 KB) tentar a miniatura.
+  Com a lista de 9 usuários isso baixava ~9 originais de até 400 KB por abertura
+  da tela. Novo parâmetro `forcarOriginal` preserva a qualidade do **preview do
+  modal** (`obterFotoDataUrlPorId`); avatar e lista usam miniatura.
+- `_uploadFotoParaDrive`: validação **server-side** de MIME (allowlist
+  jpeg/png/gif/webp + `_fotoSniffMime` por magic bytes) e tamanho (≤ 2 MB),
+  decodificando **antes** de tocar no Drive (sem arquivo órfão). O cliente já
+  validava; agora a chamada pública `google.script.run` também.
+- Coluna FOTO continua com **ID puro**; rota `?page=foto` continua proibida (C18).
+
+**Prova local (harness Node/VM com o código real, antes × depois):**
+- ANTES: `getBlob` → `getThumbnail`; DEPOIS: **só `getThumbnail`** (original não
+  é baixado); com `forcarOriginal`: só `getBlob`;
+- MIME inválido e >2 MB → `null` com **zero** chamadas ao Drive; PNG válido →
+  arquivo criado com `image/png`.
+
+**Teste (R14):** `testeSistema.js` **v1.32**, caso **FOTO-02** (módulo
+`FOTOS_THUMB_P1_3`, 12 asserções): miniatura antes do original, `forcarOriginal`
+no modal, allowlist + sniff + 2 MB, decodificação antes do Drive, rota de foto
+proibida e rejeição funcional de MIME inválido. Código `E_FOTO_THUMB`. Catálogo
+**42 → 43 casos**; contrato de públicas segue **103** (nenhuma função nova).
+`node --check` OK. **Pendente:** suíte no editor, diagnóstico e fumaça do fluxo
+de fotos; **nenhum deploy ainda**.
+
 ### ✅ PERFORMANCE / P1-2 — escrita em lote — **implementado localmente (18/11/2026), pendente validação no editor**
 
 > Autorização do proprietário em 18/11/2026 para concluir **todos** os ajustes de

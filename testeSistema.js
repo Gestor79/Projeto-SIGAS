@@ -400,7 +400,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.31';
+var TESTES_VERSAO = 'v1.32';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -415,6 +415,7 @@ var TESTES_MAPA_ERROS = {
   E_DATA: { causa: 'Filtro de data (C07) inclui/exclui lançamentos errados (limite do dia/timezone).', correcao: 'Conferir a normalização da data no servidor; testar 23h59 e virada de mês.', arquivo: 'mdlicitados.js (filtro de data)' },
   E_FILTRO_DATA: { causa: 'C30: filtro de data do cliente divergiu — voltou ao servidor (segunda leitura), parse com UTC ou limite do dia errado.', correcao: 'Manter filtrarPorDataCliente/_dataFiltroCliente em moduloLicitados.html sobre recebEm: parse local sem UTC, 00:00:00.000/23:59:59.999, nunca chamar filtrarRegistrosLicitados em aplicarFiltros e manter o contrato público do servidor. Runtime coberto pelo NAV-10.', arquivo: 'moduloLicitados.html (aplicarFiltros/filtrarPorDataCliente) / testesNavegador.html (NAV-10)' },
   E_ESCRITA_LOTE: { causa: 'P1-2: escrita de recebimento voltou a gravar item a item (appendRow/setValue por linha) ou perdeu a validação atômica do lote.', correcao: 'Manter validação de todos os itens antes de qualquer escrita, cálculo em memória, 1 setValues em BDCAD-REC + 3 em BDPROCESSOS, formato @ do código e as regras C47/C49 (_pendStatusSaldo/_statusTravado).', arquivo: 'mdlicitados.js (_confirmarRecebimentoSemLock / recalcularAgregadosCodigoUnico)' },
+  E_FOTO_THUMB: { causa: 'P1-3: foto da lista voltou a baixar o original antes da miniatura, ou o upload aceitou MIME/tamanho inválidos no servidor.', correcao: 'Manter getThumbnail() como 1ª opção em _fotoBlobDoDrive (com forcarOriginal para o preview), MIME allowlist + sniff + limite de 2 MB em _uploadFotoParaDrive e a rota ?page=foto proibida (C18).', arquivo: 'uteis.js (_fotoBlobDoDrive / _uploadFotoParaDrive) / moduloUsuarios.html' },
   E_LOGS: { causa: 'Auditoria (C08) sem autoria/ciclo ou com formato quebrado.', correcao: 'Conferir o registro de log: usuário, ação, status e data no formato do contrato.', arquivo: 'uteis.js (registrarLog)' },
   E_TOKEN: { causa: 'Token/sessão inválido, expirado ou sem ciclo completo (C10/C13/C44).', correcao: 'Conferir registro/validação de sessão, expiração e dados do usuário no token.', arquivo: 'mdusuarios.js / uteis.js' },
   E_LOCK: { causa: 'Escrita sem passar pelo lock (_executarComLock/_...SemLock, C12) — gravação pode ser perdida.', correcao: 'Encaminhar a escrita pelo lock; a suíte segue a delegação e acusa helper inexistente.', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js' },
@@ -495,7 +496,8 @@ function testesCatalogo_() {
     { id: 'LEIT-01', modulo: 'LEITURA_COLUNAS_P1_1', nome: 'P1-1 (A0): leitura por colunas sem código morto — guard, índices COL_* e payload do contrato preservados', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'mdlicitados.js (listarRegistrosLicitados / filtrarRegistrosLicitados)', cobre: ['listarRegistrosLicitados', 'filtrarRegistrosLicitados'], correcao: 'Remover o resíduo do P1-1 revertido (identificadores inexistentes como parametros e _obterDoCacheLeitura) e nunca reintroduzi-lo; manter o guard exigirLeitura, as expressões de índice COL_* e o payload com as chaves do contrato na MESMA ordem.', executar: testarLeituraPorColunasP11 },
   { id: 'LEIT-02', modulo: 'LEITURA_COLUNAS_P1_1', nome: 'P1-1 (A1): leitura por faixa (coluna 1) — largura <= 4 (BDPROCESSOS) e <= 12 (BDLICITACOES) do fonte real, indices COL_* e payload equivalentes', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'mdlicitados.js (listarRegistrosLicitados)', cobre: ['listarRegistrosLicitados'], correcao: 'A1 conservador: faixa iniciada na coluna 1 com largura Math.max(COL_*)+1; índices d[i][COL_*] intocados; guardas ultima<2 e getMaxColumns()<largura; payload e assinatura inalterados.', executar: testarLeituraPorFaixaP11_A1 },
     { id: 'FILTRO-01', modulo: 'FILTRO_DATA_CLIENTE_C30', nome: 'P1-1 (C30): filtro de data no cliente — sem segunda leitura no servidor, limites do dia e contrato preservado', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_FILTRO_DATA', arquivo: 'moduloLicitados.html (aplicarFiltros / filtrarPorDataCliente) / testesRunner.js', cobre: [], correcao: 'Manter o filtro de data no cliente (parse local sem UTC; 00:00:00.000/23:59:59.999) sobre allRegistros e nunca voltar ao servidor só pela data; filtrarRegistrosLicitados segue público como contrato.', executar: testarFiltroDataClienteC30 },
-    { id: 'ESCRITA-01', modulo: 'ESCRITA_LOTE_P1_2', nome: 'P1-2: escrita em lote no recebimento — sem appendRow/setValue por item, validação atômica, formato @ e regras C47/C49 preservadas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_ESCRITA_LOTE', arquivo: 'mdlicitados.js (_confirmarRecebimentoSemLock / recalcularAgregadosCodigoUnico)', cobre: ['confirmarRecebimento', 'recalcularAgregadosCodigoUnico'], correcao: 'Manter a validação de todos os itens antes de gravar, o cálculo em memória, setValues em lote, o formato @ do código e as regras _pendStatusSaldo/_statusTravado (C47/C49). Item inválido no meio do lote deve abortar sem gravação parcial.', executar: testarEscritaEmLoteP12 }
+    { id: 'ESCRITA-01', modulo: 'ESCRITA_LOTE_P1_2', nome: 'P1-2: escrita em lote no recebimento — sem appendRow/setValue por item, validação atômica, formato @ e regras C47/C49 preservadas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_ESCRITA_LOTE', arquivo: 'mdlicitados.js (_confirmarRecebimentoSemLock / recalcularAgregadosCodigoUnico)', cobre: ['confirmarRecebimento', 'recalcularAgregadosCodigoUnico'], correcao: 'Manter a validação de todos os itens antes de gravar, o cálculo em memória, setValues em lote, o formato @ do código e as regras _pendStatusSaldo/_statusTravado (C47/C49). Item inválido no meio do lote deve abortar sem gravação parcial.', executar: testarEscritaEmLoteP12 },
+    { id: 'FOTO-02', modulo: 'FOTOS_THUMB_P1_3', nome: 'P1-3: miniatura primeiro na lista (sem baixar o original) e validação server-side de MIME/tamanho no upload', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_FOTO_THUMB', arquivo: 'uteis.js (_fotoBlobDoDrive / _uploadFotoParaDrive) / moduloUsuarios.html', cobre: ['_fotoBlobDoDrive', '_uploadFotoParaDrive', 'obterFotosDataUrls'], correcao: 'Manter getThumbnail() antes de getBlob() na lista, forcarOriginal no preview do modal, allowlist MIME + magic bytes + 2 MB no upload e a rota ?page=foto proibida (C18).', executar: testarFotosThumbP13 }
   ];
 }
 
@@ -1076,6 +1078,52 @@ function testarEscritaEmLoteP12(rel) {
     var r = confirmarRecebimento({ itens: [{ codigoUnico: 'TESTE_P12_FALSO', recebido: 1 }] }, 'TOKEN_FALSO_P12_123456');
     _assert(r && r.sucesso === false, 'P1-2: confirmarRecebimento com token falso deve falhar (fail-closed C02)', mod, rel);
   }
+}
+
+/**
+ * P1-3 — TRAVA DE REGRESSÃO DE FOTOS/THUMBNAILS (R14).
+ * Antes, obterFotosDataUrls baixava o blob ORIGINAL de cada usuário e só
+ * tentava getThumbnail() se o data URL passasse de 400 KB. Agora a miniatura
+ * é a PRIMEIRA opção nas listagens e o upload valida MIME/tamanho no servidor.
+ */
+function testarFotosThumbP13(rel) {
+  var mod = 'FOTOS_THUMB_P1_3';
+  var srcBlob = '', srcUp = '', srcLista = '';
+  try { srcBlob = Function.prototype.toString.call(_fotoBlobDoDrive); } catch (e) { }
+  try { srcUp = Function.prototype.toString.call(_uploadFotoParaDrive); } catch (e) { }
+  try { srcLista = Function.prototype.toString.call(obterFotosDataUrls); } catch (e) { }
+  _assert(!!srcBlob && !!srcUp && !!srcLista, 'P1-3: fontes das funções de foto devem ser inspecionáveis', mod, rel);
+
+  var iThumb = srcBlob.indexOf('getThumbnail()'), iBlob = srcBlob.indexOf('getBlob()');
+  _assert(iThumb !== -1 && iBlob !== -1 && iThumb < iBlob,
+    'P1-3: getThumbnail() deve vir ANTES de getBlob() (miniatura primeiro)', mod, rel);
+  _assert(srcBlob.indexOf('forcarOriginal') !== -1,
+    'P1-3: forcarOriginal deve preservar a qualidade do preview do modal', mod, rel);
+  _assert(Function.prototype.toString.call(obterFotoDataUrlPorId).indexOf('_fotoBlobDoDrive(id, true, true)') !== -1,
+    'P1-3: o preview do modal deve pedir a imagem original', mod, rel);
+  _assert(srcLista.indexOf('_fotoBlobDoDrive(id, true)') !== -1,
+    'P1-3: a lista de usuários deve usar miniaturas', mod, rel);
+
+  _assert(srcUp.indexOf("'image/jpeg': true") !== -1 && srcUp.indexOf("'image/png': true") !== -1 &&
+    srcUp.indexOf('image/webp') !== -1,
+    'P1-3: o upload deve ter allowlist de MIME no servidor', mod, rel);
+  _assert(srcUp.indexOf('_fotoSniffMime(bytes)') !== -1,
+    'P1-3: o MIME declarado não pode ser a autoridade (usar magic bytes)', mod, rel);
+  _assert(srcUp.indexOf('2 * 1024 * 1024') !== -1,
+    'P1-3: o upload deve limitar o tamanho a 2 MB no servidor', mod, rel);
+  var iDecode = srcUp.indexOf('base64Decode'), iDrive = srcUp.indexOf('DriveApp');
+  _assert(iDecode !== -1 && iDrive !== -1 && iDecode < iDrive,
+    'P1-3: decodificar/validar antes de tocar no Drive (sem arquivo órfão)', mod, rel);
+
+  // FUNCIONAL: MIME inválido é rejeitado ANTES de qualquer chamada ao Drive.
+  var png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  var rejeitado = _uploadFotoParaDrive('teste_p13@sigas.local', png, 'application/x-msdownload', 'virus.exe');
+  _assert(rejeitado === null, 'P1-3: MIME não-imagem deve ser rejeitado no servidor (não confiar no cliente)', mod, rel);
+
+  var cfgSrc = '';
+  try { cfgSrc = Function.prototype.toString.call(doGet); } catch (e2) { }
+  _assert(cfgSrc.indexOf("page === 'foto'") === -1,
+    'P1-3/C18: a rota ?page=foto não pode ser reintroduzida', mod, rel);
 }
 
 function testarLogsC08(rel) {
