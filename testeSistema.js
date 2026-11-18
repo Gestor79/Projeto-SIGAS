@@ -400,7 +400,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.32';
+var TESTES_VERSAO = 'v1.33';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -416,6 +416,7 @@ var TESTES_MAPA_ERROS = {
   E_FILTRO_DATA: { causa: 'C30: filtro de data do cliente divergiu — voltou ao servidor (segunda leitura), parse com UTC ou limite do dia errado.', correcao: 'Manter filtrarPorDataCliente/_dataFiltroCliente em moduloLicitados.html sobre recebEm: parse local sem UTC, 00:00:00.000/23:59:59.999, nunca chamar filtrarRegistrosLicitados em aplicarFiltros e manter o contrato público do servidor. Runtime coberto pelo NAV-10.', arquivo: 'moduloLicitados.html (aplicarFiltros/filtrarPorDataCliente) / testesNavegador.html (NAV-10)' },
   E_ESCRITA_LOTE: { causa: 'P1-2: escrita de recebimento voltou a gravar item a item (appendRow/setValue por linha) ou perdeu a validação atômica do lote.', correcao: 'Manter validação de todos os itens antes de qualquer escrita, cálculo em memória, 1 setValues em BDCAD-REC + 3 em BDPROCESSOS, formato @ do código e as regras C47/C49 (_pendStatusSaldo/_statusTravado).', arquivo: 'mdlicitados.js (_confirmarRecebimentoSemLock / recalcularAgregadosCodigoUnico)' },
   E_FOTO_THUMB: { causa: 'P1-3: foto da lista voltou a baixar o original antes da miniatura, ou o upload aceitou MIME/tamanho inválidos no servidor.', correcao: 'Manter getThumbnail() como 1ª opção em _fotoBlobDoDrive (com forcarOriginal para o preview), MIME allowlist + sniff + limite de 2 MB em _uploadFotoParaDrive e a rota ?page=foto proibida (C18).', arquivo: 'uteis.js (_fotoBlobDoDrive / _uploadFotoParaDrive) / moduloUsuarios.html' },
+  E_LOG_LIMITE: { causa: 'C28: listarLogs/getLogOptions voltaram a ler a aba LOGS inteira (getDataRange) e a devolver volume ilimitado.', correcao: 'Manter _janelaLogs_ com getRange das últimas LOG_LIMITE_LINHAS linhas, filtro de LOG_RETENCAO_DIAS no payload e o guard exigirLeitura em ambas as funções públicas.', arquivo: 'mdusuarios.js (_janelaLogs_ / listarLogs / getLogOptions)' },
   E_LOGS: { causa: 'Auditoria (C08) sem autoria/ciclo ou com formato quebrado.', correcao: 'Conferir o registro de log: usuário, ação, status e data no formato do contrato.', arquivo: 'uteis.js (registrarLog)' },
   E_TOKEN: { causa: 'Token/sessão inválido, expirado ou sem ciclo completo (C10/C13/C44).', correcao: 'Conferir registro/validação de sessão, expiração e dados do usuário no token.', arquivo: 'mdusuarios.js / uteis.js' },
   E_LOCK: { causa: 'Escrita sem passar pelo lock (_executarComLock/_...SemLock, C12) — gravação pode ser perdida.', correcao: 'Encaminhar a escrita pelo lock; a suíte segue a delegação e acusa helper inexistente.', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js' },
@@ -497,7 +498,8 @@ function testesCatalogo_() {
   { id: 'LEIT-02', modulo: 'LEITURA_COLUNAS_P1_1', nome: 'P1-1 (A1): leitura por faixa (coluna 1) — largura <= 4 (BDPROCESSOS) e <= 12 (BDLICITACOES) do fonte real, indices COL_* e payload equivalentes', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTRATO', arquivo: 'mdlicitados.js (listarRegistrosLicitados)', cobre: ['listarRegistrosLicitados'], correcao: 'A1 conservador: faixa iniciada na coluna 1 com largura Math.max(COL_*)+1; índices d[i][COL_*] intocados; guardas ultima<2 e getMaxColumns()<largura; payload e assinatura inalterados.', executar: testarLeituraPorFaixaP11_A1 },
     { id: 'FILTRO-01', modulo: 'FILTRO_DATA_CLIENTE_C30', nome: 'P1-1 (C30): filtro de data no cliente — sem segunda leitura no servidor, limites do dia e contrato preservado', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_FILTRO_DATA', arquivo: 'moduloLicitados.html (aplicarFiltros / filtrarPorDataCliente) / testesRunner.js', cobre: [], correcao: 'Manter o filtro de data no cliente (parse local sem UTC; 00:00:00.000/23:59:59.999) sobre allRegistros e nunca voltar ao servidor só pela data; filtrarRegistrosLicitados segue público como contrato.', executar: testarFiltroDataClienteC30 },
     { id: 'ESCRITA-01', modulo: 'ESCRITA_LOTE_P1_2', nome: 'P1-2: escrita em lote no recebimento — sem appendRow/setValue por item, validação atômica, formato @ e regras C47/C49 preservadas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_ESCRITA_LOTE', arquivo: 'mdlicitados.js (_confirmarRecebimentoSemLock / recalcularAgregadosCodigoUnico)', cobre: ['confirmarRecebimento', 'recalcularAgregadosCodigoUnico'], correcao: 'Manter a validação de todos os itens antes de gravar, o cálculo em memória, setValues em lote, o formato @ do código e as regras _pendStatusSaldo/_statusTravado (C47/C49). Item inválido no meio do lote deve abortar sem gravação parcial.', executar: testarEscritaEmLoteP12 },
-    { id: 'FOTO-02', modulo: 'FOTOS_THUMB_P1_3', nome: 'P1-3: miniatura primeiro na lista (sem baixar o original) e validação server-side de MIME/tamanho no upload', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_FOTO_THUMB', arquivo: 'uteis.js (_fotoBlobDoDrive / _uploadFotoParaDrive) / moduloUsuarios.html', cobre: ['_fotoBlobDoDrive', '_uploadFotoParaDrive', 'obterFotosDataUrls'], correcao: 'Manter getThumbnail() antes de getBlob() na lista, forcarOriginal no preview do modal, allowlist MIME + magic bytes + 2 MB no upload e a rota ?page=foto proibida (C18).', executar: testarFotosThumbP13 }
+    { id: 'FOTO-02', modulo: 'FOTOS_THUMB_P1_3', nome: 'P1-3: miniatura primeiro na lista (sem baixar o original) e validação server-side de MIME/tamanho no upload', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_FOTO_THUMB', arquivo: 'uteis.js (_fotoBlobDoDrive / _uploadFotoParaDrive) / moduloUsuarios.html', cobre: ['_fotoBlobDoDrive', '_uploadFotoParaDrive', 'obterFotosDataUrls'], correcao: 'Manter getThumbnail() antes de getBlob() na lista, forcarOriginal no preview do modal, allowlist MIME + magic bytes + 2 MB no upload e a rota ?page=foto proibida (C18).', executar: testarFotosThumbP13 },
+    { id: 'LOGS-02', modulo: 'LIMITE_LOGS_C28', nome: 'C28: LOGS com leitura limitada às últimas linhas e retenção no payload (sem getDataRange)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_LOG_LIMITE', arquivo: 'mdusuarios.js (_janelaLogs_ / listarLogs / getLogOptions)', cobre: ['listarLogs', 'getLogOptions'], correcao: 'Manter a janela de leitura com getRange (últimas LOG_LIMITE_LINHAS), o filtro LOG_RETENCAO_DIAS e os guards de leitura; a aba LOGS não é apagada (auditoria preservada).', executar: testarLimiteLogsC28 }
   ];
 }
 
@@ -1124,6 +1126,49 @@ function testarFotosThumbP13(rel) {
   try { cfgSrc = Function.prototype.toString.call(doGet); } catch (e2) { }
   _assert(cfgSrc.indexOf("page === 'foto'") === -1,
     'P1-3/C18: a rota ?page=foto não pode ser reintroduzida', mod, rel);
+}
+
+/**
+ * C28 — TRAVA DE REGRESSÃO DO LIMITE DE LOGS (R14).
+ * `listarLogs` e `getLogOptions` liam a aba inteira com getDataRange() e
+ * devolviam todo o histórico. Agora usam uma janela única das últimas linhas
+ * com retenção por idade no payload. A aba NÃO é apagada (auditoria intacta).
+ */
+function testarLimiteLogsC28(rel) {
+  var mod = 'LIMITE_LOGS_C28';
+  var srcLista = '', srcOpts = '', srcJanela = '';
+  try { srcLista = Function.prototype.toString.call(listarLogs); } catch (e) { }
+  try { srcOpts = Function.prototype.toString.call(getLogOptions); } catch (e) { }
+  try { srcJanela = Function.prototype.toString.call(_janelaLogs_); } catch (e) { }
+  _assert(!!srcLista && !!srcOpts && !!srcJanela, 'C28: fontes de listarLogs/getLogOptions/_janelaLogs_ inspecionáveis', mod, rel);
+
+  _assert(srcLista.indexOf('exigirLeitura(token)') !== -1,
+    'C28: listarLogs deve manter o guard exigirLeitura (R2)', mod, rel);
+  _assert(srcOpts.indexOf('exigirLeitura(token)') !== -1,
+    'C28: getLogOptions deve manter o guard exigirLeitura (R2)', mod, rel);
+  _assert(srcLista.indexOf('_janelaLogs_(sh)') !== -1 && srcOpts.indexOf('_janelaLogs_(sh)') !== -1,
+    'C28: ambas devem usar a MESMA janela de leitura', mod, rel);
+  _assert(srcLista.indexOf('getDataRange') === -1 && srcOpts.indexOf('getDataRange') === -1 &&
+    srcJanela.indexOf('getDataRange') === -1,
+    'C28: nenhuma pode usar getDataRange() (aba inteira)', mod, rel);
+  _assert(srcJanela.indexOf('getRange(ini, 1, n, largura)') !== -1,
+    'C28: a janela deve ler as últimas n linhas com getRange', mod, rel);
+  _assert(typeof LOG_LIMITE_LINHAS === 'number' && LOG_LIMITE_LINHAS > 0 &&
+    typeof LOG_RETENCAO_DIAS === 'number' && LOG_RETENCAO_DIAS > 0,
+    'C28: limites de linhas e dias devem estar definidos', mod, rel);
+  _assert(srcLista.indexOf('LOG_RETENCAO_DIAS') !== -1,
+    'C28: listarLogs deve filtrar por idade no payload', mod, rel);
+
+  var ctx = _editorDoProprietario();
+  if (ctx && ctx.ok) {
+    _assert(true, 'SKIP runtime do editor: bypass de leitura do proprietário (C04) — fail-closed validado no Web App e pelo GUARD-01', mod, rel);
+  } else {
+    var falso = listarLogs('TOKEN_FALSO_C28_123456');
+    var opcoes = getLogOptions('TOKEN_FALSO_C28_123456');
+    _assert(Array.isArray(falso) && falso.length === 0, 'C28: listarLogs com token falso deve devolver []', mod, rel);
+    _assert(opcoes && opcoes.usuarios.length === 0 && opcoes.acoes.length === 0,
+      'C28: getLogOptions com token falso deve devolver listas vazias', mod, rel);
+  }
 }
 
 function testarLogsC08(rel) {

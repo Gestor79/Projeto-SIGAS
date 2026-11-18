@@ -14,6 +14,31 @@
 //
 // # SIGAS — Memória de Correções
 //
+// ### ✅ PERFORMANCE / C28 — limite de LOGS — **implementado localmente (18/11/2026), pendente validação no editor**
+//
+// **O que mudou (`mdusuarios.js`):**
+// - Nova janela única `_janelaLogs_(sh)`: `getRange(1,1,1,largura)` para o
+//   cabeçalho + `getRange(ini,1,n,largura)` com `n = min(última−1, 2000)` —
+//   **as últimas 2000 linhas**, sem `getDataRange()`.
+// - `listarLogs`: usa a janela e descarta do **payload** linhas com data anterior a
+//   `LOG_RETENCAO_DIAS = 365`. Ordem, chaves e formato de data inalterados.
+// - `getLogOptions`: usa a mesma janela (as opções passam a refletir o período
+//   exibido). Guard `exigirLeitura` preservado nas duas funções.
+// - **A aba LOGS não é apagada** — é trilha de auditoria; o limite é de leitura e
+//   payload. Expurgo físico continua sendo decisão de retenção do proprietário.
+//
+// **Prova local (harness Node/VM com o código real, 5000 linhas):**
+// - ANTES: 1 `getDataRange()` → payload com 5000 linhas;
+// - DEPOIS: 2 `getRange` (`1,1,1,7` + `3002,1,2000,7`) → payload com **1990**
+//   linhas (2000 da janela menos 10 antigas dentro da janela), formato preservado.
+//
+// **Teste (R14):** `testeSistema.js` **v1.33**, caso **LOGS-02** (módulo
+// `LIMITE_LOGS_C28`, 9 asserções): guards, janela compartilhada, ausência de
+// `getDataRange`, limites definidos, filtro de idade e fail-closed fora do editor.
+// Código `E_LOG_LIMITE`. Catálogo **43 → 44 casos**; contrato segue **103**.
+// `node --check` OK. **Pendente:** suíte no editor, diagnóstico e fumaça da tela
+// de Logs; **nenhum deploy ainda**.
+//
 // ### ✅ PERFORMANCE / P1-3 — fotos/thumbnails — **implementado localmente (18/11/2026), pendente validação no editor**
 //
 // **O que mudou (`uteis.js`):**

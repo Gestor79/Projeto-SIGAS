@@ -170,17 +170,40 @@ registrarLog('ERRO', ator, 'resetarSenhaUsuario', 'ERRO', e.message, '');
 return { sucesso: false, mensagem: 'Erro ao resetar senha.' };
 }
 }
+// ⚡ C28 — limite de payload de auditoria (a aba continua íntegra; nada é apagado).
+const LOG_LIMITE_LINHAS = 2000;   // no máximo as N linhas MAIS RECENTES
+const LOG_RETENCAO_DIAS = 365;    // linhas mais antigas que isso ficam fora do payload
+/**
+ * Janela única de leitura de LOGS, compartilhada por listarLogs/getLogOptions.
+ * Evita getDataRange() (aba inteira) e mantém uma leitura consciente do volume.
+ */
+function _janelaLogs_(sh) {
+const ultima = sh.getLastRow();
+if (ultima < 2) return null;
+const largura = sh.getLastColumn();
+if (largura < 1) return null;
+const n = Math.min(ultima - 1, LOG_LIMITE_LINHAS);
+const ini = ultima - n + 1;
+return {
+headers: sh.getRange(1, 1, 1, largura).getValues()[0],
+linhas: sh.getRange(ini, 1, n, largura).getValues()
+};
+}
 function listarLogs(token) {
 try {
 if (!exigirLeitura(token).ok) return [];
 const sh = _ssSigas().getSheetByName(ABA_LOGS);
 if (!sh) return [];
-const d = sh.getDataRange().getValues();
-if (d.length <= 1) return [];
-const headers = d[0];
-const logs = d.slice(1).map(row => {
+const janela = _janelaLogs_(sh);
+if (!janela) return [];
+const corte = Date.now() - LOG_RETENCAO_DIAS * 24 * 60 * 60 * 1000;
+const logs = [];
+for (let r = 0; r < janela.linhas.length; r++) {
+const row = janela.linhas[r];
+const dt = row[0] instanceof Date ? row[0].getTime() : null;
+if (dt != null && dt < corte) continue;
 const obj = {};
-headers.forEach((h, i) => {
+janela.headers.forEach((h, i) => {
 const key = String(h).toUpperCase().replace(/\s+/g, '_');
 let v = row[i];
 if (v instanceof Date) {
@@ -188,8 +211,8 @@ v = Utilities.formatDate(v, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss');
 }
 obj[key] = v;
 });
-return obj;
-});
+logs.push(obj);
+}
 logs.sort((a, b) => {
 const dateA = _parseLogDate(a.DATA_HORA);
 const dateB = _parseLogDate(b.DATA_HORA);
@@ -219,9 +242,10 @@ try {
 if (!exigirLeitura(token).ok) return { usuarios: [], acoes: [] };
 const sh = _ssSigas().getSheetByName(ABA_LOGS);
 if (!sh) return { usuarios: [], acoes: [] };
-const d = sh.getDataRange().getValues();
-if (d.length <= 1) return { usuarios: [], acoes: [] };
-const headers = d[0];
+const janela = _janelaLogs_(sh);
+if (!janela) return { usuarios: [], acoes: [] };
+const d = janela.linhas;
+const headers = janela.headers;
 const usuarioIdx = headers.findIndex(h => String(h).toUpperCase().includes('USUARIO'));
 const acaoIdx = headers.findIndex(h => {
 const hu = String(h).toUpperCase();
@@ -229,7 +253,7 @@ return hu.includes('ACAO') || hu.includes('AÇÃO');
 });
 const usuarios = new Set();
 const acoes = new Set();
-for (let i = 1; i < d.length; i++) {
+for (let i = 0; i < d.length; i++) {
 if (usuarioIdx !== -1 && d[i][usuarioIdx]) {
 const u = String(d[i][usuarioIdx]).trim();
 if (u) usuarios.add(u);
