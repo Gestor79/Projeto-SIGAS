@@ -1,5 +1,25 @@
 # SIGAS — Memória de Correções
 
+### ✅ PROMOVIDO — produção `@571` (18/11/2026)
+
+> Deploy autorizado pelo proprietário. `clasp version` criou a **571** a partir
+> do `@HEAD` (18/18 SHA-256 idênticos ao Git) e o deployment de produção
+> `AKfycbwgfTogb7m-…` foi movido de **@570 → @571** (mesma URL `/exec`, mesma
+> configuração). **Rollback = `versionNumber` 570.**
+
+| Gate | Evidência |
+|---|---|
+| Suíte (robô, web app, sem bypass, cópia isolada descartada) | **45 casos · 737/737 · 0 falhas** (`v1.36`) — `2026-11-18-final-suite` |
+| Diagnóstico (novo D1 do robô) | **24 ok / 4 avisos / 0 falhas** (os mesmos 4 avisos de dados) |
+| Smoke no `/dev` | **8/8 + D1** — `2026-11-18-final-smoke` |
+| Smoke na produção `/exec` @571 | **8/8 + D1** — `2026-11-18-prod-571` (V1 621 linhas, V2 badge, V5 C30 sem servidor, V8 PDF) |
+
+**No ar:** P1-2 (escrita em lote), P1-3 (miniatura primeiro + validação de
+upload), C28 (limite de LOGS), C29 (paginação no cliente). **A5 rejeitado por
+medição real** e revertido. Pendências que **não bloqueiam**: suíte canônica no
+editor e NAV no `/dev` (confirmação final do proprietário) e os 4 avisos de
+dados do diagnóstico. P2 segue fora do escopo (replanejamento opcional).
+
 ### ❌ PERFORMANCE / A5 — REJEITADO NOVAMENTE (18/11/2026) — revertido
 
 > O proprietário autorizou reabrir o A5. Foi implementada uma versão diferente
