@@ -14,6 +14,21 @@
 //
 // # SIGAS — Memória de Correções
 //
+// ### 📌 RETOMADA 19/11/2026 — Expansão da aba Licitações + card `BdProrrogAta`
+//
+// > Planejamento FECHADO em 18/11, **nenhum código funcional alterado**.
+// > Fonte completa: `CHECKPOINT_CONTINUIDADE_LIC_EXPANSAO_2026-11-18.md`
+// > (decisões travadas, imagens em `modelos/`, âncoras de código, garantias de
+// > não-regressão, lotes L1–L5 e 7 dúvidas pendentes).
+// > Resumo: expansão da linha ao clicar; cards de processos filtrados por
+// > `STATUS GERAL != CANCELADO` + `TRAMITADO`; card de validade gravando
+// > **somente** em `BdProrrogAta` (já existente). `prorrogarAta`, saldos e todas
+// > as abas ficam **intocados**. Status: `>90 dias → VALIDA`; `≤90 → Solicitar
+// > Prorrogação`; terminal congela `DIAS`. Começar pelo **L1** após responder as
+// > dúvidas do §6 do checkpoint.
+//
+//
+//
 // ### ✅ SUÍTE 100 % AUTOMATIZADA — nenhum passo manual restante (18/11/2026)
 //
 // > Pedido do proprietário: `testarSistemaCompleto()` deve ser executado pelo

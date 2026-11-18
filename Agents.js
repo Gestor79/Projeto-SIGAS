@@ -17,6 +17,15 @@
 //
 // --------------------------------------------------------------------------
 //
+// ## 📌 RETOMADA 19/11/2026 — EXPANSÃO DE LICITAÇÕES + BdProrrogAta
+//
+// Planejamento fechado, NENHUM código funcional alterado. Fonte completa:
+// CHECKPOINT_CONTINUIDADE_LIC_EXPANSAO_2026-11-18.md (decisões, imagens em
+// modelos/, âncoras, garantias de não-regressão, lotes L1–L5, 7 dúvidas).
+// Regras duras: só BdProrrogAta é interagida (já existe); prorrogarAta, saldos
+// e todas as abas intocados; >90 dias => VALIDA, <=90 => Solicitar Prorrogação;
+// status terminal congela DIAS. Começar por L1 após as respostas do §6.
+//
 // ## ✅ SUÍTE 100 % AUTOMATIZADA (18/11/2026) — SEM PASSO MANUAL
 //
 // Robô ganhou `--canonico`: chama testarSistemaCompleto() DIRETO pelo bridge.
