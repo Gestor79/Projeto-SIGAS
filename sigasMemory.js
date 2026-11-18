@@ -14,6 +14,33 @@
 //
 // # SIGAS — Memória de Correções
 //
+// ### ✅ PERFORMANCE / C29 — paginação no cliente — **implementado localmente (18/11/2026), pendente validação no editor/navegador**
+//
+// **O que mudou (`moduloLicitados.html`):**
+// - `renderTabela` agora ordena uma vez em `ordenadosRecebidos` e renderiza só
+//   `paginaAtualLinhas = slice(inicioPg, inicioPg + PAGINA_RECEBIDOS_TAM)`.
+//   Novos controles `#paginacaoRecebidos` (Anterior / Página X de Y / Próxima),
+//   com `irParaPaginaRecebidos(p)` **puramente local** (zero `google.script.run`).
+// - `PAGINA_RECEBIDOS_TAM = 1000`: escolhido para que o **filtro padrão de produção
+//   (621 linhas) caiba numa única página** — o smoke V1 (621 linhas na tabela) e
+//   V2 (badge "621 de 3041") seguem válidos sem alteração.
+// - `paginaRecebidos = 1` ao trocar filtro, limpar filtros ou recarregar.
+// - Cards, badge, filtros e PDF continuam calculados sobre `filteredRegistros`
+//   (lista **completa**) — nenhum contrato servidor/payload mudou.
+//
+// **Prova local (harness Node/VM com o código real extraído do HTML):**
+// - filtro padrão: 621 `<tr>` e badge "621 de 3041" (idêntico ao smoke);
+// - 3041 no filtro: página 1 = 1000 `<tr>`, página 2 = 1000, página 4 = 41;
+//   **zero chamadas ao servidor** em renderização e troca de página; página
+//   fora do intervalo é clampada.
+//
+// **Teste (R14):** `testeSistema.js` **v1.34**, caso **PAGINACAO-01** (módulo
+// `PAGINACAO_CLIENTE_C29`, 8 asserções, estático lendo o HTML real): container,
+// funções, slice, tamanho ≥ 621 (smoke), ausência de `google.script.run` na troca
+// de página, cards/badge completos e reset da página. Código `E_PAGINACAO`.
+// Catálogo **44 → 45 casos**; contrato segue **103**. 20/20 blocos `<script>` OK.
+// **Pendente:** suíte no editor, NAV no `/dev` e smoke; **nenhum deploy ainda**.
+//
 // ### ✅ PERFORMANCE / C28 — limite de LOGS — **implementado localmente (18/11/2026), pendente validação no editor**
 //
 // **O que mudou (`mdusuarios.js`):**

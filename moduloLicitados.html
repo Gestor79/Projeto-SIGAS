@@ -2800,6 +2800,8 @@
               </tbody>
             </table>
           </div>
+          <!-- ⚡ C29 — paginação no cliente (a aba inteira NÃO é renderizada de uma vez) -->
+          <div id="paginacaoRecebidos" class="sigas-paginacao" style="display:flex;align-items:center;justify-content:center;gap:.75rem;flex-wrap:wrap;padding:.85rem 0;color:var(--muted);font-size:.86rem"></div>
         </section>
         <!-- ############################################################ -->
         <!-- ############ BLOCO: RECEBIDOS - FINAL ##################### -->
@@ -3944,6 +3946,10 @@ return '<tr><td colspan="' + colspan + '"><div class="dots-row"><span class="dot
 // ############ BLOCO: RECEBIDOS - JS - INÍCIO ###############
 // ############################################################
 var allRegistros = [], filteredRegistros = [];
+// ⚡ C29 — paginação no cliente. 1000 linhas/página mantém o filtro padrão de
+// produção (621 linhas) numa única página — o smoke V1/V2 continua válido — e
+// evita montar 3041 <tr> de uma vez no DOM.
+var PAGINA_RECEBIDOS_TAM = 1000, paginaRecebidos = 1, ordenadosRecebidos = [];
 var pendingStoreId = null, pendingDeleteId = null;
 function initRecebidos() {
 var deb = debounce(aplicarFiltros, 300);
@@ -4068,6 +4074,7 @@ var fOf = val('fOf').toUpperCase(), fFor = val('fFornecedor').toUpperCase(), fNf
 var fAno = val('fAno'), fPend = val('fPendencia'), fArm = val('fArmazenado'), fDi = val('fDataIni'), fDf = val('fDataFim');
 var fCons = val('fConsumidor').toUpperCase(), fClassP = val('fClassPrincipal'), fClassS = val('fClassSecundaria').toUpperCase();
 filteredRegistros = aplicarFiltrosCliente(allRegistros, fOf, fFor, fNf, fEmp, fItem, fAno, fPend, fArm, fCons, fClassP, fClassS, fDi, fDf);
+paginaRecebidos = 1; // ⚡ C29 — troca de filtro volta à primeira página
 renderTabela();
 }
 // C30 - filtro de data no cliente. O cliente ja tem allRegistros completo;
@@ -4134,6 +4141,7 @@ document.getElementById('fPendencia').value = '';
 document.getElementById('fArmazenado').value = '';
 document.getElementById('fClassPrincipal').value = '';
 filteredRegistros = allRegistros;
+paginaRecebidos = 1; // ⚡ C29
 renderTabela();
 exibirMsg('Filtros limpos.', 'success');
 }
@@ -4215,9 +4223,14 @@ elFin.dataset.raw = String(somaValor);
 setCard('statFinanceiro', formatarMoedaBR(somaValor), formatarMoedaBR(somaValor));
 ajustarCardFinanceiro();
 if (!filteredRegistros.length) { tb.innerHTML = '<tr><td colspan="13" style="padding:2rem;text-align:center;color:var(--muted)">Nenhum registro encontrado.</td></tr>'; return; }
-var ordenados = filteredRegistros.slice().sort(function(a, b) { return (parseInt(b.id)||0) - (parseInt(a.id)||0); });
+ordenadosRecebidos = filteredRegistros.slice().sort(function(a, b) { return (parseInt(b.id)||0) - (parseInt(a.id)||0); });
+var totalPag = Math.max(1, Math.ceil(ordenadosRecebidos.length / PAGINA_RECEBIDOS_TAM));
+if (paginaRecebidos > totalPag) paginaRecebidos = totalPag;
+if (paginaRecebidos < 1) paginaRecebidos = 1;
+var inicioPg = (paginaRecebidos - 1) * PAGINA_RECEBIDOS_TAM;
+var paginaAtualLinhas = ordenadosRecebidos.slice(inicioPg, inicioPg + PAGINA_RECEBIDOS_TAM);
 var h = '';
-ordenados.forEach(function(r) {
+paginaAtualLinhas.forEach(function(r) {
 var p = pcs[r.id] || { texto: 'Sem pendência', classe: 'sem' };
 var estArm = String(r.armazenado||'').toUpperCase().indexOf('ARMAZENADO') !== -1;
 var armBadge = estArm ? '<span class="status-armazenado sim">✓ ARMAZENADO</span>' : '<span class="status-armazenado nao">Pendente</span>';
@@ -4248,6 +4261,29 @@ h += '<tr>' +
 '<td class="action-cell">' + acoesHtml + '</td></tr>';
 });
 tb.innerHTML = h;
+renderControlesPaginacaoRecebidos(totalPag);
+}
+/** ⚡ C29 — controles da paginação (somente navegação, nenhuma ida ao servidor). */
+function renderControlesPaginacaoRecebidos(totalPag) {
+var el = document.getElementById('paginacaoRecebidos');
+if (!el) return;
+if (!ordenadosRecebidos.length || totalPag <= 1) { el.innerHTML = ''; return; }
+var ini = (paginaRecebidos - 1) * PAGINA_RECEBIDOS_TAM + 1;
+var fim = Math.min(paginaRecebidos * PAGINA_RECEBIDOS_TAM, ordenadosRecebidos.length);
+var btn = function (p, rotulo, desabilitado) {
+return '<button type="button" class="btn-tbl"' + (desabilitado ? ' disabled' : '') +
+' onclick="irParaPaginaRecebidos(' + p + ')" style="padding:.35rem .7rem">' + rotulo + '</button>';
+};
+el.innerHTML = btn(paginaRecebidos - 1, '‹ Anterior', paginaRecebidos <= 1) +
+'<span>Página <strong>' + paginaRecebidos + '</strong> de ' + totalPag +
+' · exibindo ' + ini + '–' + fim + ' de ' + ordenadosRecebidos.length + '</span>' +
+btn(paginaRecebidos + 1, 'Próxima ›', paginaRecebidos >= totalPag);
+}
+function irParaPaginaRecebidos(p) {
+paginaRecebidos = p;
+renderTabela();
+var tb = document.getElementById('tblBody');
+if (tb && tb.scrollIntoView) tb.scrollIntoView({ block: 'start' });
 }
 function abrirModalArmazenar(id, desc) {
 if (!podeEditar()) { exibirMsg('Perfil CONVIDADO: somente leitura.', 'warning'); return; }

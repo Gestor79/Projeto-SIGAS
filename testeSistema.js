@@ -400,7 +400,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.33';
+var TESTES_VERSAO = 'v1.34';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -417,6 +417,7 @@ var TESTES_MAPA_ERROS = {
   E_ESCRITA_LOTE: { causa: 'P1-2: escrita de recebimento voltou a gravar item a item (appendRow/setValue por linha) ou perdeu a validação atômica do lote.', correcao: 'Manter validação de todos os itens antes de qualquer escrita, cálculo em memória, 1 setValues em BDCAD-REC + 3 em BDPROCESSOS, formato @ do código e as regras C47/C49 (_pendStatusSaldo/_statusTravado).', arquivo: 'mdlicitados.js (_confirmarRecebimentoSemLock / recalcularAgregadosCodigoUnico)' },
   E_FOTO_THUMB: { causa: 'P1-3: foto da lista voltou a baixar o original antes da miniatura, ou o upload aceitou MIME/tamanho inválidos no servidor.', correcao: 'Manter getThumbnail() como 1ª opção em _fotoBlobDoDrive (com forcarOriginal para o preview), MIME allowlist + sniff + limite de 2 MB em _uploadFotoParaDrive e a rota ?page=foto proibida (C18).', arquivo: 'uteis.js (_fotoBlobDoDrive / _uploadFotoParaDrive) / moduloUsuarios.html' },
   E_LOG_LIMITE: { causa: 'C28: listarLogs/getLogOptions voltaram a ler a aba LOGS inteira (getDataRange) e a devolver volume ilimitado.', correcao: 'Manter _janelaLogs_ com getRange das últimas LOG_LIMITE_LINHAS linhas, filtro de LOG_RETENCAO_DIAS no payload e o guard exigirLeitura em ambas as funções públicas.', arquivo: 'mdusuarios.js (_janelaLogs_ / listarLogs / getLogOptions)' },
+  E_PAGINACAO: { causa: 'C29: a tabela de Recebidos voltou a montar todos os registros no DOM, ou a paginação passou a chamar o servidor/alterar cards e badges.', correcao: 'Manter PAGINA_RECEBIDOS_TAM, o slice em renderTabela, os controles sem google.script.run e os cards/badge calculados sobre filteredRegistros (lista completa).', arquivo: 'moduloLicitados.html (renderTabela / paginação)' },
   E_LOGS: { causa: 'Auditoria (C08) sem autoria/ciclo ou com formato quebrado.', correcao: 'Conferir o registro de log: usuário, ação, status e data no formato do contrato.', arquivo: 'uteis.js (registrarLog)' },
   E_TOKEN: { causa: 'Token/sessão inválido, expirado ou sem ciclo completo (C10/C13/C44).', correcao: 'Conferir registro/validação de sessão, expiração e dados do usuário no token.', arquivo: 'mdusuarios.js / uteis.js' },
   E_LOCK: { causa: 'Escrita sem passar pelo lock (_executarComLock/_...SemLock, C12) — gravação pode ser perdida.', correcao: 'Encaminhar a escrita pelo lock; a suíte segue a delegação e acusa helper inexistente.', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js' },
@@ -499,7 +500,8 @@ function testesCatalogo_() {
     { id: 'FILTRO-01', modulo: 'FILTRO_DATA_CLIENTE_C30', nome: 'P1-1 (C30): filtro de data no cliente — sem segunda leitura no servidor, limites do dia e contrato preservado', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_FILTRO_DATA', arquivo: 'moduloLicitados.html (aplicarFiltros / filtrarPorDataCliente) / testesRunner.js', cobre: [], correcao: 'Manter o filtro de data no cliente (parse local sem UTC; 00:00:00.000/23:59:59.999) sobre allRegistros e nunca voltar ao servidor só pela data; filtrarRegistrosLicitados segue público como contrato.', executar: testarFiltroDataClienteC30 },
     { id: 'ESCRITA-01', modulo: 'ESCRITA_LOTE_P1_2', nome: 'P1-2: escrita em lote no recebimento — sem appendRow/setValue por item, validação atômica, formato @ e regras C47/C49 preservadas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_ESCRITA_LOTE', arquivo: 'mdlicitados.js (_confirmarRecebimentoSemLock / recalcularAgregadosCodigoUnico)', cobre: ['confirmarRecebimento', 'recalcularAgregadosCodigoUnico'], correcao: 'Manter a validação de todos os itens antes de gravar, o cálculo em memória, setValues em lote, o formato @ do código e as regras _pendStatusSaldo/_statusTravado (C47/C49). Item inválido no meio do lote deve abortar sem gravação parcial.', executar: testarEscritaEmLoteP12 },
     { id: 'FOTO-02', modulo: 'FOTOS_THUMB_P1_3', nome: 'P1-3: miniatura primeiro na lista (sem baixar o original) e validação server-side de MIME/tamanho no upload', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_FOTO_THUMB', arquivo: 'uteis.js (_fotoBlobDoDrive / _uploadFotoParaDrive) / moduloUsuarios.html', cobre: ['_fotoBlobDoDrive', '_uploadFotoParaDrive', 'obterFotosDataUrls'], correcao: 'Manter getThumbnail() antes de getBlob() na lista, forcarOriginal no preview do modal, allowlist MIME + magic bytes + 2 MB no upload e a rota ?page=foto proibida (C18).', executar: testarFotosThumbP13 },
-    { id: 'LOGS-02', modulo: 'LIMITE_LOGS_C28', nome: 'C28: LOGS com leitura limitada às últimas linhas e retenção no payload (sem getDataRange)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_LOG_LIMITE', arquivo: 'mdusuarios.js (_janelaLogs_ / listarLogs / getLogOptions)', cobre: ['listarLogs', 'getLogOptions'], correcao: 'Manter a janela de leitura com getRange (últimas LOG_LIMITE_LINHAS), o filtro LOG_RETENCAO_DIAS e os guards de leitura; a aba LOGS não é apagada (auditoria preservada).', executar: testarLimiteLogsC28 }
+    { id: 'LOGS-02', modulo: 'LIMITE_LOGS_C28', nome: 'C28: LOGS com leitura limitada às últimas linhas e retenção no payload (sem getDataRange)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_LOG_LIMITE', arquivo: 'mdusuarios.js (_janelaLogs_ / listarLogs / getLogOptions)', cobre: ['listarLogs', 'getLogOptions'], correcao: 'Manter a janela de leitura com getRange (últimas LOG_LIMITE_LINHAS), o filtro LOG_RETENCAO_DIAS e os guards de leitura; a aba LOGS não é apagada (auditoria preservada).', executar: testarLimiteLogsC28 },
+    { id: 'PAGINACAO-01', modulo: 'PAGINACAO_CLIENTE_C29', nome: 'C29: paginação no cliente da tabela de Recebidos (DOM limitado, sem nova chamada ao servidor, cards/badge intactos)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_PAGINACAO', arquivo: 'moduloLicitados.html (renderTabela / paginação)', cobre: [], correcao: 'Manter o slice por página em renderTabela, os controles de navegação puramente locais e os indicadores calculados sobre a lista filtrada completa.', executar: testarPaginacaoClienteC29 }
   ];
 }
 
@@ -1169,6 +1171,42 @@ function testarLimiteLogsC28(rel) {
     _assert(opcoes && opcoes.usuarios.length === 0 && opcoes.acoes.length === 0,
       'C28: getLogOptions com token falso deve devolver listas vazias', mod, rel);
   }
+}
+
+/**
+ * C29 — TRAVA DE REGRESSÃO DA PAGINAÇÃO NO CLIENTE (R14).
+ * A tabela de Recebidos montava 3041 <tr> de uma vez. Agora renderiza uma
+ * página por vez (1000 linhas), sem mudar cards, badge, PDF nem contrato
+ * servidor. O tamanho da página foi escolhido para manter o filtro padrão de
+ * produção (621 linhas) numa única página — o smoke V1/V2 segue válido.
+ */
+function testarPaginacaoClienteC29(rel) {
+  var mod = 'PAGINACAO_CLIENTE_C29';
+  var src = '';
+  try { src = String(HtmlService.createTemplateFromFile('moduloLicitados').getRawContent() || ''); } catch (e) { }
+  _assert(!!src, 'C29: moduloLicitados.html deve ser legível', mod, rel);
+  _assert(src.indexOf('id="paginacaoRecebidos"') !== -1,
+    'C29: o container da paginação deve existir no HTML', mod, rel);
+  _assert(src.indexOf('var PAGINA_RECEBIDOS_TAM =') !== -1 &&
+    src.indexOf('renderControlesPaginacaoRecebidos') !== -1 &&
+    src.indexOf('function irParaPaginaRecebidos(') !== -1,
+    'C29: funções/constantes da paginação devem existir', mod, rel);
+  _assert(src.indexOf('paginaAtualLinhas.forEach') !== -1 &&
+    src.indexOf('ordenadosRecebidos.slice(inicioPg') !== -1,
+    'C29: renderTabela deve renderizar só a página atual (slice)', mod, rel);
+  var mTam = src.match(/var PAGINA_RECEBIDOS_TAM\s*=\s*(\d+)/);
+  _assert(!!mTam && Number(mTam[1]) >= 621,
+    'C29: a página deve acomodar as 621 linhas do filtro padrão (smoke V1/V2)', mod, rel);
+  var iIni = src.indexOf('function irParaPaginaRecebidos(');
+  var iFim = src.indexOf('function abrirModalArmazenar(');
+  var trecho = (iIni !== -1 && iFim > iIni) ? src.substring(iIni, iFim) : '';
+  _assert(!!trecho && trecho.indexOf('google.script.run') === -1,
+    'C29: trocar de página NÃO pode chamar o servidor', mod, rel);
+  _assert(src.indexOf("setCard('statFiltrados', filteredRegistros.length") !== -1 &&
+    src.indexOf("filteredRegistros.length + ' de ' + allRegistros.length + ' registro(s)'") !== -1,
+    'C29: cards e badge devem continuar calculados sobre a lista completa', mod, rel);
+  _assert(src.indexOf('paginaRecebidos = 1;') !== -1,
+    'C29: troca de filtro/recarga deve voltar à primeira página', mod, rel);
 }
 
 function testarLogsC08(rel) {
