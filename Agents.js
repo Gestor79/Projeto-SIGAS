@@ -17,11 +17,12 @@
 //
 // --------------------------------------------------------------------------
 //
-// ## ✅ PROMOVIDO — PRODUÇÃO @571 (18/11/2026)
+// ## ✅ PROMOVIDO — PRODUÇÃO @573 (18/11/2026)
 //
 // `clasp version` 571 criada do @HEAD (18/18 SHA-256 idênticos ao Git) e
-// deployment de produção AKfycbwgfTogb7m-… movido de @570 → @571 (mesma URL
-// /exec). Rollback = versionNumber 570.
+// deployment de produção AKfycbwgfTogb7m-… movido de @570 → @571 (código),
+// @572 (docs da promoção) e @573 (docs finais) — código idêntico nas três,
+// mesma URL /exec. Rollback = versionNumber 570.
 // Gates: suíte do robô no web app 45 casos · 737/737 · 0 falhas (v1.36);
 // diagnóstico D1 24 ok / 4 avisos / 0 falhas; smoke /dev 8/8 + D1; smoke
 // /exec @571 8/8 + D1. No ar: P1-2, P1-3, C28, C29. A5 rejeitado por medição

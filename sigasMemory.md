@@ -1,11 +1,12 @@
 # SIGAS — Memória de Correções
 
-### ✅ PROMOVIDO — produção `@571` (18/11/2026)
+### ✅ PROMOVIDO — produção `@573` (18/11/2026)
 
 > Deploy autorizado pelo proprietário. `clasp version` criou a **571** a partir
 > do `@HEAD` (18/18 SHA-256 idênticos ao Git) e o deployment de produção
-> `AKfycbwgfTogb7m-…` foi movido de **@570 → @571** (mesma URL `/exec`, mesma
-> configuração). **Rollback = `versionNumber` 570.**
+> `AKfycbwgfTogb7m-…` foi movido de **@570 → @571** (código validado), seguido
+> de **@572** (docs da promoção) e **@573** (docs finais) — **código idêntico
+> nas três**, mesma URL `/exec`, mesma configuração. **Rollback = `versionNumber` 570.**
 
 | Gate | Evidência |
 |---|---|
