@@ -30,13 +30,15 @@
 // > `node smoke-p1-1\robo-smoke.mjs --canonico`.
 // > **Não é mais necessário abrir o editor para validar a suíte.**
 //
-// ### ✅ PROMOVIDO — produção `@573` (18/11/2026)
+// ### ✅ PROMOVIDO — produção `@574` (18/11/2026) — SINCRONIZAÇÃO FINAL
 //
 // > Deploy autorizado pelo proprietário. `clasp version` criou a **571** a partir
 // > do `@HEAD` (18/18 SHA-256 idênticos ao Git) e o deployment de produção
 // > `AKfycbwgfTogb7m-…` foi movido de **@570 → @571** (código validado), seguido
-// > de **@572** (docs da promoção) e **@573** (docs finais) — **código idêntico
-// > nas três**, mesma URL `/exec`, mesma configuração. **Rollback = `versionNumber` 570.**
+// > de **@572**, **@573** e **@574** (somente docs/comments) — **código idêntico
+// > em todas**, mesma URL `/exec`, mesma configuração. A **@574** é o estado final
+// > de sincronização: **Git HEAD == `@HEAD` == produção @574, 18/18 SHA-256**.
+// > **Rollback = `versionNumber` 570.**
 //
 // | Gate | Evidência |
 // |---|---|
@@ -47,9 +49,10 @@
 //
 // **No ar:** P1-2 (escrita em lote), P1-3 (miniatura primeiro + validação de
 // upload), C28 (limite de LOGS), C29 (paginação no cliente). **A5 rejeitado por
-// medição real** e revertido. Pendências que **não bloqueiam**: suíte canônica no
-// editor e NAV no `/dev` (confirmação final do proprietário) e os 4 avisos de
-// dados do diagnóstico. P2 segue fora do escopo (replanejamento opcional).
+// medição real** e revertido. **Nenhuma pendência de performance:** a suíte é
+// 100 % executada pelo robô (`--canonico`, 737/737) e o diagnóstico pelo D1.
+// Fora da etapa (backlog opcional): os 4 avisos de dados do diagnóstico, P1-5
+// (senha padrão) e P2 (SPA/agregação no servidor — replanejamento, "se desejado").
 //
 // ### ❌ PERFORMANCE / A5 — REJEITADO NOVAMENTE (18/11/2026) — revertido
 //
