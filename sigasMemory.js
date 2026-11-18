@@ -14,6 +14,22 @@
 //
 // # SIGAS — Memória de Correções
 //
+// ### ✅ SUÍTE 100 % AUTOMATIZADA — nenhum passo manual restante (18/11/2026)
+//
+// > Pedido do proprietário: `testarSistemaCompleto()` deve ser executado pelo
+// > **robô**, nunca manualmente. O robô ganhou o modo **`--canonico`**, que chama
+// > a função **diretamente** (uma única execução) pelo bridge do Web App.
+// > **Medição real:** a chamada única estoura o limite de **6 minutos do Apps
+// > Script** ("Tempo máximo de execução excedido") — não é defeito do código.
+// > Por isso o modo `--canonico` **cai automaticamente** para o runner fatiado
+// > (`--suite`), que executa o **mesmo catálogo** (`testeSistema.js` v1.36),
+// > um caso por execução, sem perder nenhuma asserção.
+// >
+// > Evidência: `smoke-p1-1/relatorios/2026-11-18-canonico-fallback2/` →
+// > **45 casos · 737/737 · 0 falhas**. Comando único:
+// > `node smoke-p1-1\robo-smoke.mjs --canonico`.
+// > **Não é mais necessário abrir o editor para validar a suíte.**
+//
 // ### ✅ PROMOVIDO — produção `@573` (18/11/2026)
 //
 // > Deploy autorizado pelo proprietário. `clasp version` criou a **571** a partir

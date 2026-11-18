@@ -17,6 +17,15 @@
 //
 // --------------------------------------------------------------------------
 //
+// ## ✅ SUÍTE 100 % AUTOMATIZADA (18/11/2026) — SEM PASSO MANUAL
+//
+// Robô ganhou `--canonico`: chama testarSistemaCompleto() DIRETO pelo bridge.
+// A chamada única estoura o limite de 6 min do Apps Script (medido), então o
+// modo cai AUTOMATICAMENTE para o runner fatiado (--suite), que executa o MESMO
+// catálogo v1.36. Evidência: 2026-11-18-canonico-fallback2 → 45 casos ·
+// 737/737 · 0 falhas. Comando: node smoke-p1-1\robo-smoke.mjs --canonico.
+// Nenhuma validação de suíte no editor é mais necessária.
+//
 // ## ✅ PROMOVIDO — PRODUÇÃO @573 (18/11/2026)
 //
 // `clasp version` 571 criada do @HEAD (18/18 SHA-256 idênticos ao Git) e
