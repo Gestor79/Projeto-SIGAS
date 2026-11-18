@@ -1,33 +1,26 @@
 # SIGAS — Memória de Correções
 
-### ✅ PERFORMANCE / A5 (reaberto) — leitura seletiva — **implementado localmente (18/11/2026), TEMPO por medir no editor**
+### ❌ PERFORMANCE / A5 — REJEITADO NOVAMENTE (18/11/2026) — revertido
 
-> Decisão anterior (17/11) rejeitava A5 por medição: a faixa única 0–57 dava
-> só 1,7 % de ganho e o cache de 5 min nunca acertava (payload 1,45 MB >
-> 100 KB do `_cacheSet`). O proprietário autorizou a **reabertura** em 18/11.
-> Esta implementação é diferente: **21 colunas em 7 faixas**, sem cache.
+> O proprietário autorizou reabrir o A5. Foi implementada uma versão diferente
+> da de 17/11: **21 colunas em 7 faixas**, matriz esparsa (índices `COL_PA_*`
+> literais, payload de 22 chaves byte a byte idêntico), sem cache. O harness
+> Node/VM provou **235.528 → 83.811 células (−64 %)** e payload idêntico.
+> **Ainda assim, o tempo real não melhorou** — medido com `--probe --reps 3`
+> no mesmo Web App, mesmo perfil e mesma planilha:
 
-**O que mudou (`mdlicitados.js`):**
-- `_linhasColunasBdProcessos(sh, ultima, colunas)`: agrupa as colunas usadas em
-  faixas contíguas (0–5, 7–11, 17, 19–20, 27–28, 47–48, 55–57), lê cada faixa
-  com `getRange(2, ini+1, ultima-1, largura)` e monta uma **matriz esparsa** de
-  58 colunas — os índices `d[i][COL_PA_*]` seguem literais (R7). Fallback
-  `getMaxColumns() < largura` → `getDataRange()`; guarda `ultima < 2`.
-- `listarRecebimentos` usa o helper; `COLS_LISTAR_RECEBIMENTOS` tem as 21 colunas.
+| Versão | amostras (ms) | mínimo |
+|---|---|---|
+| Leitura completa (`getDataRange`) | 6183 / 6815 / 6304 | **6183 ms** |
+| A5 — 7 faixas seletivas | 6788 / 10243 / 10284 | **6788 ms** |
 
-**Prova local (harness Node/VM com o código real, 3991 linhas, 1193 sem OF):**
-- payload **byte a byte idêntico** (2798 registros, 22 chaves na mesma ordem);
-- leitura: ANTES 1 chamada / **235.528 células** → DEPOIS 7 faixas /
-  **83.811 células (−64 %)**.
-
-**⚠️ Risco honesto:** 7 chamadas podem anular o ganho de células. O caso
-`LEIT-03` registra um **probe de tempo** no Logger; a promoção depende de
-comparar esse número com a linha de base da leitura completa. **Nenhum deploy.**
-
-**Teste (R14):** `testeSistema.js` **v1.35**, caso **LEIT-03** (módulo
-`LEITURA_SELETIVA_A5`, 11 asserções): guards, 7 faixas, matriz esparsa, fallback,
-21 colunas, 22 chaves na ordem e probe. Código `E_A5_SELETIVA`. Catálogo
-**45 → 46 casos**; contrato segue **103**. `node --check` OK.
+**Veredito:** 7 chamadas `getRange` custam mais que a redução de células; a
+versão seletiva é **~10 % mais lenta no mínimo e muito mais instável** (até
+10,3 s). Isso **confirma** a decisão de 17/11. O código do A5, o caso
+`LEIT-03` e o código `E_A5_SELETIVA` foram **removidos**; `listarRecebimentos`
+volta a `getDataRange()`. Suíte final: **45 casos · 737 asserções**
+(`v1.36`) + verificação D1 do diagnóstico. **A5 não deve ser reaberto sem uma
+medição que prove ganho de tempo — não de células.**
 
 ### ✅ PERFORMANCE / C29 — paginação no cliente — **implementado localmente (18/11/2026), pendente validação no editor/navegador**
 

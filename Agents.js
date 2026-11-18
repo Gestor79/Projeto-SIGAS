@@ -38,13 +38,14 @@
 //     linhas por página, controles locais (zero google.script.run). Page size
 //     1000 mantém o filtro padrão de 621 linhas — smoke V1/V2 inalterado.
 //     Prova VM: 621/1000/1000/41 <tr>, zero chamadas ao servidor. Teste PAGINACAO-01.
-//   • A5 (reaberto) — LEITURA SELETIVA (`mdlicitados.js`): 21 colunas em 7
-//     faixas com matriz esparsa (índices COL_PA_* intactos). Prova VM: payload
-//     de 2798 registros byte a byte idêntico; 235.528 → 83.811 células (−64 %).
-//     ⚠️ Tempo REAL ainda por medir: 7 chamadas podem anular o ganho. O caso
-//     LEIT-03 registra probe no Logger. Teste LEIT-03.
+//   • A5 (reaberto) — REJEITADO NOVAMENTE: 21 colunas em 7 faixas com matriz
+//     esparsa deram payload idêntico e −64 % de células, mas o probe real no
+//     Web App (--probe --reps 3) mostrou 6183/6815/6304 ms na leitura completa
+//     contra 6788/10243/10284 ms nas 7 faixas. Código, teste LEIT-03 e erro
+//     E_A5_SELETIVA removidos; listarRecebimentos volta a getDataRange().
+//     A5 NÃO deve ser reaberto sem medição de TEMPO (não de células).
 //
-// Suíte: TESTES_VERSAO v1.35, catálogo 41 → 46 casos, contrato de públicas 103.
+// Suíte: TESTES_VERSAO v1.36, catálogo 41 → 45 casos, contrato de públicas 103.
 // Nenhuma função pública nova ⇒ config.js/diagnosticos.js intocados.
 // Gates PENDENTES (não executáveis por IA): testarSistemaCompleto() no editor
 // (esperado 46 casos), diagnosticarSistema() v4.24, NAV no /dev e robô smoke

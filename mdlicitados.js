@@ -1001,56 +1001,12 @@ function getOfRecebimentoCompleta(numOF, token) {
  * ✅ C04 — LEITURA PROTEGIDA: exige sessão válida (ou execução no editor pelo
  * proprietário). Sem autorização devolve lista vazia, nunca dados.
  */
-/**
- * ⚡ A5 (reaberto em 18/11/2026) — leitura SELETIVA de colunas em BDPROCESSOS.
- * listarRecebimentos usa 21 das 59 colunas (0..57), agrupadas em 7 faixas
- * contíguas. Lê só essas faixas e devolve uma matriz ES PARSA com o mesmo
- * tamanho da aba original, para que os índices d[i][COL_PA_*] permaneçam
- * literais (R7) e o payload seja byte a byte idêntico.
- * Custo: 7 getRange em vez de 1 getDataRange (−64 % de células). O ganho de
- * TEMPO só pode ser confirmado com medição no editor (probe do LEIT-03).
- */
-function _linhasColunasBdProcessos(sh, ultima, colunas) {
-  var largura = Math.max.apply(null, colunas) + 1;
-  if (sh.getMaxColumns() < largura) return sh.getDataRange().getValues(); // fallback conservador
-  var ord = colunas.slice().sort(function (a, b) { return a - b; });
-  var grupos = [], atual = null;
-  for (var i = 0; i < ord.length; i++) {
-    if (!atual || ord[i] !== atual.fim + 1) {
-      atual = { ini: ord[i], fim: ord[i] };
-      grupos.push(atual);
-    } else {
-      atual.fim = ord[i];
-    }
-  }
-  var d = [];
-  for (var r = 0; r < ultima; r++) d.push(new Array(largura).fill(''));
-  for (var g = 0; g < grupos.length; g++) {
-    var gr = grupos[g];
-    var vals = sh.getRange(2, gr.ini + 1, ultima - 1, gr.fim - gr.ini + 1).getValues();
-    for (var r2 = 0; r2 < vals.length; r2++) {
-      for (var c = gr.ini; c <= gr.fim; c++) d[r2 + 1][c] = vals[r2][c - gr.ini];
-    }
-  }
-  return d;
-}
-var COLS_LISTAR_RECEBIMENTOS = [
-  COL_PA_ID, COL_PA_CODLIC, COL_PA_CODUNICO, COL_PA_CCUSTO, COL_PA_NPROCESSO,
-  COL_PA_ATACONTRATO, COL_PA_FORNECEDOR, COL_PA_CODBR, COL_PA_ITEM,
-  COL_PA_DESCRICAO, COL_PA_QTD, COL_PA_EMPENHO, COL_PA_NUMOF,
-  COL_PA_ANOPROCESSO, COL_PA_QTDPENDENCIA, COL_PA_STATUSENTREGA,
-  COL_PA_TROCMARC, COL_PA_CARTTROCA, COL_PA_EMBREVE1, COL_PA_EMBREVE2,
-  COL_PA_EMBREVE3
-];
 function listarRecebimentos(token) {
   try {
     if (!exigirLeitura(token).ok) return [];
     var sh = _ssSigas().getSheetByName(ABA_BDPROCESSOS);
     if (!sh) return [];
-    var ultima = sh.getLastRow();
-    if (ultima < 2) return [];
-    var d = _linhasColunasBdProcessos(sh, ultima, COLS_LISTAR_RECEBIMENTOS);
-    if (!d || d.length < 2) return [];
+    var d = sh.getDataRange().getValues();
     var out = [];
     for (var i = 1; i < d.length; i++) {
       var numOF = _str(d[i][COL_PA_NUMOF]).trim();
