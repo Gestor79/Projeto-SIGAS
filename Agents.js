@@ -24,7 +24,8 @@
 // (3ª coluna) com QTD × V. Unit. calculado em 2 casas e botão SOLICITAR sem
 // funcionalidade (aviso). Filtro "Exibir Vencidos" (cancelados sempre visíveis;
 // card prevalece sobre o checkbox). Todos os cards do topo de Licitações
-// clicáveis. Suíte v1.41, 49 casos. Validação em andamento.
+// clicáveis. Suíte v1.41, 49 casos. VALIDADO: 49 casos · 801/801 · 0 falhas
+// + D1 (24/4/0). LICIT-02 (prorrogação) segue 11/11 inalterado.
 //
 // ## ✅ REFINO VISUAL/UX DA EXPANSÃO (19/11/2026)
 //

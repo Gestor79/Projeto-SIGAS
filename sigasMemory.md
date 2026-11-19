@@ -1,6 +1,11 @@
 # SIGAS — Memória de Correções
 
-### 🚧 UX-2 da expansão — **implementado (19/11/2026), validação em andamento**
+### ✅ UX-2 da expansão — **validado (19/11/2026)**
+
+> Gate: suíte do robô **49 casos · 801/801 · 0 falhas** (`v1.41`) + D1
+> (24 ok / 4 avisos / 0 falhas) — relatório `2026-11-19-UX2-suite`.
+> `LIC-06` 20/20 (UI), `LIC-07` 10/10 (pré-carga/ordenação),
+> `LICIT-02` (prorrogação) 11/11 inalterado.
 
 Ajustes aprovados pelo proprietário:
 - **Ordenação:** processos por `pendente` decrescente (vermelhos acima),
