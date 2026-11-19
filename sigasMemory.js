@@ -14,6 +14,27 @@
 //
 // # SIGAS — Memória de Correções
 //
+// ### 🚧 UX-2 da expansão — **implementado (19/11/2026), validação em andamento**
+//
+// Ajustes aprovados pelo proprietário:
+// - **Ordenação:** processos por `pendente` decrescente (vermelhos acima),
+//   pendência 0 por último, desempate por Nº do Processo. Aplicada no lote
+//   (`obterDetalhesLicacoes`) e no caminho por clique (`obterProcessosDaAta`).
+// - **Card VALIDADE DA ATA:** padrão visual dos cards de processo (gradiente,
+//   borda, pílula de status, KPI de dias, painel de ações).
+// - **Novo card AÇÕES** (3ª coluna): campo QTD e campo Valor com cálculo
+//   instantâneo `V. Unit. × QTD` em 2 casas; botão **SOLICITAR** habilitado que
+//   apenas avisa "Funcionalidade prevista para implantação futura".
+// - **Filtro:** "Exibir Vencidos e Cancelados" → **"Exibir Vencidos"**;
+//   cancelados passam a aparecer sempre. O filtro do card prevalece sobre o
+//   checkbox quando se clica em Vencidos/Cancelados.
+// - **Cards do topo de Licitações** todos clicáveis (3m, 6m, Válidos, Vencidos,
+//   Cancelados, Prorrogados), com destaque visual e clique para alternar.
+// - `ui_contratos` ganha 6 IDs novos. Suíte **v1.41** (49 casos), sem novas
+//   funções de servidor. Harness `%TEMP%\opencode\l3-precarga.js`: ordem P9,P1,P0.
+//
+//
+//
 // ### ✅ REFINO VISUAL/UX da expansão — **validado (19/11/2026)**
 //
 // > Gate: suíte do robô **49 casos · 795/795 · 0 falhas** (`v1.40`) — relatório

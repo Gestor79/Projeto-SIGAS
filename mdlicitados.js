@@ -1835,7 +1835,7 @@ function obterProcessosDaAta(codigo, token) {
         historico: _str(d[i][COL_PA_HISTCOBR])
       });
     }
-    return { sucesso: true, dados: out };
+    return { sucesso: true, dados: _ordenarProcessosPorPendencia(out) };
   } catch (e) {
     Logger.log('obterProcessosDaAta: ' + e.message);
     return { sucesso: false, mensagem: 'Erro ao ler processos: ' + e.message, dados: [] };
@@ -1915,6 +1915,17 @@ function listarControleProrrogacao(codigo, diasVencer, token) {
     Logger.log('listarControleProrrogacao: ' + e.message);
     return { sucesso: false, mensagem: 'Erro ao ler controle de prorrogação: ' + e.message, status: '', registros: [], podeSolicitar: false };
   }
+}
+
+/** ⚡ UX — pendência primeiro (vermelho acima), zero por último; desempate por Nº Processo. */
+function _ordenarProcessosPorPendencia(lista) {
+  if (!Array.isArray(lista)) return lista;
+  return lista.sort(function (a, b) {
+    var pa = Number(a.pendente) || 0, pb = Number(b.pendente) || 0;
+    if (pb !== pa) return pb - pa;
+    var na = String(a.numeroProcesso || ''), nb = String(b.numeroProcesso || '');
+    return na < nb ? -1 : (na > nb ? 1 : 0);
+  });
 }
 
 /**
@@ -2001,7 +2012,7 @@ function obterDetalhesLicacoes(codigos, diasPorCodigo, token) {
       var regs = mapaCtl[k] || [];
       var status = regs.length ? regs[regs.length - 1].status : sugerido;
       detalhes[k] = {
-        processos: mapaProc[k] || [],
+        processos: _ordenarProcessosPorPendencia(mapaProc[k] || []),
         controle: { status: status, registros: regs, podeSolicitar: (status === PR_STATUS_SOLICITAR) }
       };
     }

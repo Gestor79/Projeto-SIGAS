@@ -400,7 +400,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.40';
+var TESTES_VERSAO = 'v1.41';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -1374,8 +1374,24 @@ function testarExpansaoLicL3L4(rel) {
     html.indexOf('obterDetalhesLicacoes(codigos, dias, tokenAtual)') !== -1 &&
     html.indexOf('licDetalhesCache[codigo]') !== -1,
     'L3: detalhes pré-carregados em lote junto com a tabela', mod, rel);
-  _assert(html.indexOf('lic-pill-') !== -1 && html.indexOf('lic-kpi') !== -1,
-    'L3: visual moderno (pílulas de status e KPIs)', mod, rel);
+  _assert(html.indexOf('lic-pill-') !== -1 && html.indexOf('lic-kpi') !== -1 &&
+    html.indexOf('lic-val-card') !== -1,
+    'UX: cards modernos (pílulas, KPIs e card de validade)', mod, rel);
+  _assert(html.indexOf('id="licAcaoQtd"') !== -1 && html.indexOf('id="licAcaoValor"') !== -1 &&
+    html.indexOf('id="btnSolicitarAcaoLic"') !== -1 &&
+    html.indexOf('function calcularValorAcaoLic(') !== -1 &&
+    html.indexOf('function solicitarAcaoLic(') !== -1,
+    'UX: card AÇÕES com QTD, Valor calculado e botão SOLICITAR', mod, rel);
+  _assert(html.indexOf('Exibir Vencidos e Cancelados') === -1 &&
+    html.indexOf('Exibir Vencidos') !== -1,
+    'UX: filtro renomeado para "Exibir Vencidos"', mod, rel);
+  _assert(html.indexOf("filtrarCardLic('valida')") !== -1 &&
+    html.indexOf("filtrarCardLic('vencidos')") !== -1 &&
+    html.indexOf("filtrarCardLic('cancelados')") !== -1 &&
+    html.indexOf("filtrarCardLic('prorrogados')") !== -1,
+    'UX: todos os cards do topo de Licitações são clicáveis', mod, rel);
+  _assert(html.indexOf('cardForca') !== -1,
+    'UX: filtro do card prevalece sobre o checkbox de vencidos', mod, rel);
 
   var srcSalvar = '', srcExcluir = '';
   try { srcSalvar = Function.prototype.toString.call(salvarControleProrrogacao) +
@@ -1441,6 +1457,12 @@ function testarPrecargaDetalhesLic(rel) {
     'L3: BDPROCESSOS lido em 2 faixas (uma única passagem)', mod, rel);
   _assert(src.indexOf('appendRow') === -1 && src.indexOf('setValue') === -1,
     'L3: pré-carga é somente leitura', mod, rel);
+  _assert(src.indexOf('_ordenarProcessosPorPendencia(') !== -1,
+    'UX: processos ordenados por pendência no lote', mod, rel);
+  var srcProc = '';
+  try { srcProc = Function.prototype.toString.call(obterProcessosDaAta); } catch (e3) { }
+  _assert(srcProc.indexOf('_ordenarProcessosPorPendencia(out)') !== -1,
+    'UX: processos ordenados por pendência também no caminho por clique', mod, rel);
 
   var sessao = _obterTokenTesteParaCrud();
   if (!sessao || !sessao.token) {

@@ -2482,8 +2482,9 @@
     }
     #licListWrap .lic-detalhe {
       display: grid;
-      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .8fr);
       gap: 14px;
+      align-items: stretch;
     }
     #licListWrap .lic-det-col {
       background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;
@@ -2548,6 +2549,32 @@
     #licListWrap .lic-pill-solicitada { background: #dbeafe; color: #1e40af; }
     #licListWrap .lic-pill-aceita { background: #bbf7d0; color: #14532d; }
     #licListWrap .lic-pill-rejeitada { background: #fee2e2; color: #991b1b; }
+
+    /* Card de validade — mesmo padrão visual dos cards de processo */
+    #licListWrap .lic-val-card {
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #0ea5e9;
+      background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%);
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, .07);
+    }
+    #licListWrap .lic-val-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    #licListWrap .lic-val-linha {
+      font-size: .78rem; color: #475569; background: rgba(255, 255, 255, .85);
+      border: 1px dashed #cbd5e1; border-radius: 6px; padding: 7px 9px; margin-bottom: 10px;
+    }
+    #licListWrap .lic-acoes-linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+    #licListWrap .lic-acoes-linha .fg { margin: 0; min-width: 90px; }
+    #licListWrap .lic-acoes-linha .fc { width: 100%; font-size: .8rem; padding: 5px 7px; }
+    #licListWrap .lic-acoes-linha label { font-size: .72rem; font-weight: 700; color: #64748b; }
+    #licListWrap .lic-acoes-card .lic-det-titulo { color: #7c3aed; }
+    #licListWrap .btn-solicitar-lic {
+      margin-top: 12px; width: 100%; border: 0; border-radius: 8px; padding: 9px 10px;
+      background: linear-gradient(135deg, #7c3aed, #5b21b6); color: #fff; font-weight: 800;
+      font-size: .8rem; cursor: pointer; box-shadow: 0 2px 6px rgba(124, 58, 237, .25);
+    }
+    #licListWrap .btn-solicitar-lic:hover { filter: brightness(1.08); }
     #licListWrap .lic-det-loading, #licListWrap .lic-detalhe-erro {
       padding: 10px; color: #64748b; font-size: .85rem;
     }
@@ -2910,28 +2937,28 @@
                   <div class="number" id="statLic6m">0</div>
                 </div>
               </div>
-              <div class="stat-card total">
+              <div class="stat-card total lic-card" id="cardLicTotal" onclick="filtrarCardLic('valida')" style="cursor:pointer" title="Clique para filtrar os itens válidos. Clique novamente para limpar.">
                 <div class="stat-icon"><i class="fa-solid fa-file-contract"></i></div>
                 <div class="stat-content">
                   <div class="label">Itens Válidos</div>
                   <div class="number" id="statLicTotal">0</div>
                 </div>
               </div>
-              <div class="stat-card vencidos">
+              <div class="stat-card vencidos lic-card" id="cardLicVencidos" onclick="filtrarCardLic('vencidos')" style="cursor:pointer" title="Clique para filtrar os itens vencidos. Clique novamente para limpar.">
                 <div class="stat-icon"><i class="fa-solid fa-calendar-xmark"></i></div>
                 <div class="stat-content">
                   <div class="label">Vencidos</div>
                   <div class="number" id="statLicVencidos">0</div>
                 </div>
               </div>
-              <div class="stat-card cancelados">
+              <div class="stat-card cancelados lic-card" id="cardLicCancelados" onclick="filtrarCardLic('cancelados')" style="cursor:pointer" title="Clique para filtrar os itens cancelados. Clique novamente para limpar.">
                 <div class="stat-icon"><i class="fa-solid fa-ban"></i></div>
                 <div class="stat-content">
                   <div class="label">Cancelados</div>
                   <div class="number" id="statLicCancelados">0</div>
                 </div>
               </div>
-              <div class="stat-card prorrogados">
+              <div class="stat-card prorrogados lic-card" id="cardLicProrrogados" onclick="filtrarCardLic('prorrogados')" style="cursor:pointer" title="Clique para filtrar os itens prorrogados. Clique novamente para limpar.">
                 <div class="stat-icon"><i class="fa-solid fa-rotate-right"></i></div>
                 <div class="stat-content">
                   <div class="label">Prorrogados</div>
@@ -2971,7 +2998,7 @@
               <div class="tbl-head tbl-head-3z">
                 <h4><i class="fa-solid fa-file-contract"></i> Licitações (Atas)</h4>
                 <label style="display:flex; align-items:center; gap:6px; font-size:.8rem; font-weight:600; color:#475569; cursor:pointer;">
-                  <input type="checkbox" id="licExibirVencidos" style="width:16px; height:16px; cursor:pointer;"> Exibir Vencidos e Cancelados
+                  <input type="checkbox" id="licExibirVencidos" style="width:16px; height:16px; cursor:pointer;"> Exibir Vencidos
                 </label>
                 <span class="badge-count" id="countLicBadge">Total: 0</span>
               </div>
@@ -6115,7 +6142,7 @@ window.loader_itens = function() {
 var licAllRows = [], licFiltered = [], licOpcoes = null, licItens = [];
 // ⚡ L3/L4 — detalhe expandido (acordeão, uma linha por vez)
 var licDetalheCodigo = '', licDetalheId = '';
-var licDetalhesCache = {};
+var licDetalhesCache = {}, licDetalheValorUnit = 0;
 var licCardFiltro = null, licLoaded = false, licInitDone = false, licAtasCache = [];
 
 function _licOpcoesVazias() {
@@ -6402,28 +6429,23 @@ function aplicarFiltrosLic() {
   setCard('statLicCancelados', String(nCanc), 'Itens cancelados na lista atual');
   setCard('statLicProrrogados', String(nPror), 'Itens prorrogados (VALIDA P) na lista atual');
 
-  // ✅ Item 6d: Controle de vencidos e cancelados via checkbox
+  // ⚡ UX — "Exibir Vencidos" controla SÓ os vencidos. Cancelados aparecem
+  // normalmente junto com os válidos. O filtro do card prevalece sobre o
+  // checkbox quando o usuário clica em Vencidos/Cancelados.
   var chk = document.getElementById('licExibirVencidos');
-  var mostrandoVencidosECancelados = chk && chk.checked;
-
-  // Aplica filtro de vencidos/cancelados sobre base (já filtrado manualmente)
+  var cardForca = (licCardFiltro === 'vencidos' || licCardFiltro === 'cancelados');
   var listaFiltrada = base.filter(function (r) {
     var sitNorm = normLicTxt(r.situacao);
     var dias = r.diasVencer != null ? r.diasVencer : 9999;
 
-    // Se checkbox NÃO marcado: excluir vencidos (dias <= 0) E cancelados
-    // Se checkbox MARCADO: incluir tudo (vencidos e cancelados)
-    if (!mostrandoVencidosECancelados) {
-      if (dias <= 0) return false;          // exclui vencidos
-      if (sitNorm === 'CANCELADA') return false; // exclui cancelados
-    }
+    if (!(chk && chk.checked) && !cardForca && dias <= 0) return false;
 
-    // Filtro de cards 3m/6m permanece independente
-    if (licCardFiltro === '3m') {
-      return dias > 0 && dias <= lim3;
-    } else if (licCardFiltro === '6m') {
-      return dias > lim3 && dias <= lim6;
-    }
+    if (licCardFiltro === '3m') return dias > 0 && dias <= lim3;
+    if (licCardFiltro === '6m') return dias > lim3 && dias <= lim6;
+    if (licCardFiltro === 'valida') return sitNorm === 'VALIDA';
+    if (licCardFiltro === 'vencidos') return dias <= 0;
+    if (licCardFiltro === 'cancelados') return sitNorm === 'CANCELADA';
+    if (licCardFiltro === 'prorrogados') return sitNorm === 'VALIDA(P)';
     return true;
   });
 
@@ -6433,10 +6455,14 @@ function aplicarFiltrosLic() {
 
 function filtrarCardLic(tipo) {
   licCardFiltro = (licCardFiltro === tipo) ? null : tipo;
-  var c3 = document.getElementById('cardLic3m');
-  var c6 = document.getElementById('cardLic6m');
-  if (c3) c3.classList.toggle('lic-card-active', licCardFiltro === '3m');
-  if (c6) c6.classList.toggle('lic-card-active', licCardFiltro === '6m');
+  // Padrão preparado para todas as abas: cards 3m/6m e os demais cards do
+  // topo de Licitações alternam o filtro visualmente (clicáveis).
+  var mapa = { '3m': 'cardLic3m', '6m': 'cardLic6m', 'valida': 'cardLicTotal',
+    'vencidos': 'cardLicVencidos', 'cancelados': 'cardLicCancelados', 'prorrogados': 'cardLicProrrogados' };
+  Object.keys(mapa).forEach(function (t) {
+    var el = document.getElementById(mapa[t]);
+    if (el) el.classList.toggle('lic-card-active', licCardFiltro === t);
+  });
   aplicarFiltrosLic();
 }
 
@@ -6478,7 +6504,7 @@ function renderLicitacoes(lista) {
     } else {
       acoes = '<span style="color:#94a3b8;font-weight:600">—</span>';
     }
-    h += '<tr class="lic-linha" onclick="alternarDetalheLic(\'' + escJs(r.id) + '\',\'' + escJs(r.codigo) + '\',' + (Number(r.diasVencer) || 0) + ',this)" title="Clique para expandir os processos e a validade da ata">';
+    h += '<tr class="lic-linha" onclick="alternarDetalheLic(\'' + escJs(r.id) + '\',\'' + escJs(r.codigo) + '\',' + (Number(r.diasVencer) || 0) + ',' + (Number(r.valorUnitario) || 0) + ',this)" title="Clique para expandir processos, validade e ações">';
     h += '<td style="font-weight:700">' + esc(r.ata) + '</td>';        // Ata
     h += '<td>' + esc(r.pregao) + '</td>';                              // Pregão
     h += '<td>' + linkHtml + '</td>';                                  // Link
@@ -6502,7 +6528,7 @@ function renderLicitacoes(lista) {
 }
 
 /* ⚡ L3/L4 — expansão da linha (acordeão) + cards de processo/validade */
-function alternarDetalheLic(id, codigo, diasVencer, tr) {
+function alternarDetalheLic(id, codigo, diasVencer, valorUnitario, tr) {
   var atual = document.getElementById('licDetalheAtual');
   var antiga = document.getElementById('licLinhaAtiva');
   if (antiga) antiga.classList.remove('lic-linha-ativa');
@@ -6519,6 +6545,7 @@ function alternarDetalheLic(id, codigo, diasVencer, tr) {
   tr.parentNode.insertBefore(det, tr.nextSibling);
   licDetalheCodigo = codigo;
   licDetalheId = id;
+  licDetalheValorUnit = Number(valorUnitario) || 0;
   window.__licDiasDetalhe = Number(diasVencer) || 0;
   carregarProcessosLic(codigo, window.__licDiasDetalhe);
 }
@@ -6606,23 +6633,45 @@ function renderizarDetalheLic(codigo, diasVencer, ctl) {
   else if (status === 'Prorrogação Aceita') pill = 'lic-pill-aceita';
   else if (status === 'Prorrogação Rejeitada') pill = 'lic-pill-rejeitada';
   h += '<div class="lic-det-col"><div class="lic-det-titulo">VALIDADE DA ATA</div>' +
-    '<div style="font-size:.82rem;margin-bottom:8px"><strong>Status:</strong> ' +
-      '<span class="lic-pill ' + pill + '">' + esc(status) + '</span>' +
-      ' &nbsp; <strong>Dias para vencer:</strong> ' + esc(diasVencer) + '</div>';
-  if (ult) {
-    h += '<div style="font-size:.78rem;margin-bottom:8px">Solicitado em ' + esc(ult.dataSolicitacao) +
-      ' · ' + esc(ult.dias) + ' dia(s) · ' + esc(ult.retorno) + '</div>';
-  }
-  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
-    '<select id="licAcaoStatus" class="form-control" style="width:auto;font-size:.8rem"' +
-      (status === 'VALIDA' ? ' disabled' : '') + '>' + opcoes + '</select>' +
-    '<input type="text" id="licAcaoRetorno" class="form-control" placeholder="Retorno do fornecedor"' +
-      ' style="width:200px;font-size:.8rem"' + ((pode || status === 'VALIDA') ? ' disabled' : '') + '>' +
-    '<button type="button" id="btnSalvarAcaoLic" class="btn btn-primary" onclick="salvarAcaoControleLic()"' +
-      (status === 'VALIDA' ? ' disabled' : '') + '>Salvar Ação</button>' +
-    (ult ? '<button type="button" id="btnRemoverAcaoLic" class="btn btn-danger" onclick="excluirAcaoControleLic()">Remover Ação</button>' : '') +
+    '<div class="lic-val-card">' +
+      '<div class="lic-val-top">' +
+        '<span class="lic-pill ' + pill + '">' + esc(status) + '</span>' +
+        '<span class="lic-kpi"><span>Dias para vencer</span>' + esc(diasVencer) + '</span>' +
+      '</div>' +
+      (ult
+        ? '<div class="lic-val-linha">Solicitado em <strong>' + esc(ult.dataSolicitacao) +
+          '</strong> · <strong>' + esc(ult.dias) + '</strong> dia(s) · ' + esc(ult.retorno) + '</div>'
+        : '<div class="lic-val-linha">Nenhuma solicitação registrada para esta ata.</div>') +
+      '<div class="lic-acoes-linha">' +
+        '<div class="fg"><label>Status</label><select id="licAcaoStatus" class="fc"' +
+          (status === 'VALIDA' ? ' disabled' : '') + '>' + opcoes + '</select></div>' +
+        '<div class="fg"><label>Retorno</label><input type="text" id="licAcaoRetorno" class="fc" placeholder="Retorno do fornecedor"' +
+          ((pode || status === 'VALIDA') ? ' disabled' : '') + '></div>' +
+        '<button type="button" id="btnSalvarAcaoLic" class="btn btn-primary" onclick="salvarAcaoControleLic()"' +
+          (status === 'VALIDA' ? ' disabled' : '') + '>Salvar Ação</button>' +
+        (ult ? '<button type="button" id="btnRemoverAcaoLic" class="btn btn-danger" onclick="excluirAcaoControleLic()">Remover Ação</button>' : '') +
+      '</div></div></div>';
+  h += '<div class="lic-det-col lic-acoes-card"><div class="lic-det-titulo">AÇÕES</div>' +
+    '<div class="lic-val-card">' +
+      '<div class="lic-acoes-linha">' +
+        '<div class="fg"><label>QTD</label><input type="number" id="licAcaoQtd" class="fc" min="0" step="1" placeholder="0" oninput="calcularValorAcaoLic()"></div>' +
+        '<div class="fg"><label>Valor</label><input type="text" id="licAcaoValor" class="fc" value="' + formatarMoedaBR(0) + '" readonly></div>' +
+      '</div>' +
+      '<button type="button" id="btnSolicitarAcaoLic" class="btn-solicitar-lic" onclick="solicitarAcaoLic()">SOLICITAR</button>' +
     '</div></div>';
   box.innerHTML = h;
+}
+/** ⚡ AÇÕES — cálculo instantâneo V. Unit. × QTD (2 casas). */
+function calcularValorAcaoLic() {
+  var qtd = document.getElementById('licAcaoQtd');
+  var out = document.getElementById('licAcaoValor');
+  if (!out) return;
+  var n = Number(qtd && qtd.value) || 0;
+  out.value = formatarMoedaBR(n * (licDetalheValorUnit || 0));
+}
+/** Botão sem funcionalidade por enquanto — implantação futura. */
+function solicitarAcaoLic() {
+  exibirMsg('Funcionalidade prevista para implantação futura.', 'warning');
 }
 function salvarAcaoControleLic() {
   var sel = document.getElementById('licAcaoStatus');
@@ -6662,10 +6711,11 @@ function limparFiltrosLic() {
   var chk = document.getElementById('licExibirVencidos');
   if (chk) chk.checked = false;
   licCardFiltro = null;
-  var c3 = document.getElementById('cardLic3m');
-  var c6 = document.getElementById('cardLic6m');
-  if (c3) c3.classList.remove('lic-card-active');
-  if (c6) c6.classList.remove('lic-card-active');
+  ['cardLic3m', 'cardLic6m', 'cardLicTotal', 'cardLicVencidos', 'cardLicCancelados', 'cardLicProrrogados']
+    .forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.remove('lic-card-active');
+    });
   aplicarFiltrosLic();
   exibirMsg('Filtros limpos.', 'success');
 }

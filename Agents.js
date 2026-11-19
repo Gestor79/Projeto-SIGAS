@@ -17,6 +17,15 @@
 //
 // --------------------------------------------------------------------------
 //
+// ## 🚧 UX-2 DA EXPANSÃO (19/11/2026)
+//
+// Processos ordenados por pendência desc (zero por último, desempate por
+// Nº Processo) no lote e no clique. Card de validade moderno. Novo card AÇÕES
+// (3ª coluna) com QTD × V. Unit. calculado em 2 casas e botão SOLICITAR sem
+// funcionalidade (aviso). Filtro "Exibir Vencidos" (cancelados sempre visíveis;
+// card prevalece sobre o checkbox). Todos os cards do topo de Licitações
+// clicáveis. Suíte v1.41, 49 casos. Validação em andamento.
+//
 // ## ✅ REFINO VISUAL/UX DA EXPANSÃO (19/11/2026)
 //
 // Cards modernos (gradiente, borda por pendência, KPIs e selo de status),
