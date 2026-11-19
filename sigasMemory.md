@@ -1,5 +1,23 @@
 # SIGAS — Memória de Correções
 
+### 🚧 L2 — controle de validade da ata — **implementado localmente (19/11/2026), validação em andamento**
+
+- `listarControleProrrogacao(codigo, diasVencer, token)` em `mdlicitados.js`:
+  lê **somente** `BdProrrogAta` (6 colunas), recebe `diasVencer` da própria
+  linha da tela (não relê BDLICITAÇÕES). Status: `>90 → VALIDA`, `≤90 →
+  Solicitar Prorrogação`; status gravado prevalece; `DIAS` dinâmico até
+  `Prorrogação Aceita`/`Rejeitada` e congelado depois. `podeSolicitar` só
+  quando o status é `Solicitar Prorrogação`.
+- `config.js`: `ABA_BDPRORROGATA = 'BdProrrogAta'`, `COL_PR_*` (0–5), guard de
+  leitura. `diagnosticos.js`: aba no `_dgContratoAbas`, grupo `licitacoes` e
+  contrato **104 → 105 funções** (AMB-01 ajustado).
+- Prova local (VM): fail-closed, código vazio sem leitura, status gravado com
+  DIAS congelado=12, DIAS dinâmico=18, >90→VALIDA, ≤90→Solicitar. Harness em
+  `%TEMP%\opencode\l2-controle-pr.js`.
+- Teste `LIC-05` (`E_CONTROLE_PR`); suíte **v1.38**, catálogo **46 → 47 casos**.
+
+
+
 ### ✅ L1 — leitura de processos da ata — **validado (19/11/2026)**
 
 > Gate: suíte do robô **46 casos · 754/754 · 0 falhas** (`v1.37`) + D1

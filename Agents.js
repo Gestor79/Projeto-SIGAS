@@ -17,6 +17,14 @@
 //
 // --------------------------------------------------------------------------
 //
+// ## 🚧 L2 IMPLEMENTADO (19/11/2026) — CONTROLE DE VALIDADE DA ATA
+//
+// `listarControleProrrogacao(codigo, diasVencer, token)` lê SOMENTE
+// BdProrrogAta (já existente; ABA_BDPRORROGATA + COL_PR_* 0..5 no config).
+// Status >90 => VALIDA, <=90 => Solicitar Prorrogação; gravado prevalece;
+// DIAS dinâmico ate Aceita/Rejeitada e congelado depois. Contrato 104 -> 105.
+// Teste LIC-05, suíte v1.38, 47 casos. Validação em andamento.
+//
 // ## 🚧 L1 IMPLEMENTADO (19/11/2026) — LEITURA DE PROCESSOS DA ATA
 //
 // Nova `obterProcessosDaAta(codigo, token)` (mdlicitados.js): 2 faixas de

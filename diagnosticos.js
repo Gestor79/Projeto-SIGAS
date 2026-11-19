@@ -251,6 +251,14 @@ function _dgContratoAbas() {
       { col: COL_LIC_SALDODEATA, termos: ['SALDO'] },
       { col: COL_LIC_LINK_ATA, termos: ['LINK'] }
     ] },
+    { nome: ABA_BDPRORROGATA, cols: COL_PR_STATUS + 1, heads: [
+      { col: COL_PR_ID, termos: ['ID'] },
+      { col: COL_PR_CODIGO, termos: ['CODIGO', 'LICITACOES'] },
+      { col: COL_PR_DATA_SOLICITACAO, termos: ['DATA', 'SOLICITACAO'] },
+      { col: COL_PR_DIAS, termos: ['DIAS'] },
+      { col: COL_PR_RETORNO, termos: ['RETORNO'] },
+      { col: COL_PR_STATUS, termos: ['STATUS'] }
+    ] },
     { nome: ABA_LISTA_ITEMS, cols: COL_LI_PADRONIZACAO + 1, heads: [
       { col: COL_LI_CODIGO_BR, termos: ['CODIGO'] },
       { col: COL_LI_DESCRICAO, termos: ['ITEM', 'DESCRICAO'] }
@@ -290,7 +298,7 @@ function _dgContratoFuncoes() {
     'fotos': ['_extrairIdDriveDeUrl', '_fotoUrlServivel', '_uploadFotoParaDrive', '_deletarFotoAntigaDoDrive', '_fotoSniffMime', '_fotoBlobParaDataUrl', '_fotoBlobDoDrive', 'obterMinhaFotoDataUrl', 'obterFotoDataUrlPorId', 'obterFotosDataUrls', 'repararFotosUrl'],
     'usuarios': ['listarUsuarios', 'buscarUsuario', 'buscarUsuarioPorId', 'salvarUsuario', 'excluirUsuario', 'resetarSenhaUsuario', 'listarLogs', 'getLogOptions'],
     'licitados': ['listarRegistrosLicitados', 'buscarRegistroLicitadoPorId', 'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado', 'obterAnosLicitados', 'filtrarRegistrosLicitados', 'listarRecebimentos', 'getOfRecebimentoCompleta', 'confirmarRecebimento', 'obterAnosRecebimento', 'listarItensBR', 'buscarItemBRPorId', 'salvarItemBR', 'excluirItemBR', 'listarBDBRList', 'salvarItemBDBRList', 'excluirItemBDBRList'],
-    'licitacoes': ['listarLicitacoes', 'buscarLicitacaoPorId', 'obterAtasLicitacoes', 'obterOpcoesLicitacoes', 'obterProcessosDaAta', 'salvarLicitacao', 'salvarLicitacaoLote', 'excluirLicitacao', 'excluirAtaLicitacao', 'prorrogarAta', 'recalcularSaldosAtas'],
+    'licitacoes': ['listarLicitacoes', 'buscarLicitacaoPorId', 'obterAtasLicitacoes', 'obterOpcoesLicitacoes', 'obterProcessosDaAta', 'listarControleProrrogacao', 'salvarLicitacao', 'salvarLicitacaoLote', 'excluirLicitacao', 'excluirAtaLicitacao', 'prorrogarAta', 'recalcularSaldosAtas'],
     'fornecedores': ['listarFornecedores', 'buscarFornecedorPorId', 'salvarFornecedor', 'excluirFornecedor'],
     'manutencao': ['recalcularAgregadosCodigoUnico', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2', 'cancelarSaldoPendenteBdProcessos', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas'],
     'diagnostico': ['diagnosticarSistema', 'obterRelatorioDiagnostico', 'diagnosticarCardsRecebimento', 'diagPing'],
@@ -1044,7 +1052,7 @@ function _dtCacheSessaoP05() {
   if (semSessao !== null) probs.push('UTEIS.GS: validarTokenSessao("") deve devolver null (fail-closed).');
   if (probs.length) return _dgFail('Contrato do cache de sessao (P0-5) violado (' + probs.length + ').', probs);
   return _dgOk('Cache de sessao (P0-5): chave por token, TTL <= 60s, so validacao positiva, invalidacao no logout e no encerramento de sessoes anteriores.', [
-    'Contrato de 104 funcoes; 27 testes na suite de diagnostico.'
+    'Contrato de 105 funcoes; 27 testes na suite de diagnostico.'
   ]);
 }
 

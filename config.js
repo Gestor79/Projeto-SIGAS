@@ -51,6 +51,9 @@ const ABA_SESSOES = 'SESSOES';
 const ABA_BDCAD_REC = 'BDCAD-REC';
 const ABA_BDPROCESSOS = 'BDPROCESSOS DE AQUISIÇÃO';
 const ABA_BDLICITACOES = 'BDLICITAÇÕES';
+// Controle PARALELO de validade da ata (já existente na planilha; não é a
+// prorrogação oficial, que continua em BDLICITAÇÕES/prorrogarAta).
+const ABA_BDPRORROGATA = 'BdProrrogAta';
 const ABA_BDFORNECEDORES = 'BDFornecedores';
 const ABA_BDBR = 'BDBR';
 const ABA_BDBR_LIST = 'BDBRList';
@@ -227,6 +230,14 @@ const COL_LIC_CONSUMIDOR = 18;
 const COL_LIC_SALDODEATA = 19;
 const COL_LIC_LINK_ATA = 20;
 
+// === CONTROLE DE VALIDADE DA ATA (BdProrrogAta — 6 colunas, já existente) ===
+const COL_PR_ID = 0;
+const COL_PR_CODIGO = 1;
+const COL_PR_DATA_SOLICITACAO = 2;
+const COL_PR_DIAS = 3;
+const COL_PR_RETORNO = 4;
+const COL_PR_STATUS = 5;
+
 // === COLUNAS - BDFORNECEDORES (11 colunas — v1.9) ===
 const COL_FORN_ID = 0;
 const COL_FORN_NOME = 1;
@@ -327,7 +338,7 @@ const FUNCOES_LEITURA_COM_GUARD = [
   'listarRegistrosLicitados', 'buscarRegistroLicitadoPorId', 'filtrarRegistrosLicitados',
   'obterAnosLicitados', 'listarRecebimentos', 'getOfRecebimentoCompleta',
   'obterAnosRecebimento', 'listarItensBR', 'buscarItemBRPorId', 'listarBDBRList',
-  'listarLicitacoes', 'buscarLicitacaoPorId', 'obterAtasLicitacoes', 'obterOpcoesLicitacoes', 'obterProcessosDaAta',
+  'listarLicitacoes', 'buscarLicitacaoPorId', 'obterAtasLicitacoes', 'obterOpcoesLicitacoes', 'obterProcessosDaAta', 'listarControleProrrogacao',
   'obterRelatorioDiagnostico', 'testarAmbiente'
 ];
 

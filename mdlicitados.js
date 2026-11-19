@@ -1842,6 +1842,81 @@ function obterProcessosDaAta(codigo, token) {
   }
 }
 
+// === L2 — CONTROLE PARALELO DE VALIDADE DA ATA (BdProrrogAta) ===
+var PR_LIMITE_DIAS = 90;
+var PR_STATUS_VALIDA = 'VALIDA';
+var PR_STATUS_SOLICITAR = 'Solicitar Prorrogação';
+var PR_STATUS_SOLICITADA = 'Prorrogação solicitada';
+var PR_STATUS_ACEITA = 'Prorrogação Aceita';
+var PR_STATUS_REJEITADA = 'Prorrogação Rejeitada';
+var PR_RETORNO_PADRAO = 'Aguardando retorno do Fornecedor';
+
+/** Data (Date do Sheets ou texto) → dd/MM/yyyy para exibição. */
+function _prDataBR(v) {
+  if (v instanceof Date && !isNaN(v.getTime())) {
+    return Utilities.formatDate(v, Session.getScriptTimeZone(), 'dd/MM/yyyy');
+  }
+  var s = String(v == null ? '' : v).trim();
+  var m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (m) return m[1] + '/' + m[2] + '/' + m[3];
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return m[3] + '/' + m[2] + '/' + m[1];
+  return s;
+}
+/** Dias corridos desde a data da solicitação (contagem dinâmica). */
+function _prDiasDesde(dataBR) {
+  var m = String(dataBR || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!m) return 0;
+  var d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  var h = new Date();
+  h = new Date(h.getFullYear(), h.getMonth(), h.getDate());
+  return Math.max(0, Math.round((h.getTime() - d.getTime()) / 86400000));
+}
+/**
+ * ⚡ L2 — lê o controle de validade da ata para um código.
+ * `diasVencer` vem da própria linha da tela (já calculada em listarLicitacoes),
+ * então NÃO relê BDLICITAÇÕES. Nunca altera prorrogarAta nem saldos.
+ */
+function listarControleProrrogacao(codigo, diasVencer, token) {
+  try {
+    var g = exigirLeitura(token);
+    if (!g.ok) return { sucesso: false, mensagem: MSG_LEITURA_NEGADA, status: '', registros: [], podeSolicitar: false };
+    var alvo = _codKey(codigo); // exato, preserva zeros à esquerda (R8)
+    if (!alvo) return { sucesso: true, status: '', registros: [], podeSolicitar: false };
+    var sugerido = (diasVencer != null && Number(diasVencer) > PR_LIMITE_DIAS)
+      ? PR_STATUS_VALIDA : PR_STATUS_SOLICITAR;
+    var registros = [], status = sugerido;
+    var sh = _ssSigas().getSheetByName(ABA_BDPRORROGATA);
+    if (sh && sh.getLastRow() >= 2) {
+      var d = sh.getRange(2, 1, sh.getLastRow() - 1, COL_PR_STATUS + 1).getValues();
+      for (var i = 0; i < d.length; i++) {
+        if (_codKey(d[i][COL_PR_CODIGO]) !== alvo) continue;
+        var st = String(d[i][COL_PR_STATUS] || '').trim();
+        if (!st) st = sugerido;
+        var terminal = (st === PR_STATUS_ACEITA || st === PR_STATUS_REJEITADA);
+        var dataBR = _prDataBR(d[i][COL_PR_DATA_SOLICITACAO]);
+        registros.push({
+          id: _str(d[i][COL_PR_ID]),
+          dataSolicitacao: dataBR,
+          dias: terminal ? _numBR(d[i][COL_PR_DIAS]) : _prDiasDesde(dataBR),
+          retorno: _str(d[i][COL_PR_RETORNO]),
+          status: st
+        });
+      }
+      if (registros.length) status = registros[registros.length - 1].status; // mais recente
+    }
+    return {
+      sucesso: true,
+      status: status,
+      registros: registros,
+      podeSolicitar: (status === PR_STATUS_SOLICITAR)
+    };
+  } catch (e) {
+    Logger.log('listarControleProrrogacao: ' + e.message);
+    return { sucesso: false, mensagem: 'Erro ao ler controle de prorrogação: ' + e.message, status: '', registros: [], podeSolicitar: false };
+  }
+}
+
 /** Linhas de BDPROCESSOS vinculadas a um CODLIC. */
 function _processosDoCodLic(codigo) {
   var alvo = String(codigo == null ? '' : codigo).trim().toUpperCase();
