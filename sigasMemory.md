@@ -1,6 +1,9 @@
 # SIGAS — Memória de Correções
 
-### 🚧 Correção visual do card VALIDADE DA ATA — **implementado (19/11/2026), validação em andamento**
+### ✅ Correção visual do card VALIDADE DA ATA — **validado (19/11/2026)**
+
+> Gate: suíte do robô **49 casos · 801/801 · 0 falhas** (`v1.42`) + D1
+> (24 ok / 4 avisos / 0 falhas) — relatório `2026-11-19-CardVal-suite`.
 
 - O card estava visualmente quebrado (campos e botões na horizontal,
   "Remover Ação" caindo para a linha seguinte). Agora o formulário vai em

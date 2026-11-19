@@ -21,7 +21,7 @@
 //
 // Formulário em coluna (Status/Retorno em campos .fc de largura total e
 // botões .btn-primary/.btn-danger em lic-btn-row), coluna do card reduzida.
-// Suíte v1.42. Validação em andamento.
+// Suíte v1.42. VALIDADO: 49 casos · 801/801 · 0 falhas + D1 (24/4/0).
 //
 // ## 🚧 UX-2 DA EXPANSÃO (19/11/2026)
 //
