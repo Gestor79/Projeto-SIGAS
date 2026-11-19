@@ -1,5 +1,19 @@
 # SIGAS — Memória de Correções
 
+### 🛑 PONTO DE PARADA — 19/11/2026 (retomada)
+
+> Tudo concluído, validado, publicado e sincronizado. Produção **@581**,
+> suíte **49 casos · 801/801**, diagnóstico **24/4/0**, smoke `/exec` **8/8 + D1**,
+> Git ↔ `@HEAD` **18/18 SHA-256**.
+>
+> Fonte completa de retomada:
+> `CHECKPOINT_CONTINUIDADE_EXPANSAO_LIC_2026-11-19.md` — decisões travadas,
+> lotes @576→@581, estado da interface, contratos, rollback e, principalmente,
+> a **análise do próximo ciclo** (pré-carregamento híbrido dos módulos: prós,
+> contras, medições e plano recomendado). Não havia nada pendente ao parar.
+
+
+
 ### ✅ Correção visual do card VALIDADE DA ATA — **validado (19/11/2026)**
 
 > Gate: suíte do robô **49 casos · 801/801 · 0 falhas** (`v1.42`) + D1

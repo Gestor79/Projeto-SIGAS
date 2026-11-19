@@ -17,6 +17,14 @@
 //
 // --------------------------------------------------------------------------
 //
+// ## 🛑 PONTO DE PARADA — 19/11/2026 (retomada)
+//
+// Tudo concluído, validado e publicado em @581: suíte 49 casos · 801/801,
+// diagnóstico 24/4/0, smoke /exec 8/8 + D1, Git <-> @HEAD 18/18 SHA-256.
+// Fonte de retomada: CHECKPOINT_CONTINUIDADE_EXPANSAO_LIC_2026-11-19.md
+// (decisões, lotes, contratos, rollback e análise do pré-carregamento híbrido
+// dos módulos — próximo ciclo, não implementado).
+//
 // ## 🚧 CORREÇÃO VISUAL DO CARD DE VALIDADE (19/11/2026)
 //
 // Formulário em coluna (Status/Retorno em campos .fc de largura total e
