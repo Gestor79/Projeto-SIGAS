@@ -1367,8 +1367,10 @@ function testarExpansaoLicL3L4(rel) {
     'L3: rótulo HISTÓRICO presente no card de processo', mod, rel);
 
   var srcSalvar = '', srcExcluir = '';
-  try { srcSalvar = Function.prototype.toString.call(salvarControleProrrogacao); } catch (e2) { }
-  try { srcExcluir = Function.prototype.toString.call(excluirControleProrrogacao); } catch (e3) { }
+  try { srcSalvar = Function.prototype.toString.call(salvarControleProrrogacao) +
+    Function.prototype.toString.call(_salvarControleProrrogacaoSemLock); } catch (e2) { }
+  try { srcExcluir = Function.prototype.toString.call(excluirControleProrrogacao) +
+    Function.prototype.toString.call(_excluirControleProrrogacaoSemLock); } catch (e3) { }
   _assert(srcSalvar.indexOf('exigirSessao(token, PERMISSAO_COLAB)') !== -1 &&
     srcExcluir.indexOf('exigirSessao(token, PERMISSAO_COLAB)') !== -1,
     'L4: guards de escrita preservados (R1)', mod, rel);
@@ -1401,7 +1403,8 @@ function testarExpansaoLicL3L4(rel) {
     _assert(lido2 && lido2.status === 'Prorrogação Aceita' &&
       lido2.registros[0].retorno === 'Fornecedor confirmado' &&
       typeof lido2.registros[0].dias === 'number',
-      'L4: status/retorno atualizados e DIAS congelado', mod, rel);
+      'L4: status/retorno atualizados e DIAS congelado (status=' + (lido2 && lido2.status) +
+      ' | registro=' + JSON.stringify(lido2 && lido2.registros && lido2.registros[0]) + ')', mod, rel);
   } catch (e4) {
     _assert(false, 'L4: exceção no CRUD: ' + e4.message, mod, rel);
   } finally {
