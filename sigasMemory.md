@@ -1,6 +1,12 @@
 # SIGAS — Memória de Correções
 
-### 🚧 L3/L4 — expansão da linha + CRUD em BdProrrogAta — **implementado localmente (19/11/2026), validação em andamento**
+### ✅ L3/L4 — expansão da linha + CRUD em BdProrrogAta — **validado (19/11/2026)**
+
+> Gate: suíte do robô **48 casos · 783/783 · 0 falhas** (`v1.39`) + D1
+> (24 ok / 4 avisos / 0 falhas) — relatório `2026-11-19-L3L4-suite-v3`.
+> `LIC-06` 13/13 (CRUD criar/editar/excluir com limpeza); `LICIT-02`
+> (prorrogação existente) 11/11 inalterado. Correções no teste: inspeção da
+> função interna do CRUD e grafia do retorno no assert.
 
 - `moduloLicitados.html`: `renderLicitacoes` agora tem linha clicável
   (`alternarDetalheLic`), acordeão (uma linha por vez) e `<tr>` detalhe com

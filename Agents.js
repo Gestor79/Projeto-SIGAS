@@ -23,7 +23,8 @@
 // de processos (rótulo HISTÓRICO) e de validade (status/dias/ações). CRUD
 // salvarControleProrrogacao/excluirControleProrrogacao: lock, guard, log,
 // somente BdProrrogAta. Contrato 105 -> 107; ui_contratos +5 IDs.
-// Teste LIC-06, suíte v1.39, 48 casos. Validação em andamento.
+// Teste LIC-06, suíte v1.39, 48 casos. VALIDADO: 48 casos · 783/783 · 0 falhas
+// + D1 (24/4/0). LICIT-02 (prorrogação) segue 11/11 inalterado.
 //
 // ## 🚧 L2 IMPLEMENTADO (19/11/2026) — CONTROLE DE VALIDADE DA ATA
 //
