@@ -23,6 +23,8 @@
 // pré-carga em lote via obterDetalhesLicacoes (1 leitura por aba, cache no
 // cliente => clique sem servidor), HISTÓRICO completo e texto do estado vazio
 // "Nenhum Processo encontrado!". Contrato 107 -> 108, suíte v1.40, 49 casos.
+// VALIDADO: 49 casos · 795/795 · 0 falhas; D1 24/4/0 (diagnóstico estável).
+// Robô corrigido: D1 com chave ok duplicada e rotulo textual (OK/AVISO/FALHA).
 //
 // ## 🚧 L3/L4 IMPLEMENTADOS (19/11/2026) — EXPANSÃO + CRUD
 //

@@ -14,7 +14,14 @@
 //
 // # SIGAS — Memória de Correções
 //
-// ### ✅ REFINO VISUAL/UX da expansão — **implementado (19/11/2026), validação em andamento**
+// ### ✅ REFINO VISUAL/UX da expansão — **validado (19/11/2026)**
+//
+// > Gate: suíte do robô **49 casos · 795/795 · 0 falhas** (`v1.40`) — relatório
+// > `2026-11-19-UX-suite`. Diagnóstico D1 confirmado **24 ok / 4 avisos / 0
+// > falhas** em `2026-11-19-diag-debug` (a falha transitória da 1ª rodada não
+// > se repetiu). Correção no robô: o D1 tinha chave `ok` duplicada (booleano
+// > sobrescrito pela contagem) e comparava `rotulo` com emoji em vez de texto
+// > (`OK`/`AVISO`/`FALHA`) — corrigido.
 //
 // Ajustes pedidos pelo proprietário após teste manual em @578:
 // - **Visual moderno:** cards com gradiente, borda colorida por pendência, KPIs
