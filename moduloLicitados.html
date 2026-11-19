@@ -2470,6 +2470,40 @@
       display: none;
     }
 
+    /* ⚡ L3/L4 — expansão da linha (acordeão) e cards de detalhe */
+    #licListWrap .lic-linha { cursor: pointer; }
+    #licListWrap .lic-linha:hover { background: #f1f5f9; }
+    #licListWrap .lic-linha-ativa { background: #eef2ff !important; }
+    #licListWrap .lic-detalhe-row > td {
+      text-align: left !important;
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+    }
+    #licListWrap .lic-detalhe {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: 14px;
+    }
+    #licListWrap .lic-det-col {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;
+    }
+    #licListWrap .lic-det-titulo {
+      font-weight: 700; font-size: .82rem; margin-bottom: 8px; color: #334155;
+      border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;
+    }
+    #licListWrap .lic-proc-card {
+      border: 1px solid #bbf7d0; background: #f0fdf4; border-radius: 6px;
+      padding: 8px 10px; margin-bottom: 8px; font-size: .8rem; line-height: 1.5;
+    }
+    #licListWrap .lic-proc-card .lic-hist {
+      color: #475569; font-size: .76rem; overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+    }
+    #licListWrap .lic-det-loading, #licListWrap .lic-detalhe-erro {
+      padding: 10px; color: #64748b; font-size: .85rem;
+    }
+
     /* Centralizar todo conteúdo da tabela de Licitações, exceto DESCRIÇÃO */
     #viewLicitacoes table th { text-align: center; }
     #viewLicitacoes table td { text-align: center; }
@@ -6031,6 +6065,8 @@ window.loader_itens = function() {
 // ############ BLOCO: LICITAÇÕES - JS - INÍCIO ###############
 // ############################################################
 var licAllRows = [], licFiltered = [], licOpcoes = null, licItens = [];
+// ⚡ L3/L4 — detalhe expandido (acordeão, uma linha por vez)
+var licDetalheCodigo = '', licDetalheId = '';
 var licCardFiltro = null, licLoaded = false, licInitDone = false, licAtasCache = [];
 
 function _licOpcoesVazias() {
@@ -6391,7 +6427,7 @@ function renderLicitacoes(lista) {
     } else {
       acoes = '<span style="color:#94a3b8;font-weight:600">—</span>';
     }
-    h += '<tr>';
+    h += '<tr class="lic-linha" onclick="alternarDetalheLic(\'' + escJs(r.id) + '\',\'' + escJs(r.codigo) + '\',' + (Number(r.diasVencer) || 0) + ',this)" title="Clique para expandir os processos e a validade da ata">';
     h += '<td style="font-weight:700">' + esc(r.ata) + '</td>';        // Ata
     h += '<td>' + esc(r.pregao) + '</td>';                              // Pregão
     h += '<td>' + linkHtml + '</td>';                                  // Link
@@ -6412,6 +6448,129 @@ function renderLicitacoes(lista) {
     h += '</tr>';
   }
   tb.innerHTML = h;
+}
+
+/* ⚡ L3/L4 — expansão da linha (acordeão) + cards de processo/validade */
+function alternarDetalheLic(id, codigo, diasVencer, tr) {
+  var atual = document.getElementById('licDetalheAtual');
+  var antiga = document.getElementById('licLinhaAtiva');
+  if (antiga) antiga.classList.remove('lic-linha-ativa');
+  if (atual && atual.parentNode) atual.parentNode.removeChild(atual);
+  if (atual && atual.getAttribute('data-id') === id) return;
+  tr.classList.add('lic-linha-ativa');
+  tr.id = 'licLinhaAtiva';
+  var det = document.createElement('tr');
+  det.className = 'lic-detalhe-row';
+  det.id = 'licDetalheAtual';
+  det.setAttribute('data-id', id);
+  det.innerHTML = '<td colspan="19"><div class="lic-detalhe" id="licDetalheConteudo">' +
+    '<div class="lic-detalhe-loading">Carregando detalhes…</div></div></td>';
+  tr.parentNode.insertBefore(det, tr.nextSibling);
+  licDetalheCodigo = codigo;
+  licDetalheId = id;
+  window.__licDiasDetalhe = Number(diasVencer) || 0;
+  carregarProcessosLic(codigo, window.__licDiasDetalhe);
+}
+function carregarProcessosLic(codigo, diasVencer) {
+  var box = document.getElementById('licDetalheConteudo');
+  if (!box) return;
+  google.script.run
+    .withSuccessHandler(function (r) {
+      if (!document.getElementById('licDetalheConteudo')) return;
+      window.__licProcDetalhe = (r && r.dados) || [];
+      carregarControleLic(codigo, diasVencer);
+    })
+    .withFailureHandler(function (e) {
+      var b = document.getElementById('licDetalheConteudo');
+      if (b) b.innerHTML = '<div class="lic-detalhe-erro">Erro ao carregar processos: ' + esc(e && e.message) + '</div>';
+    })
+    .obterProcessosDaAta(codigo, tokenAtual);
+}
+function carregarControleLic(codigo, diasVencer) {
+  google.script.run
+    .withSuccessHandler(function (ctl) { renderizarDetalheLic(codigo, diasVencer, ctl); })
+    .withFailureHandler(function (e) {
+      var b = document.getElementById('licDetalheConteudo');
+      if (b) b.innerHTML = '<div class="lic-detalhe-erro">Erro ao carregar controle: ' + esc(e && e.message) + '</div>';
+    })
+    .listarControleProrrogacao(codigo, diasVencer, tokenAtual);
+}
+function renderizarDetalheLic(codigo, diasVencer, ctl) {
+  var box = document.getElementById('licDetalheConteudo');
+  if (!box) return;
+  window.__licCtlDetalhe = ctl;
+  var proc = window.__licProcDetalhe || [];
+  var h = '<div class="lic-det-col"><div class="lic-det-titulo">PROCESSOS VINCULADOS</div>';
+  if (!proc.length) {
+    h += '<div class="lic-det-loading">Nenhum processo com STATUS GERAL diferente de CANCELADO e TRAMITAÇÃO = TRAMITADO.</div>';
+  }
+  for (var i = 0; i < proc.length; i++) {
+    var p = proc[i];
+    var hist = String(p.historico || '');
+    h += '<div class="lic-proc-card">' +
+      '<div><strong>Processo:</strong> ' + esc(p.numeroProcesso) + ' &nbsp; <strong>QTD:</strong> ' + fmtQtdLic(p.quantidade) + '</div>' +
+      '<div><strong>OF:</strong> ' + esc(p.numeroOF) + ' &nbsp; <strong>Entregue:</strong> ' + fmtQtdLic(p.entregue) +
+        ' &nbsp; <strong>Pendente:</strong> ' + fmtQtdLic(p.pendente) + '</div>' +
+      '<div class="lic-hist" title="' + esc(hist) + '"><strong>HISTÓRICO:</strong> ' + esc(hist.substring(0, 120)) + '</div>' +
+      '</div>';
+  }
+  h += '</div>';
+  var status = (ctl && ctl.status) || (Number(diasVencer) > 90 ? 'VALIDA' : 'Solicitar Prorrogação');
+  var regs = (ctl && ctl.registros) || [];
+  var ult = regs.length ? regs[regs.length - 1] : null;
+  var pode = ctl ? ctl.podeSolicitar : (status === 'Solicitar Prorrogação');
+  var opcoes;
+  if (status === 'VALIDA') opcoes = '<option value="VALIDA">VALIDA</option>';
+  else if (pode) opcoes = '<option value="Solicitar Prorrogação">Solicitar Prorrogação</option>';
+  else opcoes = '<option value="Prorrogação Aceita">Prorrogação Aceita</option>' +
+    '<option value="Prorrogação Rejeitada">Prorrogação Rejeitada</option>';
+  h += '<div class="lic-det-col"><div class="lic-det-titulo">VALIDADE DA ATA</div>' +
+    '<div style="font-size:.82rem;margin-bottom:8px"><strong>Status:</strong> ' + esc(status) +
+      ' &nbsp; <strong>Dias para vencer:</strong> ' + esc(diasVencer) + '</div>';
+  if (ult) {
+    h += '<div style="font-size:.78rem;margin-bottom:8px">Solicitado em ' + esc(ult.dataSolicitacao) +
+      ' · ' + esc(ult.dias) + ' dia(s) · ' + esc(ult.retorno) + '</div>';
+  }
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
+    '<select id="licAcaoStatus" class="form-control" style="width:auto;font-size:.8rem"' +
+      (status === 'VALIDA' ? ' disabled' : '') + '>' + opcoes + '</select>' +
+    '<input type="text" id="licAcaoRetorno" class="form-control" placeholder="Retorno do fornecedor"' +
+      ' style="width:200px;font-size:.8rem"' + ((pode || status === 'VALIDA') ? ' disabled' : '') + '>' +
+    '<button type="button" id="btnSalvarAcaoLic" class="btn btn-primary" onclick="salvarAcaoControleLic()"' +
+      (status === 'VALIDA' ? ' disabled' : '') + '>Salvar Ação</button>' +
+    (ult ? '<button type="button" id="btnRemoverAcaoLic" class="btn btn-danger" onclick="excluirAcaoControleLic()">Remover Ação</button>' : '') +
+    '</div></div>';
+  box.innerHTML = h;
+}
+function salvarAcaoControleLic() {
+  var sel = document.getElementById('licAcaoStatus');
+  var inp = document.getElementById('licAcaoRetorno');
+  if (!sel || sel.disabled) return;
+  var regs = (window.__licCtlDetalhe && window.__licCtlDetalhe.registros) || [];
+  var id = regs.length ? regs[regs.length - 1].id : '';
+  google.script.run
+    .withSuccessHandler(function (r) {
+      exibirMsg((r && r.mensagem) || 'Concluído', (r && r.sucesso) ? 'success' : 'error');
+      if (r && r.sucesso) carregarControleLic(licDetalheCodigo, window.__licDiasDetalhe || 0);
+    })
+    .withFailureHandler(function (e) { exibirMsg('Erro: ' + (e && e.message), 'error'); })
+    .salvarControleProrrogacao({
+      codigo: licDetalheCodigo, id: id, status: sel.value,
+      retorno: inp ? inp.value.trim() : ''
+    }, tokenAtual);
+}
+function excluirAcaoControleLic() {
+  var regs = (window.__licCtlDetalhe && window.__licCtlDetalhe.registros) || [];
+  if (!regs.length) return;
+  var id = regs[regs.length - 1].id;
+  if (!confirm('Remover este registro de controle da ata?')) return;
+  google.script.run
+    .withSuccessHandler(function (r) {
+      exibirMsg((r && r.mensagem) || 'Concluído', (r && r.sucesso) ? 'success' : 'error');
+      if (r && r.sucesso) carregarControleLic(licDetalheCodigo, window.__licDiasDetalhe || 0);
+    })
+    .withFailureHandler(function (e) { exibirMsg('Erro: ' + (e && e.message), 'error'); })
+    .excluirControleProrrogacao(id, tokenAtual);
 }
 
 function limparFiltrosLic() {

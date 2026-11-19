@@ -400,7 +400,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.38';
+var TESTES_VERSAO = 'v1.39';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -420,6 +420,7 @@ var TESTES_MAPA_ERROS = {
   E_PAGINACAO: { causa: 'C29: a tabela de Recebidos voltou a montar todos os registros no DOM, ou a paginação passou a chamar o servidor/alterar cards e badges.', correcao: 'Manter PAGINA_RECEBIDOS_TAM, o slice em renderTabela, os controles sem google.script.run e os cards/badge calculados sobre filteredRegistros (lista completa).', arquivo: 'moduloLicitados.html (renderTabela / paginação)' },
   E_PROC_ATA: { causa: 'L1: leitura de processos da ata quebrou o vínculo por CODLIC, os filtros STATUS GERAL != CANCELADO / TRAMITAÇÃO = TRAMITADO ou o payload de 6 campos.', correcao: 'Manter obterProcessosDaAta separada do listarLicitacoes, as 2 faixas esparsas (índices COL_PA_*), o guard exigirLeitura e os 6 campos do payload; nunca alterar prorrogarAta/saldos.', arquivo: 'mdlicitados.js (obterProcessosDaAta)' },
   E_CONTROLE_PR: { causa: 'L2: leitura do controle de validade da ata divergiu (limite de 90 dias, status gravado, DIAS dinâmico/congelado ou fail-closed).', correcao: 'Manter listarControleProrrogacao lendo só BdProrrogAta, usando diasVencer recebido da tela, os literais de status e o congelamento de DIAS em Aceita/Rejeitada; nunca tocar em prorrogarAta.', arquivo: 'mdlicitados.js (listarControleProrrogacao / config.js BdProrrogAta)' },
+  E_EXPANSAO_LIC: { causa: 'L3/L4: expansão da linha de Licitações quebrada ou escrita vazando para BDLICITAÇÕES/prorrogarAta.', correcao: 'Manter o acordeão em renderLicitacoes, os cards, os IDs no ui_contratos e o CRUD exclusivamente em BdProrrogAta (guard, lock, log e limpeza do registro de teste).', arquivo: 'moduloLicitados.html / mdlicitados.js (controle de prorrogação)' },
   E_LOGS: { causa: 'Auditoria (C08) sem autoria/ciclo ou com formato quebrado.', correcao: 'Conferir o registro de log: usuário, ação, status e data no formato do contrato.', arquivo: 'uteis.js (registrarLog)' },
   E_TOKEN: { causa: 'Token/sessão inválido, expirado ou sem ciclo completo (C10/C13/C44).', correcao: 'Conferir registro/validação de sessão, expiração e dados do usuário no token.', arquivo: 'mdusuarios.js / uteis.js' },
   E_LOCK: { causa: 'Escrita sem passar pelo lock (_executarComLock/_...SemLock, C12) — gravação pode ser perdida.', correcao: 'Encaminhar a escrita pelo lock; a suíte segue a delegação e acusa helper inexistente.', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js' },
@@ -505,7 +506,8 @@ function testesCatalogo_() {
     { id: 'LOGS-02', modulo: 'LIMITE_LOGS_C28', nome: 'C28: LOGS com leitura limitada às últimas linhas e retenção no payload (sem getDataRange)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_LOG_LIMITE', arquivo: 'mdusuarios.js (_janelaLogs_ / listarLogs / getLogOptions)', cobre: ['listarLogs', 'getLogOptions'], correcao: 'Manter a janela de leitura com getRange (últimas LOG_LIMITE_LINHAS), o filtro LOG_RETENCAO_DIAS e os guards de leitura; a aba LOGS não é apagada (auditoria preservada).', executar: testarLimiteLogsC28 },
     { id: 'PAGINACAO-01', modulo: 'PAGINACAO_CLIENTE_C29', nome: 'C29: paginação no cliente da tabela de Recebidos (DOM limitado, sem nova chamada ao servidor, cards/badge intactos)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_PAGINACAO', arquivo: 'moduloLicitados.html (renderTabela / paginação)', cobre: [], correcao: 'Manter o slice por página em renderTabela, os controles de navegação puramente locais e os indicadores calculados sobre a lista filtrada completa.', executar: testarPaginacaoClienteC29 },
     { id: 'LIC-04', modulo: 'EXPANSAO_LICITACOES_L1', nome: 'L1: processos da ata por CODLIC (STATUS GERAL != CANCELADO e TRAMITADO), payload enxuto e fail-closed', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_PROC_ATA', arquivo: 'mdlicitados.js (obterProcessosDaAta)', cobre: ['obterProcessosDaAta'], correcao: 'Manter a função separada de listarLicitacoes, as 2 faixas de leitura com índices literais, os filtros travados e o payload de 6 campos; prorrogarAta e saldos intocados.', executar: testarProcessosDaAtaL1 },
-    { id: 'LIC-05', modulo: 'CONTROLE_PRORROGACAO_L2', nome: 'L2: controle de validade da ata em BdProrrogAta (status por dias, DIAS dinâmico/congelado, sem reler BDLICITAÇÕES)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTROLE_PR', arquivo: 'mdlicitados.js (listarControleProrrogacao) / config.js (BdProrrogAta)', cobre: ['listarControleProrrogacao'], correcao: 'Manter o guard exigirLeitura, o limite de 90 dias, os literais de status, o congelamento de DIAS no terminal e a leitura exclusiva de BdProrrogAta.', executar: testarControleProrrogacaoL2 }
+    { id: 'LIC-05', modulo: 'CONTROLE_PRORROGACAO_L2', nome: 'L2: controle de validade da ata em BdProrrogAta (status por dias, DIAS dinâmico/congelado, sem reler BDLICITAÇÕES)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTROLE_PR', arquivo: 'mdlicitados.js (listarControleProrrogacao) / config.js (BdProrrogAta)', cobre: ['listarControleProrrogacao'], correcao: 'Manter o guard exigirLeitura, o limite de 90 dias, os literais de status, o congelamento de DIAS no terminal e a leitura exclusiva de BdProrrogAta.', executar: testarControleProrrogacaoL2 },
+    { id: 'LIC-06', modulo: 'EXPANSAO_LICITACOES_L3L4', nome: 'L3/L4: expansão da linha e CRUD do controle em BdProrrogAta (sem tocar em prorrogarAta/BDLICITAÇÕES)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_EXPANSAO_LIC', arquivo: 'moduloLicitados.html / mdlicitados.js', cobre: ['salvarControleProrrogacao', 'excluirControleProrrogacao'], correcao: 'Manter a expansão acordeão, os cards, os guards de escrita e o CRUD somente em BdProrrogAta, com limpeza do registro de teste.', executar: testarExpansaoLicL3L4 }
   ];
 }
 
@@ -630,7 +632,7 @@ function testarAmbienteTestesF1(rel) {
 
   // 6) cobertura das públicas com trava de regressão
   var cov = _testesCobertura_(cat);
-  _assert(cov.total === 105, 'contrato de públicas com 105 funções (tem ' + cov.total + ')', mod, rel);
+  _assert(cov.total === 107, 'contrato de públicas com 107 funções (tem ' + cov.total + ')', mod, rel);
   _assert(cov.faltam.length <= TESTES_COBERTURA_FALTA_MAX,
     'cobertura sem regressão: faltam ' + cov.faltam.length + ' de ' + cov.total + ' (máximo permitido ' + TESTES_COBERTURA_FALTA_MAX + ')', mod, rel);
   Logger.log('📊 COBERTURA DAS FUNÇÕES PÚBLICAS: ' + (cov.total - cov.faltam.length) + '/' + cov.total + ' (' + cov.pct + '%) — meta 100%');
@@ -1338,6 +1340,76 @@ function testarControleProrrogacaoL2(rel) {
     _assert(Array.isArray(perto.registros), 'L2: payload deve trazer a lista de registros', mod, rel);
   } catch (e2) {
     _assert(false, 'L2: a leitura do controle lançou exceção: ' + e2.message, mod, rel);
+  }
+}
+
+/**
+ * L3/L4 — TRAVA DE REGRESSÃO DA EXPANSÃO E DO CRUD (R14).
+ * Escreve e apaga UM registro de teste em BdProrrogAta (na cópia C48) e
+ * prova que BDLICITAÇÕES/prorrogarAta não são chamados.
+ */
+function testarExpansaoLicL3L4(rel) {
+  var mod = 'EXPANSAO_LICITACOES_L3L4';
+  var html = '';
+  try { html = String(HtmlService.createTemplateFromFile('moduloLicitados').getRawContent() || ''); } catch (e) { }
+  _assert(html.indexOf('function alternarDetalheLic(') !== -1 &&
+    html.indexOf('function renderizarDetalheLic(') !== -1,
+    'L3: funções de expansão presentes no HTML', mod, rel);
+  _assert(html.indexOf('obterProcessosDaAta(codigo, tokenAtual)') !== -1 &&
+    html.indexOf('listarControleProrrogacao(codigo, diasVencer, tokenAtual)') !== -1,
+    'L3: detalhe chama as duas leituras L1/L2', mod, rel);
+  _assert(html.indexOf('id="licAcaoStatus"') !== -1 && html.indexOf('id="licAcaoRetorno"') !== -1 &&
+    html.indexOf('id="btnSalvarAcaoLic"') !== -1 && html.indexOf('id="btnRemoverAcaoLic"') !== -1,
+    'L3: controles do card presentes (ui_contratos)', mod, rel);
+  _assert(html.indexOf('colspan="19"') !== -1 && html.indexOf('lic-linha') !== -1,
+    'L3: linha clicável e detalhe com colspan preservado', mod, rel);
+  _assert(html.indexOf('HISTÓRICO') !== -1,
+    'L3: rótulo HISTÓRICO presente no card de processo', mod, rel);
+
+  var srcSalvar = '', srcExcluir = '';
+  try { srcSalvar = Function.prototype.toString.call(salvarControleProrrogacao); } catch (e2) { }
+  try { srcExcluir = Function.prototype.toString.call(excluirControleProrrogacao); } catch (e3) { }
+  _assert(srcSalvar.indexOf('exigirSessao(token, PERMISSAO_COLAB)') !== -1 &&
+    srcExcluir.indexOf('exigirSessao(token, PERMISSAO_COLAB)') !== -1,
+    'L4: guards de escrita preservados (R1)', mod, rel);
+  _assert(srcSalvar.indexOf('ABA_BDPRORROGATA') !== -1 && srcExcluir.indexOf('ABA_BDPRORROGATA') !== -1 &&
+    srcSalvar.indexOf('ABA_BDLICITACOES') === -1 && srcExcluir.indexOf('ABA_BDLICITACOES') === -1 &&
+    srcSalvar.indexOf('prorrogarAta') === -1,
+    'L4: escrita exclusiva em BdProrrogAta (nunca BDLICITAÇÕES/prorrogação)', mod, rel);
+  _assert(srcSalvar.indexOf('_executarComLock') !== -1 && srcExcluir.indexOf('_executarComLock') !== -1,
+    'L4: escritas sob lock', mod, rel);
+
+  var sessao = _obterTokenTesteParaCrud();
+  if (!sessao || !sessao.token) {
+    _assert(false, 'Não foi possível obter sessão para testar o CRUD: ' +
+      ((sessao && sessao.erro) || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  var codigo = 'TESTE_L4_' + new Date().getTime();
+  var criadoId = '';
+  try {
+    var criar = salvarControleProrrogacao({ codigo: codigo, id: '', status: 'Solicitar Prorrogação', retorno: '' }, sessao.token);
+    _assert(criar && criar.sucesso === true,
+      'L4: criar solicitação deve ter sucesso (' + ((criar && criar.mensagem) || '') + ')', mod, rel);
+    criadoId = criar ? String(criar.id || '') : '';
+    var lido = listarControleProrrogacao(codigo, 30, sessao.token);
+    _assert(lido && lido.sucesso === true && lido.status === 'Prorrogação solicitada' && lido.registros.length === 1,
+      'L4: leitura deve devolver o status gravado', mod, rel);
+    var editar = salvarControleProrrogacao({ codigo: codigo, id: criadoId, status: 'Prorrogação Aceita', retorno: 'Fornecedor confirmou' }, sessao.token);
+    _assert(editar && editar.sucesso === true, 'L4: editar retorno/status deve ter sucesso', mod, rel);
+    var lido2 = listarControleProrrogacao(codigo, 30, sessao.token);
+    _assert(lido2 && lido2.status === 'Prorrogação Aceita' &&
+      lido2.registros[0].retorno === 'Fornecedor confirmado' &&
+      typeof lido2.registros[0].dias === 'number',
+      'L4: status/retorno atualizados e DIAS congelado', mod, rel);
+  } catch (e4) {
+    _assert(false, 'L4: exceção no CRUD: ' + e4.message, mod, rel);
+  } finally {
+    if (criadoId) {
+      try { excluirControleProrrogacao(criadoId, sessao.token); } catch (e5) { }
+      var apos = listarControleProrrogacao(codigo, 30, sessao.token);
+      _assert(apos && apos.registros.length === 0, 'L4: limpeza do registro de teste (teardown)', mod, rel);
+    }
   }
 }
 

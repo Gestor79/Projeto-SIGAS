@@ -113,7 +113,19 @@ deste pedido.
 
 ---
 
-## 6. Dúvidas/aberto para confirmar no retorno (não bloqueiam o planejamento, mas precisam ser respondidas antes do L2/L3)
+## 6. Dúvidas — RESPONDIDAS em 19/11/2026
+
+1. **Literais:** ainda não há dados gravados em `BdProrrogAta`; usar os literais
+   definidos (`VALIDA`, `Solicitar Prorrogação`, `Prorrogação solicitada`,
+   `Prorrogação Aceita`, `Prorrogação Rejeitada`, `Aguardando retorno do Fornecedor`).
+2. **Data:** aceitar `Date` do Sheets **ou** texto `dd/mm/aaaa`; gravar `Date`
+   formatado `dd/mm/yyyy` para permitir filtro.
+3. **Registros existentes:** nenhum — sem migração.
+4. **>90 dias (VALIDA):** botão de salvar desabilitado; card só exibe. ✔
+5. **Expansão:** acordeão, uma linha por vez. ✔
+6. **`HISTCOBR`:** exibir somente o rótulo **HISTÓRICO** (valor truncado com tooltip). ✔
+7. **Imagens:** apenas referência visual; não precisam ser reproduzidas. O selo
+   "VALIDA" da imagem representa o status. ✔
 
 1. **Literais gravados em `BdProrrogAta`**: confirmar se os valores já usados na aba são exatamente `VALIDA`, `Solicitar Prorrogação`, `Prorrogação solicitada`, `Prorrogação Aceita`, `Prorrogação Rejeitada`, `Aguardando retorno do Fornecedor` (caixa/acentuação). O código deve comparar com o que já está gravado.
 2. **Formato de `DATA DA SOLICITAÇÃO`** na aba: valor `Date` do Sheets ou texto `dd/mm/aaaa`? Define o parser.

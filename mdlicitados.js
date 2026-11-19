@@ -1917,6 +1917,103 @@ function listarControleProrrogacao(codigo, diasVencer, token) {
   }
 }
 
+/**
+ * ⚡ L4 — gravar/editar o controle de validade da ata. SOMENTE BdProrrogAta:
+ * nunca cria linha em BDLICITAÇÕES nem chama prorrogarAta.
+ * dados = { codigo, id ('' = novo), status, retorno }
+ */
+function salvarControleProrrogacao(dados, token) {
+  return _executarComLock(function () {
+    return _salvarControleProrrogacaoSemLock(dados, token);
+  }, 60000);
+}
+function _salvarControleProrrogacaoSemLock(dados, token) {
+  var sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  var ator = sessao.email;
+  try {
+    var codigo = _codKey(dados && dados.codigo);
+    if (!codigo) return { sucesso: false, mensagem: 'Código da licitação não informado.' };
+    var id = _str(dados && dados.id).trim();
+    var acao = _str(dados && dados.status).trim();
+    var retorno = _str(dados && dados.retorno).trim();
+    var sh = _ssSigas().getSheetByName(ABA_BDPRORROGATA);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BdProrrogAta não encontrada.' };
+    var d = sh.getDataRange().getValues();
+    var linhaAlt = -1;
+    for (var i = 1; i < d.length; i++) {
+      if (id && _str(d[i][COL_PR_ID]).trim() === id) { linhaAlt = i + 1; break; }
+    }
+    var hoje = new Date();
+    if (linhaAlt === -1) {
+      // Nova solicitação: status passa a "Prorrogação solicitada" e retorno padrão.
+      if (acao !== PR_STATUS_SOLICITAR) {
+        return { sucesso: false, mensagem: 'Só é possível solicitar quando o status é "Solicitar Prorrogação".' };
+      }
+      var novoId = _proximoIdDeValores(d, COL_PR_ID);
+      var novaLinha = new Array(COL_PR_STATUS + 1).fill('');
+      novaLinha[COL_PR_ID] = novoId;
+      novaLinha[COL_PR_CODIGO] = codigo;
+      novaLinha[COL_PR_DATA_SOLICITACAO] = hoje;
+      novaLinha[COL_PR_DIAS] = 0;
+      novaLinha[COL_PR_RETORNO] = PR_RETORNO_PADRAO;
+      novaLinha[COL_PR_STATUS] = PR_STATUS_SOLICITADA;
+      sh.appendRow(novaLinha);
+      sh.getRange(sh.getLastRow(), COL_PR_DATA_SOLICITACAO + 1).setNumberFormat('dd/mm/yyyy');
+      registrarLog('CONTROLE_PR_SOLICITADO', ator, 'salvarControleProrrogacao', 'SUCESSO',
+        'Código: ' + codigo + ' | ID: ' + novoId, 'Status: ' + PR_STATUS_SOLICITADA);
+      return { sucesso: true, mensagem: 'Solicitação registrada. Aguardando retorno do fornecedor.', id: novoId };
+    }
+    // Edição do retorno: aceita/rejeita congela DIAS; demais mantêm o status.
+    if (acao !== PR_STATUS_ACEITA && acao !== PR_STATUS_REJEITADA && acao !== PR_STATUS_SOLICITADA) {
+      return { sucesso: false, mensagem: 'Na edição, o status deve ser "Prorrogação Aceita" ou "Prorrogação Rejeitada".' };
+    }
+    if (!retorno) return { sucesso: false, mensagem: 'Informe o retorno do fornecedor.' };
+    var dataSol = _prDataBR(d[linhaAlt - 1][COL_PR_DATA_SOLICITACAO]);
+    var diasCongelados = (acao === PR_STATUS_ACEITA || acao === PR_STATUS_REJEITADA)
+      ? _prDiasDesde(dataSol) : _numBR(d[linhaAlt - 1][COL_PR_DIAS]);
+    sh.getRange(linhaAlt, COL_PR_DIAS + 1, 1, 3).setValues([[
+      diasCongelados, retorno, acao
+    ]]);
+    registrarLog('CONTROLE_PR_EDITADO', ator, 'salvarControleProrrogacao', 'SUCESSO',
+      'Código: ' + codigo + ' | ID: ' + id, 'Status: ' + acao + ' | Retorno: ' + retorno.substring(0, 120));
+    return { sucesso: true, mensagem: 'Controle atualizado com sucesso.' };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'salvarControleProrrogacao', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro: ' + e.message };
+  }
+}
+/** ⚡ L4 — excluir um registro do controle (somente BdProrrogAta). */
+function excluirControleProrrogacao(id, token) {
+  return _executarComLock(function () {
+    return _excluirControleProrrogacaoSemLock(id, token);
+  }, 60000);
+}
+function _excluirControleProrrogacaoSemLock(id, token) {
+  var sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  var ator = sessao.email;
+  try {
+    var alvo = _str(id).trim();
+    if (!alvo) return { sucesso: false, mensagem: 'ID do controle não informado.' };
+    var sh = _ssSigas().getSheetByName(ABA_BDPRORROGATA);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BdProrrogAta não encontrada.' };
+    var d = sh.getDataRange().getValues();
+    for (var i = 1; i < d.length; i++) {
+      if (_str(d[i][COL_PR_ID]).trim() === alvo) {
+        sh.deleteRow(i + 1);
+        registrarLog('CONTROLE_PR_EXCLUIDO', ator, 'excluirControleProrrogacao', 'SUCESSO',
+          'ID: ' + alvo + ' | Código: ' + _str(d[i][COL_PR_CODIGO]), '');
+        return { sucesso: true, mensagem: 'Registro removido.' };
+      }
+    }
+    return { sucesso: false, mensagem: 'Registro não encontrado.' };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'excluirControleProrrogacao', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro: ' + e.message };
+  }
+}
+
 /** Linhas de BDPROCESSOS vinculadas a um CODLIC. */
 function _processosDoCodLic(codigo) {
   var alvo = String(codigo == null ? '' : codigo).trim().toUpperCase();

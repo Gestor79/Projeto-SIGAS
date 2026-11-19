@@ -1,5 +1,23 @@
 # SIGAS — Memória de Correções
 
+### 🚧 L3/L4 — expansão da linha + CRUD em BdProrrogAta — **implementado localmente (19/11/2026), validação em andamento**
+
+- `moduloLicitados.html`: `renderLicitacoes` agora tem linha clicável
+  (`alternarDetalheLic`), acordeão (uma linha por vez) e `<tr>` detalhe com
+  `colspan=19`. Dois cards: processos (com rótulo **HISTÓRICO**, truncado com
+  tooltip) e validade da ata (status, dias, seletor de ação, Salvar/Remover).
+- `mdlicitados.js`: `salvarControleProrrogacao` e
+  `excluirControleProrrogacao` — lock, `exigirSessao`, log, ID automático,
+  DATA real com formato `dd/mm/yyyy`, RETORNO padrão na criação e DIAS
+  congelado em Aceita/Rejeitada. **Somente BdProrrogAta**.
+- Contratos: 2 funções de escrita + aba/colunas em `diagnosticos.js`;
+  contrato **105 → 107**; `ui_contratos` ganha 5 IDs novos.
+- Prova local (VM): criar/editar/excluir, fail-closed e **zero acesso a
+  BDLICITAÇÕES**. Harness `%TEMP%\opencode\l34-crud-pr.js`.
+- Teste `LIC-06` (`E_EXPANSAO_LIC`), suíte **v1.39**, catálogo **47 → 48 casos**.
+
+
+
 ### ✅ L2 — controle de validade da ata — **validado (19/11/2026)**
 
 > Gate: suíte do robô **47 casos · 768/768 · 0 falhas** (`v1.38`) + D1

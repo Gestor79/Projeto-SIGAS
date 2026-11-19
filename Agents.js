@@ -17,6 +17,14 @@
 //
 // --------------------------------------------------------------------------
 //
+// ## 🚧 L3/L4 IMPLEMENTADOS (19/11/2026) — EXPANSÃO + CRUD
+//
+// renderLicitacoes ganha linha clicável + acordeão (uma por vez) com cards
+// de processos (rótulo HISTÓRICO) e de validade (status/dias/ações). CRUD
+// salvarControleProrrogacao/excluirControleProrrogacao: lock, guard, log,
+// somente BdProrrogAta. Contrato 105 -> 107; ui_contratos +5 IDs.
+// Teste LIC-06, suíte v1.39, 48 casos. Validação em andamento.
+//
 // ## 🚧 L2 IMPLEMENTADO (19/11/2026) — CONTROLE DE VALIDADE DA ATA
 //
 // `listarControleProrrogacao(codigo, diasVencer, token)` lê SOMENTE

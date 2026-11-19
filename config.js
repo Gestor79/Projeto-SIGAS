@@ -322,6 +322,7 @@ const FUNCOES_ESCRITA_COM_GUARD = [
   'salvarItemBDBRList', 'excluirItemBDBRList',
   'salvarLicitacao', 'salvarLicitacaoLote', 'excluirLicitacao',
   'excluirAtaLicitacao', 'prorrogarAta', 'recalcularSaldosAtas',
+  'salvarControleProrrogacao', 'excluirControleProrrogacao',
   'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar',
   'testesForcarLimpeza', 'testesRegistrarResultadosNavegador'
 ];
