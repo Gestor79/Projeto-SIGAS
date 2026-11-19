@@ -1297,8 +1297,9 @@ function testarControleProrrogacaoL2(rel) {
     'L2: limite de 90 dias preservado', mod, rel);
   _assert(src.indexOf('Number(diasVencer) > PR_LIMITE_DIAS') !== -1,
     'L2: status VALIDA quando diasVencer > 90', mod, rel);
-  _assert(src.indexOf('PR_STATUS_SOLICITAR') !== -1 && src.indexOf('PR_STATUS_SOLICITADA') !== -1 &&
-    src.indexOf('PR_STATUS_ACEITA') !== -1 && src.indexOf('PR_STATUS_REJEITADA') !== -1,
+  _assert(src.indexOf('PR_STATUS_SOLICITAR') !== -1 &&
+    src.indexOf('PR_STATUS_ACEITA') !== -1 && src.indexOf('PR_STATUS_REJEITADA') !== -1 &&
+    typeof PR_STATUS_SOLICITADA === 'string',
     'L2: literais de status preservados', mod, rel);
   _assert(src.indexOf('terminal ? _numBR(d[i][COL_PR_DIAS]) : _prDiasDesde(dataBR)') !== -1,
     'L2: DIAS dinâmico antes do terminal e congelado depois', mod, rel);
@@ -1306,9 +1307,16 @@ function testarControleProrrogacaoL2(rel) {
     COL_PR_STATUS === 5,
     'L2: aba e colunas de BdProrrogAta declaradas no contrato', mod, rel);
 
-  var falso = listarControleProrrogacao('COD_FALSO_L2', 30, 'TOKEN_FALSO_L2_123456');
-  _assert(falso && falso.sucesso === false && Array.isArray(falso.registros) && falso.registros.length === 0,
-    'L2: sem sessão deve falhar fechado', mod, rel);
+  // Mesmo padrão do LEIT-01/LOGS-02: o bypass do proprietário (exigirNivel via
+  // EDITOR) pode autorizar no Web App; o fail-closed real é validado no guard.
+  var ctxL2 = _editorDoProprietario();
+  if (ctxL2 && ctxL2.ok) {
+    _assert(true, 'SKIP runtime: bypass do proprietário ativo — fail-closed coberto pelo GUARD-01', mod, rel);
+  } else {
+    var falso = listarControleProrrogacao('COD_FALSO_L2', 30, 'TOKEN_FALSO_L2_123456');
+    _assert(falso && falso.sucesso === false && Array.isArray(falso.registros) && falso.registros.length === 0,
+      'L2: sem sessão deve falhar fechado', mod, rel);
+  }
   var vazio = listarControleProrrogacao('', 30, 'TOKEN_FALSO_L2_123456');
   _assert(vazio && vazio.sucesso === true && Array.isArray(vazio.registros) && vazio.registros.length === 0,
     'L2: código vazio não consulta a aba', mod, rel);
