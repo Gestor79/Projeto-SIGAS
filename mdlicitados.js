@@ -1918,6 +1918,101 @@ function listarControleProrrogacao(codigo, diasVencer, token) {
 }
 
 /**
+ * ⚡ L3 (pré-carga) — detalhes de TODAS as licitações numa única chamada.
+ * Evita 2 chamadas por clique: lê BDPROCESSOS e BdProrrogAta UMA vez cada e
+ * devolve um mapa por código. Os índices COL_PA_* continuam literais (R7).
+ */
+function obterDetalhesLicacoes(codigos, diasPorCodigo, token) {
+  try {
+    var g = exigirLeitura(token);
+    if (!g.ok) return { sucesso: false, mensagem: MSG_LEITURA_NEGADA, detalhes: {} };
+    var lista = codigos || [];
+    if (!lista.length) return { sucesso: true, detalhes: {} };
+    var alvos = {};
+    for (var a = 0; a < lista.length; a++) {
+      var ka = _codKey(lista[a]);
+      if (ka) alvos[ka] = 1;
+    }
+    var detalhes = {}, mapaProc = {}, mapaCtl = {};
+
+    // 1) processos — 2 faixas de BDPROCESSOS (mesmo padrão do L1)
+    var shP = _ssSigas().getSheetByName(ABA_BDPROCESSOS);
+    if (shP && shP.getLastRow() >= 2) {
+      var ultima = shP.getLastRow();
+      var largura = Math.max(COL_PA_CODLIC, COL_PA_NPROCESSO, COL_PA_STATUSGERAL,
+        COL_PA_STATUSTRAM, COL_PA_NUMOF, COL_PA_QTD, COL_PA_QTDRECEBIDA,
+        COL_PA_QTDPENDENCIA, COL_PA_HISTCOBR) + 1;
+      var d = null;
+      if (shP.getMaxColumns() < largura) {
+        d = shP.getDataRange().getValues();
+      } else {
+        d = [];
+        for (var r = 0; r < ultima; r++) d.push(new Array(largura).fill(''));
+        var faixas = [{ ini: 0, fim: 19 }, { ini: 25, fim: COL_PA_HISTCOBR }];
+        for (var f = 0; f < faixas.length; f++) {
+          var fx = faixas[f];
+          var vals = shP.getRange(2, fx.ini + 1, ultima - 1, fx.fim - fx.ini + 1).getValues();
+          for (var r2 = 0; r2 < vals.length; r2++) {
+            for (var c = fx.ini; c <= fx.fim; c++) d[r2 + 1][c] = vals[r2][c - fx.ini];
+          }
+        }
+      }
+      for (var i = 1; i < d.length; i++) {
+        var cod = _codKey(d[i][COL_PA_CODLIC]);
+        if (!alvos[cod]) continue;
+        if (_normLic(d[i][COL_PA_STATUSGERAL]) === 'CANCELADO') continue;
+        if (_normLic(d[i][COL_PA_STATUSTRAM]) !== 'TRAMITADO') continue;
+        if (!mapaProc[cod]) mapaProc[cod] = [];
+        mapaProc[cod].push({
+          numeroProcesso: _str(d[i][COL_PA_NPROCESSO]),
+          quantidade: _numBR(d[i][COL_PA_QTD]),
+          numeroOF: _str(d[i][COL_PA_NUMOF]),
+          entregue: _numBR(d[i][COL_PA_QTDRECEBIDA]),
+          pendente: _numBR(d[i][COL_PA_QTDPENDENCIA]),
+          historico: _str(d[i][COL_PA_HISTCOBR])
+        });
+      }
+    }
+
+    // 2) controle de validade — 1 leitura de BdProrrogAta
+    var shC = _ssSigas().getSheetByName(ABA_BDPRORROGATA);
+    if (shC && shC.getLastRow() >= 2) {
+      var dc = shC.getRange(2, 1, shC.getLastRow() - 1, COL_PR_STATUS + 1).getValues();
+      for (var j = 0; j < dc.length; j++) {
+        var cod2 = _codKey(dc[j][COL_PR_CODIGO]);
+        if (!alvos[cod2]) continue;
+        var st = String(dc[j][COL_PR_STATUS] || '').trim();
+        var terminal = (st === PR_STATUS_ACEITA || st === PR_STATUS_REJEITADA);
+        if (!mapaCtl[cod2]) mapaCtl[cod2] = [];
+        mapaCtl[cod2].push({
+          id: _str(dc[j][COL_PR_ID]),
+          dataSolicitacao: _prDataBR(dc[j][COL_PR_DATA_SOLICITACAO]),
+          dias: terminal ? _numBR(dc[j][COL_PR_DIAS]) : _prDiasDesde(_prDataBR(dc[j][COL_PR_DATA_SOLICITACAO])),
+          retorno: _str(dc[j][COL_PR_RETORNO]),
+          status: st
+        });
+      }
+    }
+
+    for (var k in alvos) {
+      if (!Object.prototype.hasOwnProperty.call(alvos, k)) continue;
+      var dias = (diasPorCodigo && Number(diasPorCodigo[k])) || 0;
+      var sugerido = dias > PR_LIMITE_DIAS ? PR_STATUS_VALIDA : PR_STATUS_SOLICITAR;
+      var regs = mapaCtl[k] || [];
+      var status = regs.length ? regs[regs.length - 1].status : sugerido;
+      detalhes[k] = {
+        processos: mapaProc[k] || [],
+        controle: { status: status, registros: regs, podeSolicitar: (status === PR_STATUS_SOLICITAR) }
+      };
+    }
+    return { sucesso: true, detalhes: detalhes };
+  } catch (e) {
+    Logger.log('obterDetalhesLicacoes: ' + e.message);
+    return { sucesso: false, mensagem: 'Erro: ' + e.message, detalhes: {} };
+  }
+}
+
+/**
  * ⚡ L4 — gravar/editar o controle de validade da ata. SOMENTE BdProrrogAta:
  * nunca cria linha em BDLICITAÇÕES nem chama prorrogarAta.
  * dados = { codigo, id ('' = novo), status, retorno }

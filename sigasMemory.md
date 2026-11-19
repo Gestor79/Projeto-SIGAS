@@ -1,5 +1,23 @@
 # SIGAS — Memória de Correções
 
+### ✅ REFINO VISUAL/UX da expansão — **implementado (19/11/2026), validação em andamento**
+
+Ajustes pedidos pelo proprietário após teste manual em @578:
+- **Visual moderno:** cards com gradiente, borda colorida por pendência, KPIs
+  em pílulas e selo de status colorido (`VALIDA`, `Solicitar Prorrogação`,
+  `Prorrogação solicitada`, `Aceita`, `Rejeitada`).
+- **Pré-carga:** nova `obterDetalhesLicacoes(codigos, diasPorCodigo, token)`
+  lê BDPROCESSOS (2 faixas) e BdProrrogAta **uma vez cada** e devolve mapa por
+  código. `_licCarregarLista` dispara essa pré-carga junto com a tabela; o
+  clique usa `licDetalhesCache` e não chama o servidor.
+- **HISTÓRICO:** texto completo (removido `substring(0,120)` e ellipsis).
+- **Estado vazio:** "Nenhum Processo encontrado!".
+- Contrato **107 → 108 funções**; suíte **v1.40**, catálogo **48 → 49 casos**;
+  testes `LIC-06` (UI) e `LIC-07` (pré-carga). Harness
+  `%TEMP%\opencode\l3-precarga.js`: 1 varredura por aba, histórico íntegro.
+
+
+
 ### ✅ L3/L4 — expansão da linha + CRUD em BdProrrogAta — **validado (19/11/2026)**
 
 > Gate: suíte do robô **48 casos · 783/783 · 0 falhas** (`v1.39`) + D1

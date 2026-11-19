@@ -17,6 +17,13 @@
 //
 // --------------------------------------------------------------------------
 //
+// ## ✅ REFINO VISUAL/UX DA EXPANSÃO (19/11/2026)
+//
+// Cards modernos (gradiente, borda por pendência, KPIs e selo de status),
+// pré-carga em lote via obterDetalhesLicacoes (1 leitura por aba, cache no
+// cliente => clique sem servidor), HISTÓRICO completo e texto do estado vazio
+// "Nenhum Processo encontrado!". Contrato 107 -> 108, suíte v1.40, 49 casos.
+//
 // ## 🚧 L3/L4 IMPLEMENTADOS (19/11/2026) — EXPANSÃO + CRUD
 //
 // renderLicitacoes ganha linha clicável + acordeão (uma por vez) com cards

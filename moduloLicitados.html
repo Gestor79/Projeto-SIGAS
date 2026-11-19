@@ -2493,13 +2493,61 @@
       border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;
     }
     #licListWrap .lic-proc-card {
-      border: 1px solid #bbf7d0; background: #f0fdf4; border-radius: 6px;
-      padding: 8px 10px; margin-bottom: 8px; font-size: .8rem; line-height: 1.5;
+      border: 1px solid #d1fae5;
+      border-left: 4px solid #10b981;
+      background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 9px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, .07);
+      font-size: .8rem;
+      line-height: 1.55;
     }
+    #licListWrap .lic-proc-card.lic-pendente {
+      border-color: #fecaca;
+      border-left-color: #ef4444;
+      background: linear-gradient(135deg, #fef2f2 0%, #ffffff 100%);
+    }
+    #licListWrap .lic-kpi {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 999px;
+      padding: 2px 9px;
+      margin: 0 6px 4px 0;
+      font-weight: 700;
+      color: #0f172a;
+      font-size: .78rem;
+    }
+    #licListWrap .lic-kpi span { font-weight: 500; color: #64748b; }
     #licListWrap .lic-proc-card .lic-hist {
-      color: #475569; font-size: .76rem; overflow: hidden;
-      text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+      color: #334155;
+      font-size: .78rem;
+      background: rgba(255, 255, 255, .8);
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-top: 6px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow: visible;
+      max-width: 100%;
     }
+    #licListWrap .lic-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: .78rem;
+      font-weight: 800;
+      letter-spacing: .2px;
+    }
+    #licListWrap .lic-pill-valida { background: #dcfce7; color: #166534; }
+    #licListWrap .lic-pill-solicitar { background: #fef3c7; color: #92400e; }
+    #licListWrap .lic-pill-solicitada { background: #dbeafe; color: #1e40af; }
+    #licListWrap .lic-pill-aceita { background: #bbf7d0; color: #14532d; }
+    #licListWrap .lic-pill-rejeitada { background: #fee2e2; color: #991b1b; }
     #licListWrap .lic-det-loading, #licListWrap .lic-detalhe-erro {
       padding: 10px; color: #64748b; font-size: .85rem;
     }
@@ -6067,6 +6115,7 @@ window.loader_itens = function() {
 var licAllRows = [], licFiltered = [], licOpcoes = null, licItens = [];
 // ⚡ L3/L4 — detalhe expandido (acordeão, uma linha por vez)
 var licDetalheCodigo = '', licDetalheId = '';
+var licDetalhesCache = {};
 var licCardFiltro = null, licLoaded = false, licInitDone = false, licAtasCache = [];
 
 function _licOpcoesVazias() {
@@ -6265,6 +6314,8 @@ function _licCarregarLista() {
     }
     licAllRows = r.dados || [];
     licLoaded = true;
+    licDetalhesCache = {};
+    precarregarDetalhesLic(); // ⚡ pré-carga em lote: clique na linha fica instantâneo
     popularSelectsLic();
     aplicarFiltrosLic();
   }).withFailureHandler(function (e) {
@@ -6471,9 +6522,31 @@ function alternarDetalheLic(id, codigo, diasVencer, tr) {
   window.__licDiasDetalhe = Number(diasVencer) || 0;
   carregarProcessosLic(codigo, window.__licDiasDetalhe);
 }
+function precarregarDetalhesLic() {
+  var codigos = [], dias = {};
+  for (var i = 0; i < licAllRows.length; i++) {
+    var c = licAllRows[i].codigo;
+    if (!c) continue;
+    codigos.push(c);
+    dias[c] = licAllRows[i].diasVencer;
+  }
+  if (!codigos.length) return;
+  google.script.run
+    .withSuccessHandler(function (r) {
+      if (r && r.sucesso) licDetalhesCache = r.detalhes || {};
+    })
+    .withFailureHandler(function () { /* cache indisponível: cai para a chamada por clique */ })
+    .obterDetalhesLicacoes(codigos, dias, tokenAtual);
+}
 function carregarProcessosLic(codigo, diasVencer) {
   var box = document.getElementById('licDetalheConteudo');
   if (!box) return;
+  // Se a pré-carga já trouxe este código, renderiza sem ir ao servidor.
+  if (licDetalhesCache[codigo]) {
+    window.__licProcDetalhe = licDetalhesCache[codigo].processos || [];
+    renderizarDetalheLic(codigo, diasVencer, licDetalhesCache[codigo].controle);
+    return;
+  }
   google.script.run
     .withSuccessHandler(function (r) {
       if (!document.getElementById('licDetalheConteudo')) return;
@@ -6502,16 +6575,19 @@ function renderizarDetalheLic(codigo, diasVencer, ctl) {
   var proc = window.__licProcDetalhe || [];
   var h = '<div class="lic-det-col"><div class="lic-det-titulo">PROCESSOS VINCULADOS</div>';
   if (!proc.length) {
-    h += '<div class="lic-det-loading">Nenhum processo com STATUS GERAL diferente de CANCELADO e TRAMITAÇÃO = TRAMITADO.</div>';
+    h += '<div class="lic-det-loading">Nenhum Processo encontrado!</div>';
   }
   for (var i = 0; i < proc.length; i++) {
     var p = proc[i];
     var hist = String(p.historico || '');
-    h += '<div class="lic-proc-card">' +
-      '<div><strong>Processo:</strong> ' + esc(p.numeroProcesso) + ' &nbsp; <strong>QTD:</strong> ' + fmtQtdLic(p.quantidade) + '</div>' +
-      '<div><strong>OF:</strong> ' + esc(p.numeroOF) + ' &nbsp; <strong>Entregue:</strong> ' + fmtQtdLic(p.entregue) +
-        ' &nbsp; <strong>Pendente:</strong> ' + fmtQtdLic(p.pendente) + '</div>' +
-      '<div class="lic-hist" title="' + esc(hist) + '"><strong>HISTÓRICO:</strong> ' + esc(hist.substring(0, 120)) + '</div>' +
+    var cls = (Number(p.pendente) > 0) ? ' lic-pendente' : '';
+    h += '<div class="lic-proc-card' + cls + '">' +
+      '<span class="lic-kpi"><span>Processo</span>' + esc(p.numeroProcesso) + '</span>' +
+      '<span class="lic-kpi"><span>QTD</span>' + fmtQtdLic(p.quantidade) + '</span>' +
+      '<span class="lic-kpi"><span>OF</span>' + esc(p.numeroOF) + '</span>' +
+      '<span class="lic-kpi"><span>Entregue</span>' + fmtQtdLic(p.entregue) + '</span>' +
+      '<span class="lic-kpi"><span>Pendente</span>' + fmtQtdLic(p.pendente) + '</span>' +
+      (hist ? '<div class="lic-hist"><strong>HISTÓRICO:</strong> ' + esc(hist) + '</div>' : '') +
       '</div>';
   }
   h += '</div>';
@@ -6524,8 +6600,14 @@ function renderizarDetalheLic(codigo, diasVencer, ctl) {
   else if (pode) opcoes = '<option value="Solicitar Prorrogação">Solicitar Prorrogação</option>';
   else opcoes = '<option value="Prorrogação Aceita">Prorrogação Aceita</option>' +
     '<option value="Prorrogação Rejeitada">Prorrogação Rejeitada</option>';
+  var pill = 'lic-pill-solicitada';
+  if (status === 'VALIDA') pill = 'lic-pill-valida';
+  else if (status === 'Solicitar Prorrogação') pill = 'lic-pill-solicitar';
+  else if (status === 'Prorrogação Aceita') pill = 'lic-pill-aceita';
+  else if (status === 'Prorrogação Rejeitada') pill = 'lic-pill-rejeitada';
   h += '<div class="lic-det-col"><div class="lic-det-titulo">VALIDADE DA ATA</div>' +
-    '<div style="font-size:.82rem;margin-bottom:8px"><strong>Status:</strong> ' + esc(status) +
+    '<div style="font-size:.82rem;margin-bottom:8px"><strong>Status:</strong> ' +
+      '<span class="lic-pill ' + pill + '">' + esc(status) + '</span>' +
       ' &nbsp; <strong>Dias para vencer:</strong> ' + esc(diasVencer) + '</div>';
   if (ult) {
     h += '<div style="font-size:.78rem;margin-bottom:8px">Solicitado em ' + esc(ult.dataSolicitacao) +
