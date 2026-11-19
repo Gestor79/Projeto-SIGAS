@@ -2482,7 +2482,7 @@
     }
     #licListWrap .lic-detalhe {
       display: grid;
-      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .8fr);
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, .95fr) minmax(0, .75fr);
       gap: 14px;
       align-items: stretch;
     }
@@ -2564,6 +2564,12 @@
       font-size: .78rem; color: #475569; background: rgba(255, 255, 255, .85);
       border: 1px dashed #cbd5e1; border-radius: 6px; padding: 7px 9px; margin-bottom: 10px;
     }
+    #licListWrap .lic-form-col { display: flex; flex-direction: column; gap: 9px; }
+    #licListWrap .lic-form-col .fg { margin: 0; width: 100%; }
+    #licListWrap .lic-form-col .fc { width: 100%; font-size: .82rem; padding: 6px 9px; }
+    #licListWrap .lic-form-col label { font-size: .72rem; font-weight: 700; color: #64748b; }
+    #licListWrap .lic-btn-row { display: flex; gap: 8px; margin-top: 4px; }
+    #licListWrap .lic-btn-row .btn { flex: 1; text-align: center; font-size: .8rem; }
     #licListWrap .lic-acoes-linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
     #licListWrap .lic-acoes-linha .fg { margin: 0; min-width: 90px; }
     #licListWrap .lic-acoes-linha .fc { width: 100%; font-size: .8rem; padding: 5px 7px; }
@@ -6642,14 +6648,16 @@ function renderizarDetalheLic(codigo, diasVencer, ctl) {
         ? '<div class="lic-val-linha">Solicitado em <strong>' + esc(ult.dataSolicitacao) +
           '</strong> · <strong>' + esc(ult.dias) + '</strong> dia(s) · ' + esc(ult.retorno) + '</div>'
         : '<div class="lic-val-linha">Nenhuma solicitação registrada para esta ata.</div>') +
-      '<div class="lic-acoes-linha">' +
+      '<div class="lic-form-col">' +
         '<div class="fg"><label>Status</label><select id="licAcaoStatus" class="fc"' +
           (status === 'VALIDA' ? ' disabled' : '') + '>' + opcoes + '</select></div>' +
         '<div class="fg"><label>Retorno</label><input type="text" id="licAcaoRetorno" class="fc" placeholder="Retorno do fornecedor"' +
           ((pode || status === 'VALIDA') ? ' disabled' : '') + '></div>' +
-        '<button type="button" id="btnSalvarAcaoLic" class="btn btn-primary" onclick="salvarAcaoControleLic()"' +
-          (status === 'VALIDA' ? ' disabled' : '') + '>Salvar Ação</button>' +
-        (ult ? '<button type="button" id="btnRemoverAcaoLic" class="btn btn-danger" onclick="excluirAcaoControleLic()">Remover Ação</button>' : '') +
+        '<div class="lic-btn-row">' +
+          '<button type="button" id="btnSalvarAcaoLic" class="btn btn-primary" onclick="salvarAcaoControleLic()"' +
+            (status === 'VALIDA' ? ' disabled' : '') + '>Salvar Ação</button>' +
+          (ult ? '<button type="button" id="btnRemoverAcaoLic" class="btn btn-danger" onclick="excluirAcaoControleLic()">Remover Ação</button>' : '') +
+        '</div>' +
       '</div></div></div>';
   h += '<div class="lic-det-col lic-acoes-card"><div class="lic-det-titulo">AÇÕES</div>' +
     '<div class="lic-val-card">' +

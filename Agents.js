@@ -17,6 +17,12 @@
 //
 // --------------------------------------------------------------------------
 //
+// ## 🚧 CORREÇÃO VISUAL DO CARD DE VALIDADE (19/11/2026)
+//
+// Formulário em coluna (Status/Retorno em campos .fc de largura total e
+// botões .btn-primary/.btn-danger em lic-btn-row), coluna do card reduzida.
+// Suíte v1.42. Validação em andamento.
+//
 // ## 🚧 UX-2 DA EXPANSÃO (19/11/2026)
 //
 // Processos ordenados por pendência desc (zero por último, desempate por

@@ -400,7 +400,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.41';
+var TESTES_VERSAO = 'v1.42';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -1375,8 +1375,9 @@ function testarExpansaoLicL3L4(rel) {
     html.indexOf('licDetalhesCache[codigo]') !== -1,
     'L3: detalhes pré-carregados em lote junto com a tabela', mod, rel);
   _assert(html.indexOf('lic-pill-') !== -1 && html.indexOf('lic-kpi') !== -1 &&
-    html.indexOf('lic-val-card') !== -1,
-    'UX: cards modernos (pílulas, KPIs e card de validade)', mod, rel);
+    html.indexOf('lic-val-card') !== -1 && html.indexOf('lic-form-col') !== -1 &&
+    html.indexOf('lic-btn-row') !== -1,
+    'UX: card de validade em coluna, com campos/botões no padrão do sistema', mod, rel);
   _assert(html.indexOf('id="licAcaoQtd"') !== -1 && html.indexOf('id="licAcaoValor"') !== -1 &&
     html.indexOf('id="btnSolicitarAcaoLic"') !== -1 &&
     html.indexOf('function calcularValorAcaoLic(') !== -1 &&

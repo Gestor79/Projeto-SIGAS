@@ -14,6 +14,17 @@
 //
 // # SIGAS — Memória de Correções
 //
+// ### 🚧 Correção visual do card VALIDADE DA ATA — **implementado (19/11/2026), validação em andamento**
+//
+// - O card estava visualmente quebrado (campos e botões na horizontal,
+//   "Remover Ação" caindo para a linha seguinte). Agora o formulário vai em
+//   **coluna** (`lic-form-col`): Status, Retorno e uma linha de botões
+//   (`lic-btn-row`) com `btn btn-primary` / `btn btn-danger`, todos largura
+//   total — padrão do sistema.
+// - Largura da coluna do card reduzida (`.95fr`) e suíte **v1.42**.
+//
+//
+//
 // ### ✅ UX-2 da expansão — **validado (19/11/2026)**
 //
 // > Gate: suíte do robô **49 casos · 801/801 · 0 falhas** (`v1.41`) + D1
