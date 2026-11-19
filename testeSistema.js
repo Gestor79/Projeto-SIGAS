@@ -1401,7 +1401,7 @@ function testarExpansaoLicL3L4(rel) {
     _assert(editar && editar.sucesso === true, 'L4: editar retorno/status deve ter sucesso', mod, rel);
     var lido2 = listarControleProrrogacao(codigo, 30, sessao.token);
     _assert(lido2 && lido2.status === 'Prorrogação Aceita' &&
-      lido2.registros[0].retorno === 'Fornecedor confirmado' &&
+      lido2.registros[0].retorno === 'Fornecedor confirmou' &&
       typeof lido2.registros[0].dias === 'number',
       'L4: status/retorno atualizados e DIAS congelado (status=' + (lido2 && lido2.status) +
       ' | registro=' + JSON.stringify(lido2 && lido2.registros && lido2.registros[0]) + ')', mod, rel);
