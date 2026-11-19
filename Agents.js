@@ -23,7 +23,9 @@
 // BDPROCESSOS, matriz esparsa, filtros STATUS GERAL != CANCELADO e TRAMITADO,
 // payload de 6 campos. Paralela: não toca listarLicitacoes/prorrogarAta/saldos.
 // Contratos: config.js + diagnosticos.js (grupo licitacoes, 103 -> 104).
-// Teste LIC-04, suíte v1.37, catálogo 46 casos. Validação em andamento.
+// Teste LIC-04, suíte v1.37, catálogo 46 casos. VALIDADO: 46 casos · 754/754
+// · 0 falhas + D1 (24/4/0). AMB-01 ajustado para 104 funções no contrato.
+// LICIT-02 (prorrogação) segue 11/11 inalterado.
 //
 // ## 📌 RETOMADA 19/11/2026 — EXPANSÃO DE LICITAÇÕES + BdProrrogAta
 //

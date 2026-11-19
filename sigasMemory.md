@@ -1,6 +1,11 @@
 # SIGAS — Memória de Correções
 
-### 🚧 L1 — leitura de processos da ata — **implementado localmente (19/11/2026), validação em andamento**
+### ✅ L1 — leitura de processos da ata — **validado (19/11/2026)**
+
+> Gate: suíte do robô **46 casos · 754/754 · 0 falhas** (`v1.37`) + D1
+> (24 ok / 4 avisos / 0 falhas) — relatório `2026-11-19-L1-suite-v3`.
+> `LIC-04` 16/16; `LICIT-02` (prorrogação existente) 11/11, inalterado.
+> Correção colateral: `AMB-01` esperava 103 funções; contrato passou a 104.
 
 - Nova função `obterProcessosDaAta(codigo, token)` em `mdlicitados.js`: lê
   **2 faixas** de BDPROCESSOS (colunas 1–20 e 26–40) e monta matriz esparsa
