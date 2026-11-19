@@ -14,6 +14,25 @@
 //
 // # SIGAS — Memória de Correções
 //
+// ### 🚧 L1 — leitura de processos da ata — **implementado localmente (19/11/2026), validação em andamento**
+//
+// - Nova função `obterProcessosDaAta(codigo, token)` em `mdlicitados.js`: lê
+//   **2 faixas** de BDPROCESSOS (colunas 1–20 e 26–40) e monta matriz esparsa
+//   com índices `COL_PA_*` literais (R7). Filtros travados:
+//   `STATUS GERAL != 'CANCELADO'` (não exclui `SALDO CANCELADO`) e
+//   `STATUS DE TRAMITAÇÃO = 'TRAMITADO'`. Payload de 6 campos:
+//   `numeroProcesso`, `quantidade`, `numeroOF`, `entregue`, `pendente`, `historico`.
+// - **Função nova e paralela**: não altera `listarLicitacoes`, `prorrogarAta`,
+//   saldos nem abas. Guard `exigirLeitura` + fail-closed.
+// - Contratos: `config.js` (FUNCOES_LEITURA_COM_GUARD) e `diagnosticos.js`
+//   (grupo `licitacoes`; **103 → 104 funções**) atualizados no mesmo ciclo.
+// - Prova local (VM, 6 linhas): 2 `getRange` (sem `getDataRange`), 3 processos
+//   retornados (CANCELADO e não-TRAMITADO filtrados; SALDO CANCELADO mantido),
+//   campos corretos e fail-closed. Harness em `%TEMP%\opencode\l1-processos-ata.js`.
+// - Teste `LIC-04` (`E_PROC_ATA`), suíte **v1.37**, catálogo **45 → 46 casos**.
+//
+//
+//
 // ### 📌 RETOMADA 19/11/2026 — Expansão da aba Licitações + card `BdProrrogAta`
 //
 // > Planejamento FECHADO em 18/11, **nenhum código funcional alterado**.

@@ -17,6 +17,14 @@
 //
 // --------------------------------------------------------------------------
 //
+// ## 🚧 L1 IMPLEMENTADO (19/11/2026) — LEITURA DE PROCESSOS DA ATA
+//
+// Nova `obterProcessosDaAta(codigo, token)` (mdlicitados.js): 2 faixas de
+// BDPROCESSOS, matriz esparsa, filtros STATUS GERAL != CANCELADO e TRAMITADO,
+// payload de 6 campos. Paralela: não toca listarLicitacoes/prorrogarAta/saldos.
+// Contratos: config.js + diagnosticos.js (grupo licitacoes, 103 -> 104).
+// Teste LIC-04, suíte v1.37, catálogo 46 casos. Validação em andamento.
+//
 // ## 📌 RETOMADA 19/11/2026 — EXPANSÃO DE LICITAÇÕES + BdProrrogAta
 //
 // Planejamento fechado, NENHUM código funcional alterado. Fonte completa:

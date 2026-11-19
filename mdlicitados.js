@@ -1784,6 +1784,64 @@ function _calcSaldoAta(qtdLicitada, somaProcessos) {
   return Math.round(saldo * 10000) / 10000;
 }
 
+/**
+ * ⚡ L1 — processos vinculados a um item da ata (expansão da linha).
+ * Lê SOMENTE 2 faixas de BDPROCESSOS (colunas 1–20 e 26–40) e monta uma matriz
+ * esparsa para manter os índices d[i][COL_PA_*] literais (R7). É uma função
+ * NOVA e separada: NÃO altera listarLicitacoes, prorrogarAta, saldos nem abas.
+ */
+function obterProcessosDaAta(codigo, token) {
+  try {
+    var g = exigirLeitura(token);
+    if (!g.ok) return { sucesso: false, mensagem: MSG_LEITURA_NEGADA, dados: [] };
+    var alvo = _normLic(codigo);
+    if (!alvo) return { sucesso: true, dados: [] };
+    var sh = _ssSigas().getSheetByName(ABA_BDPROCESSOS);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDPROCESSOS não encontrada.', dados: [] };
+    var ultima = sh.getLastRow();
+    if (ultima < 2) return { sucesso: true, dados: [] };
+    var largura = Math.max(COL_PA_CODLIC, COL_PA_NPROCESSO, COL_PA_STATUSGERAL,
+      COL_PA_STATUSTRAM, COL_PA_NUMOF, COL_PA_QTDRECEBIDA, COL_PA_QTDPENDENCIA,
+      COL_PA_HISTCOBR) + 1;
+    var d = null;
+    if (sh.getMaxColumns() < largura) {
+      d = sh.getDataRange().getValues(); // fallback conservador
+    } else {
+      d = [];
+      for (var r = 0; r < ultima; r++) d.push(new Array(largura).fill(''));
+      var faixas = [
+        { ini: 0, fim: 19 },                 // A..T: CODLIC, NPROCESSO, QTD, STATUSGERAL, STATUSTRAM, NUMOF
+        { ini: 25, fim: COL_PA_HISTCOBR }    // Z..AM: QTDRECEBIDA, QTDPENDENCIA, HISTCOBR
+      ];
+      for (var f = 0; f < faixas.length; f++) {
+        var fx = faixas[f];
+        var vals = sh.getRange(2, fx.ini + 1, ultima - 1, fx.fim - fx.ini + 1).getValues();
+        for (var r2 = 0; r2 < vals.length; r2++) {
+          for (var c = fx.ini; c <= fx.fim; c++) d[r2 + 1][c] = vals[r2][c - fx.ini];
+        }
+      }
+    }
+    var out = [];
+    for (var i = 1; i < d.length; i++) {
+      if (_normLic(d[i][COL_PA_CODLIC]) !== alvo) continue;
+      if (_normLic(d[i][COL_PA_STATUSGERAL]) === 'CANCELADO') continue;
+      if (_normLic(d[i][COL_PA_STATUSTRAM]) !== 'TRAMITADO') continue;
+      out.push({
+        numeroProcesso: _str(d[i][COL_PA_NPROCESSO]),
+        quantidade: _numBR(d[i][COL_PA_QTD]),
+        numeroOF: _str(d[i][COL_PA_NUMOF]),
+        entregue: _numBR(d[i][COL_PA_QTDRECEBIDA]),
+        pendente: _numBR(d[i][COL_PA_QTDPENDENCIA]),
+        historico: _str(d[i][COL_PA_HISTCOBR])
+      });
+    }
+    return { sucesso: true, dados: out };
+  } catch (e) {
+    Logger.log('obterProcessosDaAta: ' + e.message);
+    return { sucesso: false, mensagem: 'Erro ao ler processos: ' + e.message, dados: [] };
+  }
+}
+
 /** Linhas de BDPROCESSOS vinculadas a um CODLIC. */
 function _processosDoCodLic(codigo) {
   var alvo = String(codigo == null ? '' : codigo).trim().toUpperCase();

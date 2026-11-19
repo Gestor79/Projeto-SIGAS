@@ -400,7 +400,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.36';
+var TESTES_VERSAO = 'v1.37';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
 // públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
@@ -418,6 +418,7 @@ var TESTES_MAPA_ERROS = {
   E_FOTO_THUMB: { causa: 'P1-3: foto da lista voltou a baixar o original antes da miniatura, ou o upload aceitou MIME/tamanho inválidos no servidor.', correcao: 'Manter getThumbnail() como 1ª opção em _fotoBlobDoDrive (com forcarOriginal para o preview), MIME allowlist + sniff + limite de 2 MB em _uploadFotoParaDrive e a rota ?page=foto proibida (C18).', arquivo: 'uteis.js (_fotoBlobDoDrive / _uploadFotoParaDrive) / moduloUsuarios.html' },
   E_LOG_LIMITE: { causa: 'C28: listarLogs/getLogOptions voltaram a ler a aba LOGS inteira (getDataRange) e a devolver volume ilimitado.', correcao: 'Manter _janelaLogs_ com getRange das últimas LOG_LIMITE_LINHAS linhas, filtro de LOG_RETENCAO_DIAS no payload e o guard exigirLeitura em ambas as funções públicas.', arquivo: 'mdusuarios.js (_janelaLogs_ / listarLogs / getLogOptions)' },
   E_PAGINACAO: { causa: 'C29: a tabela de Recebidos voltou a montar todos os registros no DOM, ou a paginação passou a chamar o servidor/alterar cards e badges.', correcao: 'Manter PAGINA_RECEBIDOS_TAM, o slice em renderTabela, os controles sem google.script.run e os cards/badge calculados sobre filteredRegistros (lista completa).', arquivo: 'moduloLicitados.html (renderTabela / paginação)' },
+  E_PROC_ATA: { causa: 'L1: leitura de processos da ata quebrou o vínculo por CODLIC, os filtros STATUS GERAL != CANCELADO / TRAMITAÇÃO = TRAMITADO ou o payload de 6 campos.', correcao: 'Manter obterProcessosDaAta separada do listarLicitacoes, as 2 faixas esparsas (índices COL_PA_*), o guard exigirLeitura e os 6 campos do payload; nunca alterar prorrogarAta/saldos.', arquivo: 'mdlicitados.js (obterProcessosDaAta)' },
   E_LOGS: { causa: 'Auditoria (C08) sem autoria/ciclo ou com formato quebrado.', correcao: 'Conferir o registro de log: usuário, ação, status e data no formato do contrato.', arquivo: 'uteis.js (registrarLog)' },
   E_TOKEN: { causa: 'Token/sessão inválido, expirado ou sem ciclo completo (C10/C13/C44).', correcao: 'Conferir registro/validação de sessão, expiração e dados do usuário no token.', arquivo: 'mdusuarios.js / uteis.js' },
   E_LOCK: { causa: 'Escrita sem passar pelo lock (_executarComLock/_...SemLock, C12) — gravação pode ser perdida.', correcao: 'Encaminhar a escrita pelo lock; a suíte segue a delegação e acusa helper inexistente.', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js' },
@@ -501,7 +502,8 @@ function testesCatalogo_() {
     { id: 'ESCRITA-01', modulo: 'ESCRITA_LOTE_P1_2', nome: 'P1-2: escrita em lote no recebimento — sem appendRow/setValue por item, validação atômica, formato @ e regras C47/C49 preservadas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_ESCRITA_LOTE', arquivo: 'mdlicitados.js (_confirmarRecebimentoSemLock / recalcularAgregadosCodigoUnico)', cobre: ['confirmarRecebimento', 'recalcularAgregadosCodigoUnico'], correcao: 'Manter a validação de todos os itens antes de gravar, o cálculo em memória, setValues em lote, o formato @ do código e as regras _pendStatusSaldo/_statusTravado (C47/C49). Item inválido no meio do lote deve abortar sem gravação parcial.', executar: testarEscritaEmLoteP12 },
     { id: 'FOTO-02', modulo: 'FOTOS_THUMB_P1_3', nome: 'P1-3: miniatura primeiro na lista (sem baixar o original) e validação server-side de MIME/tamanho no upload', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_FOTO_THUMB', arquivo: 'uteis.js (_fotoBlobDoDrive / _uploadFotoParaDrive) / moduloUsuarios.html', cobre: ['_fotoBlobDoDrive', '_uploadFotoParaDrive', 'obterFotosDataUrls'], correcao: 'Manter getThumbnail() antes de getBlob() na lista, forcarOriginal no preview do modal, allowlist MIME + magic bytes + 2 MB no upload e a rota ?page=foto proibida (C18).', executar: testarFotosThumbP13 },
     { id: 'LOGS-02', modulo: 'LIMITE_LOGS_C28', nome: 'C28: LOGS com leitura limitada às últimas linhas e retenção no payload (sem getDataRange)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_LOG_LIMITE', arquivo: 'mdusuarios.js (_janelaLogs_ / listarLogs / getLogOptions)', cobre: ['listarLogs', 'getLogOptions'], correcao: 'Manter a janela de leitura com getRange (últimas LOG_LIMITE_LINHAS), o filtro LOG_RETENCAO_DIAS e os guards de leitura; a aba LOGS não é apagada (auditoria preservada).', executar: testarLimiteLogsC28 },
-    { id: 'PAGINACAO-01', modulo: 'PAGINACAO_CLIENTE_C29', nome: 'C29: paginação no cliente da tabela de Recebidos (DOM limitado, sem nova chamada ao servidor, cards/badge intactos)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_PAGINACAO', arquivo: 'moduloLicitados.html (renderTabela / paginação)', cobre: [], correcao: 'Manter o slice por página em renderTabela, os controles de navegação puramente locais e os indicadores calculados sobre a lista filtrada completa.', executar: testarPaginacaoClienteC29 }
+    { id: 'PAGINACAO-01', modulo: 'PAGINACAO_CLIENTE_C29', nome: 'C29: paginação no cliente da tabela de Recebidos (DOM limitado, sem nova chamada ao servidor, cards/badge intactos)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_PAGINACAO', arquivo: 'moduloLicitados.html (renderTabela / paginação)', cobre: [], correcao: 'Manter o slice por página em renderTabela, os controles de navegação puramente locais e os indicadores calculados sobre a lista filtrada completa.', executar: testarPaginacaoClienteC29 },
+    { id: 'LIC-04', modulo: 'EXPANSAO_LICITACOES_L1', nome: 'L1: processos da ata por CODLIC (STATUS GERAL != CANCELADO e TRAMITADO), payload enxuto e fail-closed', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_PROC_ATA', arquivo: 'mdlicitados.js (obterProcessosDaAta)', cobre: ['obterProcessosDaAta'], correcao: 'Manter a função separada de listarLicitacoes, as 2 faixas de leitura com índices literais, os filtros travados e o payload de 6 campos; prorrogarAta e saldos intocados.', executar: testarProcessosDaAtaL1 }
   ];
 }
 
@@ -1207,6 +1209,73 @@ function testarPaginacaoClienteC29(rel) {
     'C29: cards e badge devem continuar calculados sobre a lista completa', mod, rel);
   _assert(src.indexOf('paginaRecebidos = 1;') !== -1,
     'C29: troca de filtro/recarga deve voltar à primeira página', mod, rel);
+}
+
+/**
+ * L1 — TRAVA DE REGRESSÃO DA LEITURA DE PROCESSOS DA ATA (R14).
+ * Função nova e paralela: não altera listarLicitacoes, prorrogarAta nem saldos.
+ */
+function testarProcessosDaAtaL1(rel) {
+  var mod = 'EXPANSAO_LICITACOES_L1';
+  var src = '';
+  try { src = Function.prototype.toString.call(obterProcessosDaAta); } catch (e) { }
+  _assert(!!src, 'L1: o fonte de obterProcessosDaAta deve ser inspecionável', mod, rel);
+  _assert(src.indexOf('exigirLeitura(token)') !== -1,
+    'L1: obterProcessosDaAta deve manter o guard exigirLeitura (R2)', mod, rel);
+  _assert(src.indexOf('getRange(2, fx.ini + 1, ultima - 1, fx.fim - fx.ini + 1)') !== -1,
+    'L1: a leitura deve usar as 2 faixas seletivas (não a aba inteira)', mod, rel);
+  _assert(src.indexOf('new Array(largura).fill(\'\')') !== -1,
+    'L1: a matriz esparsa deve preservar os índices COL_PA_* (R7)', mod, rel);
+  _assert(src.indexOf("=== 'CANCELADO'") !== -1 && src.indexOf("!== 'TRAMITADO'") !== -1,
+    'L1: filtros STATUS GERAL != CANCELADO e TRAMITAÇÃO = TRAMITADO preservados', mod, rel);
+  _assert(src.indexOf('COL_PA_HISTCOBR') !== -1 && src.indexOf('COL_PA_QTDRECEBIDA') !== -1,
+    'L1: colunas de entregue/pendente/histórico preservadas', mod, rel);
+  _assert(src.indexOf('prorrogarAta') === -1 && src.indexOf('appendRow') === -1 &&
+    src.indexOf('setValue') === -1,
+    'L1: a leitura não pode gravar nem chamar a prorrogação existente', mod, rel);
+  var chaves = ['numeroProcesso', 'quantidade', 'numeroOF', 'entregue', 'pendente', 'historico'];
+  for (var k = 0; k < chaves.length; k++) {
+    _assert(src.indexOf(chaves[k]) !== -1, 'L1: payload deve conter "' + chaves[k] + '"', mod, rel);
+  }
+
+  var ctx = _editorDoProprietario();
+  if (ctx && ctx.ok) {
+    _assert(true, 'SKIP runtime do editor: fail-closed validado no Web App e pelo GUARD-01', mod, rel);
+  } else {
+    var falso = obterProcessosDaAta('COD_FALSO_L1', 'TOKEN_FALSO_L1_123456');
+    _assert(falso && falso.sucesso === false && Array.isArray(falso.dados) && falso.dados.length === 0,
+      'L1: sem sessão deve devolver falha e lista vazia (fail-closed)', mod, rel);
+  }
+
+  var sessao = _obterTokenTesteParaCrud();
+  if (!sessao || !sessao.token) {
+    _assert(false, 'Não foi possível obter sessão para testar a leitura de processos: ' +
+      ((sessao && sessao.erro) || 'motivo desconhecido'), mod, rel);
+    return;
+  }
+  try {
+    var vazio = obterProcessosDaAta('', sessao.token);
+    _assert(vazio && vazio.sucesso === true && Array.isArray(vazio.dados) && vazio.dados.length === 0,
+      'L1: código vazio deve devolver lista vazia sem erro', mod, rel);
+    var lic = listarLicitacoes(sessao.token);
+    if (lic && lic.sucesso && Array.isArray(lic.dados) && lic.dados.length) {
+      var r = obterProcessosDaAta(lic.dados[0].codigo, sessao.token);
+      _assert(r && r.sucesso === true && Array.isArray(r.dados),
+        'L1: leitura com código real deve devolver um Array', mod, rel);
+      if (r && r.dados && r.dados.length) {
+        var ks = Object.keys(r.dados[0]);
+        var iguais = ks.length === chaves.length;
+        for (var j = 0; iguais && j < ks.length; j++) if (ks[j] !== chaves[j]) iguais = false;
+        _assert(iguais, 'L1: payload deve ter exatamente as 6 chaves na ordem (' + ks.join(',') + ')', mod, rel);
+      }
+      try {
+        Logger.log('⏱️ L1 — obterProcessosDaAta | código: ' + lic.dados[0].codigo +
+          ' | processos: ' + ((r && r.dados && r.dados.length) || 0));
+      } catch (eLog) { }
+    }
+  } catch (e2) {
+    _assert(false, 'L1: a leitura de processos lançou exceção: ' + e2.message, mod, rel);
+  }
 }
 
 function testarLogsC08(rel) {

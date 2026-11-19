@@ -327,7 +327,7 @@ const FUNCOES_LEITURA_COM_GUARD = [
   'listarRegistrosLicitados', 'buscarRegistroLicitadoPorId', 'filtrarRegistrosLicitados',
   'obterAnosLicitados', 'listarRecebimentos', 'getOfRecebimentoCompleta',
   'obterAnosRecebimento', 'listarItensBR', 'buscarItemBRPorId', 'listarBDBRList',
-  'listarLicitacoes', 'buscarLicitacaoPorId', 'obterAtasLicitacoes', 'obterOpcoesLicitacoes',
+  'listarLicitacoes', 'buscarLicitacaoPorId', 'obterAtasLicitacoes', 'obterOpcoesLicitacoes', 'obterProcessosDaAta',
   'obterRelatorioDiagnostico', 'testarAmbiente'
 ];
 
