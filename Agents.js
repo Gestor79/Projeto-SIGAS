@@ -23,7 +23,8 @@
 // BdProrrogAta (já existente; ABA_BDPRORROGATA + COL_PR_* 0..5 no config).
 // Status >90 => VALIDA, <=90 => Solicitar Prorrogação; gravado prevalece;
 // DIAS dinâmico ate Aceita/Rejeitada e congelado depois. Contrato 104 -> 105.
-// Teste LIC-05, suíte v1.38, 47 casos. Validação em andamento.
+// Teste LIC-05, suíte v1.38, 47 casos. VALIDADO: 47 casos · 768/768 · 0 falhas
+// + D1 (24/4/0). LICIT-02 (prorrogação) segue 11/11 inalterado.
 //
 // ## 🚧 L1 IMPLEMENTADO (19/11/2026) — LEITURA DE PROCESSOS DA ATA
 //

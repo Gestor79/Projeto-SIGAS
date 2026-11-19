@@ -14,7 +14,13 @@
 //
 // # SIGAS — Memória de Correções
 //
-// ### 🚧 L2 — controle de validade da ata — **implementado localmente (19/11/2026), validação em andamento**
+// ### ✅ L2 — controle de validade da ata — **validado (19/11/2026)**
+//
+// > Gate: suíte do robô **47 casos · 768/768 · 0 falhas** (`v1.38`) + D1
+// > (24 ok / 4 avisos / 0 falhas) — relatório `2026-11-19-L2-suite-v2`.
+// > `LIC-05` 13/13; `LICIT-02` (prorrogação) 11/11 inalterado.
+// > Correção colateral no teste: bypass do proprietário no fail-closed (padrão
+// > `LEIT-01`) e literal `PR_STATUS_SOLICITADA` verificado por tipo.
 //
 // - `listarControleProrrogacao(codigo, diasVencer, token)` em `mdlicitados.js`:
 //   lê **somente** `BdProrrogAta` (6 colunas), recebe `diasVencer` da própria
