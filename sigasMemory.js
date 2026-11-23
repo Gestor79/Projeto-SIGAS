@@ -14,6 +14,44 @@
 //
 // # SIGAS — Memória de Correções
 //
+// ### 🛑 PONTO DE PARADA — 23/11/2026 (retomada)
+//
+// > Fase 1 do pré-carregamento **implementada e validada**; correções visuais da
+// > expansão de Licitações também aplicadas. Git ↔ `@HEAD` **18/18 SHA-256**;
+// > suíte `--suite --diag` **50 casos · 801/801 · 0 falhas**; D1 **23 ok /
+// > 5 avisos / 0 falhas**. **Produção segue em @581 — nenhuma promoção de versão
+// > foi feita** (depende de autorização explícita do proprietário).
+// >
+// > Fonte completa: `CHECKPOINT_CONTINUIDADE_FASE1_2026-11-23.md`.
+// > Próximo ciclo: Fase 2 (paginação cliente de Licitações) → Fase 3
+// > (pré-carga híbrida em idle).
+//
+// ### ✅ Correções visuais da expansão de Licitações — validado (23/11/2026)
+//
+// > Gate: suíte do robô 50 casos · 801/801 · 0 falhas; D1 23 ok / 5 avisos / 0 falhas.
+//
+// - Labels `#licListWrap .lic-form-col label` e `.lic-acoes-linha label` com
+//   `display:block` + `margin-bottom:4px` — deixaram de colar nos campos.
+// - `<td>` do detalhe com `white-space:normal`; `.lic-hist` com `overflow:hidden`
+//   + `overflow-wrap:anywhere`; `align-items:start` no grid — fim do espaço morto.
+// - Classe divergente alinhada: `lic-detalhe-loading` passou a ser estilizada.
+// - Campos e botões do acordeão no padrão do sistema: borda `#2563eb`, raio 8px,
+//   Poppins; "Salvar Ação" e "SOLICITAR" azuis (`--brand`) — antes usavam o estilo
+//   padrão do navegador e um gradiente violeta.
+//
+// ### ✅ Fase 1 — guards de Recebidos/Recebimento — validado (23/11/2026)
+//
+// > Gate: suíte 50/50, 801/801; conferência por CDP no `/dev`: flags permanecem
+// > `true` ao sair e voltar das abas, tabelas com 621 e 140 linhas, sem
+// > "Carregando" — ou seja, **zero reconsulta ao servidor** na troca de aba.
+//
+// - `recebidosLoaded` / `recebimentoLoaded` marcados no sucesso de
+//   `carregarRegistros()` / `carregarRecebimentos()`.
+// - `loader_recebidos` / `loader_recebimento` só carregam na **primeira** visita.
+// - Escritas seguem chamando as funções direto — **invalidação preservada**.
+// - Ainda **sem TTL** nesses guards: dado velho será tratado na Fase 3, com
+//   TTL curto e invalidação centralizada.
+//
 // ### 🛑 PONTO DE PARADA — 19/11/2026 (retomada)
 //
 // > Tudo concluído, validado, publicado e sincronizado. Produção **@581**,

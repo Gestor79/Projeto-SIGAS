@@ -2479,12 +2479,13 @@
       padding: 12px 16px;
       background: #f8fafc;
       border-top: 1px solid #e2e8f0;
+      white-space: normal;
     }
     #licListWrap .lic-detalhe {
       display: grid;
       grid-template-columns: minmax(0, 1.35fr) minmax(0, .95fr) minmax(0, .75fr);
       gap: 14px;
-      align-items: stretch;
+      align-items: start;
     }
     #licListWrap .lic-det-col {
       background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;
@@ -2533,7 +2534,8 @@
       margin-top: 6px;
       white-space: pre-wrap;
       word-break: break-word;
-      overflow: visible;
+      overflow: hidden;
+      overflow-wrap: anywhere;
       max-width: 100%;
     }
     #licListWrap .lic-pill {
@@ -2564,24 +2566,38 @@
       font-size: .78rem; color: #475569; background: rgba(255, 255, 255, .85);
       border: 1px dashed #cbd5e1; border-radius: 6px; padding: 7px 9px; margin-bottom: 10px;
     }
-    #licListWrap .lic-form-col { display: flex; flex-direction: column; gap: 9px; }
-    #licListWrap .lic-form-col .fg { margin: 0; width: 100%; }
-    #licListWrap .lic-form-col .fc { width: 100%; font-size: .82rem; padding: 6px 9px; }
-    #licListWrap .lic-form-col label { font-size: .72rem; font-weight: 700; color: #64748b; }
-    #licListWrap .lic-btn-row { display: flex; gap: 8px; margin-top: 4px; }
-    #licListWrap .lic-btn-row .btn { flex: 1; text-align: center; font-size: .8rem; }
-    #licListWrap .lic-acoes-linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
-    #licListWrap .lic-acoes-linha .fg { margin: 0; min-width: 90px; }
-    #licListWrap .lic-acoes-linha .fc { width: 100%; font-size: .8rem; padding: 5px 7px; }
-    #licListWrap .lic-acoes-linha label { font-size: .72rem; font-weight: 700; color: #64748b; }
-    #licListWrap .lic-acoes-card .lic-det-titulo { color: #7c3aed; }
-    #licListWrap .btn-solicitar-lic {
-      margin-top: 12px; width: 100%; border: 0; border-radius: 8px; padding: 9px 10px;
-      background: linear-gradient(135deg, #7c3aed, #5b21b6); color: #fff; font-weight: 800;
-      font-size: .8rem; cursor: pointer; box-shadow: 0 2px 6px rgba(124, 58, 237, .25);
+    #licListWrap .lic-form-col { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+    #licListWrap .lic-form-col .fg { margin: 0; width: 100%; min-width: 0; }
+    #licListWrap .lic-form-col .fc,
+    #licListWrap .lic-acoes-linha .fc {
+      width: 100%; min-width: 0; padding: .65rem .85rem;
+      border: 1px solid #2563eb; border-radius: var(--r-md);
+      font-family: 'Poppins', sans-serif; font-size: .85rem; background: #fff; color: var(--text);
     }
-    #licListWrap .btn-solicitar-lic:hover { filter: brightness(1.08); }
-    #licListWrap .lic-det-loading, #licListWrap .lic-detalhe-erro {
+    #licListWrap .lic-form-col .fc:focus,
+    #licListWrap .lic-acoes-linha .fc:focus { border-color: var(--brand-dark); outline: none; }
+    #licListWrap .lic-form-col label { display: block; margin-bottom: 4px; line-height: 1.2; font-size: .72rem; font-weight: 700; color: #64748b; }
+    #licListWrap .lic-btn-row { display: flex; gap: 8px; margin-top: 4px; }
+    #licListWrap .lic-btn-row .btn {
+      flex: 1; text-align: center; padding: 6.5px 16px; border: 0; border-radius: var(--r-md);
+      font-family: 'Poppins', sans-serif; font-size: .8rem; font-weight: 600; cursor: pointer;
+      background: var(--brand); color: #fff;
+    }
+    #licListWrap .lic-btn-row .btn:hover { background: var(--brand-dark); }
+    #licListWrap .lic-btn-row .btn:disabled { opacity: .5; cursor: not-allowed; }
+    #licListWrap .lic-btn-row .btn-danger { background: #dc2626; }
+    #licListWrap .lic-btn-row .btn-danger:hover { background: #b91c1c; }
+    #licListWrap .lic-acoes-linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+    #licListWrap .lic-acoes-linha .fg { margin: 0; flex: 1 1 0; min-width: 0; }
+    #licListWrap .lic-acoes-linha label { display: block; margin-bottom: 4px; line-height: 1.2; font-size: .72rem; font-weight: 700; color: #64748b; }
+    #licListWrap .lic-acoes-card .lic-det-titulo { color: var(--brand); }
+    #licListWrap .btn-solicitar-lic {
+      margin-top: 12px; width: 100%; border: 0; border-radius: var(--r-md); padding: 9px 10px;
+      background: var(--brand); color: #fff; font-weight: 600;
+      font-family: 'Poppins', sans-serif; font-size: .8rem; cursor: pointer;
+    }
+    #licListWrap .btn-solicitar-lic:hover { background: var(--brand-dark); }
+    #licListWrap .lic-det-loading, #licListWrap .lic-detalhe-loading, #licListWrap .lic-detalhe-erro {
       padding: 10px; color: #64748b; font-size: .85rem;
     }
 
@@ -4060,7 +4076,7 @@ return '<tr><td colspan="' + colspan + '"><div class="dots-row"><span class="dot
 // ############################################################
 // ############ BLOCO: RECEBIDOS - JS - INÍCIO ###############
 // ############################################################
-var allRegistros = [], filteredRegistros = [];
+var allRegistros = [], filteredRegistros = [], recebidosLoaded = false;
 // ⚡ C29 — paginação no cliente. 1000 linhas/página mantém o filtro padrão de
 // produção (621 linhas) numa única página — o smoke V1/V2 continua válido — e
 // evita montar 3041 <tr> de uma vez no DOM.
@@ -4102,7 +4118,9 @@ this.value = v;
 });
 document.addEventListener('keydown', function(e) { if (e.key === 'Escape') { fecharModalArmazenar(); fecharModalExcluir(); fecharModalEditar(); fecharModalAddItem(); } });
 }
-window.loader_recebidos = function() { carregarAnos(); carregarRegistros(); };
+window.loader_recebidos = function() {
+if (!recebidosLoaded) { carregarAnos(); carregarRegistros(); }
+};
 function carregarAnos() {
 google.script.run.withSuccessHandler(function(anos) {
 var s = document.getElementById('fAno');
@@ -4117,6 +4135,7 @@ function carregarRegistros() {
 document.getElementById('tblBody').innerHTML = dotsRow(13, 'Carregando registros...');
 google.script.run.withSuccessHandler(function(d) {
 allRegistros = d || [];
+recebidosLoaded = true;
 // P0-4: popularSelectsRecebidos virou assíncrono (aguarda jQuery/Select2);
 // aplicarFiltros só roda depois, preservando a ordem original.
 var pSel = popularSelectsRecebidos();
@@ -4721,7 +4740,7 @@ exibirMsg('Erro ao gerar PDF: ' + e.message, 'error');
 // ############################################################
 // ############ BLOCO: RECEBIMENTO - JS - INÍCIO #############
 // ############################################################
-var recAllRows = [], recFiltered = [], recOfDados = null, recOfItens = [], recItens = [];
+var recAllRows = [], recFiltered = [], recOfDados = null, recOfItens = [], recItens = [], recebimentoLoaded = false;
 
 function comparadorOfRec(a, b) {
   var pa = String(a.numOF || '').split('/'), pb = String(b.numOF || '').split('/');
@@ -4780,8 +4799,7 @@ function initRecebimento() {
 window.loader_recebimento = function() { 
   initRecebimento();
   mostrarListaRecebimento(); 
-  carregarAnosRec(); 
-  carregarRecebimentos(); 
+  if (!recebimentoLoaded) { carregarAnosRec(); carregarRecebimentos(); }
 };
 
 function mostrarListaRecebimento() {
@@ -4869,6 +4887,7 @@ function carregarRecebimentos() {
   if (tb) tb.innerHTML = dotsRow(8, 'Carregando recebimentos...');
   google.script.run.withSuccessHandler(function(d) {
     recAllRows = d || [];
+    recebimentoLoaded = true;
     popularStatusEntrega();
     popularConsumidores();
     popularSelectsRecebimento();
