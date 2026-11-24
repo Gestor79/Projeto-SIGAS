@@ -25,6 +25,23 @@
 //   única e serve aos dois caminhos (pré-carga em lote @579 e clique por OF).
 // - Antes: pendência decrescente, zero por último (checkpoint 19/11, UX-2).
 //
+// ### 🛑 RETOMADA 25/11 — verificação de dados brutos (PONTO EXATO)
+//
+// > Fase 4 concluída e sincronizada (18/18). O proprietário atualizou
+// > BDLICITAÇÕES, BDPROCESSOS e BDCAD-REC com dados reais. Suíte: 807/807
+// > asserções, mas D1 `proc_agreg` **1079 divergências** (era 989 — piorou +90).
+// > **Nenhum reparo foi aplicado. Nada foi gravado em dados.**
+// >
+// > Padrões: (1) BDPROCESSOS desatualizado (QTD RECEBIDA=0 mas regra calcula,
+// > ex. linha 3187 `0→6000`); (2) **possível deslocamento de Código Único em
+// > BDCAD-REC** (linhas 1764–1785 com valores deslocados uma linha) — isso
+// > **bloqueia reparo em massa**.
+// >
+// > **PRIMEIRA TAREFA:** criar função de leitura SOMENTE-LEITURA em `mdlicitados.js`
+// > que liste lançamentos de BDCAD-REC por Código Único, para confirmar/descartar
+// > o deslocamento. Depois simular por código e aplicar em lotes pequenos com
+// > autorização. Ver `CHECKPOINT_CONTINUIDADE_FASE4_2026-11-24.md` (seção 3).
+//
 // ### ✅ Fase 4 — extensão para todas as abas e módulos (24/11/2026)
 //
 // - **Licitados**: paginação cliente em Recebimento (`PAGINA_REC_TAM=1000`,

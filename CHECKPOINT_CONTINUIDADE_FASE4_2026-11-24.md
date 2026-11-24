@@ -74,12 +74,56 @@ da planilha ou no sistema.
 - `cancelarSaldoPendenteBdProcessos(true, token, ['042462024'])` →
   `0 linhas padronizadas` (linha ignorada: status ≠ CANCELADO). Correto.
 
-### ⚠️ PASSO SEGUINTE (proprietário, 24/11)
+### BDCAD-REC ATUALIZADO pelo proprietário (24/11) — revalidação
 
-O proprietário vai **atualizar também a aba BDCAD-REC** com os dados reais
-(ela é a fonte da verdade da regra). **NÃO reparar nada antes dessa atualização.**
-Depois dela: revalidar com `--suite --diag` (D1) e então reavaliar se ainda há
-divergências. Se restarem, simular por código e aplicar em lotes pequenos.
+O proprietário atualizou BDCAD-REC. Suíte rerodada
+(`C:\Users\S M S\AppData\Local\Temp\opencode\sigas-suite-bdcad-atualizado`):
+
+- **807/807 asserções PASSARAM** (nenhuma regressão de código).
+- `proc_agreg` **piorou: 989 → 1079 divergências** (+90).
+- Diagnóstico completo (via bridge `obterRelatorioDiagnostico`) salvo em
+  `C:\Users\S M S\AppData\Local\Temp\opencode\diag-agreg-body.json`
+  (1900 linhas de divergência = `tabela.body` do `proc_agreg`).
+
+Amostra completa extraída (1900 registros), agrupada por campo:
+
+| Campo divergente | Qtd |
+|---|---|
+| QTD RECEBIDA | 1044 |
+| STATUS ENTREGA | 467 |
+| QTD PENDÊNCIA | 389 |
+
+Padrões observados nas amostras:
+1. **BDPROCESSOS desatualizado**: QTD RECEBIDA = 0 na planilha mas a regra
+   calcula valor (ex.: linha 3187: `0 → 6000`; linha 3189: `0 → 1800`).
+   → É o caso que `reparoGeralBdProcessosV2` corrige.
+2. **Possível deslocamento de Código Único em BDCAD-REC**: linhas 1764–1785
+   mostram valores da "regra" deslocados uma linha em relação à planilha
+   (ex.: `100→10`, `200→100`, `100→200`, `300→100`).
+   → Se confirmado, o reparo propagaria erro. **BLOQUEIA aplicação em massa.**
+3. Exemplos antigos persistem: linha 585 (`042462024`: 106/-6/"CONFERIR
+   RECEBIMENTO EXCEDENDO O SOLICITADO" vs 100/0/ENTREGUE); linha 1154
+   (`0042462024`: 106/-100 vs 6/0).
+
+### ⚠️ PONTO EXATO DE RETOMADA (amanhã)
+
+**NÃO aplicar nenhum reparo ainda.** Nada foi gravado em dados ou código.
+
+**Primeira tarefa de amanhã (autorizada pelo proprietário):** criar uma
+**função de leitura SOMENTE-LEITURA** em `mdlicitados.js` que, dado um Código
+Único, liste os lançamentos de BDCAD-REC (linha, código, qtd, NF, data etc.).
+Objetivo: confirmar ou descartar o deslocamento de Código Único (padrão 2 acima)
+antes de qualquer reparo.
+
+- Sem gravar nada, sem promover versão de produção.
+- Depois de confirmado: simular por código (`reparoGeralBdProcessosV2(true,
+  token, [codigos])`) e aplicar em lotes pequenos, com autorização explícita.
+- Para casos CANCELADO: `cancelarSaldoPendenteBdProcessos(true, token, [codigos])`.
+
+Arquivos de trabalho úteis em
+`C:\Users\S M S\AppData\Local\Temp\opencode\sigas-shots\`:
+`diag-app.mjs` (diagnóstico pelo bridge do app), `diag-compare.mjs` (agrupa
+divergências por campo), `sim-reparo.mjs` (simulações), `verify-fase4-*.mjs`.
 
 Rollback de qualquer lote: `git revert` do commit, nunca `reset --hard`.
 
