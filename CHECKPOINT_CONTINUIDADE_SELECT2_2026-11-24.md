@@ -32,14 +32,21 @@ vals copiados do campo nativo `.fc` de cada contexto:
 - `.select2-selection__arrow`: altura 32px.
 - Dropdown, search field e results: borda/raio Poppins.
 - `.filter-bar`: borda `var(--border)`, fundo `#f8fafc`.
-- `.ws-grid` / `.form-grid`: altura 29px (igual ao `.fc` vizinho).
+- `.ws-grid`: altura 29px (igual ao `.fc` do workspace).
+- `.modal-overlay`: altura **43px** (igual aos `.fc` do modal — `padding
+  10.4px 13.6px`), com rendered/placeholder/arrow em `line-height:41px`.
+
+> **2ª passada:** a 1ª tentativa usou 29px também no modal; o proprietário
+> apontou a diferença de altura no print. Corrigido para 43px e confirmado por
+> CDP: `select2 43px = nativo 43px`. Ao validar no Chrome remoto, recarregar com
+> `_cb=` — o iframe guarda o HTML em cache e mostra a versão antiga.
 
 Nenhuma lógica, ID, função, atributo ou contrato alterado — somente CSS.
 
 **Evidência CDP no `/dev`:** `.select2-selection--single` do workspace passou de
 `border #aaa / radius 4px / font 16px / height 28px` para
-`border #2563eb / radius 8px / font 13.12px / height 29px`, idêntico ao `.fc`
-nativo ao lado (29.1px). Prints: `select2-depois.png` e `select2-additem.png`.
+`border #2563eb / radius 8px / font 13.12px / height 29px`; no modal, para
+`height 43px`, idêntico ao `.fc` nativo. Print final: `modal-final.png`.
 
 ## 3. Decisões travadas
 

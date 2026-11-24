@@ -34,9 +34,14 @@
 // - **Correção:** regras com prefixo `body` (especificidade maior) em
 //   `moduloLicitados.html` e `moduloUsuarios.html`, copiando os valores do `.fc`
 //   nativo de cada contexto: borda `#2563eb`, raio 8px, fundo branco, Poppins
-//   `.82rem`, altura 34px (29px em `.ws-grid`/`.form-grid`); filtros com borda
-//   neutra e fundo `#f8fafc`; também `__rendered`, `__placeholder`, `__arrow`,
-//   dropdown e results.
+//   `.82rem`, altura 34px; filtros com borda neutra e fundo `#f8fafc`; também
+//   `__rendered`, `__placeholder`, `__arrow`, dropdown e results.
+// - **2ª passada (altura):** 1ª tentativa usou 29px em `.ws-grid`/`.form-grid`,
+//   mas os `.fc` do `#modalAddItem` medem **43px**. O proprietário apontou a
+//   diferença no print. Corrigido: `.modal-overlay` com 43px (rendered/placeholder/
+//   arrow `line-height:41px`); `.ws-grid` mantém 29px. CDP confirmou
+//   `select2 43px = nativo 43px`. Ao validar no Chrome remoto, recarregar com
+//   `_cb=` — o iframe guarda o HTML em cache e mostra a versão antiga (29px).
 // - Nenhuma lógica, ID, função ou contrato alterado — somente CSS.
 //
 // ### 🛑 PONTO DE PARADA — 23/11/2026 (retomada)

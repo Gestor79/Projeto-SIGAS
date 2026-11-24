@@ -1215,9 +1215,19 @@
       background: #f8fafc;
       padding: 6.5px 12px;
     }
-    /* Workspace/modal: mesma altura dos campos .fc vizinhos (~29px) */
-    body .ws-grid .select2-container--default .select2-selection--single,
-    body .form-grid .select2-container--default .select2-selection--single {
+    /* Modal: mesma altura dos campos .fc vizinhos (43px) */
+    body .modal-overlay .select2-container--default .select2-selection--single {
+      height: 43px;
+    }
+    body .modal-overlay .select2-container--default .select2-selection--single .select2-selection__rendered,
+    body .modal-overlay .select2-container--default .select2-selection--single .select2-selection__placeholder {
+      line-height: 41px;
+    }
+    body .modal-overlay .select2-container--default .select2-selection--single .select2-selection__arrow {
+      height: 41px;
+    }
+    /* Workspace: mesma altura dos campos .fc do ws-grid (29px) */
+    body .ws-grid .select2-container--default .select2-selection--single {
       height: 29px;
     }
 
