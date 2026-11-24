@@ -54,6 +54,33 @@ regras de negócio (C47/C49 — STATUS EMPENHO, SALDO CANCELADO, EXCEDENTE etc.)
 os dados brutos violam, e decidir com o proprietário se a correção é nos dados
 da planilha ou no sistema.
 
+### Verificação feita em 24/11 (somente leitura)
+
+- Diagnóstico completo via bridge (`obterRelatorioDiagnostico`): 989 divergências
+  em BDPROCESSOS. Amostrasmostram QTD RECEBIDA/PENDÊNCIA/STATUS divergentes da
+  regra (ex.: linha 585, cod `042462024`: planilha 106/-6/"CONFERIR RECEBIMENTO
+  EXCEDENDO O SOLICITADO" vs regra 100/0/ENTREGUE).
+- Padrão suspeito nas linhas 1764–1785: valores da "regra" parecem **deslocados
+  em uma linha** em relação à planilha → possível Código Único deslocado nos
+  lançamentos de BDCAD-REC.
+- `proc_regras`: 7 linhas CANCELADO com recebimento (→ SALDO CANCELADO), 9 linhas
+  CANCELADO sem empenho marcado, 1 empenho CANCELADO com status comum.
+
+### Simulações executadas (SOMENTE LEITURA — nada gravado)
+
+- `reparoGeralBdProcessosV2(true, token, ['042462024'])` →
+  `✅ SIMULAÇÃO: 1 linha afetada | modo selecionado: 1 código`. Confirma que o
+  reparo corrigiria os 3 campos para a regra.
+- `cancelarSaldoPendenteBdProcessos(true, token, ['042462024'])` →
+  `0 linhas padronizadas` (linha ignorada: status ≠ CANCELADO). Correto.
+
+### ⚠️ PASSO SEGUINTE (proprietário, 24/11)
+
+O proprietário vai **atualizar também a aba BDCAD-REC** com os dados reais
+(ela é a fonte da verdade da regra). **NÃO reparar nada antes dessa atualização.**
+Depois dela: revalidar com `--suite --diag` (D1) e então reavaliar se ainda há
+divergências. Se restarem, simular por código e aplicar em lotes pequenos.
+
 Rollback de qualquer lote: `git revert` do commit, nunca `reset --hard`.
 
 ## 4. Decisões travadas
