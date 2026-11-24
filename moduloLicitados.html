@@ -3268,6 +3268,8 @@
                 </tbody>
               </table>
             </div>
+            <!-- ⚡ Fase 4 — paginação no cliente da aba Recebimento -->
+            <div id="paginacaoRecebimento" class="sigas-paginacao" style="display:flex;align-items:center;justify-content:center;gap:.75rem;flex-wrap:wrap;padding:.85rem 0;color:var(--muted);font-size:.86rem"></div>
           </div>
 
           <div id="recWorkspace" class="rec-workspace hidden">
@@ -3349,6 +3351,8 @@
       </tbody>
     </table>
   </div>
+  <!-- ⚡ Fase 4 — paginação no cliente da aba Itens -->
+  <div id="paginacaoItens" class="sigas-paginacao" style="display:flex;align-items:center;justify-content:center;gap:.75rem;flex-wrap:wrap;padding:.85rem 0;color:var(--muted);font-size:.86rem"></div>
 </section>
 <!-- ############################################################ -->
 <!-- ############ BLOCO: ITENS BR (BDBR) - FINAL ################# -->
@@ -4820,6 +4824,8 @@ exibirMsg('Erro ao gerar PDF: ' + e.message, 'error');
 // ############ BLOCO: RECEBIMENTO - JS - INÍCIO #############
 // ############################################################
 var recAllRows = [], recFiltered = [], recOfDados = null, recOfItens = [], recItens = [], recebimentoLoaded = false;
+// ⚡ Fase 4 — paginação cliente de Recebimento
+var PAGINA_REC_TAM = 1000, paginaRec = 1, ordenadosRec = [];
 
 function comparadorOfRec(a, b) {
   var pa = String(a.numOF || '').split('/'), pb = String(b.numOF || '').split('/');
@@ -4994,6 +5000,7 @@ function popularSelectsRecebimento() {
 }
 
 function aplicarFiltrosRec() {
+  paginaRec = 1; // ⚡ Fase 4 — troca de filtro volta à primeira página
   var fOf = val('fROf').toUpperCase(), fCod = val('fRCodUnico').toUpperCase(), 
       fFor = val('fRFornecedor').toUpperCase(), fDesc = val('fRDescricao').toUpperCase(),
       fCons = val('fRConsumidor').toUpperCase(), fEmp = val('fREmpenho').toUpperCase(),
@@ -5016,6 +5023,7 @@ function aplicarFiltrosRec() {
 
 // ✅ CORREÇÃO v2.8: Limpeza de inputs de texto em vez de jQuery trigger
 function limparFiltrosRec() {
+  paginaRec = 1; // ⚡ Fase 4
   ['fROf','fRCodUnico','fREmpenho','fRFornecedor','fRDescricao'].forEach(function(id){ 
     var e=document.getElementById(id); 
     if(e) e.value=''; 
@@ -5076,10 +5084,17 @@ function renderRecTable() {
   var tb = document.getElementById('tblRecBody'), b = document.getElementById('countRecBadge');
   if (!tb) return;
   b.textContent = recFiltered.length + ' de ' + recAllRows.length + ' registro(s)';
-  if (!recFiltered.length) { tb.innerHTML = '<tr><td colspan="8" style="padding:2rem;text-align:center;color:var(--muted)">Nenhum registro encontrado.</td></tr>'; return; }
+  if (!recFiltered.length) { tb.innerHTML = '<tr><td colspan="8" style="padding:2rem;text-align:center;color:var(--muted)">Nenhum registro encontrado.</td></tr>'; renderControlesPaginacaoRec(1); return; }
   var ordenados = recFiltered.slice().sort(comparadorOfRec);
+  // ⚡ Fase 4 — paginação no cliente
+  ordenadosRec = ordenados;
+  var totalPagRec = Math.max(1, Math.ceil(ordenadosRec.length / PAGINA_REC_TAM));
+  if (paginaRec > totalPagRec) paginaRec = totalPagRec;
+  if (paginaRec < 1) paginaRec = 1;
+  var inicioRec = (paginaRec - 1) * PAGINA_REC_TAM;
+  var paginaRecLinhas = ordenadosRec.slice(inicioRec, inicioRec + PAGINA_REC_TAM);
   var h = '';
-  ordenados.forEach(function(r) {
+  paginaRecLinhas.forEach(function(r) {
     var st = (r.statusEntrega||'').trim().toUpperCase();
     var stCls = (st === 'ENTREGUE') ? 'entregue' : (st === 'PENDENTE') ? 'pendente' : (st === 'CANCELADO') ? 'cancelado' : (st === 'SALDO CANCELADO') ? 'saldo-cancelado' : (st === 'EXCEDENTE') ? 'excedente' : 'outro';
     var btn;
@@ -5093,6 +5108,30 @@ function renderRecTable() {
     h += '<tr><td>' + esc(r.numOF) + '</td><td><div class="wrap-cell wrap-forn">' + esc(r.fornecedor) + '</div></td><td>' + esc(r.empenho) + '</td><td>' + esc(r.codigoUnico) + '</td><td><div class="wrap-cell wrap-item">' + esc(r.descricao) + '</div></td><td style="font-weight:600;color:#7c3aed">' + esc(r.qtdPendencia) + '</td><td><span class="status-entrega ' + stCls + '">' + esc(r.statusEntrega||'-') + '</span></td><td class="action-cell">' + btn + '</td></tr>';
   });
   tb.innerHTML = h;
+  renderControlesPaginacaoRec(totalPagRec);
+}
+
+/* ⚡ Fase 4 — controles da paginação de Recebimento (só navegação, sem servidor) */
+function renderControlesPaginacaoRec(totalPag) {
+  var el = document.getElementById('paginacaoRecebimento');
+  if (!el) return;
+  if (!ordenadosRec.length || totalPag <= 1) { el.innerHTML = ''; return; }
+  var ini = (paginaRec - 1) * PAGINA_REC_TAM + 1;
+  var fim = Math.min(paginaRec * PAGINA_REC_TAM, ordenadosRec.length);
+  var btn = function (p, rotulo, desabilitado) {
+    return '<button type="button" class="btn-tbl"' + (desabilitado ? ' disabled' : '') +
+      ' onclick="irParaPaginaRec(' + p + ')" style="padding:.35rem .7rem">' + rotulo + '</button>';
+  };
+  el.innerHTML = btn(paginaRec - 1, '‹ Anterior', paginaRec <= 1) +
+    '<span>Página <strong>' + paginaRec + '</strong> de ' + totalPag +
+    ' · exibindo ' + ini + '–' + fim + ' de ' + ordenadosRec.length + ' registro(s)</span>' +
+    btn(paginaRec + 1, 'Próxima ›', paginaRec >= totalPag);
+}
+function irParaPaginaRec(p) {
+  paginaRec = p;
+  renderRecTable();
+  var tb = document.getElementById('tblRecBody');
+  if (tb && tb.scrollIntoView) tb.scrollIntoView({ block: 'start' });
 }
 
 function abrirModalAddItem() {
@@ -5906,6 +5945,8 @@ console.error('Erro ao montar PDF de recebimento:', e);
 // ############ BLOCO: ITENS BR (BDBR) - JS - INÍCIO ###########
 // ############################################################
 var allItens = [], filteredItens = [];
+// ⚡ Fase 4 — paginação cliente de Itens
+var PAGINA_ITENS_TAM = 1000, paginaItens = 1, ordenadosItens = [];
 var __itensDebounceTimer = null;
 
 function debItens() {
@@ -5952,6 +5993,7 @@ function carregarItens() {
 }
 
 function aplicarFiltrosItens() {
+  paginaItens = 1; // ⚡ Fase 4 — troca de filtro volta à primeira página
   var codigo = document.getElementById('fItensCodigo').value.trim().toLowerCase();
   var item = document.getElementById('fItensItem').value.trim().toLowerCase();
   var classificacao = document.getElementById('fItensClassificacao').value.trim().toLowerCase();
@@ -5974,11 +6016,19 @@ function renderItens(lista) {
   b.textContent = f ? lista.length + ' de ' + allItens.length + ' item(ns)' : 'Total: ' + lista.length + ' item(ns)';
   if (!lista.length) {
     tb.innerHTML = '<tr><td colspan="9" style="padding:2rem;text-align:center">Nenhum item encontrado.</td></tr>';
+    renderControlesPaginacaoItens(1);
     return;
   }
+  // ⚡ Fase 4 — paginação no cliente
+  ordenadosItens = lista;
+  var totalPagItens = Math.max(1, Math.ceil(ordenadosItens.length / PAGINA_ITENS_TAM));
+  if (paginaItens > totalPagItens) paginaItens = totalPagItens;
+  if (paginaItens < 1) paginaItens = 1;
+  var iniItens = (paginaItens - 1) * PAGINA_ITENS_TAM;
+  var paginaItensLinhas = ordenadosItens.slice(iniItens, iniItens + PAGINA_ITENS_TAM);
   var h = '';
-  for (var i = 0; i < lista.length; i++) {
-    var it = lista[i];
+  for (var i = 0; i < paginaItensLinhas.length; i++) {
+    var it = paginaItensLinhas[i];
     h += '<tr>';
     h += '<td>' + esc(it.id) + '</td>';
     h += '<td>' + esc(it.codigoBR) + '</td>';
@@ -5998,6 +6048,30 @@ function renderItens(lista) {
     h += '</td></tr>';
   }
   tb.innerHTML = h;
+  renderControlesPaginacaoItens(totalPagItens);
+}
+
+/* ⚡ Fase 4 — controles da paginação de Itens (só navegação, sem servidor) */
+function renderControlesPaginacaoItens(totalPag) {
+  var el = document.getElementById('paginacaoItens');
+  if (!el) return;
+  if (!ordenadosItens.length || totalPag <= 1) { el.innerHTML = ''; return; }
+  var ini = (paginaItens - 1) * PAGINA_ITENS_TAM + 1;
+  var fim = Math.min(paginaItens * PAGINA_ITENS_TAM, ordenadosItens.length);
+  var btn = function (p, rotulo, desabilitado) {
+    return '<button type="button" class="btn-tbl"' + (desabilitado ? ' disabled' : '') +
+      ' onclick="irParaPaginaItens(' + p + ')" style="padding:.35rem .7rem">' + rotulo + '</button>';
+  };
+  el.innerHTML = btn(paginaItens - 1, '‹ Anterior', paginaItens <= 1) +
+    '<span>Página <strong>' + paginaItens + '</strong> de ' + totalPag +
+    ' · exibindo ' + ini + '–' + fim + ' de ' + ordenadosItens.length + ' itens</span>' +
+    btn(paginaItens + 1, 'Próxima ›', paginaItens >= totalPag);
+}
+function irParaPaginaItens(p) {
+  paginaItens = p;
+  renderItens(filteredItens);
+  var tb = document.getElementById('tblItensBody');
+  if (tb && tb.scrollIntoView) tb.scrollIntoView({ block: 'start' });
 }
 
 function novoItem() {

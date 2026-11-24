@@ -1603,6 +1603,8 @@
               </tbody>
             </table>
           </div>
+          <!-- ⚡ Fase 4 — paginação no cliente da tabela de Usuários -->
+          <div id="paginacaoUsuarios" class="sigas-paginacao" style="display:flex;align-items:center;justify-content:center;gap:.75rem;flex-wrap:wrap;padding:.85rem 0;color:var(--muted);font-size:.86rem"></div>
         </section>
         <!-- ############################################################ -->
         <!-- ############ BLOCO: CADASTRO - FINAL ####################### -->
@@ -1689,6 +1691,8 @@
               </tbody>
             </table>
           </div>
+          <!-- ⚡ Fase 4 — paginação no cliente da tabela de Logs -->
+          <div id="paginacaoLogs" class="sigas-paginacao" style="display:flex;align-items:center;justify-content:center;gap:.75rem;flex-wrap:wrap;padding:.85rem 0;color:var(--muted);font-size:.86rem"></div>
         </section>
         <!-- ############################################################ -->
         <!-- ############ BLOCO: LOGS - FINAL ########################### -->
@@ -2120,6 +2124,19 @@ else sigasAgendarAvatarTopo();
     var allUsuarios = [], allLogs = [], filteredLogs = [], logOptions = { usuarios: [], acoes: [] };
     var logsInicializado = false, logsAutoRefresh = null, pendingResetId = null, pendingDeleteId = null;
     var tokenAtual = null;
+    // ⚡ Fase 4 — cache de módulo (TTL curto + invalidação em escrita)
+    window.__moduloCache = {};
+    var MODULO_TTL_MS = 60000;
+    function __moduloFresco(aba) { var e = window.__moduloCache[aba]; return !!(e && (Date.now() - e.ts) < MODULO_TTL_MS); }
+    function __moduloMarca(aba) { window.__moduloCache[aba] = { ts: Date.now() }; }
+    function __moduloInvalida(aba) { delete window.__moduloCache[aba]; }
+    // ⚡ Fase 4 — paginação cliente das tabelas
+    var PAGINA_USU_TAM = 500, paginaUsu = 1, ordenadosUsu = [];
+    var PAGINA_LOGS_TAM = 500, paginaLogs = 1, ordenadosLogs = [];
+    function __moduloPreCarregar() {
+      // neste módulo a aba Logs só é útil quando visitada (auto-refresh próprio);
+      // o cadastro já carrega no boot. Nada a pré-carregar em background.
+    }
 
     document.addEventListener('DOMContentLoaded', function() {
       try {
@@ -2265,10 +2282,12 @@ function _cropQuadradoCover(imgEl, tamanho, biasY) {
 }
 
 // ✅ v3.4 — loader DOTS padrão (BLOCO: LOADING HELPERS)
-function carregarUsuarios() {
+function carregarUsuarios(force) {
+  if (!force && __moduloFresco('cadastro') && allUsuarios.length) return;
   document.getElementById('tblBody').innerHTML = dotsRow(5);
   google.script.run.withSuccessHandler(function(d) {
     allUsuarios = d || [];
+    __moduloMarca('cadastro');
     google.script.run.withSuccessHandler(function(r) {
       __fotosMap = (r && r.fotos) ? r.fotos : {};
       aplicarFiltrosUsuarios();
@@ -2276,6 +2295,7 @@ function carregarUsuarios() {
   }).withFailureHandler(function(e) { showFatalError("Erro load: " + e.message); }).listarUsuarios(tokenAtual);
 }
 function aplicarFiltrosUsuarios() {
+  paginaUsu = 1; // ⚡ Fase 4
   var n = document.getElementById('filterNome').value.trim().toLowerCase(), p = document.getElementById('filterPermissao').value;
   var l = allUsuarios.filter(function(u) { return (!n || String(u.usuario || '').toLowerCase().indexOf(n) !== -1) && (!p || String(u.permissao || '').toUpperCase() === p); });
   renderUsuarios(l);
@@ -2284,10 +2304,17 @@ function renderUsuarios(l) {
   var tb = document.getElementById('tblBody'), b = document.getElementById('countBadge');
   var f = document.getElementById('filterNome').value || document.getElementById('filterPermissao').value;
   b.textContent = f ? l.length + ' de ' + allUsuarios.length + ' usuário(s)' : 'Total: ' + l.length + ' usuário(s)';
-  if (!l.length) { tb.innerHTML = '<tr><td colspan="5" style="padding:2rem;text-align:center">Nenhum usuário encontrado.</td></tr>'; return; }
+  if (!l.length) { tb.innerHTML = '<tr><td colspan="5" style="padding:2rem;text-align:center">Nenhum usuário encontrado.</td></tr>'; renderControlesPaginacaoUsu(1); return; }
+  // ⚡ Fase 4 — paginação no cliente
+  ordenadosUsu = l;
+  var totalPagUsu = Math.max(1, Math.ceil(ordenadosUsu.length / PAGINA_USU_TAM));
+  if (paginaUsu > totalPagUsu) paginaUsu = totalPagUsu;
+  if (paginaUsu < 1) paginaUsu = 1;
+  var iniUsu = (paginaUsu - 1) * PAGINA_USU_TAM;
+  var paginaUsuLinhas = ordenadosUsu.slice(iniUsu, iniUsu + PAGINA_USU_TAM);
   var h = '';
-  for (var i = 0; i < l.length; i++) {
-    var u = l[i];
+  for (var i = 0; i < paginaUsuLinhas.length; i++) {
+    var u = paginaUsuLinhas[i];
     var badgeHtml;
     if (u.permissao === 'ADMIN') badgeHtml = '<span class="badge badge-admin">ADMIN</span>';
     else if (u.permissao === 'CONVIDADO') badgeHtml = '<span class="badge badge-convidado">CONVIDADO</span>';
@@ -2300,6 +2327,29 @@ function renderUsuarios(l) {
     h += '<tr><td>#' + u.id + '</td><td>' + thumbHtml + esc(u.usuario) + '</td><td>' + esc(u.email) + '</td><td>' + badgeHtml + '</td><td class="action-cell"><button class="btn-tbl btn-edit" data-tooltip="Editar" onclick="editarUser(' + u.id + ')"><i class="fa-solid fa-pen"></i></button><button class="btn-tbl btn-reset" data-tooltip="Reset Senha" onclick="abrirModalReset(' + u.id + ',\'' + escJs(u.usuario) + '\')"><i class="fa-solid fa-key"></i></button><button class="btn-tbl btn-del" data-tooltip="Excluir" onclick="abrirModalExcluir(' + u.id + ',\'' + escJs(u.usuario) + '\')"><i class="fa-solid fa-trash"></i></button></td></tr>';
   }
   tb.innerHTML = h;
+  renderControlesPaginacaoUsu(totalPagUsu);
+}
+/* ⚡ Fase 4 — controles da paginação de Usuários (só navegação, sem servidor) */
+function renderControlesPaginacaoUsu(totalPag) {
+  var el = document.getElementById('paginacaoUsuarios');
+  if (!el) return;
+  if (!ordenadosUsu.length || totalPag <= 1) { el.innerHTML = ''; return; }
+  var ini = (paginaUsu - 1) * PAGINA_USU_TAM + 1;
+  var fim = Math.min(paginaUsu * PAGINA_USU_TAM, ordenadosUsu.length);
+  var btn = function (p, rotulo, desabilitado) {
+    return '<button type="button" class="btn-tbl"' + (desabilitado ? ' disabled' : '') +
+      ' onclick="irParaPaginaUsu(' + p + ')" style="padding:.35rem .7rem">' + rotulo + '</button>';
+  };
+  el.innerHTML = btn(paginaUsu - 1, '‹ Anterior', paginaUsu <= 1) +
+    '<span>Página <strong>' + paginaUsu + '</strong> de ' + totalPag +
+    ' · exibindo ' + ini + '–' + fim + ' de ' + ordenadosUsu.length + ' usuário(s)</span>' +
+    btn(paginaUsu + 1, 'Próxima ›', paginaUsu >= totalPag);
+}
+function irParaPaginaUsu(p) {
+  paginaUsu = p;
+  renderUsuarios(ordenadosUsu);
+  var tb = document.getElementById('tblBody');
+  if (tb && tb.scrollIntoView) tb.scrollIntoView({ block: 'start' });
 }
 function resetPreviewFoto() {
   var pv = document.getElementById('fotoPreview');
@@ -2383,7 +2433,8 @@ function salvarUser() {
     if (r.sucesso) {
       exibirMsg(r.mensagem, 'success');
       cancelarForm();
-      carregarUsuarios();
+      __moduloInvalida('cadastro');
+      carregarUsuarios(true);
       if (window.aplicarAvatarTopo) window.aplicarAvatarTopo();
     } else exibirMsg(r.mensagem, 'error');
   }).withFailureHandler(function(err) {
@@ -2392,10 +2443,10 @@ function salvarUser() {
 }
 function abrirModalReset(id, nome) { pendingResetId = id; document.getElementById('modalResetMsg').innerHTML = 'Resetar senha de <strong>' + esc(nome) + '</strong>?'; document.getElementById('modalResetSenha').classList.add('active'); }
 function fecharModalReset() { document.getElementById('modalResetSenha').classList.remove('active'); pendingResetId = null; }
-document.getElementById('btnConfirmarReset').addEventListener('click', function() { if (!pendingResetId) return; var b = this; b.disabled = true; google.script.run.withSuccessHandler(function(r) { b.disabled = false; fecharModalReset(); exibirMsg(r.mensagem, r.sucesso ? 'success' : 'error'); }).resetarSenhaUsuario(pendingResetId, tokenAtual); });
+document.getElementById('btnConfirmarReset').addEventListener('click', function() { if (!pendingResetId) return; var b = this; b.disabled = true; google.script.run.withSuccessHandler(function(r) { b.disabled = false; fecharModalReset(); if (r.sucesso) __moduloInvalida('cadastro'); exibirMsg(r.mensagem, r.sucesso ? 'success' : 'error'); }).resetarSenhaUsuario(pendingResetId, tokenAtual); });
 function abrirModalExcluir(id, nome) { pendingDeleteId = id; document.getElementById('modalExcluirMsg').innerHTML = 'Excluir <strong>' + esc(nome) + '</strong>?'; document.getElementById('modalExcluir').classList.add('active'); }
 function fecharModalExcluir() { document.getElementById('modalExcluir').classList.remove('active'); pendingDeleteId = null; }
-document.getElementById('btnConfirmarExcluir').addEventListener('click', function() { if (!pendingDeleteId) return; var b = this; b.disabled = true; google.script.run.withSuccessHandler(function(r) { b.disabled = false; fecharModalExcluir(); if (r.sucesso) { exibirMsg('Excluído.', 'success'); carregarUsuarios(); } else exibirMsg(r.mensagem, 'error'); }).excluirUsuario(pendingDeleteId, tokenAtual); });
+document.getElementById('btnConfirmarExcluir').addEventListener('click', function() { if (!pendingDeleteId) return; var b = this; b.disabled = true; google.script.run.withSuccessHandler(function(r) { b.disabled = false; fecharModalExcluir(); if (r.sucesso) { exibirMsg('Excluído.', 'success'); __moduloInvalida('cadastro'); carregarUsuarios(true); } else exibirMsg(r.mensagem, 'error'); }).excluirUsuario(pendingDeleteId, tokenAtual); });
 function togglePasswordVisibility(id) { var i = document.getElementById(id), ic = i.nextElementSibling; if (i.type === 'password') { i.type = 'text'; ic.classList.replace('fa-eye', 'fa-eye-slash'); } else { i.type = 'password'; ic.classList.replace('fa-eye-slash', 'fa-eye'); } }
 // ############################################################
 // ############ BLOCO: CADASTRO - JS - FINAL ##################
@@ -2450,19 +2501,20 @@ function _selLimpar(id) {
   if (window.jQuery && jQuery('#' + id).data('select2')) { jQuery('#' + id).val('').trigger('change'); }
   else { el.value = ''; }
 }
-function carregarLogs() {
+function carregarLogs(force) {
+  if (!force && __moduloFresco('logs') && logsInicializado) { iniciarAutoRefreshLogs(); return; }
   document.getElementById('tblLogsBody').innerHTML = dotsRow(6);
   // P0-4: jQuery/Select2 da aba Logs carregam sob demanda; os handlers de
   // dados aguardam a promise (ou seguem sem select2 se a CDN falhar).
   var jq = sigasLazy.jQuerySelect2();
   google.script.run.withSuccessHandler(function(o) { logOptions = o || { usuarios: [], acoes: [] }; jq.then(popularSelectsLogs, popularSelectsLogs); }).getLogOptions(tokenAtual);
-  google.script.run.withSuccessHandler(function(d) { allLogs = d || []; logsInicializado = true; jq.then(aplicarFiltrosLogs, aplicarFiltrosLogs); }).withFailureHandler(function(e) { showFatalError("Erro logs: " + e.message); }).listarLogs(tokenAtual);
+  google.script.run.withSuccessHandler(function(d) { allLogs = d || []; logsInicializado = true; __moduloMarca('logs'); jq.then(aplicarFiltrosLogs, aplicarFiltrosLogs); }).withFailureHandler(function(e) { showFatalError("Erro logs: " + e.message); }).listarLogs(tokenAtual);
   document.getElementById('btnFiltrarLogs').onclick = aplicarFiltrosLogs;
   document.getElementById('btnLimparLogs').onclick = function() { document.getElementById('logDataIni').value = ''; document.getElementById('logDataFim').value = ''; _selLimpar('logUsuario'); _selLimpar('logAcao'); filteredLogs = allLogs.slice(); renderLogs(filteredLogs); exibirMsg('Filtros limpos.', 'success'); };
   document.getElementById('btnAtualizarLogs').onclick = atualizarLogs;
   document.getElementById('btnGerarPdfLogs').onclick = gerarPdfLogs;
 }
-function atualizarLogs() { google.script.run.withSuccessHandler(function(d) { allLogs = d || []; aplicarFiltrosLogs(); }).listarLogs(tokenAtual); }
+function atualizarLogs() { google.script.run.withSuccessHandler(function(d) { allLogs = d || []; __moduloMarca('logs'); aplicarFiltrosLogs(); }).listarLogs(tokenAtual); }
 function iniciarAutoRefreshLogs() { if (logsAutoRefresh) return; logsAutoRefresh = setInterval(function() { if (document.getElementById('viewLogs').classList.contains('active') && logsInicializado) atualizarLogs(); }, 60000); }
 function popularSelectsLogs() {
   if (typeof window.jQuery === 'undefined' || !window.jQuery.fn || !window.jQuery.fn.select2) {
@@ -2479,6 +2531,7 @@ function popularSelectsLogs() {
   sa.empty().append('<option value="">Todas</option>'); for (var j = 0; j < logOptions.acoes.length; j++) sa.append('<option value="' + esc(logOptions.acoes[j]) + '">' + esc(logOptions.acoes[j]) + '</option>'); sa.select2({ placeholder: 'Selecione...', allowClear: true, width: '100%' });
 }
 function aplicarFiltrosLogs() {
+  paginaLogs = 1; // ⚡ Fase 4
   var di = document.getElementById('logDataIni').value, df = document.getElementById('logDataFim').value;
   var u = _selVal('logUsuario'), a = _selVal('logAcao');
   filteredLogs = allLogs.filter(function(l) { var ok = true, dt = l.DATA_HORA || l.DATA__HORA; if (di && !inPeriod(dt, di, null)) ok = false; if (df && !inPeriod(dt, null, df)) ok = false; if (u && String(l.USUARIO || '').trim() !== u) ok = false; if (a && String(l.ACAO || '').trim().toUpperCase() !== a.toUpperCase()) ok = false; return ok; });
@@ -2487,7 +2540,47 @@ function aplicarFiltrosLogs() {
 function inPeriod(s, i, f) { if (!s) return false; var d = parseDT(s); if (!d) return false; if (i) { var di = parseD(i); if (di && d < di) return false; } if (f) { var df = parseD(f); if (df) { df.setHours(23, 59, 59, 999); if (d > df) return false; } } return true; }
 function parseDT(s) { if (!s) return null; var p = s.split(' ')[0].split('/'); if (p.length === 3) { var t = (s.split(' ')[1] || '00:00:00').split(':'); return new Date(+p[2], +p[1] - 1, +p[0], +t[0] || 0, +t[1] || 0, +t[2] || 0); } return null; }
 function parseD(s) { if (!s) return null; var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
-function renderLogs(l) { var tb = document.getElementById('tblLogsBody'), b = document.getElementById('countLogsBadge'); b.textContent = l.length + ' registro(s)' + (l.length !== allLogs.length ? ' de ' + allLogs.length : ''); if (!l.length) { tb.innerHTML = '<tr><td colspan="6" style="padding:2rem;text-align:center">Nenhum log encontrado.</td></tr>'; return; } var h = ''; for (var i = 0; i < l.length; i++) { var g = l[i]; h += '<tr><td style="white-space:nowrap;font-size:.82rem">' + esc(g.DATA_HORA || g.DATA__HORA || '-') + '</td><td>' + esc(g.USUARIO || '-') + '</td><td><span class="log-acao">' + esc(g.ACAO || '-') + '</span></td><td>' + esc(g.ACESSO || '-') + '</td><td>' + esc(g.DETALHES || '-') + '</td><td>' + esc(g.DETALHES_ALTERACAO || g.DETALHES__ALTERACAO || '-') + '</td></tr>'; } tb.innerHTML = h; }
+function renderLogs(l) {
+  var tb = document.getElementById('tblLogsBody'), b = document.getElementById('countLogsBadge');
+  b.textContent = l.length + ' registro(s)' + (l.length !== allLogs.length ? ' de ' + allLogs.length : '');
+  if (!l.length) { tb.innerHTML = '<tr><td colspan="6" style="padding:2rem;text-align:center">Nenhum log encontrado.</td></tr>'; renderControlesPaginacaoLogs(1); return; }
+  // ⚡ Fase 4 — paginação no cliente
+  ordenadosLogs = l;
+  var totalPagLogs = Math.max(1, Math.ceil(ordenadosLogs.length / PAGINA_LOGS_TAM));
+  if (paginaLogs > totalPagLogs) paginaLogs = totalPagLogs;
+  if (paginaLogs < 1) paginaLogs = 1;
+  var iniLogs = (paginaLogs - 1) * PAGINA_LOGS_TAM;
+  var paginaLogsLinhas = ordenadosLogs.slice(iniLogs, iniLogs + PAGINA_LOGS_TAM);
+  var h = '';
+  for (var i = 0; i < paginaLogsLinhas.length; i++) {
+    var g = paginaLogsLinhas[i];
+    h += '<tr><td style="white-space:nowrap;font-size:.82rem">' + esc(g.DATA_HORA || g.DATA__HORA || '-') + '</td><td>' + esc(g.USUARIO || '-') + '</td><td><span class="log-acao">' + esc(g.ACAO || '-') + '</span></td><td>' + esc(g.ACESSO || '-') + '</td><td>' + esc(g.DETALHES || '-') + '</td><td>' + esc(g.DETALHES_ALTERACAO || g.DETALHES__ALTERACAO || '-') + '</td></tr>';
+  }
+  tb.innerHTML = h;
+  renderControlesPaginacaoLogs(totalPagLogs);
+}
+/* ⚡ Fase 4 — controles da paginação de Logs (só navegação, sem servidor) */
+function renderControlesPaginacaoLogs(totalPag) {
+  var el = document.getElementById('paginacaoLogs');
+  if (!el) return;
+  if (!ordenadosLogs.length || totalPag <= 1) { el.innerHTML = ''; return; }
+  var ini = (paginaLogs - 1) * PAGINA_LOGS_TAM + 1;
+  var fim = Math.min(paginaLogs * PAGINA_LOGS_TAM, ordenadosLogs.length);
+  var btn = function (p, rotulo, desabilitado) {
+    return '<button type="button" class="btn-tbl"' + (desabilitado ? ' disabled' : '') +
+      ' onclick="irParaPaginaLogs(' + p + ')" style="padding:.35rem .7rem">' + rotulo + '</button>';
+  };
+  el.innerHTML = btn(paginaLogs - 1, '‹ Anterior', paginaLogs <= 1) +
+    '<span>Página <strong>' + paginaLogs + '</strong> de ' + totalPag +
+    ' · exibindo ' + ini + '–' + fim + ' de ' + ordenadosLogs.length + ' registro(s)</span>' +
+    btn(paginaLogs + 1, 'Próxima ›', paginaLogs >= totalPag);
+}
+function irParaPaginaLogs(p) {
+  paginaLogs = p;
+  renderLogs(ordenadosLogs);
+  var tb = document.getElementById('tblLogsBody');
+  if (tb && tb.scrollIntoView) tb.scrollIntoView({ block: 'start' });
+}
 // ############################################################
 // ############ BLOCO: LOGS - JS - FINAL ######################
 // ############################################################

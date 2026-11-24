@@ -644,6 +644,8 @@ window.sigasLazy = (function () {
       </tbody>
     </table>
   </div>
+  <!-- ⚡ Fase 4 — paginação no cliente da tabela de Fornecedores -->
+  <div id="paginacaoFornecedores" class="sigas-paginacao" style="display:flex;align-items:center;justify-content:center;gap:.75rem;flex-wrap:wrap;padding:.85rem 0;color:var(--muted);font-size:.86rem"></div>
 </section>
 <!-- ############################################################ -->
 <!-- ############ BLOCO: CADASTRO DE FORNECEDORES - FINAL ####### -->
@@ -1063,15 +1065,25 @@ function escJs(s) { return String(s == null ? '' : s).replace(/\\/g,'\\\\').repl
 // ✅ v1.4 — CRUD client-side (mdFornecedores.gs) + filtro dinâmico (debounce 300ms)
 //    + modal de detalhes via CACHE LOCAL + loader DOTS padrão (BLOCO: LOADING HELPERS).
 var allFornecedores = [], fornFiltrados = [], fornInicializado = false, pendingDeleteFornId = null;
-function carregarFornecedores() {
+// ⚡ Fase 4 — cache de módulo (TTL curto + invalidação em escrita) e paginação
+window.__moduloCache = {};
+var MODULO_TTL_MS = 60000;
+function __moduloFresco(aba) { var e = window.__moduloCache[aba]; return !!(e && (Date.now() - e.ts) < MODULO_TTL_MS); }
+function __moduloMarca(aba) { window.__moduloCache[aba] = { ts: Date.now() }; }
+function __moduloInvalida(aba) { delete window.__moduloCache[aba]; }
+var PAGINA_FORN_TAM = 500, paginaForn = 1, ordenadosForn = [];
+function carregarFornecedores(force) {
+  if (!force && __moduloFresco('cadastroFornecedores') && allFornecedores.length) return;
   document.getElementById('tblFornBody').innerHTML = dotsRow(10);
   google.script.run.withSuccessHandler(function(d) {
     allFornecedores = d || [];
     fornInicializado = true;
+    __moduloMarca('cadastroFornecedores');
     aplicarFiltrosForn();
   }).withFailureHandler(function(e) { showFatalError("Erro load fornecedores: " + e.message); }).listarFornecedores(tokenAtual);
 }
 function aplicarFiltrosForn() {
+  paginaForn = 1; // ⚡ Fase 4
   var n = document.getElementById('fFornNome').value.trim().toLowerCase();
   fornFiltrados = allFornecedores.filter(function(f) {
     return (!n || String(f.nome || '').toLowerCase().indexOf(n) !== -1 || String(f.referencia || '').toLowerCase().indexOf(n) !== -1);
@@ -1082,10 +1094,17 @@ function renderFornecedores(l) {
   var tb = document.getElementById('tblFornBody'), b = document.getElementById('countFornBadge');
   var f = document.getElementById('fFornNome').value;
   b.textContent = f ? l.length + ' de ' + allFornecedores.length + ' fornecedor(es)' : 'Total: ' + l.length + ' fornecedor(es)';
-  if (!l.length) { tb.innerHTML = '<tr><td colspan="10" style="padding:2rem;text-align:center">Nenhum fornecedor encontrado.</td></tr>'; return; }
+  if (!l.length) { tb.innerHTML = '<tr><td colspan="10" style="padding:2rem;text-align:center">Nenhum fornecedor encontrado.</td></tr>'; renderControlesPaginacaoForn(1); return; }
+  // ⚡ Fase 4 — paginação no cliente
+  ordenadosForn = l;
+  var totalPagForn = Math.max(1, Math.ceil(ordenadosForn.length / PAGINA_FORN_TAM));
+  if (paginaForn > totalPagForn) paginaForn = totalPagForn;
+  if (paginaForn < 1) paginaForn = 1;
+  var iniForn = (paginaForn - 1) * PAGINA_FORN_TAM;
+  var paginaFornLinhas = ordenadosForn.slice(iniForn, iniForn + PAGINA_FORN_TAM);
   var h = '';
-  for (var i = 0; i < l.length; i++) {
-    var u = l[i];
+  for (var i = 0; i < paginaFornLinhas.length; i++) {
+    var u = paginaFornLinhas[i];
     h += '<tr><td>#' + esc(u.id) + '</td><td>' + esc(u.nome) + '</td><td>' + esc(u.referencia || '-') + '</td><td>' + esc(u.email || '-') + '</td><td>' + esc(u.emailAlt || '-') + '</td><td>' + esc(u.contato || '-') + '</td><td>' + esc(u.fone1 || '-') + '</td><td>' + esc(u.contato2 || '-') + '</td><td>' + esc(u.fone2 || '-') + '</td>' +
       '<td class="action-cell">' +
       '<button class="btn-tbl btn-view" data-tooltip="Ver Detalhes" onclick="verDetalhesFornecedor(\'' + escJs(u.id) + '\')"><i class="fa-solid fa-eye"></i></button>' +
@@ -1094,6 +1113,29 @@ function renderFornecedores(l) {
       '</td></tr>';
   }
   tb.innerHTML = h;
+  renderControlesPaginacaoForn(totalPagForn);
+}
+/* ⚡ Fase 4 — controles da paginação de Fornecedores (só navegação, sem servidor) */
+function renderControlesPaginacaoForn(totalPag) {
+  var el = document.getElementById('paginacaoFornecedores');
+  if (!el) return;
+  if (!ordenadosForn.length || totalPag <= 1) { el.innerHTML = ''; return; }
+  var ini = (paginaForn - 1) * PAGINA_FORN_TAM + 1;
+  var fim = Math.min(paginaForn * PAGINA_FORN_TAM, ordenadosForn.length);
+  var btn = function (p, rotulo, desabilitado) {
+    return '<button type="button" class="btn-tbl"' + (desabilitado ? ' disabled' : '') +
+      ' onclick="irParaPaginaForn(' + p + ')" style="padding:.35rem .7rem">' + rotulo + '</button>';
+  };
+  el.innerHTML = btn(paginaForn - 1, '‹ Anterior', paginaForn <= 1) +
+    '<span>Página <strong>' + paginaForn + '</strong> de ' + totalPag +
+    ' · exibindo ' + ini + '–' + fim + ' de ' + ordenadosForn.length + ' fornecedor(es)</span>' +
+    btn(paginaForn + 1, 'Próxima ›', paginaForn >= totalPag);
+}
+function irParaPaginaForn(p) {
+  paginaForn = p;
+  renderFornecedores(ordenadosForn);
+  var tb = document.getElementById('tblFornBody');
+  if (tb && tb.scrollIntoView) tb.scrollIntoView({ block: 'start' });
 }
 // ✅ v1.2 — MODAL DE DETALHES (card informativo, dados do cache local = abertura instantânea)
 function verDetalhesFornecedor(id) {
@@ -1185,7 +1227,8 @@ function salvarFornecedorModal() {
     if (r && r.sucesso) {
       exibirMsg(r.mensagem, 'success');
       cancelarFormForn();
-      carregarFornecedores();
+      __moduloInvalida('cadastroFornecedores');
+      carregarFornecedores(true);
     } else exibirMsg((r && r.mensagem) || 'Erro ao salvar.', 'error');
   }).withFailureHandler(function(err) {
     btn.disabled = false; exibirMsg('Erro: ' + err.message, 'error');
@@ -1213,7 +1256,7 @@ document.getElementById('btnConfirmarExcluirFornecedor').addEventListener('click
     b.disabled = false;
     fecharModalExcluirForn();
     exibirMsg((r && r.mensagem) || 'Concluído.', (r && r.sucesso) ? 'success' : 'error');
-    if (r && r.sucesso) carregarFornecedores();
+    if (r && r.sucesso) { __moduloInvalida('cadastroFornecedores'); carregarFornecedores(true); }
   }).withFailureHandler(function(e) { b.disabled = false; exibirMsg('Erro: ' + e.message, 'error'); }).excluirFornecedor(pendingDeleteFornId, tokenAtual);
 });
 document.getElementById('btnFiltrarForn').addEventListener('click', aplicarFiltrosForn);

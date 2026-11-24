@@ -25,6 +25,29 @@
 //   única e serve aos dois caminhos (pré-carga em lote @579 e clique por OF).
 // - Antes: pendência decrescente, zero por último (checkpoint 19/11, UX-2).
 //
+// ### ✅ Fase 4 — extensão para todas as abas e módulos (24/11/2026)
+//
+// - **Licitados**: paginação cliente em Recebimento (`PAGINA_REC_TAM=1000`,
+//   `paginacaoRecebimento`) e Itens (`PAGINA_ITENS_TAM=1000`, `paginacaoItens`);
+//   filtros resetam a página; badge/cards sobre a lista completa.
+// - **Usuários**: cache `__moduloCache` (TTL 60s) em `carregarUsuarios()` e
+//   `carregarLogs()`, invalidação em salvar/resetar senha/excluir; paginação
+//   `PAGINA_USU_TAM=500` (`paginacaoUsuarios`) e `PAGINA_LOGS_TAM=500`
+//   (`paginacaoLogs`). `carregarUsuarios(true)`/`carregarLogs(true)` forçam
+//   recarga após escrita.
+// - **Fornecedores**: cache `__moduloCache` em `carregarFornecedores()`,
+//   invalidação em salvar/excluir, paginação `PAGINA_FORN_TAM=500`
+//   (`paginacaoFornecedores`).
+// - Contratos: novos IDs adicionados em `diagnosticos.js` (`ui_contratos`):
+//   `paginacaoRecebimento`, `paginacaoItens` (Licitados), `paginacaoUsuarios`,
+//   `paginacaoLogs` (Usuários), `paginacaoFornecedores` (Fornecedores).
+// - Sintaxe: 7 HTMLs + 5 JS verificados, 0 falhas.
+// - Suíte: **50 casos · 807/807 asserções · 0 falhas de caso**.
+//   ⚠️ D1 (`proc_agreg`: 989 linhas de BDPROCESSOS fora da regra única) está
+//   **FALHANDO por dado bruto recém-carregado** pelo proprietário em
+//   BDLICITAÇÕES/BDPROCESSOS — não é regressão de código. Verificação dos dados
+//   pendente, a fazer DEPOIS desta etapa (pedido explícito do proprietário).
+//
 // ### ✅ Fase 3 — pré-carregamento híbrido (24/11/2026)
 //
 // - `window.__moduloCache` com timestamp por aba e `MODULO_TTL_MS = 60000`.
