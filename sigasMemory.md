@@ -1,5 +1,30 @@
 # SIGAS — Memória de Correções
 
+### 🛑 PONTO DE PARADA — 24/11/2026 (retomada)
+
+> Correção do CSS do Select2 aplicada e validada. Git ↔ `@HEAD` **18/18 SHA-256**;
+> suíte `--suite --diag` **50 casos · 801/801 · 0 falhas**; D1 **24 ok /
+> 4 avisos / 0 falhas**. **Produção segue em @581** — nenhuma promoção de versão.
+>
+> Pendente: **Fase 0** (medição `--probe` baseline) antes da Fase 2.
+
+### ✅ Select2 — campos padronizados (24/11/2026)
+
+> Gate: suíte 50/50 · 801/801; D1 24 ok / 4 avisos / 0 falhas. Conferido por CDP
+> no `/dev` (Nova Ata, Adicionar Item da Ata) e por print.
+
+- **Causa raiz:** o CSS do CDN `select2@4.1.0-rc.0` é injetado em `document.head`
+  (`sigasLazy.css()`, linha ~2700) **depois** do `<style>` inline do app. Com
+  especificidade igual, o CDN vencia por ordem de cascata: borda `#aaa`, raio
+  `4px`, fonte `16px`, altura `28px` — diferente do padrão do sistema.
+- **Correção:** regras com prefixo `body` (especificidade maior) em
+  `moduloLicitados.html` e `moduloUsuarios.html`, copiando os valores do `.fc`
+  nativo de cada contexto: borda `#2563eb`, raio 8px, fundo branco, Poppins
+  `.82rem`, altura 34px (29px em `.ws-grid`/`.form-grid`); filtros com borda
+  neutra e fundo `#f8fafc`; também `__rendered`, `__placeholder`, `__arrow`,
+  dropdown e results.
+- Nenhuma lógica, ID, função ou contrato alterado — somente CSS.
+
 ### 🛑 PONTO DE PARADA — 23/11/2026 (retomada)
 
 > Fase 1 do pré-carregamento **implementada e validada**; correções visuais da
