@@ -1215,6 +1215,27 @@ function testarPaginacaoClienteC29(rel) {
     'C29: cards e badge devem continuar calculados sobre a lista completa', mod, rel);
   _assert(src.indexOf('paginaRecebidos = 1;') !== -1,
     'C29: troca de filtro/recarga deve voltar à primeira página', mod, rel);
+
+  // Fase 2 — paginação no cliente também em Licitações
+  _assert(src.indexOf('id="paginacaoLicitacoes"') !== -1,
+    'Fase 2: o container da paginação de Licitações deve existir no HTML', mod, rel);
+  _assert(src.indexOf('var PAGINA_LIC_TAM =') !== -1 &&
+    src.indexOf('renderControlesPaginacaoLic') !== -1 &&
+    src.indexOf('function irParaPaginaLic(') !== -1,
+    'Fase 2: funções/constantes da paginação de Licitações devem existir', mod, rel);
+  _assert(src.indexOf('var paginaLinhas = ordenadosLic.slice(inicioPgLic') !== -1 &&
+    src.indexOf('for (var i = 0; i < paginaLinhas.length; i++)') !== -1,
+    'Fase 2: renderLicitacoes deve renderizar só a página atual (slice)', mod, rel);
+  var mLic = src.match(/var PAGINA_LIC_TAM\s*=\s*(\d+)/);
+  _assert(!!mLic && Number(mLic[1]) >= 354,
+    'Fase 2: a página deve acomodar as 354 linhas do filtro padrão', mod, rel);
+  var iLicIni = src.indexOf('function irParaPaginaLic(');
+  var iLicFim = src.indexOf('function alternarDetalheLic(');
+  var trechoLic = (iLicIni !== -1 && iLicFim > iLicIni) ? src.substring(iLicIni, iLicFim) : '';
+  _assert(!!trechoLic && trechoLic.indexOf('google.script.run') === -1,
+    'Fase 2: trocar de página em Licitações NÃO pode chamar o servidor', mod, rel);
+  _assert(src.indexOf('paginaLic = 1; // ⚡ Fase 2 — troca de filtro') !== -1,
+    'Fase 2: troca de filtro em Licitações deve voltar à primeira página', mod, rel);
 }
 
 /**

@@ -11,6 +11,35 @@
   única e serve aos dois caminhos (pré-carga em lote @579 e clique por OF).
 - Antes: pendência decrescente, zero por último (checkpoint 19/11, UX-2).
 
+### ✅ Fase 0 + Fase 2 — baseline e paginação de Licitações (24/11/2026)
+
+**Fase 0 (`--probe --reps 2`, `/dev`):** baseline registrado em
+`C:\Users\S M S\AppData\Local\Temp\opencode\sigas-probe-baseline\relatorio.json`.
+Destaques: `listarLicitacoes` 13,7 s (2529 reg, 1,42 MB),
+`listarRegistrosLicitados` 8,5 s (3041 reg, 1,20 MB),
+`listarRecebimentos` 5,4 s (2798 reg, 1,46 MB),
+`filtrarRegistrosLicitados` 9,6 s, `obterAtasLicitacoes` 5,8 s,
+`obterOpcoesLicitacoes` 4,0 s, `listarItensBR` 3,9 s.
+Re-medição após Fase 2: variações de ±2 s são ruído do servidor (a paginação
+é só cliente, não altera leituras).
+
+**Fase 2 (paginação cliente em Licitações):** molde C29 replicado.
+- `PAGINA_LIC_TAM = 1000`, `paginaLic`, `ordenadosLic`.
+- Container `id="paginacaoLicitacoes"` (adicionado ao `ui_contratos` em
+  `diagnosticos.js`).
+- `renderLicitacoes()` usa `ordenadosLic.slice(inicioPgLic, ...)` e percorre
+  `paginaLinhas`; badge/cards seguem sobre a lista completa.
+- `renderControlesPaginacaoLic()` e `irParaPaginaLic(p)` — só navegação local,
+  **zero** `google.script.run`.
+- Reset `paginaLic = 1` em `aplicarFiltrosLic()` e `limparFiltrosLic()`.
+- `PAGINACAO-01` estendido em `testeSistema.js` (6 novas asserções).
+  ⚠️ Lição: o marcador de fim do trecho tem de ser `function alternarDetalheLic(`
+  — um comentário antigo (`/* ⚡ L3/L4 — expansão da linha`) deixou de existir e
+  fez a extração capturar o arquivo inteiro, com `google.script.run` do loader guard.
+- CDP no `/dev`: 2529 itens → **3 páginas de 1000**, 1000 `<tr>` no DOM,
+  badge "2529 de 2529", troca de página sem servidor.
+- Suíte final: **50 casos · 807/807 · 0 falhas**; D1 24/4/0.
+
 ### 🛑 PONTO DE PARADA — 24/11/2026 (retomada)
 
 > Correção do CSS do Select2 aplicada e validada. Git ↔ `@HEAD` **18/18 SHA-256**;

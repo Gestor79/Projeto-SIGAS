@@ -3095,6 +3095,8 @@
                 </tbody>
               </table>
             </div>
+            <!-- ⚡ Fase 2 — paginação no cliente (a aba inteira NÃO é renderizada de uma vez) -->
+            <div id="paginacaoLicitacoes" class="sigas-paginacao" style="display:flex;align-items:center;justify-content:center;gap:.75rem;flex-wrap:wrap;padding:.85rem 0;color:var(--muted);font-size:.86rem"></div>
           </div>
 
           <div id="licWorkspace" class="rec-workspace hidden">
@@ -6207,6 +6209,8 @@ var licAllRows = [], licFiltered = [], licOpcoes = null, licItens = [];
 var licDetalheCodigo = '', licDetalheId = '';
 var licDetalhesCache = {}, licDetalheValorUnit = 0;
 var licCardFiltro = null, licLoaded = false, licInitDone = false, licAtasCache = [];
+// ⚡ Fase 2 — paginação no cliente (1000 linhas/página; filtro padrão ~354 cabe numa só)
+var PAGINA_LIC_TAM = 1000, paginaLic = 1, ordenadosLic = [];
 
 function _licOpcoesVazias() {
   return {
@@ -6456,6 +6460,7 @@ function popularSelectsLic() {
 
 function aplicarFiltrosLic() {
   if (!licAllRows.length && !licLoaded) return;
+  paginaLic = 1; // ⚡ Fase 2 — troca de filtro volta à primeira página
   var fAta = normLicTxt(val('fLicAta'));
   var fPregao = normLicTxt(val('fLicPregao'));
   var fForn = normLicTxt(val('fLicFornecedor'));
@@ -6534,6 +6539,13 @@ function renderLicitacoes(lista) {
   var badge = document.getElementById('countLicBadge');
   if (!tb) return;
   var ordenados = (lista || []).slice().sort(_licComparador);
+  // ⚡ Fase 2 — paginação no cliente (badge/cards usam a lista completa)
+  ordenadosLic = ordenados;
+  var totalPagLic = Math.max(1, Math.ceil(ordenadosLic.length / PAGINA_LIC_TAM));
+  if (paginaLic > totalPagLic) paginaLic = totalPagLic;
+  if (paginaLic < 1) paginaLic = 1;
+  var inicioPgLic = (paginaLic - 1) * PAGINA_LIC_TAM;
+  var paginaLinhas = ordenadosLic.slice(inicioPgLic, inicioPgLic + PAGINA_LIC_TAM);
   if (badge) {
     var filtrando = licCardFiltro || val('fLicAta') || val('fLicPregao') || val('fLicFornecedor') ||
       val('fLicDescricao') || val('fLicCota') || val('fLicClassificacao') || val('fLicConsumidor') ||
@@ -6545,8 +6557,8 @@ function renderLicitacoes(lista) {
     return;
   }
   var h = '';
-  for (var i = 0; i < ordenados.length; i++) {
-    var r = ordenados[i];
+  for (var i = 0; i < paginaLinhas.length; i++) {
+    var r = paginaLinhas[i];
     var dias = r.diasVencer;
     var diasHtml = '—';
     if (dias != null) {
@@ -6588,6 +6600,30 @@ function renderLicitacoes(lista) {
     h += '</tr>';
   }
   tb.innerHTML = h;
+  renderControlesPaginacaoLic(totalPagLic);
+}
+
+/* ⚡ Fase 2 — controles da paginação de Licitações (só navegação, sem servidor) */
+function renderControlesPaginacaoLic(totalPag) {
+  var el = document.getElementById('paginacaoLicitacoes');
+  if (!el) return;
+  if (!ordenadosLic.length || totalPag <= 1) { el.innerHTML = ''; return; }
+  var ini = (paginaLic - 1) * PAGINA_LIC_TAM + 1;
+  var fim = Math.min(paginaLic * PAGINA_LIC_TAM, ordenadosLic.length);
+  var btn = function (p, rotulo, desabilitado) {
+    return '<button type="button" class="btn-tbl"' + (desabilitado ? ' disabled' : '') +
+      ' onclick="irParaPaginaLic(' + p + ')" style="padding:.35rem .7rem">' + rotulo + '</button>';
+  };
+  el.innerHTML = btn(paginaLic - 1, '‹ Anterior', paginaLic <= 1) +
+    '<span>Página <strong>' + paginaLic + '</strong> de ' + totalPag +
+    ' · exibindo ' + ini + '–' + fim + ' de ' + ordenadosLic.length + ' itens</span>' +
+    btn(paginaLic + 1, 'Próxima ›', paginaLic >= totalPag);
+}
+function irParaPaginaLic(p) {
+  paginaLic = p;
+  renderLicitacoes(licFiltered);
+  var tb = document.getElementById('tblLicBody');
+  if (tb && tb.scrollIntoView) tb.scrollIntoView({ block: 'start' });
 }
 
 /* ⚡ L3/L4 — expansão da linha (acordeão) + cards de processo/validade */
@@ -6778,6 +6814,7 @@ function limparFiltrosLic() {
   var chk = document.getElementById('licExibirVencidos');
   if (chk) chk.checked = false;
   licCardFiltro = null;
+  paginaLic = 1; // ⚡ Fase 2
   ['cardLic3m', 'cardLic6m', 'cardLicTotal', 'cardLicVencidos', 'cardLicCancelados', 'cardLicProrrogados']
     .forEach(function (id) {
       var el = document.getElementById(id);
