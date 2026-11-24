@@ -4082,6 +4082,8 @@ if (window.sigasNotificarTelaPronta) window.sigasNotificarTelaPronta();
         var activeTab = document.querySelector('.sb-nav-tab.active');
         var v0 = activeTab ? activeTab.getAttribute('data-view') : null;
         if (v0 && typeof window['loader_' + v0] === 'function') { try { window['loader_' + v0](); } catch (e3) { console.error('Erro loader ' + v0, e3); } }
+        // ⚡ Fase 3 — aba ativa carregou; pré-carrega as demais em idle sequencial
+        if (typeof window.__moduloPreCarregar === 'function') window.__moduloPreCarregar();
       }).withFailureHandler(function(e){ showFatalError("Erro usuário: " + e.message); }).obterDadosUsuarioFromToken(token);
     }).withFailureHandler(function(e){ showFatalError("Erro validação: " + e.message); }).validarToken(token);
   } catch (e) { showFatalError(e.message || "Erro init."); }
@@ -4089,6 +4091,40 @@ if (window.sigasNotificarTelaPronta) window.sigasNotificarTelaPronta();
 // ############################################################
 // ############ BLOCO FRAMEWORK CORE - FINAL ##################
 // ############################################################
+
+// ⚡ Fase 3 — cache de módulo com TTL curto + invalidação em escrita.
+// O dado continua nas variáveis globais de cada aba; aqui só controlamos
+// "quando carregar". Pré-carga em idle sequencial; aba ativa carrega primeiro.
+window.__moduloCache = {};
+var MODULO_TTL_MS = 60000;
+function __moduloFresco(aba) {
+  var e = window.__moduloCache[aba];
+  return !!(e && (Date.now() - e.ts) < MODULO_TTL_MS);
+}
+function __moduloMarca(aba) {
+  window.__moduloCache[aba] = { ts: Date.now() };
+}
+function __moduloInvalida(aba) {
+  delete window.__moduloCache[aba];
+}
+function __moduloPreCarregar() {
+  var fila = ['recebidos', 'recebimento', 'itens'];
+  function proximo() {
+    if (!fila.length) return;
+    var aba = fila.shift();
+    if (__moduloFresco(aba)) { proximo(); return; }
+    try {
+      var fn = window['loader_' + aba];
+      if (typeof fn === 'function') fn();
+    } catch (e) { console.warn('[SIGAS F3] falha ao pré-carregar ' + aba, e); }
+    // sequencial: só agenda o próximo quando este termina (idle)
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(proximo, { timeout: 1500 });
+    else window.setTimeout(proximo, 300);
+  }
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(proximo, { timeout: 1500 });
+  else window.setTimeout(proximo, 300);
+}
+
 // ############################################################
 // ############ BLOCO: LOADING HELPERS - INÍCIO ###############
 // ############################################################
@@ -4136,7 +4172,7 @@ b.disabled = true; b.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></
 google.script.run.withSuccessHandler(function(r) {
 b.disabled = false; b.innerHTML = orig; fecharModalArmazenar();
 exibirMsg(r.mensagem, r.sucesso ? 'success' : 'error');
-if (r.sucesso) carregarRegistros();
+if (r.sucesso) { __moduloInvalida('recebidos'); carregarRegistros(); }
 }).withFailureHandler(function(e) { b.disabled = false; b.innerHTML = orig; fecharModalArmazenar(); exibirMsg('Erro: ' + e.message, 'error'); }).armazenarItemLicitado(pendingStoreId, tokenAtual);
 });
 document.getElementById('btnConfirmarExcluir').addEventListener('click', function() {
@@ -4146,7 +4182,7 @@ b.disabled = true; b.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></
 google.script.run.withSuccessHandler(function(r) {
 b.disabled = false; b.innerHTML = orig; fecharModalExcluir();
 exibirMsg(r.mensagem, r.sucesso ? 'success' : 'error');
-if (r.sucesso) carregarRegistros();
+if (r.sucesso) { __moduloInvalida('recebidos'); carregarRegistros(); }
 }).withFailureHandler(function(e) { b.disabled = false; b.innerHTML = orig; fecharModalExcluir(); exibirMsg('Erro: ' + e.message, 'error'); }).excluirRegistroLicitado(pendingDeleteId, tokenAtual);
 });
 document.getElementById('eRecebEm').addEventListener('input', function() {
@@ -4159,6 +4195,8 @@ this.value = v;
 document.addEventListener('keydown', function(e) { if (e.key === 'Escape') { fecharModalArmazenar(); fecharModalExcluir(); fecharModalEditar(); fecharModalAddItem(); } });
 }
 window.loader_recebidos = function() {
+if (__moduloFresco('recebidos') && recebidosLoaded) return;
+if (!__moduloFresco('recebidos')) recebidosLoaded = false;
 if (!recebidosLoaded) { carregarAnos(); carregarRegistros(); }
 };
 function carregarAnos() {
@@ -4176,6 +4214,7 @@ document.getElementById('tblBody').innerHTML = dotsRow(13, 'Carregando registros
 google.script.run.withSuccessHandler(function(d) {
 allRegistros = d || [];
 recebidosLoaded = true;
+__moduloMarca('recebidos');
 // P0-4: popularSelectsRecebidos virou assíncrono (aguarda jQuery/Select2);
 // aplicarFiltros só roda depois, preservando a ordem original.
 var pSel = popularSelectsRecebidos();
@@ -4510,7 +4549,7 @@ var b = document.getElementById('btnSalvar'), orig = b.innerHTML;
 b.disabled = true; b.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Salvando...';
 google.script.run.withSuccessHandler(function(r) {
 b.disabled = false; b.innerHTML = orig;
-if (r.sucesso) { exibirMsg(r.mensagem, 'success'); fecharModalEditar(); carregarRegistros(); }
+if (r.sucesso) { exibirMsg(r.mensagem, 'success'); fecharModalEditar(); __moduloInvalida('recebidos'); carregarRegistros(); }
 else exibirMsg(r.mensagem, 'error');
 }).withFailureHandler(function(e) { b.disabled = false; b.innerHTML = orig; exibirMsg('Erro: ' + e.message, 'error'); }).atualizarRegistroLicitado(dados, tokenAtual);
 }
@@ -4839,6 +4878,8 @@ function initRecebimento() {
 window.loader_recebimento = function() { 
   initRecebimento();
   mostrarListaRecebimento(); 
+  if (__moduloFresco('recebimento') && recebimentoLoaded) return;
+  if (!__moduloFresco('recebimento')) recebimentoLoaded = false;
   if (!recebimentoLoaded) { carregarAnosRec(); carregarRecebimentos(); }
 };
 
@@ -4928,6 +4969,7 @@ function carregarRecebimentos() {
   google.script.run.withSuccessHandler(function(d) {
     recAllRows = d || [];
     recebimentoLoaded = true;
+    __moduloMarca('recebimento');
     popularStatusEntrega();
     popularConsumidores();
     popularSelectsRecebimento();
@@ -5373,7 +5415,7 @@ function confirmarRecebimentoFront() {
     b.disabled = false; b.innerHTML = orig;
     if (r.sucesso) {
       try { gerarPdfRegistroRecebimento(snapshot); } catch (ePdf) { console.error('Erro PDF recebimento:', ePdf); }
-      exibirMsg(r.mensagem, 'success'); fecharWorkspaceRecebimento(); carregarRecebimentos();
+      exibirMsg(r.mensagem, 'success'); fecharWorkspaceRecebimento(); __moduloInvalida('recebimento'); carregarRecebimentos();
     }
     else exibirMsg(r.mensagem, 'error');
   }).withFailureHandler(function(e) { b.disabled = false; b.innerHTML = orig; exibirMsg('Erro: ' + e.message, 'error'); }).confirmarRecebimento(dados, tokenAtual);
@@ -6013,6 +6055,7 @@ function salvarItem() {
       if (r.aviso) { exibirMsg(r.aviso + ' Item salvo com sucesso.', 'warning'); }
       else { exibirMsg(r.mensagem, 'success'); }
       cancelarFormItem();
+      __moduloInvalida('itens');
       carregarItens();
     } else { exibirMsg(r.mensagem, 'error'); }
   }).withFailureHandler(function(e) {
@@ -6024,7 +6067,7 @@ function salvarItem() {
 function excluirItem(id) {
   if (!confirm('Confirma a exclusão deste item? Esta ação não pode ser desfeita.')) return;
   google.script.run.withSuccessHandler(function(r) {
-    if (r.sucesso) { exibirMsg(r.mensagem, 'success'); carregarItens(); }
+    if (r.sucesso) { exibirMsg(r.mensagem, 'success'); __moduloInvalida('itens'); carregarItens(); }
     else { exibirMsg(r.mensagem, 'error'); }
   }).withFailureHandler(function(e) {
     exibirMsg('Erro ao excluir item: ' + e.message, 'error');
@@ -6139,6 +6182,7 @@ function salvarItemLista() {
     if (r.sucesso) {
       exibirMsg(r.mensagem, 'success');
       fecharModalItemLista();
+      __moduloInvalida('itens');
       carregarListaItens();
     } else {
       exibirMsg(r.mensagem, 'error');
@@ -6152,7 +6196,7 @@ function salvarItemLista() {
 function excluirItemLista(id) {
   if (!confirm('Confirma a exclusão deste item da lista?')) return;
   google.script.run.withSuccessHandler(function(r) {
-    if (r.sucesso) { exibirMsg(r.mensagem, 'success'); carregarListaItens(); }
+    if (r.sucesso) { exibirMsg(r.mensagem, 'success'); __moduloInvalida('itens'); carregarListaItens(); }
     else { exibirMsg(r.mensagem, 'error'); }
   }).withFailureHandler(function(e) { exibirMsg('Erro: ' + e.message, 'error'); }).excluirItemBDBRList(id, tokenAtual);
 }
@@ -6191,10 +6235,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Loader lazy para aba Itens (popular filtros na primeira carga)
 window.loader_itens = function() {
+  if (__moduloFresco('itens') && document.getElementById('viewItens').classList.contains('loaded')) return;
+  if (!__moduloFresco('itens')) document.getElementById('viewItens').classList.remove('loaded');
   if (!document.getElementById('viewItens').classList.contains('loaded')) {
     popularFiltrosItens();
     carregarItens();
     document.getElementById('viewItens').classList.add('loaded');
+    __moduloMarca('itens');
   }
 };
 // ############################################################
@@ -6382,6 +6429,8 @@ function initLicitacoes() {
 
 window.loader_licitacoes = function () {
   initLicitacoes();
+  if (__moduloFresco('licitacoes') && licLoaded) return;
+  if (!__moduloFresco('licitacoes')) licLoaded = false;
   if (!licLoaded) carregarLicitacoes();
 };
 
@@ -6408,6 +6457,7 @@ function _licCarregarLista() {
     }
     licAllRows = r.dados || [];
     licLoaded = true;
+    __moduloMarca('licitacoes');
     licDetalhesCache = {};
     precarregarDetalhesLic(); // ⚡ pré-carga em lote: clique na linha fica instantâneo
     popularSelectsLic();
@@ -6785,7 +6835,7 @@ function salvarAcaoControleLic() {
   google.script.run
     .withSuccessHandler(function (r) {
       exibirMsg((r && r.mensagem) || 'Concluído', (r && r.sucesso) ? 'success' : 'error');
-      if (r && r.sucesso) carregarControleLic(licDetalheCodigo, window.__licDiasDetalhe || 0);
+      if (r && r.sucesso) { __moduloInvalida('licitacoes'); carregarControleLic(licDetalheCodigo, window.__licDiasDetalhe || 0); }
     })
     .withFailureHandler(function (e) { exibirMsg('Erro: ' + (e && e.message), 'error'); })
     .salvarControleProrrogacao({
@@ -6801,7 +6851,7 @@ function excluirAcaoControleLic() {
   google.script.run
     .withSuccessHandler(function (r) {
       exibirMsg((r && r.mensagem) || 'Concluído', (r && r.sucesso) ? 'success' : 'error');
-      if (r && r.sucesso) carregarControleLic(licDetalheCodigo, window.__licDiasDetalhe || 0);
+      if (r && r.sucesso) { __moduloInvalida('licitacoes'); carregarControleLic(licDetalheCodigo, window.__licDiasDetalhe || 0); }
     })
     .withFailureHandler(function (e) { exibirMsg('Erro: ' + (e && e.message), 'error'); })
     .excluirControleProrrogacao(id, tokenAtual);
@@ -6974,6 +7024,7 @@ function confirmarAtaFront() {
       exibirMsg(r.mensagem, 'success');
       fecharWorkspaceLic();
       licLoaded = false;
+      __moduloInvalida('licitacoes');
       carregarLicitacoes();
     } else {
       exibirMsg((r && r.mensagem) || 'Erro ao salvar ata.', 'error');
@@ -7063,6 +7114,7 @@ function salvarLicEdicaoFront() {
       exibirMsg(r.mensagem + extra, 'success');
       fecharModalLicEditar();
       licLoaded = false;
+      __moduloInvalida('licitacoes');
       carregarLicitacoes();
     } else {
       exibirMsg((r && r.mensagem) || 'Erro ao salvar item.', 'error');
@@ -7097,6 +7149,7 @@ function abrirModalConfirmarExcluirAta(ata) {
       if (r && r.sucesso) {
         exibirMsg(r.mensagem, 'success');
         licLoaded = false;
+        __moduloInvalida('licitacoes');
         carregarLicitacoes();
       } else {
         exibirMsg((r && r.mensagem) || 'Erro ao excluir ATA.', 'error');
@@ -7131,6 +7184,7 @@ function confirmarExclusaoLicItem(id, codigo) {
     if (r && r.sucesso) {
       exibirMsg(r.mensagem || 'Item excluído com sucesso.', 'success');
       licLoaded = false;
+      __moduloInvalida('licitacoes');
       carregarLicitacoes();
     } else {
       exibirMsg((r && r.mensagem) || 'Erro ao excluir item.', 'error');
@@ -7195,6 +7249,7 @@ function confirmarProrrogacaoFront() {
       exibirMsg(r.mensagem, 'success');
       fecharModalProrrogarAta();
       licLoaded = false;
+      __moduloInvalida('licitacoes');
       carregarLicitacoes();
     } else {
       exibirMsg((r && r.mensagem) || 'Erro ao prorrogar ATA.', 'error');

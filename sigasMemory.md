@@ -11,6 +11,27 @@
   única e serve aos dois caminhos (pré-carga em lote @579 e clique por OF).
 - Antes: pendência decrescente, zero por último (checkpoint 19/11, UX-2).
 
+### ✅ Fase 3 — pré-carregamento híbrido (24/11/2026)
+
+- `window.__moduloCache` com timestamp por aba e `MODULO_TTL_MS = 60000`.
+- Helpers: `__moduloFresco(aba)`, `__moduloMarca(aba)`, `__moduloInvalida(aba)`,
+  `__moduloPreCarregar()` — fila sequencial `recebidos → recebimento → itens`
+  via `requestIdleCallback` (fallback `setTimeout 300`), disparada no boot logo
+  após o loader da aba ativa.
+- Loaders das 4 abas com cache: licitações, recebidos, recebimento, itens.
+  Se o TTL expirou, a flag da aba é limpa e ela recarrega ao ser visitada.
+- **Invalidação em 15 escritas** (mapeadas uma a uma): 3 Recebidos
+  (`carregarRegistros`), 1 Recebimento (`carregarRecebimentos`), 2 Itens
+  (`carregarItens`), 2 Lista (`carregarListaItens`), 5 Licitações
+  (`licLoaded=false` + `carregarLicitacoes`), 2 controle de prorrogação
+  (`carregarControleLic`).
+- CDP no `/dev`: 4 abas no cache com timestamps sequenciais; trocar de aba não
+  altera timestamps (zero recarga); `__moduloInvalida` remove a entrada.
+- ⚠️ Licitações leva ~17 s para carregar (opções + lista) — medições com 15 s
+  podem mostrar `licLoaded:false` falsamente. Esperar ~20 s.
+- Suíte: **50/50 · 807/807**; D1 24/4/0. `--probe` pós-Fase 3 sem ganho de
+  leitura (esperado — a mudança é orquestração, não query).
+
 ### ✅ Fase 0 + Fase 2 — baseline e paginação de Licitações (24/11/2026)
 
 **Fase 0 (`--probe --reps 2`, `/dev`):** baseline registrado em
