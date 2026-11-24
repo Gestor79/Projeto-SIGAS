@@ -14,6 +14,17 @@
 //
 // # SIGAS — Memória de Correções
 //
+// ### ✅ Cards de processo — 3 estados e ordem (24/11/2026)
+//
+// - Cores em `renderizarDetalheLic()` (`moduloLicitados.html`): sem OF = azul
+//   (`.lic-sem-of`); com OF + pendência > 0 = vermelho (`.lic-pendente`);
+//   com OF + pendência 0 = verde (padrão). Antes, sem OF caía no verde porque a
+//   decisão usava só `pendente > 0`.
+// - Ordem em `_ordenarProcessosPorPendencia()` (`mdlicitados.js`): níveis
+//   `0 = vermelho, 1 = azul, 2 = verde`, desempate por Nº Processo. A função é
+//   única e serve aos dois caminhos (pré-carga em lote @579 e clique por OF).
+// - Antes: pendência decrescente, zero por último (checkpoint 19/11, UX-2).
+//
 // ### 🛑 PONTO DE PARADA — 24/11/2026 (retomada)
 //
 // > Correção do CSS do Select2 aplicada e validada. Git ↔ `@HEAD` **18/18 SHA-256**;

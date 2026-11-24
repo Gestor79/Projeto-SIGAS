@@ -1917,12 +1917,17 @@ function listarControleProrrogacao(codigo, diasVencer, token) {
   }
 }
 
-/** ⚡ UX — pendência primeiro (vermelho acima), zero por último; desempate por Nº Processo. */
+/** ⚡ UX — ordem por estado do cartão: vermelho (OF + pendência) → azul (sem OF) → verde (OF sem pendência); desempate por Nº Processo. */
 function _ordenarProcessosPorPendencia(lista) {
   if (!Array.isArray(lista)) return lista;
+  function nivel(p) {
+    var temOF = !!String(p.numeroOF || '').trim();
+    if (!temOF) return 1;                       // azul
+    return (Number(p.pendente) > 0) ? 0 : 2;    // vermelho : verde
+  }
   return lista.sort(function (a, b) {
-    var pa = Number(a.pendente) || 0, pb = Number(b.pendente) || 0;
-    if (pb !== pa) return pb - pa;
+    var la = nivel(a), lb = nivel(b);
+    if (la !== lb) return la - lb;
     var na = String(a.numeroProcesso || ''), nb = String(b.numeroProcesso || '');
     return na < nb ? -1 : (na > nb ? 1 : 0);
   });

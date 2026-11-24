@@ -2543,6 +2543,11 @@
       border-left-color: #ef4444;
       background: linear-gradient(135deg, #fef2f2 0%, #ffffff 100%);
     }
+    #licListWrap .lic-proc-card.lic-sem-of {
+      border-color: #bfdbfe;
+      border-left-color: #2563eb;
+      background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%);
+    }
     #licListWrap .lic-kpi {
       display: inline-flex;
       align-items: center;
@@ -6665,7 +6670,9 @@ function renderizarDetalheLic(codigo, diasVencer, ctl) {
   for (var i = 0; i < proc.length; i++) {
     var p = proc[i];
     var hist = String(p.historico || '');
-    var cls = (Number(p.pendente) > 0) ? ' lic-pendente' : '';
+    // 3 estados: sem OF = azul; com OF e pendência = vermelho; com OF sem pendência = verde
+    var temOF = !!String(p.numeroOF || '').trim();
+    var cls = !temOF ? ' lic-sem-of' : (Number(p.pendente) > 0 ? ' lic-pendente' : '');
     h += '<div class="lic-proc-card' + cls + '">' +
       '<span class="lic-kpi"><span>Processo</span>' + esc(p.numeroProcesso) + '</span>' +
       '<span class="lic-kpi"><span>QTD</span>' + fmtQtdLic(p.quantidade) + '</span>' +

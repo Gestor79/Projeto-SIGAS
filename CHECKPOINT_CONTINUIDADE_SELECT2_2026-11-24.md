@@ -48,6 +48,18 @@ Nenhuma lógica, ID, função, atributo ou contrato alterado — somente CSS.
 `border #2563eb / radius 8px / font 13.12px / height 29px`; no modal, para
 `height 43px`, idêntico ao `.fc` nativo. Print final: `modal-final.png`.
 
+## 2b. Cards de processo — 3 estados e ordem (24/11/2026)
+
+- `renderizarDetalheLic()` (`moduloLicitados.html`): classe `.lic-sem-of`
+  (azul, borda `#2563eb`) quando `numeroOF` vazio; `.lic-pendente` (vermelho)
+  quando tem OF e `pendente > 0`; verde (padrão) quando tem OF sem pendência.
+  Antes, sem OF caía no verde porque a decisão era só `pendente > 0`.
+- `_ordenarProcessosPorPendencia()` (`mdlicitados.js`): níveis `0 vermelho,
+  1 azul, 2 verde`, desempate por Nº Processo. Função única usada nos dois
+  caminhos (pré-carga em lote e clique). Antes era pendência decrescente com
+  zero por último.
+- Validado: `node --check mdlicitados.js` OK; suíte 50/50, 801/801; D1 24/4/0.
+
 ## 3. Decisões travadas
 
 Todas as do checkpoint de 19/11 e 23/11 continuam válidas. Em particular:
