@@ -103,7 +103,7 @@ button:disabled { opacity:.6; cursor:not-allowed; }
 </head>
 <body>
 <div id="ttTitulo">Ambiente de Testes</div>
-<div id="ttInfoBar">Carregando... <span class="ttVersaoTela">(tela v1.3)</span></div>
+<div id="ttInfoBar">Carregando... <span class="ttVersaoTela">(tela v1.4)</span></div>
 <div class="ttMsgBox" id="ttMsgBox"></div>
 <div class="ttProgressWrap hidden" id="ttProgressWrap">
   <div class="ttProgressText">Execução: <span id="ttProgressText">0 / 0</span></div>
@@ -116,6 +116,7 @@ button:disabled { opacity:.6; cursor:not-allowed; }
   <button id="btnTestesLimpeza" class="ttBtn ttBtn-danger">Forçar Limpeza</button>
   <button id="btnTestesNavegador" class="ttBtn ttBtn-primary">Testes do Navegador</button>
   <button id="btnTesteManual" class="ttBtn ttBtn-warning">Testar Ambiente Manual</button>
+  <button id="btnCorrigirImportados" class="ttBtn ttBtn-warning" title="Detecta e corrige o deslocamento de uma linha em BDPROCESSOS após reimportação">Corrigir Dados Importados</button>
 </div>
 <div id="testesStatusMsg" class="ttMsgBox hidden"></div>
 <div id="testesProgressWrap" class="ttProgressWrap hidden">
@@ -579,6 +580,67 @@ function rodarNavegador() {
     .testesRegistrarResultadosNavegador('', estadoTela.token, res.casos, '');
 }
 
+// ################ CORREÇÃO PÓS-IMPORTAÇÃO (25/11) ################
+// Detecta sozinha o deslocamento de uma linha em BDPROCESSOS, simula, mostra
+// o resumo e só grava depois de confirmação. Backup automático em aba própria.
+function corrigirImportados() {
+  if (!estadoTela.token) {
+    exibirMsg('testesStatusMsg', 'Sessão ausente — recarregue a tela pelo login.', 'error');
+    return;
+  }
+  const btn = document.getElementById('btnCorrigirImportados');
+  if (btn) btn.disabled = true;
+  exibirMsg('testesStatusMsg', 'Analisando BDPROCESSOS (simulação, nada será gravado)...', 'info');
+  google.script.run
+    .withSuccessHandler(function (res) {
+      if (btn) btn.disabled = false;
+      if (!res || res.ok === false) {
+        exibirMsg('testesStatusMsg', 'Não foi possível corrigir: ' + ((res && (res.erro || res.motivo)) || 'resposta vazia'), 'error');
+        return;
+      }
+      if (res.nadaFazer) {
+        exibirMsg('testesStatusMsg', 'Nada a corrigir: os dados já estão alinhados (OF × Código Único). Nenhuma gravação.', 'success');
+        return;
+      }
+      const resumo = res.blocos.length + ' bloco(s) deslocado(s) · OF alinhadas ' +
+        res.antes.alinhadas + ' → ' + res.depois.alinhadas + ' · deslocadas ' +
+        res.antes.deslocadas + ' → ' + res.depois.deslocadas + ' · reparo previsto em ' +
+        res.reparo.linhasAfetadas + ' linha(s).';
+      const detalhes = res.blocos.map(function (b) {
+        return 'linhas ' + b.linhaInicio + '–' + b.linhaFim + ' (' + b.deslocadas + ' deslocadas)';
+      }).join('\n');
+      const confirma = confirm('SIMULAÇÃO\n\n' + resumo + '\n\n' + detalhes +
+        '\n\nGravar agora? Será criado backup em aba BKP_BDPROCESSOS_<data_hora>.');
+      if (!confirma) {
+        exibirMsg('testesStatusMsg', 'Simulação apenas — nada foi gravado. ' + resumo, 'info');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      exibirMsg('testesStatusMsg', 'Gravando correção (backup + realinhamento + reparo)...', 'info');
+      google.script.run
+        .withSuccessHandler(function (r2) {
+          if (btn) btn.disabled = false;
+          if (!r2 || r2.ok === false) {
+            exibirMsg('testesStatusMsg', 'Falha ao gravar: ' + ((r2 && r2.erro) || 'resposta vazia'), 'error');
+            return;
+          }
+          exibirMsg('testesStatusMsg', '✅ Corrigido. Backup: ' +
+            ((r2.backup && r2.backup.nome) || '(não informado)') +
+            ' · reparo em ' + ((r2.reparo && r2.reparo.linhasAfetadas) || 0) + ' linha(s).', 'success');
+        })
+        .withFailureHandler(function (err) {
+          if (btn) btn.disabled = false;
+          exibirMsg('testesStatusMsg', 'Erro ao gravar: ' + err.message, 'error');
+        })
+        .corrigirDadosImportados(false, estadoTela.token);
+    })
+    .withFailureHandler(function (err) {
+      if (btn) btn.disabled = false;
+      exibirMsg('testesStatusMsg', 'Erro na simulação: ' + err.message, 'error');
+    })
+    .corrigirDadosImportados(true, estadoTela.token);
+}
+
 // Ligar eventos dos botões
 const btnTestesNavegador = document.getElementById('btnTestesNavegador');
 const btnTesteManual = document.getElementById('btnTesteManual');
@@ -589,6 +651,7 @@ btnTestesRetomar.onclick = retomarExecucao;
 btnTestesLimpeza.onclick = forcarLimpeza;
 btnTestesNavegador.onclick = rodarNavegador;
 btnTesteManual.onclick = function() { carregarAmbiente(estadoTela.token); }; // v1.1: sem token a tela dava "token ausente"
+document.getElementById('btnCorrigirImportados').onclick = corrigirImportados;
 
 // inicializar carregamento
 function inicializarTela() {

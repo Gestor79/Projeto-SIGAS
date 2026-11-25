@@ -57,6 +57,38 @@
 // > segundos, sem tocar em dados. E nunca aplicar reparo em massa antes de checar
 // > se `SALDO CANCELADO` está alinhado (o reparo usa o saldo da própria linha).
 //
+// ### 🔁 25/11 — CORREÇÃO PÓS-IMPORTAÇÃO REPETÍVEL (via Tela de Testes)
+//
+// > Como os dados brutos serão reimportados várias vezes até a finalização, o
+// > procedimento foi automatizado em `corrigirDadosImportados(simular, token)`.
+// >
+// > **Onde:** Ambiente de Testes → botão **"Corrigir Dados Importados"**.
+// > Sempre simula, mostra o resumo, pede confirmação e só então grava.
+// >
+// > **Como detecta:** classifica cada linha de BDPROCESSOS pela OF embutida no
+// > Código Único (4 primeiros + 4 últimos dígitos). Linha "deslocada" = a OF
+// > gravada é a do código da linha seguinte. Agrupa as âncoras em regiões e
+// > procura a **envelope** que maximiza o alinhamento (testando até 4 linhas
+// > antes/depois), com desempate pela menor faixa.
+// >
+// > **Segurança:**
+// > - **Idempotente**: com os dados já alinhados, retorna `nadaFazer: true` e
+// >   não grava nada (validado em 25/11 na planilha real).
+// > - **Simulação obrigatória por padrão**; grava só com `false`.
+// > - Só aplica se `deslocadas → 0` e `alinhadas` aumentar; se o padrão for
+// >   diferente (ex.: deslocamento de 2 linhas), **aborta e reporta**.
+// > - Faz backup automático na aba `BKP_BDPROCESSOS_<data_hora>` (7 colunas,
+// >   mantém os 3 mais recentes). Rollback = copiar as colunas de volta.
+// > - Exige ADMIN (`exigirAdminManutencao`) + `LockService`.
+// >
+// > **Validação da detecção (sem gravar):** replay no snapshot pré-correção
+// > encontrou exatamente a envelope linhas **1763–3191** (a mesma aplicada à
+// > mão), com ganho previsto 1906 → 2813 alinhadas e 793 → 0 deslocadas.
+// >
+// > O núcleo do reparo foi extraído para `_reparoAgregadosLinhas(dProc, somas,
+// > alvo)`, usado por `reparoGeralBdProcessosV2` e pela correção pós-importação
+// > — uma única regra, sem duplicação.
+//
 // ### 🛑 RETOMADA 25/11 — verificação de dados brutos (PONTO EXATO)
 //
 // > Fase 4 concluída e sincronizada (18/18). O proprietário atualizou

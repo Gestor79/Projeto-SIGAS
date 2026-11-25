@@ -987,7 +987,7 @@
 //   boot da tela de testes) recebem token como último
 //   parâmetro e chamam exigirLeitura(token). Sem sessão válida devolvem VAZIO
 //   (fail-closed). Os HTMLs passam tokenAtual (ver html_guard).
-// - C03: as **9** manutenções destrutivas de FUNCOES_MANUTENCAO_COM_GUARD exigem
+// - C03: as **11** manutenções destrutivas de FUNCOES_MANUTENCAO_COM_GUARD exigem
 //   exigirAdminManutencao(token) — token ADMIN OU execução no editor pelo
 //   proprietário (_editorDoProprietario). O trigger de faxina tem caminho
 //   próprio (_ehInvocacaoDeTrigger, confere triggerUid real).

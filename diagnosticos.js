@@ -300,7 +300,7 @@ function _dgContratoFuncoes() {
     'licitados': ['listarRegistrosLicitados', 'buscarRegistroLicitadoPorId', 'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado', 'obterAnosLicitados', 'filtrarRegistrosLicitados', 'listarRecebimentos', 'getOfRecebimentoCompleta', 'confirmarRecebimento', 'obterAnosRecebimento', 'listarItensBR', 'buscarItemBRPorId', 'salvarItemBR', 'excluirItemBR', 'listarBDBRList', 'salvarItemBDBRList', 'excluirItemBDBRList'],
     'licitacoes': ['listarLicitacoes', 'buscarLicitacaoPorId', 'obterAtasLicitacoes', 'obterOpcoesLicitacoes', 'obterProcessosDaAta', 'listarControleProrrogacao', 'obterDetalhesLicacoes', 'salvarControleProrrogacao', 'excluirControleProrrogacao', 'salvarLicitacao', 'salvarLicitacaoLote', 'excluirLicitacao', 'excluirAtaLicitacao', 'prorrogarAta', 'recalcularSaldosAtas'],
     'fornecedores': ['listarFornecedores', 'buscarFornecedorPorId', 'salvarFornecedor', 'excluirFornecedor'],
-    'manutencao': ['recalcularAgregadosCodigoUnico', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2', 'cancelarSaldoPendenteBdProcessos', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas'],
+    'manutencao': ['recalcularAgregadosCodigoUnico', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2', 'cancelarSaldoPendenteBdProcessos', 'corrigirDadosImportados', 'realinharRecebimentosBdProcessos', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas'],
     'diagnostico': ['diagnosticarSistema', 'obterRelatorioDiagnostico', 'diagnosticarCardsRecebimento', 'diagPing'],
     // ✅ v4.15 (Fase 2) — runner fatiado do Ambiente de Testes (testesRunner.js).
     // Coberto pelo caso RUN-01 da suíte (testeSistema v1.18); as 6 primeiras
@@ -1052,7 +1052,7 @@ function _dtCacheSessaoP05() {
   if (semSessao !== null) probs.push('UTEIS.GS: validarTokenSessao("") deve devolver null (fail-closed).');
   if (probs.length) return _dgFail('Contrato do cache de sessao (P0-5) violado (' + probs.length + ').', probs);
   return _dgOk('Cache de sessao (P0-5): chave por token, TTL <= 60s, so validacao positiva, invalidacao no logout e no encerramento de sessoes anteriores.', [
-    'Contrato de 108 funcoes; 27 testes na suite de diagnostico.'
+    'Contrato de 110 funcoes; 27 testes na suite de diagnostico.'
   ]);
 }
 
@@ -1634,7 +1634,7 @@ function _dtFnOrfas() {
   // Remove comentários: menção em documentação não conta como chamada
   // (mesma régua do sess_guard).
   serverSrc = serverSrc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-  var manutencao = ['reparoGeralBdProcessosV2', 'recalcularAgregadosTodos', 'recalcularAgregadosCodigoUnico', 'repararValoresNfZerados', 'cancelarSaldoPendenteBdProcessos', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'repararFotosUrl', 'diagnosticarSistema', 'diagnosticarCardsRecebimento', 'testeFotoDataUrl', 'testeAvatarCompleto', 'diagPing', 'diagConst', 'obterRelatorioDiagnostico', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas', 'recalcularSaldosAtas', '_configurarEmailProprietario', '_tokenRotaValido', '_paginaLoginPadrao', '_resolverSpreadsheetId', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'buscarUsuario'];
+  var manutencao = ['reparoGeralBdProcessosV2', 'corrigirDadosImportados', 'realinharRecebimentosBdProcessos', 'recalcularAgregadosTodos', 'recalcularAgregadosCodigoUnico', 'repararValoresNfZerados', 'cancelarSaldoPendenteBdProcessos', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'repararFotosUrl', 'diagnosticarSistema', 'diagnosticarCardsRecebimento', 'testeFotoDataUrl', 'testeAvatarCompleto', 'diagPing', 'diagConst', 'obterRelatorioDiagnostico', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas', 'recalcularSaldosAtas', '_configurarEmailProprietario', '_tokenRotaValido', '_paginaLoginPadrao', '_resolverSpreadsheetId', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'buscarUsuario'];
   var orfas = [];
   Object.keys(contrato).forEach(function (grupo) {
     (contrato[grupo] || []).forEach(function (fn) {

@@ -359,6 +359,7 @@ const FUNCOES_MANUTENCAO_COM_GUARD = [
   'recalcularAgregadosTodos', 'recalcularAgregadosCodigoUnico',
   'repararValoresNfZerados', 'reparoGeralBdProcessosV2',
   'cancelarSaldoPendenteBdProcessos',
+  'corrigirDadosImportados', 'realinharRecebimentosBdProcessos',
   'repararFotosUrl', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes',
   'limparSessoesMortas'
 ];

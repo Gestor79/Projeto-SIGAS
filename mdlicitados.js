@@ -673,6 +673,52 @@ function repararValoresNfZerados(token) {
   }
 }
 /**
+ * ✅ 25/11 — Núcleo ÚNICO do recálculo de agregados de BDPROCESSOS.
+ * Extraído de reparoGeralBdProcessosV2 para que o reparo e a correção
+ * pós-importação usem exatamente a mesma regra (sem duplicar lógica).
+ * Não grava nada: devolve as 4 colunas prontas (rec/saldo/pend/status).
+ *
+ * @param {Array<Array>} dProc valores de BDPROCESSOS (inclui cabeçalho)
+ * @param {Object} somas soma de BDCAD-REC por Código Único
+ * @param {Object|null} alvo mapa de códigos a reparar (null = todos)
+ */
+function _reparoAgregadosLinhas(dProc, somas, alvo) {
+  var out = [];
+  var totalMud = 0;
+  var amostra = [];
+  var encontrados = {};
+  for (var j = 1; j < dProc.length; j++) {
+    var row = dProc[j];
+    var codProc = _codKey(row[COL_PA_CODUNICO]);
+    if (alvo && !alvo[codProc]) {
+      out.push([row[COL_PA_QTDRECEBIDA], row[COL_PA_SALDOCANCELADO], row[COL_PA_QTDPENDENCIA], row[COL_PA_STATUSENTREGA]]);
+      continue;
+    }
+    if (alvo) encontrados[codProc] = true;
+    var saldo = _parseQtdSeguro(row[COL_PA_SALDOCANCELADO]);
+    var temRec = (codProc && (codProc in somas));
+    if (!temRec && saldo <= 0) {
+      out.push([row[COL_PA_QTDRECEBIDA], row[COL_PA_SALDOCANCELADO], row[COL_PA_QTDPENDENCIA], row[COL_PA_STATUSENTREGA]]);
+      continue;
+    }
+    var recebida = temRec ? somas[codProc] : _parseQtdSeguro(row[COL_PA_QTDRECEBIDA]);
+    var r = _pendStatusSaldo(row[COL_PA_QTD], recebida, saldo, row[COL_PA_STATUSEMP]);
+    var curRec = _parseQtdSeguro(row[COL_PA_QTDRECEBIDA]);
+    var curPend = _parseQtdSeguro(row[COL_PA_QTDPENDENCIA]);
+    var curStatus = String(row[COL_PA_STATUSENTREGA] || '').trim();
+    var stFin = _statusTravado(curStatus, r.status);   // ✅ C47 trava (CANCELADO/SALDO CANCELADO)
+    if (curRec !== recebida || curPend !== r.pend || curStatus !== stFin) {
+      totalMud++;
+      if (amostra.length < 30) {
+        amostra.push('linha ' + (j + 1) + ' | cod "' + codProc + '" | ATUAL: ' + curRec + ' / ' + curPend + ' / ' + curStatus + '  →  NOVO: ' + recebida + ' / ' + r.pend + ' / ' + stFin + ' (saldo: ' + saldo + ')');
+      }
+    }
+    out.push([recebida, row[COL_PA_SALDOCANCELADO], r.pend, stFin]);
+  }
+  return { out: out, totalMud: totalMud, amostra: amostra, encontrados: encontrados };
+}
+
+/**
  * ✅ v2.7 — Reparo autocontido (SIMULA por padrão; aplique com false),
  * chaves exatas + trava CANCELADO.
  * ✅ v2.8 — 3º parâmetro opcional `codigos`: array de Código Único para reparar
@@ -710,38 +756,11 @@ function reparoGeralBdProcessosV2(somenteSimular, token, codigos) {
       somas[codRec] = (somas[codRec] || 0) + _parseQtdSeguro(dRec[i][COL_REC_QTD]);
     }
     var dProc = shProc.getDataRange().getValues();
-    var out = [];
-    var totalMud = 0;
-    var amostra = [];
-    var encontrados = {};
-    for (var j = 1; j < dProc.length; j++) {
-      var row = dProc[j];
-      var codProc = _codKey(row[COL_PA_CODUNICO]);
-      if (alvo && !alvo[codProc]) {
-        out.push([row[COL_PA_QTDRECEBIDA], row[COL_PA_SALDOCANCELADO], row[COL_PA_QTDPENDENCIA], row[COL_PA_STATUSENTREGA]]);
-        continue;
-      }
-      if (alvo) encontrados[codProc] = true;
-      var saldo = _parseQtdSeguro(row[COL_PA_SALDOCANCELADO]);
-      var temRec = (codProc && (codProc in somas));
-      if (!temRec && saldo <= 0) {
-        out.push([row[COL_PA_QTDRECEBIDA], row[COL_PA_SALDOCANCELADO], row[COL_PA_QTDPENDENCIA], row[COL_PA_STATUSENTREGA]]);
-        continue;
-      }
-      var recebida = temRec ? somas[codProc] : _parseQtdSeguro(row[COL_PA_QTDRECEBIDA]);
-      var r = _pendStatusSaldo(row[COL_PA_QTD], recebida, saldo, row[COL_PA_STATUSEMP]);
-      var curRec = _parseQtdSeguro(row[COL_PA_QTDRECEBIDA]);
-      var curPend = _parseQtdSeguro(row[COL_PA_QTDPENDENCIA]);
-      var curStatus = String(row[COL_PA_STATUSENTREGA] || '').trim();
-      var stFin = _statusTravado(curStatus, r.status);   // ✅ C47 trava (CANCELADO/SALDO CANCELADO)
-      if (curRec !== recebida || curPend !== r.pend || curStatus !== stFin) {
-        totalMud++;
-        if (amostra.length < 30) {
-          amostra.push('linha ' + (j + 1) + ' | cod "' + codProc + '" | ATUAL: ' + curRec + ' / ' + curPend + ' / ' + curStatus + '  →  NOVO: ' + recebida + ' / ' + r.pend + ' / ' + stFin + ' (saldo: ' + saldo + ')');
-        }
-      }
-      out.push([recebida, row[COL_PA_SALDOCANCELADO], r.pend, stFin]);
-    }
+    var resRep = _reparoAgregadosLinhas(dProc, somas, alvo);
+    var out = resRep.out;
+    var totalMud = resRep.totalMud;
+    var amostra = resRep.amostra;
+    var encontrados = resRep.encontrados;
     var modo = '';
     if (alvo) {
       var faltando = Object.keys(alvo).filter(function (k) { return !encontrados[k]; });
@@ -1359,6 +1378,302 @@ function realinharRecebimentosBdProcessos(somenteSimular, token, inicio, fim) {
     };
   } catch (e) {
     return { erro: 'Falha: ' + e.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * ✅ 25/11 — BACKUP antes de qualquer gravação em BDPROCESSOS.
+ * Cria a aba `BKP_BDPROCESSOS_<data_hora>` com as 7 colunas envolvidas na
+ * correção (linha, código, OF, recebida, saldo, pendência, status) e mantém
+ * somente os 3 backups mais recentes. Rollback = copiar essas colunas de volta.
+ */
+function _backupBdProcessos(shP, dP) {
+  var ss = _ssSigas();
+  var ts = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmmss');
+  var nome = 'BKP_BDPROCESSOS_' + ts;
+  if (ss.getSheetByName(nome)) nome += '_' + Math.floor(Math.random() * 1000);
+  var sh = ss.insertSheet(nome);
+  var out = [['linha', 'codigoUnico', 'numOF', 'qtdRecebida', 'saldoCancelado', 'qtdPendencia', 'statusEntrega']];
+  for (var i = 1; i < dP.length; i++) {
+    out.push([
+      i + 1,
+      _str(dP[i][COL_PA_CODUNICO]),
+      _str(dP[i][COL_PA_NUMOF]),
+      dP[i][COL_PA_QTDRECEBIDA],
+      dP[i][COL_PA_SALDOCANCELADO],
+      dP[i][COL_PA_QTDPENDENCIA],
+      _str(dP[i][COL_PA_STATUSENTREGA])
+    ]);
+  }
+  if (sh.getMaxRows() < out.length) sh.insertRowsAfter(sh.getMaxRows(), out.length - sh.getMaxRows());
+  sh.getRange(1, 1, out.length, 7).setValues(out);
+  try { sh.setTabColor('#9e9e9e'); } catch (e0) { }
+  var bks = ss.getSheets().filter(function (s) { return /^BKP_BDPROCESSOS_/.test(s.getName()); });
+  bks.sort(function (a, b) { return a.getName() < b.getName() ? -1 : 1; });
+  while (bks.length > 3) { ss.deleteSheet(bks.shift()); }
+  return { nome: nome, linhas: out.length - 1 };
+}
+
+/**
+ * ✅ 25/11 — CORREÇÃO PÓS-IMPORTAÇÃO: repetível, automática e idempotente.
+ *
+ * Uma reimportação traz de volta o deslocamento de UMA linha no bloco
+ * NUM OF / QTD RECEBIDA / SALDO CANCELADO / QTD PENDÊNCIA / STATUS ENTREGA
+ * de BDPROCESSOS (os valores pertencem ao Código Único da linha de baixo).
+ * A faixa NÃO é digitada à mão — é detectada pela OF embutida no código.
+ *
+ * Etapas:
+ *   1. classifica cada linha comparando a OF gravada com a OF esperada do
+ *      próprio código (4 primeiros + 4 últimos dígitos) e do código seguinte;
+ *   2. agrupa linhas deslocadas em blocos, emendando só vãos neutros (sem OF
+ *      ou sem código) e rejeitando blocos com evidência fraca;
+ *   3. SIMULA o deslocamento e só prossegue se ele aumentar o alinhamento e
+ *      zerar as linhas deslocadas — nunca "corrige" no escuro;
+ *   4. faz BACKUP automático em aba BKP_BDPROCESSOS_<data_hora>;
+ *   5. desloca o bloco uma linha para baixo;
+ *   6. recalcula rec/pend/status com a regra única (_reparoAgregadosLinhas).
+ *
+ * IDEMPOTENTE: com os dados já alinhados, detecta 0 blocos e não grava nada.
+ * SEGURA: se o padrão for diferente do conhecido, ABORTA e devolve o motivo.
+ * SIMULA por padrão. Aplique de verdade com somenteSimular = false.
+ *
+ * @param {boolean} somenteSimular false para gravar
+ * @param {string} token token ADMIN
+ * @return {Object} relatório { ok, blocos, antes, depois, reparo, backup, amostras }
+ */
+function corrigirDadosImportados(somenteSimular, token) {
+  var g = exigirAdminManutencao(token || null);
+  if (!g.ok) return { ok: false, erro: g.mensagem };
+  var simular = (somenteSimular !== false);
+  var GAP_SPLIT = 25;      // distância entre âncoras que separa regiões distintas
+  var FORRO = 4;           // linhas-testes antes/depois da região para achar a envelope
+  var MIN_DESLOCADAS = 3;  // evidência mínima por região
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(180000)) return { ok: false, erro: 'Outro processo em execução. Tente novamente.' };
+  try {
+    var ss = _ssSigas();
+    var shP = ss.getSheetByName(ABA_BDPROCESSOS);
+    var shR = ss.getSheetByName(ABA_BDCAD_REC);
+    if (!shP || !shR) return { ok: false, erro: 'Abas BDPROCESSOS/BDCAD-REC não encontradas.' };
+    var dP = shP.getDataRange().getValues();
+    var dR = shR.getDataRange().getValues();
+    var somas = {};
+    for (var i = 1; i < dR.length; i++) {
+      var cr = _codKey(dR[i][COL_REC_CODIGO]);
+      if (cr) somas[cr] = (somas[cr] || 0) + _parseQtdSeguro(dR[i][COL_REC_QTD]);
+    }
+
+    // ---- 1. classificação: A=alinhada, D=deslocada, V=sem OF,
+    //                       X=divergente, S=sem código ----
+    var cls = [];
+    for (var j = 1; j < dP.length; j++) {
+      var cod = _codKey(dP[j][COL_PA_CODUNICO]);
+      if (!cod) { cls[j] = 'S'; continue; }
+      var esp = _ofEsperadaDoCodigo(cod);
+      var ofn = _ofNormalizada(dP[j][COL_PA_NUMOF]);
+      if (!esp) { cls[j] = 'X'; continue; }
+      if (!ofn) { cls[j] = 'V'; continue; }
+      if (ofn === esp) { cls[j] = 'A'; continue; }
+      var pe = '';
+      for (var k = j + 1; k < dP.length && k <= j + 3; k++) {
+        var cn = _codKey(dP[k][COL_PA_CODUNICO]);
+        if (cn) { pe = _ofEsperadaDoCodigo(cn); break; }
+      }
+      cls[j] = (pe && ofn === pe) ? 'D' : 'X';
+    }
+
+    // ---- 2. encontrar as REGIÕES deslocadas ----
+    // Linhas "D" são âncoras. Dentro da região deslocada pode haver linhas
+    // que parecem alinhadas (coincidência de OF), por isso NÃO usamos "A" como
+    // fronteira: agrupamos por distância entre âncoras e depois procuramos a
+    // envelope exata que maximize o alinhamento.
+    var Ds = [];
+    for (var j2 = 1; j2 < dP.length; j2++) if (cls[j2] === 'D') Ds.push(j2);
+    if (!Ds.length) {
+      return {
+        ok: true, nadaFazer: true, simulado: simular, blocos: [],
+        motivo: 'Nenhuma linha deslocada detectada (OF × Código Único já conferem). Nada foi gravado.'
+      };
+    }
+    var grupos = [];
+    var atual = [Ds[0]];
+    for (var g1 = 1; g1 < Ds.length; g1++) {
+      if (Ds[g1] - Ds[g1 - 1] > GAP_SPLIT) { grupos.push(atual); atual = []; }
+      atual.push(Ds[g1]);
+    }
+    grupos.push(atual);
+
+    function contarAlinhamento(cols) {
+      var r = { alinhadas: 0, deslocadas: 0, divergentes: 0, semOF: 0 };
+      for (var t = 1; t < dP.length; t++) {
+        var c = _codKey(dP[t][COL_PA_CODUNICO]);
+        if (!c) continue;
+        var e = _ofEsperadaDoCodigo(c);
+        if (!e) { r.divergentes++; continue; }
+        var o = _ofNormalizada(cols && cols[t] ? cols[t][0] : dP[t][COL_PA_NUMOF]);
+        if (!o) { r.semOF++; continue; }
+        if (o === e) { r.alinhadas++; continue; }
+        var p2 = '';
+        for (var k2 = t + 1; k2 < dP.length && k2 <= t + 3; k2++) {
+          var c2 = _codKey(dP[k2][COL_PA_CODUNICO]);
+          if (c2) { p2 = _ofEsperadaDoCodigo(c2); break; }
+        }
+        if (p2 && o === p2) r.deslocadas++; else r.divergentes++;
+      }
+      return r;
+    }
+
+    // Para cada região, testa envelopes (algumas linhas antes da 1ª âncora e
+    // algumas depois da última) e escolhe a que mais aumenta o alinhamento;
+    // empate => a menor faixa (menos linhas mexidas).
+    var blocos = [];
+    var invalidos = [];
+    var linhaBase = contarAlinhamento(null);
+    for (var gi = 0; gi < grupos.length; gi++) {
+      var grp = grupos[gi];
+      var primeiroD = grp[0];
+      var ultimoD = grp[grp.length - 1];
+      if (grp.length < MIN_DESLOCADAS) {
+        invalidos.push({ motivo: 'evidência insuficiente (' + grp.length + ' linha(s))', linhaInicio: primeiroD + 1, linhaFim: ultimoD + 1 });
+        continue;
+      }
+      var melhor = null;
+      for (var s = Math.max(1, primeiroD - FORRO); s <= primeiroD; s++) {
+        for (var e2 = ultimoD; e2 <= Math.min(dP.length - 2, ultimoD + FORRO); e2++) {
+          var colsG = [];
+          for (var nx = e2; nx >= s; nx--) colsG[nx + 1] = [dP[nx][COL_PA_NUMOF]];
+          var depG = contarAlinhamento(colsG);
+          var ganho = depG.alinhadas - linhaBase.alinhadas;
+          var tam = e2 - s + 1;
+          if (!melhor || ganho > melhor.ganho || (ganho === melhor.ganho && tam < melhor.tam)) {
+            melhor = { ini: s, fim: e2, ganho: ganho, tam: tam };
+          }
+        }
+      }
+      if (!melhor || melhor.ganho <= 0) {
+        invalidos.push({ motivo: 'nenhuma envelope melhorou o alinhamento', linhaInicio: primeiroD + 1, linhaFim: ultimoD + 1 });
+        continue;
+      }
+      var nD = 0, nA = 0;
+      for (var t0 = melhor.ini; t0 <= melhor.fim; t0++) {
+        if (cls[t0] === 'D') nD++; else if (cls[t0] === 'A') nA++;
+      }
+      blocos.push({
+        ini: melhor.ini, fim: melhor.fim,
+        linhaInicio: melhor.ini + 1, linhaFim: melhor.fim + 2,
+        linhas: melhor.tam, deslocadas: nD, alinhadas: nA,
+        taxa: nD / melhor.tam, ganho: melhor.ganho
+      });
+    }
+    if (invalidos.length) {
+      return {
+        ok: false, abortado: true,
+        erro: 'Padrão de deslocamento não confirmado em ' + invalidos.length +
+          ' região(ões). Nada foi gravado. Revise manualmente antes de tentar de novo.',
+        regioesRejeitadas: invalidos
+      };
+    }
+
+    // ---- 3. simular TODOS os blocos juntos e validar o resultado global ----
+    var sim = [];
+    for (var s0 = 0; s0 < dP.length; s0++) sim.push(null);
+    for (var b1 = 0; b1 < blocos.length; b1++) {
+      var bl1 = blocos[b1];
+      for (var n1 = bl1.fim; n1 >= bl1.ini; n1--) {
+        sim[n1 + 1] = [
+          dP[n1][COL_PA_NUMOF], dP[n1][COL_PA_QTDRECEBIDA], dP[n1][COL_PA_SALDOCANCELADO],
+          dP[n1][COL_PA_QTDPENDENCIA], dP[n1][COL_PA_STATUSENTREGA]
+        ];
+      }
+    }
+    var antes = linhaBase;
+    var depois = contarAlinhamento(sim);
+    if (depois.alinhadas <= antes.alinhadas || depois.deslocadas !== 0 || depois.divergentes > antes.divergentes) {
+      return {
+        ok: false, abortado: true,
+        erro: 'A simulação não zerou o deslocamento ou não melhorou o alinhamento. Nada foi gravado.',
+        antes: antes, depois: depois, blocos: blocos
+      };
+    }
+
+    // ---- amostras antes/depois para revisão ----
+    function amostraDe(idx) {
+      var o = sim[idx];
+      var antesObj = {
+        of: _str(dP[idx][COL_PA_NUMOF]), rec: _str(dP[idx][COL_PA_QTDRECEBIDA]),
+        saldo: _str(dP[idx][COL_PA_SALDOCANCELADO]), pend: _str(dP[idx][COL_PA_QTDPENDENCIA]),
+        status: _str(dP[idx][COL_PA_STATUSENTREGA])
+      };
+      var depoisObj = o ? {
+        of: _str(o[0]), rec: _str(o[1]), saldo: _str(o[2]), pend: _str(o[3]), status: _str(o[4])
+      } : antesObj;
+      return {
+        linha: idx + 1, codigo: _codKey(dP[idx][COL_PA_CODUNICO]), qtdSolicitada: dP[idx][COL_PA_QTD],
+        antes: antesObj, depois: depoisObj
+      };
+    }
+    var amostras = [];
+    for (var b2 = 0; b2 < blocos.length && amostras.length < 12; b2++) {
+      var i0 = blocos[b2].ini + 1;
+      var f0 = blocos[b2].fim + 1;
+      [i0, Math.round((i0 + f0) / 2), f0].forEach(function (idx) {
+        if (amostras.length < 12 && idx >= 1 && idx < dP.length) amostras.push(amostraDe(idx));
+      });
+    }
+
+    // ---- 4/5/6. gravar: backup → realinhamento → reparo ----
+    var backup = null;
+    var reparo = null;
+    if (!simular) {
+      backup = _backupBdProcessos(shP, dP);
+      for (var b3 = 0; b3 < blocos.length; b3++) {
+        var bl3 = blocos[b3];
+        var valsOf = [], valsRec = [];
+        for (var n3 = bl3.ini; n3 <= bl3.fim; n3++) {
+          var src = dP[n3];
+          valsOf.push([src[COL_PA_NUMOF]]);
+          valsRec.push([src[COL_PA_QTDRECEBIDA], src[COL_PA_SALDOCANCELADO], src[COL_PA_QTDPENDENCIA], src[COL_PA_STATUSENTREGA]]);
+        }
+        shP.getRange(bl3.ini + 2, COL_PA_NUMOF + 1, valsOf.length, 1).setValues(valsOf);
+        shP.getRange(bl3.ini + 2, COL_PA_QTDRECEBIDA + 1, valsRec.length, 4).setValues(valsRec);
+      }
+      var dP2 = shP.getDataRange().getValues();
+      var rep2 = _reparoAgregadosLinhas(dP2, somas, null);
+      if (rep2.out.length) shP.getRange(2, COL_PA_QTDRECEBIDA + 1, rep2.out.length, 4).setValues(rep2.out);
+      reparo = { linhasAfetadas: rep2.totalMud, amostra: rep2.amostra };
+    } else {
+      var simRows = [];
+      for (var s2 = 0; s2 < dP.length; s2++) {
+        var rowS = dP[s2].slice(0);
+        if (s2 >= 1 && sim[s2]) {
+          rowS[COL_PA_NUMOF] = sim[s2][0];
+          rowS[COL_PA_QTDRECEBIDA] = sim[s2][1];
+          rowS[COL_PA_SALDOCANCELADO] = sim[s2][2];
+          rowS[COL_PA_QTDPENDENCIA] = sim[s2][3];
+          rowS[COL_PA_STATUSENTREGA] = sim[s2][4];
+        }
+        simRows.push(rowS);
+      }
+      var repSim = _reparoAgregadosLinhas(simRows, somas, null);
+      reparo = { linhasAfetadas: repSim.totalMud, amostra: repSim.amostra };
+    }
+
+    return {
+      ok: true,
+      simulado: simular,
+      gravadoEm: simular ? null : new Date().toISOString(),
+      blocos: blocos,
+      antes: antes,
+      depois: depois,
+      reparo: reparo,
+      backup: backup,
+      amostras: amostras,
+      avisos: ['A detecção cobre deslocamento de UMA linha. Outros padrões abortam (sem gravar).']
+    };
+  } catch (e) {
+    return { ok: false, erro: 'Falha: ' + e.message };
   } finally {
     lock.releaseLock();
   }

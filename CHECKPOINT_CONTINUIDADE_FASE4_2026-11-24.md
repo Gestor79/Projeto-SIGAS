@@ -211,6 +211,20 @@ Achados adicionais:
   confirmado visualmente.
 - 1.071 das 1.079 linhas divergentes estão DENTRO da faixa; só 8 fora.
 
+### 🔁 PROCEDIMENTO PÓS-IMPORTAÇÃO ( repetível — usar nas próximas importações )
+
+1. Abrir **Ambiente de Testes** (`?page=testes`).
+2. Clicar em **"Corrigir Dados Importados"**.
+3. A tela simula e mostra: nº de blocos, OF alinhadas antes→depois,
+   deslocadas antes→depois, linhas que o reparo vai tocar.
+4. Confirmar → grava backup `BKP_BDPROCESSOS_<data_hora>` + realinha + recalcula.
+   **Se os dados já estiverem bons, a tela diz "Nada a corrigir" e não grava.**
+5. Rodar a suíte (`--suite --diag`) e conferir D1 `proc_agreg` = OK.
+
+Detalhes técnicos em `mdlicitados.js` → `corrigirDadosImportados`. A detecção
+cobre deslocamento de UMA linha; outros padrões fazem a função abortar (não
+grava). Backup das 7 colunas em `BKP_BDPROCESSOS_<data_hora>` (últimos 3).
+
 ### ✅ EXECUTADO (25/11, autorizado) — realinhamento + reparo
 
 1. `realinharRecebimentosBdProcessos(false, token, 1763, 3190)`:
