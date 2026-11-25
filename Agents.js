@@ -406,6 +406,12 @@
 //   (colunas 0–57 ⇒ faixa 58/59, ~1,7 %; cache 5 min nunca acerta: payload
 //   1.455.884 B > 100.000 B do `_cacheSet`) — código revertido. Rollback =
 //   `versionNumber` **569** (ou 567, conteúdo validado anterior).
+// - 25/11 (PRODUÇÃO @583): o proprietário confirmou que as 5 fases (0–4) estavam
+//   concluídas e autorizou push + deploy. `clasp version 583` com conteúdo
+//   conferido 18/18 SHA-256 (via `clasp pull --versionNumber 583`), deployment
+//   `AKfycbwgfTogb7m-...` apontado para @583 na MESMA URL /exec. Rollback = -V 582.
+//   Smoke de produção `--exec --diag`: V1–V8 + D1 **9/9**. Entraram: correção de
+//   dados BDPROCESSOS + reparo pós-importação, P0-2B e P0-2C (modal ~24 ms).
 // - 25/11 (P0-2C): `buscarLicitacaoPorId` passa a leitura estreita (coluna A →
 //   linha → 21 células) e `_somaProcessosPorCodLicUnico` (2 colunas). No
 //   frontend, `_licPreencherSelect` monta o HTML uma vez (era `innerHTML +=`

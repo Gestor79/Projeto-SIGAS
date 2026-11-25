@@ -242,6 +242,16 @@ Achados adicionais:
 - Validação no `/dev` por bridge: `obterBootstrapTela(token,'licitados')` →
   `valida:true, sucesso:true, pagina:'licitados', foto:''`, versão e usuário OK.
 
+### 🚀 PRODUÇÃO @583 (25/11)
+
+- Autorizado pelo proprietário após confirmar que as **5 fases (0–4)** estavam concluídas.
+- `clasp version 583` → conteúdo conferido 18/18 SHA-256 idêntico ao workspace →
+  `clasp update-deployment AKfycbwgfTogb7m-... -V 583`. Mesma URL `/exec`.
+- **Rollback:** `clasp update-deployment AKfycbwgfTogb7m-... -V 582`.
+- Entrou em produção: correção de dados BDPROCESSOS + reparo pós-importação,
+  bootstrap das 4 telas (P0-2B) e modal de edição em ~24 ms (P0-2C).
+- Suíte pré-deploy: 50 casos / 818/818 / 0 falhas; D1 24 ok / 4 avisos / 0 falhas.
+
 ### 🔁 PROCEDIMENTO PÓS-IMPORTAÇÃO ( repetível — usar nas próximas importações )
 
 1. Abrir **Ambiente de Testes** (`?page=testes`).

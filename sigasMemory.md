@@ -43,6 +43,26 @@
 > segundos, sem tocar em dados. E nunca aplicar reparo em massa antes de checar
 > se `SALDO CANCELADO` está alinhado (o reparo usa o saldo da própria linha).
 
+### 🚀 PROMOÇÃO — produção @583 (25/11/2026, autorizado pelo proprietário)
+
+> O proprietário confirmou que as **5 fases (0–4) estavam concluídas** e pediu
+> push + deploy. Sequência executada:
+>
+> 1. `clasp push` → `Script is already up to date` (18/18 já sincronizado).
+> 2. `clasp version "Fases 0-4 + correcao dados + P0-2B + P0-2C..."` → **@583**.
+> 3. Conteúdo da versão 583 puxado via `clasp pull --versionNumber 583` e
+>    comparado SHA-256 com o workspace: **18/18 idênticos**.
+> 4. `clasp update-deployment AKfycbwgfTogb7m-... -V 583` → produção @583,
+>    **mesma URL `/exec`** (rollback = `-V 582`).
+>
+> Entrou em produção: correção do deslocamento em BDPROCESSOS + botão de
+> reparo pós-importação, `obterBootstrapTela` (P0-2B) e modal de edição em
+> ~24 ms (P0-2C). Suíte pré-deploy **50 casos / 818/818 / 0 falhas**; D1
+> **24 ok / 4 avisos / 0 falhas**.
+>
+> **Nota:** o smoke de produção (`--exec --diag`) foi disparado; conferir o
+> desfecho em `smoke-p1-1/relatorios/` antes de marcar como concluído.
+
 ### ⚡ P0-2C — modal de edição de Licitações abre em ~23 ms (25/11)
 
 > Sintoma relatado: clicar em **Editar** em Licitações levava 3–6 s e o acordeão
