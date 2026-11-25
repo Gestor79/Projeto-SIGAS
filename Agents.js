@@ -406,6 +406,12 @@
 //   (colunas 0–57 ⇒ faixa 58/59, ~1,7 %; cache 5 min nunca acerta: payload
 //   1.455.884 B > 100.000 B do `_cacheSet`) — código revertido. Rollback =
 //   `versionNumber` **569** (ou 567, conteúdo validado anterior).
+// - 25/11 (limpeza de avisos): `_dtFnOrfas` desconsidera funções contratadas e
+//   chamadas por testeSistema.js/testesRunner.js (`obterEmailSessao`,
+//   `filtrarRegistrosLicitados`, `testesFinalizar` — falsos positivos; remover
+//   quebraria AUT-01/LIC-01/LEIT-01/RUN-01). Contrato C40 aceita os cabeçalhos
+//   reais de BDPROCESSOS e `colsExtrasAceitos` para BDLICITAÇÕES (+1) e BDBR
+//   (+2). `infra_abas` e `fn_orfas` passaram a OK; restam forn_integ + proc_regras.
 // - 25/11 (PRODUÇÃO @583): o proprietário confirmou que as 5 fases (0–4) estavam
 //   concluídas e autorizou push + deploy. `clasp version 583` com conteúdo
 //   conferido 18/18 SHA-256 (via `clasp pull --versionNumber 583`), deployment

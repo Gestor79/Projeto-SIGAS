@@ -102,6 +102,28 @@
 // >
 // > **Medido no `/dev`:** modal **23 ms** (antes 11,6–13,5 s), acordeão **0**.
 //
+// ### 🧹 Limpeza segura dos avisos `fn_orfas` e `infra_abas` (25/11)
+//
+// > Autorizado pelo proprietário ("limpeza segura primeiro"). **Não removi ne-
+// > nhuma função**: as 3 órfãs são falsos positivos do scanner — `obterEmailSessao`
+// > é chamada por `AUT-01` (`testeSistema.js:1972`), `filtrarRegistrosLicitados`
+// > é contrato público C30 e é testada em `LIC-01`/`LEIT-01`, e `testesFinalizar`
+// > é usada pelo runner (`RUN-01`). Removê-las quebraria a suíte.
+// >
+// > Correção: o scanner `_dtFnOrfas` passa a desconsiderar funções chamadas por
+// > testes (`chamadasPorTeste`), mesma classe de falso positivo já tratada para
+// > as manutenções e os helpers `_...SemLock`.
+// >
+// > `infra_abas`: o contrato C40 aceita os cabeçalhos reais de BDPROCESSOS
+// > (`CÓDIGO UNICO`, `QUANTIDADE PENDÊNCIA`, `STATUS DA ENTREGA` — termos
+// > `CODIGOUNICO`, `PENDENCIA`, `ENTREGA`) e tolera as colunas extras já
+// > existentes em BDLICITAÇÕES (+1) e BDBR (+2) via `colsExtrasAceitos`, sem
+// > alterar o mínimo contratado nem tocar na planilha.
+// >
+// > Resultado no `/dev`: `infra_abas` e `fn_orfas` passaram a **OK**. Restam só
+// > `forn_integ` (3 REFERENCIAS duplicadas) e `proc_regras` (7/29/3), que exigem
+// > decisão de negócio do proprietário.
+//
 // ### ✅ P0-2B — bootstrap único nas 4 telas com sessão (25/11/2026)
 //
 // > Extensão controlada do P0-2 (que havia fechado só o `menuPrincipal.html` com

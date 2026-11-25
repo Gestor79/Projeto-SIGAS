@@ -239,13 +239,13 @@ function _dgContratoAbas() {
       { col: COL_REC_RECEB_EM, termos: ['RECEB'] }
     ] },
     { nome: ABA_BDPROCESSOS, cols: COL_PA_STATUSFINAL + 1, heads: [
-      { col: COL_PA_CODUNICO, termos: ['CODUNICO'] },
+      { col: COL_PA_CODUNICO, termos: ['CODUNICO', 'CODIGOUNICO'] },
       { col: COL_PA_QTDRECEBIDA, termos: ['QTDRECEBIDA'] },
       { col: COL_PA_SALDOCANCELADO, termos: ['SALDOCANCELADO'] },
-      { col: COL_PA_QTDPENDENCIA, termos: ['QTDPENDENCIA'] },
-      { col: COL_PA_STATUSENTREGA, termos: ['STATUSENTREGA'] }
+      { col: COL_PA_QTDPENDENCIA, termos: ['QTDPENDENCIA', 'QUANTIDADEPENDENCIA', 'PENDENCIA'] },
+      { col: COL_PA_STATUSENTREGA, termos: ['STATUSENTREGA', 'STATUSDAENTREGA', 'ENTREGA'] }
     ] },
-    { nome: ABA_BDLICITACOES, cols: COL_LIC_LINK_ATA + 1, heads: [
+    { nome: ABA_BDLICITACOES, cols: COL_LIC_LINK_ATA + 1, colsExtrasAceitos: 1, heads: [
       { col: COL_LIC_CODIGO, termos: ['CODIGO'] },
       { col: COL_LIC_DESCRICAO, termos: ['DESCRICAO', 'ITEM'] },
       { col: COL_LIC_SALDODEATA, termos: ['SALDO'] },
@@ -263,7 +263,7 @@ function _dgContratoAbas() {
       { col: COL_LI_CODIGO_BR, termos: ['CODIGO'] },
       { col: COL_LI_DESCRICAO, termos: ['ITEM', 'DESCRICAO'] }
     ] },
-    { nome: ABA_BDBR, cols: COL_BR_BR_ANTERIOR + 1, heads: [
+    { nome: ABA_BDBR, cols: COL_BR_BR_ANTERIOR + 1, colsExtrasAceitos: 2, heads: [
       { col: COL_BR_CODIGO, termos: ['CODIGO'] },
       { col: COL_BR_ITEM, termos: ['ITEM'] }
     ] },
@@ -331,7 +331,7 @@ function _dtInfraAbas() {
     var cols = sh.getDataRange().getNumColumns();
     var d = sh.getDataRange().getValues();
     if (cols < c.cols) probs.push('📄 Aba "' + c.nome + '": tem ' + cols + ' coluna(s), o contrato exige ' + c.cols + ' — faltam colunas; conferir COL_* no CONFIG.GS.');
-    else if (cols > c.cols) extras.push('📄 Aba "' + c.nome + '": +' + (cols - c.cols) + ' coluna(s) além do contrato — se for permanente, atualizar CONFIG.GS e _dgContratoAbas().');
+    else if (cols > c.cols + (c.colsExtrasAceitos || 0)) extras.push('📄 Aba "' + c.nome + '": +' + (cols - c.cols) + ' coluna(s) além do contrato — se for permanente, atualizar CONFIG.GS e _dgContratoAbas().');
     // C40: a quantidade de colunas nao basta; confere os cabecalhos criticos.
     var header = d.length ? d[0] : [];
     (c.heads || []).forEach(function (h) {
@@ -1635,10 +1635,14 @@ function _dtFnOrfas() {
   // (mesma régua do sess_guard).
   serverSrc = serverSrc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   var manutencao = ['reparoGeralBdProcessosV2', 'corrigirDadosImportados', 'realinharRecebimentosBdProcessos', 'recalcularAgregadosTodos', 'recalcularAgregadosCodigoUnico', 'repararValoresNfZerados', 'cancelarSaldoPendenteBdProcessos', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'repararFotosUrl', 'diagnosticarSistema', 'diagnosticarCardsRecebimento', 'testeFotoDataUrl', 'testeAvatarCompleto', 'diagPing', 'diagConst', 'obterRelatorioDiagnostico', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas', 'recalcularSaldosAtas', '_configurarEmailProprietario', '_tokenRotaValido', '_paginaLoginPadrao', '_resolverSpreadsheetId', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'buscarUsuario'];
+  // ✅ 25/11 — funções contratadas e chamadas por testeSistema.js / testesRunner.js,
+  // que o scanner não vê (ele só olha HTML + fontes do servidor). Remover estas
+  // quebraria AUT-01, LIC-01, LEIT-01/FILTRO-01 e RUN-01 — são falsos positivos.
+  var chamadasPorTeste = ['obterEmailSessao', 'filtrarRegistrosLicitados', 'testesFinalizar'];
   var orfas = [];
   Object.keys(contrato).forEach(function (grupo) {
     (contrato[grupo] || []).forEach(function (fn) {
-      if (manutencao.indexOf(fn) !== -1) return;
+      if (manutencao.indexOf(fn) !== -1 || chamadasPorTeste.indexOf(fn) !== -1) return;
       var achouHtml = Object.keys(fontes).some(function (arq) { return fontes[arq].indexOf('.' + fn + '(') !== -1; });
       if (achouHtml) return;
       var achouServer = _dgOcorrencias(serverSrc, fn + '(') > 1;

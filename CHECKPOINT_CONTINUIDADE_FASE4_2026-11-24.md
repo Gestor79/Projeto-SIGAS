@@ -242,6 +242,16 @@ Achados adicionais:
 - Validação no `/dev` por bridge: `obterBootstrapTela(token,'licitados')` →
   `valida:true, sucesso:true, pagina:'licitados', foto:''`, versão e usuário OK.
 
+### 🧹 Limpeza segura (25/11)
+
+- `fn_orfas`: **não removi funções**. As 3 eram falsos positivos (chamadas por
+  testes: `obterEmailSessao` em AUT-01, `filtrarRegistrosLicitados` em LIC-01/
+  LEIT-01 e `testesFinalizar` no runner). Scanner passa a ignorar chamadas de teste.
+- `infra_abas`: contrato C40 aceita os cabeçalhos reais de BDPROCESSOS e tolera
+  colunas extras conhecidas em BDLICITAÇÕES (+1) e BDBR (+2) via
+  `colsExtrasAceitos` — sem mexer na planilha.
+- Resultado: ambos viraram **OK**. Restam 2 avisos que exigem decisão sua.
+
 ### 🚀 PRODUÇÃO @583 (25/11)
 
 - Autorizado pelo proprietário após confirmar que as **5 fases (0–4)** estavam concluídas.
