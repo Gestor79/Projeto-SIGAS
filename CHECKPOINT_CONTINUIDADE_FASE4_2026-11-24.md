@@ -1,5 +1,9 @@
 # CHECKPOINT DE CONTINUIDADE — Fase 4 (extensão total) (24/11/2026)
 
+> **ATUALIZAÇÃO 25/11 (fim de sessão):** ponto de parada completo em
+> `CHECKPOINT_RETOMADA_2026-11-25.md`. Produção **@583**; `@HEAD` dois commits
+> à frente; 18/18 sincronizado; 818/818; D1 26 ok / 2 avisos / 0 falhas.
+
 > **PONTO DE PARADA.** Fase 4 implementada e publicada no `@HEAD`. Suíte com
 > 807/807 asserções. **D1 falhando por dado bruto recém-carregado** — verificação
 > pendente, a fazer DEPOIS desta etapa (pedido explícito do proprietário).

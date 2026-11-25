@@ -1,0 +1,105 @@
+# CHECKPOINT DE RETOMADA — 25/11/2026 (fim de sessão)
+
+> **PONTO DE PARADA.** Tudo que foi feito hoje está commitado, publicado no
+> `@HEAD` e conferido SHA-256 a SHA-256 (18/18). **Produção: @583.**
+> Continuar amanhã a partir deste arquivo + `sigasMemory.md` + `Agents.js`.
+
+## 1. Estado final
+
+| Item | Valor |
+|---|---|
+| Produção (`/exec`) | **@583** — deployment `AKfycbwgfTogb7m-...` (mesma URL) |
+| `@HEAD` / `/dev` | **2 commits à frente da produção** (`8afdb8e`, `3e28d9c`) |
+| Git ↔ clasp | **18/18 SHA-256 idênticos** |
+| Suíte (`--suite --diag`, /dev) | **50 casos · 818/818 · 0 falhas** |
+| Diagnóstico D1 | **26 ok / 2 avisos / 0 falhas** (28 executados) |
+| Smoke pós-deploy `/exec` @583 | **V1–V8 + D1 = 9/9** |
+| Escopo clasp | 18 arquivos (`verificar-escopo-clasp.ps1` OK) |
+
+**Commits de hoje (ordem):** `d1e5612` → `fb8ca02` → `6d57af9` → `a0a5552`
+→ `7f0c09d` → `8afdb8e` → `3e28d9c`.
+
+## 2. O que foi entregue hoje
+
+### 2.1 Dados brutos (BDPROCESSOS)
+- Deslocamento de UMA linha no bloco `NUM OF / QTD RECEBIDA / SALDO CANCELADO
+  / QTD PENDÊNCIA / STATUS ENTREGA` nas linhas **1763–3191**.
+- Realinhamento aplicado (1.428 linhas deslocadas, 1.241 mudaram) + reparo
+  de agregados (30 linhas). `proc_agreg`: 1.079 divergências → **OK**.
+- OF × código: 1.906 → **2.813** alinhadas; deslocadas 793 → **0**.
+- Criada a correção **repetível** `corrigirDadosImportados(simular, token)`:
+  detecta a envelope sozinha, simula, valida, faz backup em
+  `BKP_BDPROCESSOS_<data_hora>` (3 mais recentes), realinha e recalcula.
+  **Idempotente**: dados alinhados → `nadaFazer`, sem gravar. Botão na Tela de
+  Testes: *Corrigir Dados Importados*.
+- Rollback antigo: `snapshot-bdprocessos-2026-11-25.json` (3.991 linhas).
+
+### 2.2 Performance / fases 0–4 (confirmadas concluídas)
+- As **5 fases (0 a 4)** que o proprietário listou estão fechadas e validadas.
+- **P0-2B** (`obterBootstrapTela`): 4 telas com sessão passaram de 3–4 chamadas
+  no boot para **1**. Avatar continua adiado (P0-6); `foto` volta vazia.
+- **P0-2C** (modal de edição de Licitações): 11,6–13,5 s → **24 ms** medidos
+  no `/dev`. Três causas corrigidas:
+  1. `alternarDetalheLic(...,event)` ignora cliques em `button/a/input/select`
+     (Editar não expande mais o acordeão);
+  2. `buscarLicitacaoPorId` com leitura estreita + `_somaProcessosPorCodLicUnico`;
+  3. `_licPreencherSelect` monta array e grava `innerHTML` uma vez (era `+=`
+     em loop com 1.173 descrições → O(n²) ≈ 4,5 s).
+  Abertura otimista com `licAllRows` + confirmação em segundo plano; se o
+  usuário digitar nesse intervalo, `_licCapturarFormularioEditar` preserva.
+
+### 2.3 Limpeza de avisos (no @HEAD, ainda não em produção)
+- `fn_orfas`: **não removi funções**. Eram falsos positivos (chamadas por
+  `testeSistema.js`/`testesRunner.js`). Scanner passou a considerar chamadas
+  de teste.
+- `infra_abas`: contrato C40 aceita os cabeçalhos reais de BDPROCESSOS e
+  `colsExtrasAceitos` para BDLICITAÇÕES (+1) e BDBR (+2) — sem tocar na planilha.
+- Resultado: 4 avisos → 2.
+
+### 2.4 Deploy
+- Versão **583** criada com conteúdo validado (18/18 via
+  `clasp pull --versionNumber 583`), deployment de produção atualizado na
+  mesma URL `/exec`. Smoke de produção **9/9**.
+- **Rollback:** `clasp update-deployment AKfycbwgfTogb7m-... -V 582`.
+
+## 3. Pendências deliberadas (NÃO foram feitas)
+
+O proprietário decidiu **verificar manualmente depois**:
+
+1. **`proc_regras`** — não padronizar nada. Hipótese dele: erro no código que
+   grava em `BDCAD-REC` (falta do `0` à esquerda) e/ou recebimentos anteriores
+   à existência de `BDPROCESSOS DE AQUISIÇÃO`. Grupos em aberto:
+   - 7 CANCELADO com recebimento > 0 (linhas 89, 158, 243, 1093, 1595, 2003 + 1);
+   - 29 CANCELADO sem empenho marcado (col. 18);
+   - 3 empenho CANCELADO com status vazio (linhas 2039, 2308, 2524).
+   A trava C47/R9 continua protegendo os status — não contornar.
+2. **`forn_integ`** — o proprietário vai conferir o cadastro e excluir as
+   duplicatas manualmente. Pares idênticos (só `id`/`linha` diferentes):
+   - PHBR MEDICAL: 381/id394 e 409/id422
+   - PÉROLA: 398/id411 e 415/id428
+   - CDF: 429/id442 e 430/id443
+3. **P1-5** (senha padrão `123456`) e **P2** (divisão dos HTMLs) — backlog
+   opcional; cada um exige plano e autorização próprios.
+4. **Promover a limpeza (8afdb8e + 3e28d9c) para produção** — não autorizado
+   nesta sessão. `@HEAD` está pronto; produção segue em @583.
+
+## 4. Como retomar amanhã
+
+1. Ler este arquivo + `CHECKPOINT_CONTINUIDADE_FASE4_2026-11-24.md` +
+   `sigasMemory.md` + `Agents.js`.
+2. Confirmar `git status --short`, `git log -3 --oneline`, `clasp deployments`
+   (produção @583, `@HEAD` à frente).
+3. Se for promover a limpeza: `clasp version "..."`, conferir 18/18 com
+   `clasp pull --versionNumber <N>`, `clasp update-deployment AKfycbwgfTogb7m-...
+   -V <N>`, smoke `--exec --diag`.
+4. Validar com `node smoke-p1-1\robo-smoke.mjs --suite --diag` (token via
+   `SIGAS_TOKEN`; token novo lido em `http://127.0.0.1:9222/json/list`).
+5. **Nunca** gravar dado sem simulação + autorização. Nunca deploy de produção
+   sem autorização explícita. Rollback = versão anterior, nunca `reset --hard`.
+
+### Ferramentas úteis
+- Bridge: `C:\Users\S M S\AppData\Local\Temp\opencode\sigas-shots\call-app.mjs`
+  (`node call-app.mjs <funcao> '<json>'`, aceita `@arquivo.json` e `__TOKEN__`).
+- Diagnóstico: `call-app.mjs obterRelatorioDiagnostico '@args-diag.json'`.
+- CDP: Chrome remoto `--remote-debugging-port=9222 --user-data-dir="C:\sigas-cdp"`.
+- Relatório da última suíte: `smoke-p1-1/relatorios/2026-11-25T15-07-25/relatorio.json`.
