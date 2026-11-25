@@ -1042,6 +1042,419 @@ function listarRecebimentos(token) {
     return [];
   }
 }
+
+/**
+ * ✅ 25/11 — leitura SOMENTE-LEITURA de BDCAD-REC por Código Único.
+ * NÃO grava nada (sem setValues/appendRow/deleteRow). Serve para inspecionar
+ * os lançamentos e confirmar se há deslocamento de Código Único.
+ * Colunas conforme config.js (COL_REC_*).
+ */
+function _linhaBdcadRec(row, i) {
+  return {
+    linha: i + 1,
+    id: row[COL_REC_ID],
+    codigoUnico: _str(row[COL_REC_CODIGO]),
+    fornecedor: _str(row[COL_REC_FORNECEDOR]),
+    empenho: _str(row[COL_REC_EMPENHO]),
+    numOF: _str(row[COL_REC_OF]),
+    item: _str(row[COL_REC_ITEM]),
+    fEmpenho: _str(row[COL_REC_FEMB]),
+    qtd: row[COL_REC_QTD],
+    nf: _str(row[COL_REC_NF]),
+    valorNf: row[COL_REC_VALOR_NF],
+    recebEm: _str(row[COL_REC_RECEB_EM]),
+    pendencia: _str(row[COL_REC_PENDENCIA]),
+    ano: row[COL_REC_ANO],
+    armazenado: _str(row[COL_REC_ARMAZENADO])
+  };
+}
+
+/**
+ * Lista os lançamentos de BDCAD-REC de um Código Único.
+ * @param {string} codigo Código Único (zeros à esquerda preservados)
+ * @param {string} token Token de sessão
+ * @return {Array<Object>} lançamentos (vazio se nenhum)
+ */
+function listarLancamentosBDCAD(codigo, token) {
+  if (!exigirLeitura(token).ok) return [];
+  var alvo = _codKey(codigo);
+  if (!alvo) return [];
+  var sh = _ssSigas().getSheetByName(ABA_BDCAD_REC);
+  if (!sh) return [];
+  var data = sh.getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i < data.length; i++) {
+    if (_codKey(data[i][COL_REC_CODIGO]) !== alvo) continue;
+    out.push(_linhaBdcadRec(data[i], i));
+  }
+  return out;
+}
+
+/**
+ * Janela de contexto de BDCAD-REC em volta da 1ª ocorrência do Código Único.
+ * Usada só para detectar deslocamento de coluna/código entre linhas vizinhas.
+ * @return {Object} { cabecalho, achou, primeiraLinha, linhas:[...] }
+ */
+function listarContextoBDCAD(codigo, token, antes, depois) {
+  if (!exigirLeitura(token).ok) return { erro: 'sem permissão' };
+  var sh = _ssSigas().getSheetByName(ABA_BDCAD_REC);
+  if (!sh) return { erro: 'aba BDCAD-REC não encontrada' };
+  var data = sh.getDataRange().getValues();
+  var alvo = _codKey(codigo);
+  var achou = -1;
+  for (var i = 1; i < data.length; i++) {
+    if (_codKey(data[i][COL_REC_CODIGO]) === alvo) { achou = i; break; }
+  }
+  if (achou < 0) return { cabecalho: data[0], achou: false, primeiraLinha: null, linhas: [] };
+  var nAntes = isNaN(Number(antes)) ? 3 : Number(antes);
+  var nDepois = isNaN(Number(depois)) ? 3 : Number(depois);
+  var ini = Math.max(1, achou - nAntes);
+  var fim = Math.min(data.length - 1, achou + nDepois);
+  var linhas = [];
+  for (var j = ini; j <= fim; j++) linhas.push(_linhaBdcadRec(data[j], j));
+  return { cabecalho: data[0], achou: true, primeiraLinha: achou + 1, linhas: linhas };
+}
+
+/**
+ * ✅ 25/11 — leitura SOMENTE-LEITURA: o Código Único codifica a OF
+ * (4 primeiros dígitos) + lote/item + ano (4 últimos). Compara a OF
+ * gravada em BDPROCESSOS e em BDCAD-REC com a OF esperada do código.
+ * NÃO grava nada. Serve para medir deslocamento de OF entre linhas.
+ */
+function _ofEsperadaDoCodigo(cod) {
+  var dg = String(cod == null ? '' : cod).replace(/\D/g, '');
+  if (dg.length < 8) return '';
+  return dg.slice(0, 4) + dg.slice(-4);
+}
+function _ofNormalizada(of) {
+  return String(of == null ? '' : of).replace(/\D/g, '');
+}
+/**
+ * ✅ 25/11 — leitura SOMENTE-LEITURA de linhas específicas de BDPROCESSOS.
+ * Serve para inspecionar visualmente se outras colunas também estão deslocadas.
+ * @param {Array<number>} linhas números de linha da planilha (1 = cabeçalho)
+ */
+function lerLinhasBdProcessos(linhas, token) {
+  if (!exigirLeitura(token).ok) return [];
+  var sh = _ssSigas().getSheetByName(ABA_BDPROCESSOS);
+  if (!sh) return [];
+  var d = sh.getDataRange().getValues();
+  var out = [];
+  var lista = Array.isArray(linhas) ? linhas : [];
+  for (var i = 0; i < lista.length; i++) {
+    var n = Number(lista[i]);
+    if (!(n >= 2 && n <= d.length)) continue;
+    var r = d[n - 1];
+    out.push({
+      linha: n,
+      codLic: _str(r[COL_PA_CODLIC]),
+      codigoUnico: _str(r[COL_PA_CODUNICO]),
+      ccusto: _str(r[COL_PA_CCUSTO]),
+      nProcesso: _str(r[COL_PA_NPROCESSO]),
+      fornecedor: _str(r[COL_PA_FORNECEDOR]),
+      item: _str(r[COL_PA_ITEM]),
+      descricao: _str(r[COL_PA_DESCRICAO]).slice(0, 45),
+      qtdSolicitada: r[COL_PA_QTD],
+      statusGeral: _str(r[COL_PA_STATUSGERAL]),
+      empenho: _str(r[COL_PA_EMPENHO]),
+      statusEmpenho: _str(r[COL_PA_STATUSEMP]),
+      numOF: _str(r[COL_PA_NUMOF]),
+      anoProcesso: _str(r[COL_PA_ANOPROCESSO]),
+      statusOF: _str(r[COL_PA_STATUSOF]),
+      qtdRecebida: r[COL_PA_QTDRECEBIDA],
+      saldoCancelado: r[COL_PA_SALDOCANCELADO],
+      qtdPendencia: r[COL_PA_QTDPENDENCIA],
+      statusEntrega: _str(r[COL_PA_STATUSENTREGA])
+    });
+  }
+  return out;
+}
+
+/**
+ * ✅ 25/11 — leitura SOMENTE-LEITURA: snapshot das colunas que o reparo altera.
+ * Usado para backup/rollback antes de aplicar reparo em massa.
+ */
+function snapshotProcessos(inicio, fim, token) {
+  if (!exigirLeitura(token).ok) return { erro: 'sem permissão' };
+  var sh = _ssSigas().getSheetByName(ABA_BDPROCESSOS);
+  if (!sh) return { erro: 'aba BDPROCESSOS não encontrada' };
+  var d = sh.getDataRange().getValues();
+  var ini = Math.max(2, Number(inicio) || 2);
+  var f = Math.min(d.length, Number(fim) || d.length);
+  var out = [];
+  for (var i = ini; i <= f; i++) {
+    var r = d[i - 1];
+    out.push([
+      i,
+      _str(r[COL_PA_CODUNICO]),
+      r[COL_PA_QTDRECEBIDA],
+      r[COL_PA_SALDOCANCELADO],
+      r[COL_PA_QTDPENDENCIA],
+      _str(r[COL_PA_STATUSENTREGA]),
+      _str(r[COL_PA_NUMOF])
+    ]);
+  }
+  return { inicio: ini, fim: f, totalLinhas: d.length, linhas: out };
+}
+
+/**
+ * ✅ 25/11 — leitura SOMENTE-LEITURA: testa se a coluna SALDO CANCELADO está
+ * alinhada ao próprio código. Para linhas com saldo > 0 e status ENTREGUE a
+ * identidade é saldo = QTD solicitada − recebido real (soma de BDCAD-REC).
+ * Compara também com a identidade da LINHA SEGUINTE (hipótese de deslocamento).
+ */
+function diagnosticoSaldoProcessos(token) {
+  if (!exigirLeitura(token).ok) return { erro: 'sem permissão' };
+  var shR = _ssSigas().getSheetByName(ABA_BDCAD_REC);
+  var shP = _ssSigas().getSheetByName(ABA_BDPROCESSOS);
+  if (!shR || !shP) return { erro: 'abas não encontradas' };
+  var somas = {};
+  var dR = shR.getDataRange().getValues();
+  for (var i = 1; i < dR.length; i++) {
+    var c = _codKey(dR[i][COL_REC_CODIGO]);
+    if (c) somas[c] = (somas[c] || 0) + _parseQtdSeguro(dR[i][COL_REC_QTD]);
+  }
+  var d = shP.getDataRange().getValues();
+  var res = {
+    comSaldo: 0, bateProprio: 0, bateProxima: 0, bateNenhum: 0,
+    dentroFaixa: 0, dentroBateProprio: 0, dentroBateProxima: 0, dentroBateNenhum: 0,
+    amostras: []
+  };
+  for (var j = 1; j < d.length; j++) {
+    var row = d[j];
+    var saldo = _parseQtdSeguro(row[COL_PA_SALDOCANCELADO]);
+    if (saldo <= 0) continue;
+    var cod = _codKey(row[COL_PA_CODUNICO]);
+    if (!cod) continue;
+    var qtd = _parseQtdSeguro(row[COL_PA_QTD]);
+    var recProprio = (cod in somas) ? somas[cod] : null;
+    var esperadoProprio = (recProprio === null) ? null : qtd - recProprio;
+    var proxCod = '';
+    var proxIdx = -1;
+    for (var k = j + 1; k < d.length; k++) {
+      var ck = _codKey(d[k][COL_PA_CODUNICO]);
+      if (ck) { proxCod = ck; proxIdx = k; break; }
+    }
+    var esperadoProx = null;
+    if (proxIdx >= 0 && (proxCod in somas)) {
+      var qtdProx = _parseQtdSeguro(d[proxIdx][COL_PA_QTD]);
+      esperadoProx = qtdProx - somas[proxCod];
+    }
+    res.comSaldo++;
+    var dentro = (j + 1) >= 1764 && (j + 1) <= 3190;
+    if (dentro) res.dentroFaixa++;
+    var bateP = (esperadoProprio !== null && saldo === esperadoProprio);
+    var bateX = (esperadoProx !== null && saldo === esperadoProx);
+    if (bateP) { res.bateProprio++; if (dentro) res.dentroBateProprio++; }
+    else if (bateX) { res.bateProxima++; if (dentro) res.dentroBateProxima++; }
+    else { res.bateNenhum++; if (dentro) res.dentroBateNenhum++; }
+    if (res.amostras.length < 25) {
+      res.amostras.push({
+        linha: j + 1, codigo: cod, saldo: saldo, qtd: qtd,
+        recProprio: recProprio, esperadoProprio: esperadoProprio,
+        codProximo: proxCod, esperadoProximo: esperadoProx,
+        status: _str(row[COL_PA_STATUSENTREGA]), dentro: dentro
+      });
+    }
+  }
+  return res;
+}
+
+/**
+ * ✅ 25/11 — REALINHAMENTO do bloco de recebimento de BDPROCESSOS.
+ *
+ * O bloco NUM OF / QTD RECEBIDA / SALDO CANCELADO / QTD PENDÊNCIA / STATUS
+ * ENTREGA ficou uma linha ACIMA do Código Único (valores pertencem ao código da
+ * linha seguinte). Esta função desloca os valores UMA linha para baixo:
+ *   valor da linha N  →  linha N+1     (N de `inicio` até `fim`)
+ * As colunas alinhadas (código, codLic, item, descrição, QTD solicitada,
+ * fornecedor, processo, empenho) NÃO são tocadas.
+ *
+ * Simula por padrão (`somenteSimular !== false`). Devolve objeto com resumo e
+ * amostras antes/depois para revisão.
+ *
+ * @param {boolean} somenteSimular false para gravar de verdade
+ * @param {string} token token de sessão ADMIN
+ * @param {number} inicio linha de ORIGEM inicial (ex.: 1763)
+ * @param {number} fim linha de ORIGEM final (ex.: 3190) — grava até fim+1
+ */
+function realinharRecebimentosBdProcessos(somenteSimular, token, inicio, fim) {
+  var g = exigirAdminManutencao(token || null);
+  if (!g.ok) return { erro: g.mensagem };
+  var simular = (somenteSimular !== false);
+  var sh = _ssSigas().getSheetByName(ABA_BDPROCESSOS);
+  if (!sh) return { erro: 'Aba BDPROCESSOS não encontrada.' };
+  var ini = Number(inicio);
+  var f = Number(fim);
+  if (!(ini >= 2) || !(f > ini)) return { erro: 'Informe inicio/fim válidos (linhas de origem).' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(120000)) return { erro: 'Outro processo em execução. Tente novamente.' };
+  try {
+    var d = sh.getDataRange().getValues();
+    if (f > d.length - 1) return { erro: 'fim além da última linha da aba (' + d.length + ').' };
+    var colOf = [];
+    var colRec = [];
+    var mudou = 0;
+    var comCodigo = 0;
+    var marcos = {};
+    marcos[ini + 1] = true;
+    marcos[ini + 2] = true;
+    marcos[Math.round((ini + f) / 2)] = true;
+    marcos[f] = true;
+    marcos[f + 1] = true;
+    var amostras = [];
+    for (var n = ini; n <= f; n++) {
+      var src = d[n - 1];      // linha n
+      var tgt = d[n];          // linha n + 1
+      var vOf = src[COL_PA_NUMOF];
+      var vRec = src[COL_PA_QTDRECEBIDA];
+      var vSal = src[COL_PA_SALDOCANCELADO];
+      var vPend = src[COL_PA_QTDPENDENCIA];
+      var vSt = src[COL_PA_STATUSENTREGA];
+      colOf.push([vOf]);
+      colRec.push([vRec, vSal, vPend, vSt]);
+      if (_codKey(tgt[COL_PA_CODUNICO])) comCodigo++;
+      var mud = _str(tgt[COL_PA_NUMOF]) !== _str(vOf) ||
+        _str(tgt[COL_PA_QTDRECEBIDA]) !== _str(vRec) ||
+        _str(tgt[COL_PA_SALDOCANCELADO]) !== _str(vSal) ||
+        _str(tgt[COL_PA_QTDPENDENCIA]) !== _str(vPend) ||
+        _str(tgt[COL_PA_STATUSENTREGA]) !== _str(vSt);
+      if (mud) mudou++;
+      if (marcos[n + 1] && amostras.length < 14) {
+        amostras.push({
+          linha: n + 1,
+          codigo: _codKey(tgt[COL_PA_CODUNICO]),
+          qtdSolicitada: tgt[COL_PA_QTD],
+          antes: {
+            of: _str(tgt[COL_PA_NUMOF]),
+            rec: _str(tgt[COL_PA_QTDRECEBIDA]),
+            saldo: _str(tgt[COL_PA_SALDOCANCELADO]),
+            pend: _str(tgt[COL_PA_QTDPENDENCIA]),
+            status: _str(tgt[COL_PA_STATUSENTREGA])
+          },
+          depois: {
+            of: _str(vOf),
+            rec: _str(vRec),
+            saldo: _str(vSal),
+            pend: _str(vPend),
+            status: _str(vSt)
+          }
+        });
+      }
+    }
+    if (!simular) {
+      var qtd = f - ini + 1;
+      sh.getRange(ini + 1, COL_PA_NUMOF + 1, qtd, 1).setValues(colOf);
+      sh.getRange(ini + 1, COL_PA_QTDRECEBIDA + 1, qtd, 4).setValues(colRec);
+    }
+    return {
+      simulado: simular,
+      inicioOrigem: ini,
+      fimOrigem: f,
+      gravadoEm: simular ? null : new Date().toISOString(),
+      linhasDeslocadas: f - ini + 1,
+      linhasComCodigoNoDestino: comCodigo,
+      linhasQueMudam: mudou,
+      amostras: amostras
+    };
+  } catch (e) {
+    return { erro: 'Falha: ' + e.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function diagnosticoOfAbas(token) {
+  if (!exigirLeitura(token).ok) return { erro: 'sem permissão' };
+  var out = {
+    geradoEm: new Date().toISOString(),
+    processos: { totalLinhas: 0, comCodigo: 0, comOF: 0, semOF: 0, casam: 0, divergem: 0, deslocadaProximaLinha: 0, codigoInvalido: 0, faixasDeslocadas: [], amostras: [] },
+    bdcad: { totalLinhas: 0, comOF: 0, semOF: 0, casam: 0, divergem: 0, codigoInvalido: 0, amostras: [] },
+    qtdProcessos: { igualProprio: 0, igualProxima: 0, igualNenhum: 0, semRecebimento: 0 }
+  };
+
+  // ---- BDCAD-REC: soma por código + checagem da OF ----
+  var somas = {};
+  var shR = _ssSigas().getSheetByName(ABA_BDCAD_REC);
+  if (shR) {
+    var dR = shR.getDataRange().getValues();
+    var B = out.bdcad;
+    B.totalLinhas = Math.max(0, dR.length - 1);
+    for (var m = 1; m < dR.length; m++) {
+      var codR = _codKey(dR[m][COL_REC_CODIGO]);
+      if (codR) somas[codR] = (somas[codR] || 0) + _parseQtdSeguro(dR[m][COL_REC_QTD]);
+      var espR = _ofEsperadaDoCodigo(codR);
+      if (!espR) { if (codR) B.codigoInvalido++; continue; }
+      var ofR = _ofNormalizada(dR[m][COL_REC_OF]);
+      if (!ofR) { B.semOF++; continue; }
+      B.comOF++;
+      if (ofR === espR) { B.casam++; continue; }
+      B.divergem++;
+      if (B.amostras.length < 30) {
+        B.amostras.push({ linha: m + 1, codigo: codR, ofGravada: _str(dR[m][COL_REC_OF]), ofEsperada: espR, qtd: dR[m][COL_REC_QTD] });
+      }
+    }
+  }
+
+  // ---- BDPROCESSOS: OF esperada × OF gravada + deslocamento de QTD ----
+  var shP = _ssSigas().getSheetByName(ABA_BDPROCESSOS);
+  if (shP) {
+    var dP = shP.getDataRange().getValues();
+    var P = out.processos, Q = out.qtdProcessos;
+    P.totalLinhas = Math.max(0, dP.length - 1);
+    var faixas = [];
+    var faixaAberta = null;
+    for (var i = 1; i < dP.length; i++) {
+      var cod = _codKey(dP[i][COL_PA_CODUNICO]);
+      // comparação de QTD: valor da linha × soma do próprio código × soma do próximo código
+      if (cod) {
+        var qtdCur = _parseQtdSeguro(dP[i][COL_PA_QTDRECEBIDA]);
+        var somaProp = (cod in somas) ? somas[cod] : null;
+        var codProxQ = '';
+        for (var kq = i + 1; kq < dP.length; kq++) {
+          var cq = _codKey(dP[kq][COL_PA_CODUNICO]);
+          if (cq) { codProxQ = cq; break; }
+        }
+        var somaProx = codProxQ && (codProxQ in somas) ? somas[codProxQ] : null;
+        if (somaProp === null && somaProx === null) Q.semRecebimento++;
+        else if (somaProp !== null && qtdCur === somaProp) Q.igualProprio++;
+        else if (somaProx !== null && qtdCur === somaProx) Q.igualProxima++;
+        else Q.igualNenhum++;
+      }
+      if (!cod) continue;
+      P.comCodigo++;
+      var esp = _ofEsperadaDoCodigo(cod);
+      if (!esp) { P.codigoInvalido++; continue; }
+      var ofn = _ofNormalizada(dP[i][COL_PA_NUMOF]);
+      if (!ofn) { P.semOF++; continue; }
+      P.comOF++;
+      if (ofn === esp) { P.casam++; continue; }
+      P.divergem++;
+      var proxEsp = '';
+      for (var k = i + 1; k < dP.length && k <= i + 3; k++) {
+        var cNext = _codKey(dP[k][COL_PA_CODUNICO]);
+        if (cNext) { proxEsp = _ofEsperadaDoCodigo(cNext); break; }
+      }
+      var deslocada = !!(proxEsp && ofn === proxEsp);
+      if (!deslocada) continue;
+      P.deslocadaProximaLinha++;
+      if (faixaAberta && i + 1 - faixaAberta[1] <= 2) faixaAberta[1] = i + 1;
+      else { faixaAberta = [i + 1, i + 1]; faixas.push(faixaAberta); }
+      if (P.amostras.length < 25) {
+        P.amostras.push({
+          linha: i + 1, codigo: cod,
+          ofGravada: _str(dP[i][COL_PA_NUMOF]),
+          ofEsperada: esp,
+          ofProximaEsperada: proxEsp,
+          qtdRecebida: dP[i][COL_PA_QTDRECEBIDA]
+        });
+      }
+    }
+    P.faixasDeslocadas = faixas;
+  }
+  return out;
+}
+
 function getDadosOfRecebimento(numOF, token) {
   if (!exigirLeitura(token).ok) return null;
   var rows = listarRecebimentos(token).filter(function(r) { return r.numOF === numOF; });

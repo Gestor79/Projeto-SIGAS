@@ -105,25 +105,136 @@ Padrões observados nas amostras:
    RECEBIMENTO EXCEDENDO O SOLICITADO" vs 100/0/ENTREGUE); linha 1154
    (`0042462024`: 106/-100 vs 6/0).
 
-### ⚠️ PONTO EXATO DE RETOMADA (amanhã)
+### ✅ DESLOCAMENTO CONFIRMADO — a falha é em BDPROCESSOS, não em BDCAD-REC (25/11)
 
-**NÃO aplicar nenhum reparo ainda.** Nada foi gravado em dados ou código.
+Funções de leitura criadas (SOMENTE LEITURA, nada gravado) em `mdlicitados.js`:
+`listarLancamentosBDCAD(codigo, token)`, `listarContextoBDCAD(codigo, token, antes, depois)`,
+`lerLinhasBdProcessos(linhas, token)` e `diagnosticoOfAbas(token)` (+ helpers
+`_linhaBdcadRec`, `_ofEsperadaDoCodigo`, `_ofNormalizada`). Chamadas via bridge
+(`C:\Users\S M S\AppData\Local\Temp\opencode\sigas-shots\call-app.mjs <funcao> '<json>'`).
+**O `google.script.run` só conhece funções novas depois de recarregar o `/dev`**
+(o script `call-app.mjs` já faz isso sozinho).
 
-**Primeira tarefa de amanhã (autorizada pelo proprietário):** criar uma
-**função de leitura SOMENTE-LEITURA** em `mdlicitados.js` que, dado um Código
-Único, liste os lançamentos de BDCAD-REC (linha, código, qtd, NF, data etc.).
-Objetivo: confirmar ou descartar o deslocamento de Código Único (padrão 2 acima)
-antes de qualquer reparo.
+**BDCAD-REC está íntegro.** O Código Único codifica a OF: 4 primeiros dígitos +
+lote/item + ano (ex.: `0397112026` = OF 0397, item 11, 2026). Conferindo a coluna
+OF contra o próprio código:
 
-- Sem gravar nada, sem promover versão de produção.
-- Depois de confirmado: simular por código (`reparoGeralBdProcessosV2(true,
-  token, [codigos])`) e aplicar em lotes pequenos, com autorização explícita.
-- Para casos CANCELADO: `cancelarSaldoPendenteBdProcessos(true, token, [codigos])`.
+| Aba | Lançamentos/linhas | OF confere | OF divergente |
+|---|---|---|---|
+| BDCAD-REC | 3.201 (3.199 com OF) | **3.191 (99,75%)** | 8 |
+| BDPROCESSOS | 3.992 (2.857 com código) | 1.906 | **817** |
 
-Arquivos de trabalho úteis em
-`C:\Users\S M S\AppData\Local\Temp\opencode\sigas-shots\`:
-`diag-app.mjs` (diagnóstico pelo bridge do app), `diag-compare.mjs` (agrupa
-divergências por campo), `sim-reparo.mjs` (simulações), `verify-fase4-*.mjs`.
+As 8 divergências do BDCAD-REC são inofensivas: 4 sem zero à esquerda
+(`449/2024` vs `0449/2024`) e 4 com ano de emissão anterior
+(`0346/2023`, `0601/2023`, `0006/2025`, `0354/2025`, `0301/2025`) — OF emitida no
+ano anterior, legítimo.
+
+**Em BDPROCESSOS, 793 das 817 divergências (97%) são a OF da linha SEGUINTE** →
+deslocamento de uma linha. Faixas de linhas afetadas: **1764 → 3190**
+(~140 blocos; `faixasDeslocadas` em `call-diagnosticoOfAbas.json`).
+
+Colunas deslocadas (valor da linha N pertence ao código da linha N+1):
+`NUM OF` (19), `QTD RECEBIDA` (25), `SALDO CANCELADO` (26), `QTD PENDÊNCIA` (27),
+`STATUS ENTREGA` (28).
+
+Provas:
+- Linha 3186 (sem código) carrega `6000` → pertence a `055132026` (linha 3187).
+- Linha 3188 (`0550222026`) tem OF `0552/2026` → OF de `055212026` (linha 3189).
+- Linha 1764 (`0455292025`) tem QTD RECEBIDA `100` = QTD SOLICITADA da linha 1765.
+- 933 linhas têm QTD RECEBIDA igual à soma do **código seguinte**; 1.651 igual à
+  soma do próprio código; 198 não casam com nenhum.
+
+Colunas **NÃO** deslocadas (conferem com o código): Código Único, codLic, Item,
+Descrição, QTD Solicitada, Fornecedor, Processo, Empenho. Verificado pelo item
+embutido no código e pelo sufixo de item do `codLic`.
+
+**Consequência:** a regra (que soma BDCAD-REC por Código Único) está CERTA. O
+reparo existente recomputa QTD RECEBIDA/PENDÊNCIA/STATUS a partir do código, então
+é seguro e corrige o deslocamento — mas **não** toca em `NUM OF`
+(`shProc.getRange(2, COL_PA_QTDRECEBIDA + 1, n, 4)`), que continuaria errado em
+793 linhas (afeta o "sem OF"/cor dos cards).
+
+Simulação do reparo completo (25/11, somente leitura):
+`reparoGeralBdProcessosV2(true, token, null)` → **1081 linha(s) afetada(s)**.
+
+### ⚠️ DECISÕES PENDENTES (proprietário)
+
+1. Aplicar `reparoGeralBdProcessosV2(false, token, null)` — 1.081 linhas.
+2. Criar reparo específico de `NUM OF` (copiar a OF do lançamento em BDCAD-REC
+   para a linha do código), simulando antes — corrige as 793.
+3. 131 linhas sem OF e as 8 OFs "estranhas" do BDCAD-REC: deixar como estão.
+
+### 🔎 REFINAMENTO (25/11, tarde) — o reparo sozinho NÃO pode ser aplicado
+
+Teste do SALDO (`diagnosticoSaldoProcessos`): para linha ENTREGUE a identidade é
+`saldo = QTD solicitada − recebido real`. Resultado:
+
+| Onde | Linhas com saldo>0 | saldo do próprio código | saldo do código seguinte |
+|---|---|---|---|
+| Fora de 1764–3190 | 335 | **333** | 1 |
+| Dentro de 1764–3190 | 177 | 3 | **174 (98%)** |
+
+Ou seja: **SALDO CANCELADO também está uma linha acima do código**. As 198 linhas
+da faixa com saldo>0 são TODAS `ENTREGUE`, então o valor é derivável
+(`qtd − recebido`).
+
+Conferência manual (com os valores da planilha, não do BDCAD):
+
+| Linha | código | qtd | rec (célula) | saldo (célula) | conta |
+|---|---|---|---|---|---|
+| 1783 | 043042025 | 30 | 62580 | 1316 | `qtd(1784) 63896 − rec 62580 = 1316` ✓ |
+| 1784 | 044412025 | 63896 | 89985 | 15 | `qtd(1785) 90000 − rec 89985 = 15` ✓ |
+| 1945 | 0550102025 | 1000 | 1444940 | 60 | `qtd(1946) 1445000 − 1444940 = 60` ✓ |
+| 2481 | 0082212026 | 15000 | 741000 | 235 | `qtd(2482) 741235 − 741000 = 235` ✓ |
+| 2643 | 017852026 | 3500 | 14500 | 60 | `qtd(2644) 14560 − 14500 = 60` ✓ |
+| 3030 | (sem código) | 212000 | 129990 | 10 | `qtd(3031) 130000 − 129990 = 10` ✓ |
+
+Colunas alinhadas ao código (confirmado por item/codLic): Código Único, codLic,
+Item, Descrição, **QTD solicitada**, Fornecedor, Processo, Empenho.
+
+Conclusão: o bloco **NUM OF / QTD RECEBIDA / SALDO CANCELADO / QTD PENDÊNCIA /
+STATUS ENTREGA** das linhas **1763 → ~3191** está deslocado **uma linha acima**
+(os valores pertencem ao código da linha de baixo). Os valores em si estão
+certos — só estão na linha errada.
+
+**Por isso `reparoGeralBdProcessosV2` não pode ser aplicado sozinho:** ele usa
+`saldo` da própria linha; com o saldo deslocado, gravaria PENDÊNCIA/STATUS
+errados em ~198 linhas. O correto é **realinhar (deslocar o bloco uma linha para
+baixo)** e só então recalcular.
+
+Achados adicionais:
+- A linha **1763** está com colunas deslocadas horizontalmente (ccusto contém
+  `16/05/2026`, item contém `MÉDIA`, codLic em `codigoUnico`…), sinal de colagem
+  mal feita na origem. É exatamente onde o deslocamento vertical começa.
+- O fim da faixa (3186→3192) tem linhas em preenchimento manual (código vazio,
+  status/OF vazios), então o limite inferior do realinhamento precisa ser
+  confirmado visualmente.
+- 1.071 das 1.079 linhas divergentes estão DENTRO da faixa; só 8 fora.
+
+### ✅ EXECUTADO (25/11, autorizado) — realinhamento + reparo
+
+1. `realinharRecebimentosBdProcessos(false, token, 1763, 3190)`:
+   `linhasDeslocadas: 1428 · linhasQueMudam: 1241 · comCódigo: 1217`.
+2. Verificação intermediária (`diagnosticoOfAbas`): OF casam **1.906 → 2.813**,
+   divergem **817 → 24**, `deslocada` **793 → 0**, `semOF` 131 → 17.
+   QTD: `igualProprio` 1.651 → 2.692, `igualProxima` 933 → 1.
+3. `reparoGeralBdProcessosV2(false, token, null)` → **30 linhas afetadas**.
+4. D1 `proc_agreg` → **OK** ("100% coerentes com _pendStatusSaldo + trava").
+5. `proc_regras` continua com 3 pontos: 7 CANCELADO c/ recebimento, 29 cancelado
+   sem empenho marcado, 3 empenho CANCELADO com status comum → próxima decisão
+   (usar `cancelarSaldoPendenteBdProcessos` exige lista de códigos).
+
+Pendências de dados (menores, sem afetar a regra):
+- 24 linhas com OF divergente fora da faixa (suspeita: código sem zero à
+  esquerda, ex. `504242026` em vez de `0504242026`).
+- 17 linhas sem OF.
+- Linha **1763** com colunas trocadas na horizontal (colagem) — corrigir à mão.
+- 8 OFs "estranhas" em BDCAD-REC (ano anterior / sem zero à esquerda).
+
+Snapshot completo das colunas (backup/rollback):
+`C:\Users\S M S\AppData\Local\Temp\opencode\snapshot-bdprocessos-2026-11-25.json`
+(3.991 linhas × [linha, código, rec, saldo, pend, status, OF]).
+
 
 Rollback de qualquer lote: `git revert` do commit, nunca `reset --hard`.
 

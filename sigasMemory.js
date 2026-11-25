@@ -25,6 +25,38 @@
 //   única e serve aos dois caminhos (pré-carga em lote @579 e clique por OF).
 // - Antes: pendência decrescente, zero por último (checkpoint 19/11, UX-2).
 //
+// ### ✅ DADOS 25/11 — deslocamento de uma linha em BDPROCESSOS (RESOLVIDO)
+//
+// > O D1 `proc_agreg` estava com **1.079 divergências**. A causa NÃO era o
+// > BDCAD-REC (que está íntegro: OF × código confere em 3.191 de 3.199
+// > lançamentos). Era **BDPROCESSOS**: o bloco `NUM OF / QTD RECEBIDA /
+// > SALDO CANCELADO / QTD PENDÊNCIA / STATUS ENTREGA` das linhas **1763–3190**
+// > estava **uma linha acima** do Código Único (valores pertenciam ao código da
+// > linha seguinte). As colunas de identidade (código, codLic, item, descrição,
+// > **QTD solicitada**, fornecedor, processo, empenho) estavam corretas.
+// >
+// > **Como detectar** (funções novas, todas SOMENTE-LEITURA em `mdlicitados.js`):
+// > `listarLancamentosBDCAD(codigo, token)`, `listarContextoBDCAD`,
+// > `lerLinhasBdProcessos(linhas, token)`, `diagnosticoOfAbas(token)` e
+// > `diagnosticoSaldoProcessos(token)`. O Código Único codifica a OF
+// > (`4 primeiros dígitos + item + ano`), então dá para auditar OF × código.
+// >
+// > **Correção aplicada** (autorizada pelo proprietário em 25/11):
+// > 1. `realinharRecebimentosBdProcessos(false, token, 1763, 3190)` — nova função
+// >    que desloca o bloco uma linha para baixo (1.428 linhas, 1.241 mudaram).
+// >    Exige ADMIN + LockService, simula por padrão e devolve amostras antes/depois.
+// > 2. `reparoGeralBdProcessosV2(false, token, null)` — 30 linhas ajustadas.
+// >
+// > **Resultado:** `proc_agreg` **OK** (100% coerente). OF: 817 divergentes → 24
+// > (todas fora da faixa, provavelmente códigos sem zero à esquerda). `deslocada`
+// > 793 → 0. Backup pré-alteração (rollback exato):
+// > `C:\Users\S M S\AppData\Local\Temp\opencode\snapshot-bdprocessos-2026-11-25.json`.
+// >
+// > **Lição:** ao investigar divergência de agregados, comparar primeiro a OF
+// > gravada com a OF embutida no Código Único — detecta deslocamento de linha em
+// > segundos, sem tocar em dados. E nunca aplicar reparo em massa antes de checar
+// > se `SALDO CANCELADO` está alinhado (o reparo usa o saldo da própria linha).
+//
 // ### 🛑 RETOMADA 25/11 — verificação de dados brutos (PONTO EXATO)
 //
 // > Fase 4 concluída e sincronizada (18/18). O proprietário atualizou
