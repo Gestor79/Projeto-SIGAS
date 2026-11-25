@@ -57,6 +57,31 @@
 // > segundos, sem tocar em dados. E nunca aplicar reparo em massa antes de checar
 // > se `SALDO CANCELADO` está alinhado (o reparo usa o saldo da própria linha).
 //
+// ### ⚡ P0-2C — modal de edição de Licitações abre em ~23 ms (25/11)
+//
+// > Sintoma relatado: clicar em **Editar** em Licitações levava 3–6 s e o acordeão
+// > da linha expandia junto. Medição remota (`/dev`): acordeão em 189 ms e modal
+// > em 11,6–13,5 s.
+// >
+// > **Causa 1 (acordeão):** o `<tr class="lic-linha">` tem `onclick` e os botões
+// > ficam dentro dele — o clique borbulhava. `_licPreencher...` recebe `event` e
+// > ignora cliques em `button, a, input, select, textarea, label, .select2-container`.
+// > Bloqueá-lo sozinho **não** mudou o tempo do modal: era efeito colateral.
+// >
+// > **Causa 2 (servidor):** `buscarLicitacaoPorId` fazia `getDataRange()` em
+// > BDLICITAÇÕES (~53 mil células) + `_somaProcessosPorCodLic()` (~36 mil) para 1 ID.
+// > Agora lê só a coluna A para localizar a linha, depois só a linha (21 células),
+// > e `_somaProcessosPorCodLicUnico` lê 2 colunas (CODLIC + QTD). 9,5 s → ~6,1 s.
+// >
+// > **Causa 3 (gargalo real):** `_licPreencherSelect` usava `innerHTML +=` no loop
+// > com **1.173 descrições** → O(n²), ~4,5 s. Passou a montar array e gravar 1×.
+// >
+// > **UX otimista:** `abrirModalLicEditar` preenche na hora com `licAllRows` e
+// > confirma em segundo plano; `_licCapturarFormularioEditar` preserva o que o
+// > usuário digitou nesse intervalo. Assinatura e guards inalterados.
+// >
+// > **Medido no `/dev`:** modal **23 ms** (antes 11,6–13,5 s), acordeão **0**.
+//
 // ### ✅ P0-2B — bootstrap único nas 4 telas com sessão (25/11/2026)
 //
 // > Extensão controlada do P0-2 (que havia fechado só o `menuPrincipal.html` com

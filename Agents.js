@@ -406,6 +406,13 @@
 //   (colunas 0–57 ⇒ faixa 58/59, ~1,7 %; cache 5 min nunca acerta: payload
 //   1.455.884 B > 100.000 B do `_cacheSet`) — código revertido. Rollback =
 //   `versionNumber` **569** (ou 567, conteúdo validado anterior).
+// - 25/11 (P0-2C): `buscarLicitacaoPorId` passa a leitura estreita (coluna A →
+//   linha → 21 células) e `_somaProcessosPorCodLicUnico` (2 colunas). No
+//   frontend, `_licPreencherSelect` monta o HTML uma vez (era `innerHTML +=`
+//   em loop com 1.173 descrições ≈ 4,5 s) e `abrirModalLicEditar` usa abertura
+//   otimista com `licAllRows` + confirmação em segundo plano preservando a
+//   digitação. `_licPreencher...` ignora cliques em button/a/input no `<tr>`:
+//   Editar não expande mais o acordeão. Modal: 11–13 s → ~23 ms medidos no /dev.
 // - 25/11 (P0-2B): `obterBootstrapTela(token, pagina)` em `config.js` estende o
 //   `_bootstrapApp` do P0-2 (que permanece fechado) às 4 telas com sessão:
 //   `menuPrincipal`, `moduloFornecedores`, `moduloUsuarios`, `moduloLicitados`.

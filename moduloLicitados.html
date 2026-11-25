@@ -6386,10 +6386,13 @@ function _licPreencherSelect(id, valores, placeholder, valorAtual) {
   var el = document.getElementById(id);
   if (!el) return;
   var atual = (valorAtual != null) ? valorAtual : el.value;
-  el.innerHTML = '<option value="">' + esc(placeholder || 'Todos') + '</option>';
+  // ⚡ P0-2C: antes era `el.innerHTML +=` dentro do loop — O(n²) com 1.173
+  // descrições (~4,5 s no modal). Monta um array e grava uma única vez.
+  var html = ['<option value="">' + esc(placeholder || 'Todos') + '</option>'];
   (valores || []).forEach(function (v) {
-    el.innerHTML += '<option value="' + esc(v) + '"' + (String(v) === String(atual) ? ' selected' : '') + '>' + esc(v) + '</option>';
+    html.push('<option value="' + esc(v) + '"' + (String(v) === String(atual) ? ' selected' : '') + '>' + esc(v) + '</option>');
   });
+  el.innerHTML = html.join('');
 }
 
 function _licSelect2(id, valores, placeholder, parent, valorAtual) {
@@ -6709,7 +6712,7 @@ function renderLicitacoes(lista) {
     } else {
       acoes = '<span style="color:#94a3b8;font-weight:600">—</span>';
     }
-    h += '<tr class="lic-linha" onclick="alternarDetalheLic(\'' + escJs(r.id) + '\',\'' + escJs(r.codigo) + '\',' + (Number(r.diasVencer) || 0) + ',' + (Number(r.valorUnitario) || 0) + ',this)" title="Clique para expandir processos, validade e ações">';
+    h += '<tr class="lic-linha" onclick="alternarDetalheLic(\'' + escJs(r.id) + '\',\'' + escJs(r.codigo) + '\',' + (Number(r.diasVencer) || 0) + ',' + (Number(r.valorUnitario) || 0) + ',this,event)" title="Clique para expandir processos, validade e ações">';
     h += '<td style="font-weight:700">' + esc(r.ata) + '</td>';        // Ata
     h += '<td>' + esc(r.pregao) + '</td>';                              // Pregão
     h += '<td>' + linkHtml + '</td>';                                  // Link
@@ -6757,7 +6760,12 @@ function irParaPaginaLic(p) {
 }
 
 /* ⚡ L3/L4 — expansão da linha (acordeão) + cards de processo/validade */
-function alternarDetalheLic(id, codigo, diasVencer, valorUnitario, tr) {
+function alternarDetalheLic(id, codigo, diasVencer, valorUnitario, tr, ev) {
+  // ⚡ P0-2C: cliques nos botões de ação/link DENTRO da linha não devem
+  // expandir o acordeão (antes borbulhavam e disparavam carregarProcessosLic).
+  var tgt = (ev && ev.target) ? ev.target :
+    ((typeof window !== 'undefined' && window.event) ? window.event.target : null);
+  if (tgt && tgt.closest && tgt.closest('button, a, input, select, textarea, label, .select2-container')) return;
   var atual = document.getElementById('licDetalheAtual');
   var antiga = document.getElementById('licLinhaAtiva');
   if (antiga) antiga.classList.remove('lic-linha-ativa');
@@ -7117,39 +7125,84 @@ function confirmarAtaFront() {
 
 function abrirModalLicEditar(id) {
   if (!podeEditar()) { exibirMsg('Perfil CONVIDADO: somente leitura.', 'warning'); return; }
-  google.script.run.withSuccessHandler(function (r) {
-    if (!r || !r.sucesso || !r.dados) { exibirMsg((r && r.mensagem) || 'Item não encontrado.', 'error'); return; }
-    var d = r.dados;
-    document.getElementById('licEditId').value = d.id;
-    document.getElementById('licEditAta').value = d.ata;
-    document.getElementById('licEditLote').value = d.loteItem;
-    document.getElementById('licEditValidade').value = d.validade;
-    document.getElementById('licEditPregao').value = d.pregao;
-    document.getElementById('licEditPrazo').value = String(d.prazoEntrega || '').replace(/[^\d]/g, '') || '15';
-    document.getElementById('licEditDescricao').value = d.descricao;
-    document.getElementById('licEditClassificacao').value = d.classificacao;
-    document.getElementById('licEditAnvisa').value = d.anvisa;
-    document.getElementById('licEditMarca').value = d.marca;
-    document.getElementById('licEditVUn').value = d.valorUnitario != null ? String(d.valorUnitario).replace('.', ',') : '';
-    document.getElementById('licEditQtd').value = d.qtdLicitada != null ? String(d.qtdLicitada) : '';
-    document.getElementById('licEditTotal').value = formatarMoedaBR(d.valorTotal);
-    document.getElementById('licEditLink').value = d.link || '';
-    var sits = ((licOpcoes && licOpcoes.situacoes) || ['VÁLIDA', 'CANCELADA', 'VALIDA(P)']).slice();
-    if (d.situacao && sits.indexOf(d.situacao) === -1) sits.push(d.situacao);
-    _licPreencherSelect('licEditSituacao', sits, 'Selecione...', d.situacao);
-    _licPreencherSelect('licEditConsumidor', ((licOpcoes && licOpcoes.consumidores) || ['CTSMC', 'S. BUCAL']).slice(), 'Selecione...', d.consumidor);
-    _licPreencherSelect('licEditCota', ((licOpcoes && licOpcoes.cotas) || ['PRINCIPAL', 'EXCLUSIVA', 'RESERVADA']).slice(), 'Selecione...', d.cota);
-    _licPreencherSelect('licEditDescricao', _licDescricoes(), 'Selecione...', d.descricao);
-    var forn = jQuery('#licEditFornecedor');
-    if (forn.data('select2')) forn.select2('destroy');
-    var fornecedores = {};
-    ((licOpcoes && licOpcoes.fornecedores) || []).forEach(function (f) { if (f) fornecedores[f] = 1; });
-    _licValoresUnicos('fornecedor').forEach(function (f) { fornecedores[f] = 1; });
-    _licSelect2('licEditFornecedor', Object.keys(fornecedores).sort(), 'Selecione o fornecedor', '#modalLicEditar', d.fornecedor);
+  var pre = null;
+  for (var k = 0; k < (licAllRows || []).length; k++) {
+    if (String(licAllRows[k].id) === String(id)) { pre = licAllRows[k]; break; }
+  }
+  var snap = null;
+  if (pre) {
+    // ⚡ P0-2C: abertura OTIMISTA — a linha já está em memória; o modal aparece
+    // na hora e a chamada ao servidor só confirma/ajusta em segundo plano.
+    _licPreencherFormularioEditar(pre);
+    snap = _licCapturarFormularioEditar();
     document.getElementById('modalLicEditar').classList.add('active');
+  }
+  google.script.run.withSuccessHandler(function (r) {
+    if (!r || !r.sucesso || !r.dados) {
+      // Com dados locais o modal já está preenchido: só avisa e mantém aberto.
+      if (pre) { exibirMsg((r && r.mensagem) || 'Confirmação indisponível; exibindo dados locais.', 'warning'); return; }
+      exibirMsg((r && r.mensagem) || 'Item não encontrado.', 'error');
+      return;
+    }
+    var d = r.dados;
+    // Só repinta se o modal ainda estiver aberto (usuário pode ter cancelado).
+    if (pre && !document.getElementById('modalLicEditar').classList.contains('active')) return;
+    var atual = snap ? _licCapturarFormularioEditar() : null;
+    _licPreencherFormularioEditar(d);
+    // Preserva o que o usuário digitou enquanto a confirmação vinha do servidor.
+    if (atual) {
+      Object.keys(atual).forEach(function (k) {
+        if (atual[k] !== snap[k]) {
+          var el = document.getElementById(k);
+          if (el) el.value = atual[k];
+        }
+      });
+    }
   }).withFailureHandler(function (e) {
-    exibirMsg('Erro ao buscar item: ' + e.message, 'error');
+    if (!pre) exibirMsg('Erro ao buscar item: ' + e.message, 'error');
   }).buscarLicitacaoPorId(id, tokenAtual);
+}
+
+/** Snapshot dos campos do modal — usado para não sobrescrever digitação do usuário. */
+function _licCapturarFormularioEditar() {
+  var ids = ['licEditId', 'licEditAta', 'licEditLote', 'licEditValidade', 'licEditPregao',
+    'licEditPrazo', 'licEditDescricao', 'licEditClassificacao', 'licEditAnvisa', 'licEditMarca',
+    'licEditVUn', 'licEditQtd', 'licEditTotal', 'licEditLink', 'licEditSituacao',
+    'licEditConsumidor', 'licEditCota', 'licEditFornecedor'];
+  var out = {};
+  ids.forEach(function (id) { var el = document.getElementById(id); out[id] = el ? el.value : ''; });
+  return out;
+}
+
+/** Preenche os campos do modal de edição a partir de um objeto de licitação. */
+function _licPreencherFormularioEditar(d) {
+  document.getElementById('licEditId').value = d.id;
+  document.getElementById('licEditAta').value = d.ata || '';
+  document.getElementById('licEditLote').value = d.loteItem || '';
+  document.getElementById('licEditValidade').value = d.validade || '';
+  document.getElementById('licEditPregao').value = d.pregao || '';
+  document.getElementById('licEditPrazo').value = String(d.prazoEntrega || '').replace(/[^\d]/g, '') || '15';
+  document.getElementById('licEditDescricao').value = d.descricao || '';
+  document.getElementById('licEditClassificacao').value = d.classificacao || '';
+  document.getElementById('licEditAnvisa').value = d.anvisa || '';
+  document.getElementById('licEditMarca').value = d.marca || '';
+  document.getElementById('licEditVUn').value = d.valorUnitario != null ? String(d.valorUnitario).replace('.', ',') : '';
+  document.getElementById('licEditQtd').value = d.qtdLicitada != null ? String(d.qtdLicitada) : '';
+  document.getElementById('licEditTotal').value = formatarMoedaBR(d.valorTotal);
+  document.getElementById('licEditLink').value = d.link || '';
+  var sits = ((licOpcoes && licOpcoes.situacoes) || ['VÁLIDA', 'CANCELADA', 'VALIDA(P)']).slice();
+  if (d.situacao && sits.indexOf(d.situacao) === -1) sits.push(d.situacao);
+  _licPreencherSelect('licEditSituacao', sits, 'Selecione...', d.situacao);
+  _licPreencherSelect('licEditConsumidor', ((licOpcoes && licOpcoes.consumidores) || ['CTSMC', 'S. BUCAL']).slice(), 'Selecione...', d.consumidor);
+  _licPreencherSelect('licEditCota', ((licOpcoes && licOpcoes.cotas) || ['PRINCIPAL', 'EXCLUSIVA', 'RESERVADA']).slice(), 'Selecione...', d.cota);
+  _licPreencherSelect('licEditDescricao', _licDescricoes(), 'Selecione...', d.descricao);
+  var forn = jQuery('#licEditFornecedor');
+  if (forn.data('select2')) forn.select2('destroy');
+  var fornecedores = {};
+  ((licOpcoes && licOpcoes.fornecedores) || []).forEach(function (f) { if (f) fornecedores[f] = 1; });
+  _licValoresUnicos('fornecedor').forEach(function (f) { fornecedores[f] = 1; });
+  if (d.fornecedor) fornecedores[d.fornecedor] = 1;
+  _licSelect2('licEditFornecedor', Object.keys(fornecedores).sort(), 'Selecione o fornecedor', '#modalLicEditar', d.fornecedor);
 }
 
 function fecharModalLicEditar() {

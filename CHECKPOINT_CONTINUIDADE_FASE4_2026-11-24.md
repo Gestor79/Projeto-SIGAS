@@ -211,6 +211,18 @@ Achados adicionais:
   confirmado visualmente.
 - 1.071 das 1.079 linhas divergentes estão DENTRO da faixa; só 8 fora.
 
+### ⚡ P0-2C — modal de edição de Licitações (25/11)
+
+- Clique em Editar abria o acordeão da linha (borbulhamento do `<tr onclick>`):
+  `alternarDetalheLic(...,event)` agora ignora cliques em `button/a/input/select`.
+- `buscarLicitacaoPorId`: leitura estreita (coluna A → linha → 21 células) e
+  `_somaProcessosPorCodLicUnico` (2 colunas). Antes: ~53 mil + ~36 mil células.
+- `_licPreencherSelect`: monta array + `innerHTML` uma vez (era `+=` no loop,
+  O(n²) com 1.173 descrições ≈ 4,5 s).
+- Abertura otimista com `licAllRows`; confirmação em segundo plano preserva a
+  digitação do usuário (`_licCapturarFormularioEditar`).
+- **Medido no /dev:** modal 11,6–13,5 s → **23 ms**; acordeão não abre mais.
+
 ### ✅ P0-2B — bootstrap único nas 4 telas com sessão (25/11)
 
 - **Escopo autorizado pelo proprietário** após conflito resolvido: P0-2 estava

@@ -2963,50 +2963,79 @@ function listarLicitacoes(token) {
   }
 }
 
-/** Busca um item da BDLICITAÇÕES por ID. */
+/**
+ * ⚡ P0-2C — soma de QTD em BDPROCESSOS para UM único CODLIC.
+ * Lê só 2 colunas (CODLIC e QTD) em vez do mapa completo de 9 colunas usado
+ * por `listarLicitacoes`. Usado apenas pela busca de 1 item (modal de edição).
+ */
+function _somaProcessosPorCodLicUnico(codigo) {
+  var alvo = String(codigo == null ? '' : codigo).trim().toUpperCase();
+  if (!alvo) return 0;
+  try {
+    var sh = _ssSigas().getSheetByName(ABA_BDPROCESSOS);
+    if (!sh) return 0;
+    var ultima = sh.getLastRow();
+    if (ultima < 2) return 0;
+    var n = ultima - 1;
+    var cods = sh.getRange(2, COL_PA_CODLIC + 1, n, 1).getValues();
+    var qtds = sh.getRange(2, COL_PA_QTD + 1, n, 1).getValues();
+    var soma = 0;
+    for (var i = 0; i < n; i++) {
+      if (String(cods[i][0] == null ? '' : cods[i][0]).trim().toUpperCase() === alvo) soma += _numBR(qtds[i][0]);
+    }
+    return soma;
+  } catch (e) {
+    return 0;
+  }
+}
+
+/** Busca um item da BDLICITAÇÕES por ID. ⚡ P0-2C: leitura estreita (ID → linha → 21 células). */
 function buscarLicitacaoPorId(id, token) {
   try {
     if (!exigirLeitura(token).ok) return { sucesso: false, mensagem: MSG_LEITURA_NEGADA, dados: null };
     var sh = _ssSigas().getSheetByName(ABA_BDLICITACOES);
     if (!sh) return { sucesso: false, mensagem: 'Aba BDLICITAÇÕES não encontrada.', dados: null };
-    var d = sh.getDataRange().getValues();
-    var somas = _somaProcessosPorCodLic();
-    for (var i = 1; i < d.length; i++) {
-      if (String(d[i][COL_LIC_ID]) !== String(id)) continue;
-      var row = d[i];
-      var codigo = _str(row[COL_LIC_CODIGO]).trim();
-      var qtd = _numBR(row[COL_LIC_QTDLICITADA]);
-      var vu = _numBR(row[COL_LIC_VALORUNITARIO]);
-      return {
-        sucesso: true,
-        dados: {
-          id: _str(row[COL_LIC_ID]),
-          linhaIndex: i + 1,
-          codigo: codigo,
-          validade: _fmtDataISO(row[COL_LIC_VALIDADE]),
-          validadeBR: _fmtDataBR(row[COL_LIC_VALIDADE]),
-          diasVencer: _calcDiasVencer(row[COL_LIC_VALIDADE]),
-          pregao: _str(row[COL_LIC_PREGAO]),
-          prazoEntrega: _str(row[COL_LIC_PRAZOENTREGA]),
-          ata: _str(row[COL_LIC_ATA]),
-          situacao: _str(row[COL_LIC_SITUACAO]),
-          cota: _str(row[COL_LIC_COTA]),
-          loteItem: _str(row[COL_LIC_LOTEITEM]),
-          descricao: _str(row[COL_LIC_DESCRICAO]),
-          classificacao: _str(row[COL_LIC_CLASSIFICACAO]),
-          anvisa: _str(row[COL_LIC_ANVISA]),
-          marca: _str(row[COL_LIC_MARCA]),
-          valorUnitario: vu,
-          qtdLicitada: qtd,
-          valorTotal: Math.round(vu * qtd * 10000) / 10000,
-          fornecedor: _str(row[COL_LIC_FORNECEDOR]),
-          consumidor: _str(row[COL_LIC_CONSUMIDOR]),
-          saldoAta: _calcSaldoAta(qtd, somas[codigo.toUpperCase()] || 0),
-          link: _str(row[COL_LIC_LINK_ATA])
-        }
-      };
+    var ultima = sh.getLastRow();
+    if (ultima < 2) return { sucesso: false, mensagem: 'Item de licitação não encontrado.', dados: null };
+    // Antes: getDataRange().getValues() lia ~53 mil células para achar 1 ID.
+    var ids = sh.getRange(2, 1, ultima - 1, 1).getValues();
+    var pos = -1;
+    for (var i = 0; i < ids.length; i++) {
+      if (String(ids[i][0]) === String(id)) { pos = i + 2; break; }
     }
-    return { sucesso: false, mensagem: 'Item de licitação não encontrado.', dados: null };
+    if (pos < 0) return { sucesso: false, mensagem: 'Item de licitação não encontrado.', dados: null };
+    var row = sh.getRange(pos, 1, 1, COL_LIC_LINK_ATA + 1).getValues()[0];
+    var codigo = _str(row[COL_LIC_CODIGO]).trim();
+    var qtd = _numBR(row[COL_LIC_QTDLICITADA]);
+    var vu = _numBR(row[COL_LIC_VALORUNITARIO]);
+    return {
+      sucesso: true,
+      dados: {
+        id: _str(row[COL_LIC_ID]),
+        linhaIndex: pos,
+        codigo: codigo,
+        validade: _fmtDataISO(row[COL_LIC_VALIDADE]),
+        validadeBR: _fmtDataBR(row[COL_LIC_VALIDADE]),
+        diasVencer: _calcDiasVencer(row[COL_LIC_VALIDADE]),
+        pregao: _str(row[COL_LIC_PREGAO]),
+        prazoEntrega: _str(row[COL_LIC_PRAZOENTREGA]),
+        ata: _str(row[COL_LIC_ATA]),
+        situacao: _str(row[COL_LIC_SITUACAO]),
+        cota: _str(row[COL_LIC_COTA]),
+        loteItem: _str(row[COL_LIC_LOTEITEM]),
+        descricao: _str(row[COL_LIC_DESCRICAO]),
+        classificacao: _str(row[COL_LIC_CLASSIFICACAO]),
+        anvisa: _str(row[COL_LIC_ANVISA]),
+        marca: _str(row[COL_LIC_MARCA]),
+        valorUnitario: vu,
+        qtdLicitada: qtd,
+        valorTotal: Math.round(vu * qtd * 10000) / 10000,
+        fornecedor: _str(row[COL_LIC_FORNECEDOR]),
+        consumidor: _str(row[COL_LIC_CONSUMIDOR]),
+        saldoAta: _calcSaldoAta(qtd, _somaProcessosPorCodLicUnico(codigo)),
+        link: _str(row[COL_LIC_LINK_ATA])
+      }
+    };
   } catch (e) {
     return { sucesso: false, mensagem: 'Erro ao buscar item de licitação: ' + e.message, dados: null };
   }
