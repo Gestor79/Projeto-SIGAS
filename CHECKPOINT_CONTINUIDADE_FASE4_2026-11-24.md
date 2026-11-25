@@ -242,6 +242,25 @@ Achados adicionais:
 - Validação no `/dev` por bridge: `obterBootstrapTela(token,'licitados')` →
   `valida:true, sucesso:true, pagina:'licitados', foto:''`, versão e usuário OK.
 
+### ⏸️ DECISÃO DO PROPRIETÁRIO (25/11) — dados brutos ficam para verificação manual
+
+O proprietário decidiu **verificar manualmente depois** e pediu que nada seja
+alterado agora:
+
+- **`proc_regras`:** pode haver erro no código que grava em `BDCAD-REC`
+  (ex.: falta do `0` à esquerda) e/ou recebimentos feitos **antes** de existir
+  `BDPROCESSOS DE AQUISIÇÃO` (o que explicaria CANCELADO com recebimento e
+  status sem empenho). Não padronizar, não marcar coluna 18, não aplicar reparo.
+  Evidência de apoio: o `diagnosticoOfAbas` já mostrava 8 OFs divergentes em
+  BDCAD-REC (4 sem zero à esquerda e 4 de ano anterior) — inofensivas para a
+  regra, mas coerentes com a hipótese.
+- **`forn_integ`:** o cadastro será conferido e as duplicatas **excluídas
+  manualmente pelo proprietário depois**. Não excluir, não renomear REFERENCIA.
+
+Estado: os 2 avisos permanecem **em aberto de propósito**. O sistema está
+operacional; a trava C47/R9 continua protegendo os status de cancelamento.
+Quando houver decisão, simular antes de gravar (como sempre).
+
 ### 🧹 Limpeza segura (25/11)
 
 - `fn_orfas`: **não removi funções**. As 3 eram falsos positivos (chamadas por

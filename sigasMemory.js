@@ -102,6 +102,18 @@
 // >
 // > **Medido no `/dev`:** modal **23 ms** (antes 11,6–13,5 s), acordeão **0**.
 //
+// ### ⏸️ Dados brutos — verificação manual do proprietário (25/11)
+//
+// Decidido: **não alterar dados agora**. Os 2 avisos restantes (`forn_integ`,
+// `proc_regras`) ficam em aberto de propósito.
+//
+// - Hipótese do proprietário para `proc_regras`: erro no código que grava em
+//   `BDCAD-REC` (falta do `0` à esquerda) e/ou recebimentos anteriores à criação
+//   de `BDPROCESSOS DE AQUISIÇÃO`. Não padronizar CANCELADO, não marcar col. 18.
+// - `forn_integ`: cadastro será conferido e duplicatas excluídas manualmente.
+//
+// Ao retomar: simular antes de gravar; a trava C47/R9 protege os cancelamentos.
+//
 // ### 🧹 Limpeza segura dos avisos `fn_orfas` e `infra_abas` (25/11)
 //
 // > Autorizado pelo proprietário ("limpeza segura primeiro"). **Não removi ne-
