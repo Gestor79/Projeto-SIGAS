@@ -293,7 +293,7 @@ function _dgCabecalhoConfere(valor, termos) {
 }
 function _dgContratoFuncoes() {
   return {
-    'core/auth': ['getScriptUrl', 'obterConstanteGlobal', '_bootstrapApp', 'processarLogin', 'processarLoginForcado', 'validarToken', 'obterDadosUsuarioFromToken', 'exigirSessao', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', '_configurarEmailProprietario', '_tokenRotaValido', '_resolverSpreadsheetId', 'alterarSenhaUsuario', 'encerrarSessao', 'obterEmailSessao'],
+    'core/auth': ['getScriptUrl', 'obterConstanteGlobal', '_bootstrapApp', 'obterBootstrapTela', 'processarLogin', 'processarLoginForcado', 'validarToken', 'obterDadosUsuarioFromToken', 'exigirSessao', 'exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', '_configurarEmailProprietario', '_tokenRotaValido', '_resolverSpreadsheetId', 'alterarSenhaUsuario', 'encerrarSessao', 'obterEmailSessao'],
     'sessoes': ['obterParametrosSessao', 'limparSessoesMortas', 'instalarTriggerLimpezaSessoes', 'desinstalarTriggerLimpezaSessoes', 'avaliarSessaoLinha', 'validarTokenSessao', '_verificarSessaoAtiva', '_chaveCacheSessao', '_lerCacheSessao', '_gravarCacheSessao', '_removerCacheSessao', '_cacheSessaoValido', '_backendCacheSessao', '_ttlCacheSessao', '_impressaoTokenSessao', '_atualizarCacheSessao', '_renovarAtividadeSessao'],
     'fotos': ['_extrairIdDriveDeUrl', '_fotoUrlServivel', '_uploadFotoParaDrive', '_deletarFotoAntigaDoDrive', '_fotoSniffMime', '_fotoBlobParaDataUrl', '_fotoBlobDoDrive', 'obterMinhaFotoDataUrl', 'obterFotoDataUrlPorId', 'obterFotosDataUrls', 'repararFotosUrl'],
     'usuarios': ['listarUsuarios', 'buscarUsuario', 'buscarUsuarioPorId', 'salvarUsuario', 'excluirUsuario', 'resetarSenhaUsuario', 'listarLogs', 'getLogOptions'],
@@ -1052,7 +1052,7 @@ function _dtCacheSessaoP05() {
   if (semSessao !== null) probs.push('UTEIS.GS: validarTokenSessao("") deve devolver null (fail-closed).');
   if (probs.length) return _dgFail('Contrato do cache de sessao (P0-5) violado (' + probs.length + ').', probs);
   return _dgOk('Cache de sessao (P0-5): chave por token, TTL <= 60s, so validacao positiva, invalidacao no logout e no encerramento de sessoes anteriores.', [
-    'Contrato de 110 funcoes; 27 testes na suite de diagnostico.'
+    'Contrato de 111 funcoes; 27 testes na suite de diagnostico.'
   ]);
 }
 

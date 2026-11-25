@@ -43,6 +43,30 @@
 > segundos, sem tocar em dados. E nunca aplicar reparo em massa antes de checar
 > se `SALDO CANCELADO` está alinhado (o reparo usa o saldo da própria linha).
 
+### ✅ P0-2B — bootstrap único nas 4 telas com sessão (25/11/2026)
+
+> Extensão controlada do P0-2 (que havia fechado só o `menuPrincipal.html` com
+> `_bootstrapApp`). **P0-2 permanece fechado**; este é um lote novo, P0-2B.
+>
+> Nova função pública `obterBootstrapTela(token, pagina)` em `config.js`:
+> reaproveita `_bootstrapApp` (valida token + usuário, C44 sem recursão) e
+> devolve `{ sucesso, valida, versao, usuario, parametrosSessao, foto:'', pagina }`.
+> `pagina` é validada contra `PAGINAS_BOOTSTRAP` (inválida → `menu`).
+>
+> **⚠️ `foto` volta vazia de propósito**: o avatar segue adiado pelo P0-6
+> (`sigasNotificarTelaPronta` + `obterMinhaFotoDataUrl`) — nenhuma tela usa esse
+> campo. Nunca devolve token, senha, hash nem dados de outras pessoas.
+>
+> **Telas migradas (4):** `menuPrincipal` (troca `_bootstrapApp` pelo novo
+> endpoint), `moduloFornecedores`, `moduloUsuarios`, `moduloLicitados`. Em cada
+> uma, 3–4 chamadas no boot (versão + parâmetros + validação + usuário) viraram
+> **uma**. O watchdog `ping()` e a validação inicial `validarToken(t0)` seguem
+> intactos; `WD.params` passa a vir do bootstrap com defaults 20/20 e validação.
+>
+> Contratos: `core/auth` ganhou `obterBootstrapTela`; `CONS-01` cobre fail-closed,
+> pagina inválida, parâmetros e ausência de senha/hash. Trava de públicas
+> 110 → **111**.
+
 ### 🔁 25/11 — CORREÇÃO PÓS-IMPORTAÇÃO REPETÍVEL (via Tela de Testes)
 
 > Como os dados brutos serão reimportados várias vezes até a finalização, o

@@ -406,6 +406,14 @@
 //   (colunas 0–57 ⇒ faixa 58/59, ~1,7 %; cache 5 min nunca acerta: payload
 //   1.455.884 B > 100.000 B do `_cacheSet`) — código revertido. Rollback =
 //   `versionNumber` **569** (ou 567, conteúdo validado anterior).
+// - 25/11 (P0-2B): `obterBootstrapTela(token, pagina)` em `config.js` estende o
+//   `_bootstrapApp` do P0-2 (que permanece fechado) às 4 telas com sessão:
+//   `menuPrincipal`, `moduloFornecedores`, `moduloUsuarios`, `moduloLicitados`.
+//   Uma única chamada devolve versão + parâmetros + validação + usuário;
+//   `foto` volta SEMPRE vazia porque o avatar continua adiado pelo P0-6.
+//   `pagina` é validada contra `PAGINAS_BOOTSTRAP`. Contrato `core/auth` =
+//   111 funções públicas; `CONS-01` cobre fail-closed, pagina inválida,
+//   parâmetros e ausência de senha/hash. Watchdog `ping()` preservado.
 // - Versão do documento anterior: 5.58 - **P1-1 PROMOVIDO — produção `@566`**
 //   (17/11/2026: A2/A3/A4 no ar, 18/18 SHA-256, rollback 559).
 // - Versão do documento anterior: 5.57 - **P1-1 FECHADO (A1 + C30) — validado no editor,

@@ -465,6 +465,48 @@ erro: (erro && erro.message) ? erro.message : 'falha no bootstrap'
 }
 }
 
+/**
+ * ✅ P0-2B (25/11/2026) — BOOTSTRAP ÚNICO DAS TELAS DE MÓDULO.
+ * Extensão de `_bootstrapApp` para as telas que ainda faziam 3–4 viagens
+ * (versão + parâmetros + validação + usuário) no boot.
+ *
+ * Reaproveita `_bootstrapApp` (C44: valida token e busca o usuário sem
+ * recursão de guard) e acrescenta `parametrosSessao` e `pagina`.
+ *
+ * Contrato da resposta:
+ *   { sucesso, valida, versao, usuario:{nome,email,permissao,foto},
+ *     parametrosSessao:{timeoutMin,avisoSeg}, foto:'', pagina }
+ *
+ * ⚠️ `foto` volta SEMPRE vazia de propósito: o avatar continua adiado pelo
+ * P0-6 (`obterMinhaFotoDataUrl` + `sigasNotificarTelaPronta`). Nenhuma tela
+ * deve usar este campo para exibir a foto.
+ * ⚠️ Não devolve token, senha, hash nem dados de outras pessoas.
+ *
+ * @param {string} token token da sessão
+ * @param {string} pagina uma de PAGINAS_BOOTSTRAP (inválida => 'menu')
+ */
+const PAGINAS_BOOTSTRAP = ['menu', 'usuarios', 'fornecedores', 'licitados', 'testes'];
+function obterBootstrapTela(token, pagina) {
+  var base = _bootstrapApp(token);
+  var pag = String(pagina == null ? '' : pagina).trim();
+  if (PAGINAS_BOOTSTRAP.indexOf(pag) === -1) pag = 'menu';
+  var params = null;
+  try { params = obterParametrosSessao(); } catch (e0) { params = null; }
+  if (!params || typeof params.timeoutMin !== 'number' || !(params.timeoutMin > 0) ||
+      typeof params.avisoSeg !== 'number' || params.avisoSeg < 0 || params.avisoSeg >= params.timeoutMin * 60) {
+    params = { timeoutMin: 20, avisoSeg: 20 };
+  }
+  return {
+    sucesso: !!(base && base.valida && base.sucesso),
+    valida: !!(base && base.valida),
+    versao: (base && base.versao) || String(VERSAO_SISTEMA || ''),
+    usuario: (base && base.usuario) || null,
+    parametrosSessao: params,
+    foto: '',
+    pagina: pag
+  };
+}
+
 // === SENHA PADRÃO (RESET) ===
 const SENHA_PADRAO = '123456';
 

@@ -943,7 +943,7 @@ function showWarn() { if (WD.warned || WD.expiredShown) return; WD.warned = true
 WD.cdTimer = setInterval(function () { left--; el('sigasWdCount').textContent = Math.max(left, 0); if (left <= 0) { clearInterval(WD.cdTimer); doExpire(); } }, 1000); }
 function ping(reason) { var t = tok(); if (!t || WD.warned || WD.expiredShown) return; WD.lastPing = Date.now();
 google.script.run.withSuccessHandler(function (r) { WD.log('ping(' + reason + ') valida=' + !!(r && r.valida)); if (!r || !r.valida) { showExpired('Sua sessão expirou. Faça login novamente.'); } }).withFailureHandler(function (e) { WD.log('ping falhou: ' + e.message); }).validarToken(t); }
-try { google.script.run.withSuccessHandler(function (p) { if (p && typeof p.timeoutMin === 'number' && p.timeoutMin > 0 && typeof p.avisoSeg === 'number' && p.avisoSeg >= 0 && p.avisoSeg < p.timeoutMin * 60) { WD.params = p; } else { WD.params = { timeoutMin: 20, avisoSeg: 20 }; } WD.log('params servidor: ' + JSON.stringify(p)); }).withFailureHandler(function (e) { WD.log('obterParametrosSessao falhou; defaults 20/20'); WD.params = { timeoutMin: 20, avisoSeg: 20 }; }).obterParametrosSessao(); } catch (e) { WD.params = { timeoutMin: 20, avisoSeg: 20 }; }
+// ✅ P0-2B: parâmetros vêm no bootstrap (obterBootstrapTela); defaults 20/20.
 function mark() { WD.lastInteraction = Date.now(); if (!WD.warned && !WD.expiredShown && (Date.now() - WD.lastPing) >= 20000) ping('interação'); }
 ['click','keydown','scroll','touchstart','mousemove'].forEach(function (ev) {
 document.addEventListener(ev, function () { if (ev === 'mousemove' && (Date.now() - WD.lastInteraction) < 5000) return; mark(); }, { passive: true, capture: true });
@@ -1054,12 +1054,17 @@ document.addEventListener('DOMContentLoaded', function () {
 try {
 var token = localStorage.getItem('token_sessao') || sessionStorage.getItem('token_sessao');
 if (!token) { redirecionarPara('login'); return; }
-// P0-2: uma única chamada devolve sessão + usuário + versão (antes eram 3).
+// P0-2: uma única chamada devolve sessão + usuário + versão + parâmetros.
+// P0-2B: passa a usar obterBootstrapTela(token, 'menu').
 google.script.run
 .withSuccessHandler(function (b) {
 try {
 var versionEl = document.getElementById('systemVersionDisplay');
 if (versionEl) versionEl.textContent = String((b && b.versao) || '').replace(/<[^>]*>/g, '');
+if (b && b.parametrosSessao && window.__sigasWd) {
+var p = b.parametrosSessao;
+if (typeof p.timeoutMin === 'number' && p.timeoutMin > 0 && typeof p.avisoSeg === 'number' && p.avisoSeg >= 0 && p.avisoSeg < p.timeoutMin * 60) window.__sigasWd.params = p;
+}
 if (!b || !b.valida) {
 localStorage.removeItem('token_sessao'); sessionStorage.removeItem('token_sessao');
 if (window.sigasSessaoExpirada) { window.sigasSessaoExpirada('Sua sessão expirou. Faça login novamente.'); return; }
@@ -1093,7 +1098,7 @@ redirecionarComAviso('login', 'expired=1');
 .withFailureHandler(function (err) {
 showFatalError("Erro ao carregar o sistema: " + err.message);
 })
-._bootstrapApp(token);
+.obterBootstrapTela(token, 'menu');
 } catch (e) { showFatalError(e.message || "Erro init."); }
 });
 function abrirModalEmBreve(nomeModulo) {

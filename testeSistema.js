@@ -481,7 +481,7 @@ function testesCatalogo_() {
     { id: 'GUARD-01', modulo: 'GUARDS_C03_C04', nome: 'Guards das leituras (fail-closed) e das manutenções destrutivas', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js', cobre: ['exigirLeitura', 'exigirAdminManutencao', 'exigirNivel', 'listarUsuarios', 'buscarUsuario', 'listarLogs', 'listarRegistrosLicitados', 'listarRecebimentos', 'listarFornecedores', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2', 'corrigirDadosImportados', 'realinharRecebimentosBdProcessos'], correcao: 'Adicionar exigirLeitura/exigirAdminManutencao antes de ler/escrever.', executar: testarGuardLeituraEManutencao },
     { id: 'DIAG-01', modulo: 'DIAGNOSTICOS_C46', nome: 'Diagnósticos públicos com guard antes de ler dados (C46)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_DIAG', arquivo: 'diagnosticos.js', cobre: ['diagnosticarSistema', 'obterRelatorioDiagnostico', 'diagnosticarCardsRecebimento', 'diagPing', '_diagnosticarCardsRecebimentoImpl', '_dtFnOrfas', '_dgHashLoginValido'], correcao: 'exigirLeitura(token) antes de ler; delegar para a impl interna após o guard.', executar: testarDiagnosticosPublicos },
     { id: 'LOGIN-01', modulo: 'LOGIN_FORCA_BRUTA_C20', nome: 'Força bruta: contador por e-mail e bloqueio temporário', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_FORCA_BRUTA', arquivo: 'mdusuarios.js (_registrarFalhaLogin)', cobre: ['processarLogin', 'processarLoginForcado', 'alterarSenhaUsuario'], correcao: 'Manter o contador no CacheService e o bloqueio nos 3 pontos de senha.', executar: testarProtecaoForcaBrutaLogin },
-    { id: 'CONS-01', modulo: 'CONSULTAS_LEITURAS', nome: 'Listagens/leituras com token: anos, OFs, itens, logs e fornecedores', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js', cobre: ['getScriptUrl', 'obterConstanteGlobal', '_tokenRotaValido', 'listarLogs', 'getLogOptions', 'listarRegistrosLicitados', 'listarRecebimentos', 'listarItensBR', 'listarBDBRList', 'listarFornecedores', '_bootstrapApp'], correcao: 'Conferir a leitura apontada e o repasse do token.', executar: testarConsultasELeituras },
+    { id: 'CONS-01', modulo: 'CONSULTAS_LEITURAS', nome: 'Listagens/leituras com token: anos, OFs, itens, logs e fornecedores', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_GUARD_LEITURA', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js', cobre: ['getScriptUrl', 'obterConstanteGlobal', '_tokenRotaValido', 'listarLogs', 'getLogOptions', 'listarRegistrosLicitados', 'listarRecebimentos', 'listarItensBR', 'listarBDBRList', 'listarFornecedores', '_bootstrapApp', 'obterBootstrapTela'], correcao: 'Conferir a leitura apontada e o repasse do token.', executar: testarConsultasELeituras },
     { id: 'CFG-01', modulo: 'CONFIG_C11', nome: 'SPREADSHEET_ID por Script Property + fallback (sem planilha ativa)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONFIG', arquivo: 'config.js / uteis.js (_resolverSpreadsheetId)', cobre: ['_resolverSpreadsheetId'], correcao: 'Usar o resolvedor único; sem getActiveSpreadsheet no load.', executar: testarConfiguracaoPlanilhaC11 },
     { id: 'CRUD-F-01', modulo: 'CRUD_FORNECEDOR', nome: 'Ciclo completo de Fornecedor (criar → ler → editar → excluir) com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdFornecedores.js', cobre: ['listarFornecedores', 'buscarFornecedorPorId', 'salvarFornecedor', 'excluirFornecedor'], correcao: 'Conferir a função apontada e o teardown (nenhum dado de teste pode sobrar).', executar: testarCicloFornecedor },
     { id: 'CRUD-I-01', modulo: 'CRUD_ITENS_BR', nome: 'Ciclo completo de Item BDBR com teardown', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CRUD', arquivo: 'mdlicitados.js (itens BR)', cobre: ['buscarItemBRPorId', 'salvarItemBR', 'excluirItemBR'], correcao: 'Conferir a função apontada e o teardown.', executar: testarCicloItensBR },
@@ -634,7 +634,7 @@ function testarAmbienteTestesF1(rel) {
 
   // 6) cobertura das públicas com trava de regressão
   var cov = _testesCobertura_(cat);
-  _assert(cov.total === 110, 'contrato de públicas com 110 funções (tem ' + cov.total + ')', mod, rel);
+  _assert(cov.total === 111, 'contrato de públicas com 111 funções (tem ' + cov.total + ')', mod, rel);
   _assert(cov.faltam.length <= TESTES_COBERTURA_FALTA_MAX,
     'cobertura sem regressão: faltam ' + cov.faltam.length + ' de ' + cov.total + ' (máximo permitido ' + TESTES_COBERTURA_FALTA_MAX + ')', mod, rel);
   Logger.log('📊 COBERTURA DAS FUNÇÕES PÚBLICAS: ' + (cov.total - cov.faltam.length) + '/' + cov.total + ' (' + cov.pct + '%) — meta 100%');
@@ -2457,6 +2457,20 @@ function testarConsultasELeituras(rel) {
   var bootFalso = _bootstrapApp('TOKEN_FALSO_BOOTSTRAP_123456');
   _assert(bootFalso && bootFalso.valida === false, '_bootstrapApp(token inexistente) deve retornar valida: false', mod, rel);
   _assert(bootFalso && bootFalso.usuario === null, '_bootstrapApp(token inexistente) não pode devolver usuário', mod, rel);
+  // ✅ P0-2B — bootstrap das telas: fail-closed, pagina validada, sem foto/senha.
+  var bootTelaVazio = obterBootstrapTela('', 'licitados');
+  _assert(bootTelaVazio && bootTelaVazio.valida === false && bootTelaVazio.sucesso === false,
+    'obterBootstrapTela("") deve ser fail-closed', mod, rel);
+  _assert(bootTelaVazio && bootTelaVazio.foto === '',
+    'obterBootstrapTela não pode devolver foto (avatar continua adiado no P0-6)', mod, rel);
+  _assert(bootTelaVazio && bootTelaVazio.pagina === 'licitados',
+    'obterBootstrapTela deve preservar pagina válida', mod, rel);
+  var bootTelaPag = obterBootstrapTela('', 'pagina-inexistente');
+  _assert(bootTelaPag && bootTelaPag.pagina === 'menu',
+    'obterBootstrapTela deve rejeitar pagina fora da lista', mod, rel);
+  _assert(bootTelaVazio && bootTelaVazio.parametrosSessao &&
+    typeof bootTelaVazio.parametrosSessao.timeoutMin === 'number',
+    'obterBootstrapTela deve devolver parametrosSessao mesmo sem sessão', mod, rel);
 
   // ✅ C04: as leituras agora exigem sessão. Sem token válido => vazio (fail-closed).
   var sessao = _obterTokenTesteParaCrud();
@@ -2563,6 +2577,16 @@ function testarConsultasELeituras(rel) {
         '_bootstrapApp deve devolver permissão conhecida', mod, rel);
       _assert(boot && boot.versao === obterConstanteGlobal(),
         '_bootstrapApp deve devolver a mesma versão de obterConstanteGlobal()', mod, rel);
+      var bootTela = obterBootstrapTela(token, 'fornecedores');
+      _assert(bootTela && bootTela.valida === true && bootTela.sucesso === true,
+        'obterBootstrapTela(token válido) deve devolver valida e sucesso', mod, rel);
+      _assert(bootTela && bootTela.versao === obterConstanteGlobal(),
+        'obterBootstrapTela deve devolver a versão do sistema', mod, rel);
+      _assert(bootTela && bootTela.parametrosSessao &&
+        bootTela.parametrosSessao.timeoutMin === obterParametrosSessao().timeoutMin,
+        'obterBootstrapTela deve devolver os parâmetros de sessão do servidor', mod, rel);
+      _assert(bootTela && bootTela.usuario && !('senha' in bootTela.usuario) && !('hash' in bootTela.usuario),
+        'obterBootstrapTela nunca pode devolver senha/hash do usuário', mod, rel);
     } catch (eBoot) {
       _assert(false, '_bootstrapApp lançou exceção com token válido: ' + eBoot.message, mod, rel);
     }

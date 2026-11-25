@@ -211,6 +211,25 @@ Achados adicionais:
   confirmado visualmente.
 - 1.071 das 1.079 linhas divergentes estão DENTRO da faixa; só 8 fora.
 
+### ✅ P0-2B — bootstrap único nas 4 telas com sessão (25/11)
+
+- **Escopo autorizado pelo proprietário** após conflito resolvido: P0-2 estava
+  marcado como fechado em `Agents.js` (só o menu, com `_bootstrapApp`), enquanto
+  o relatório V2 pedia `obterBootstrapTela` para 6 telas. Decisão: manter P0-2
+  fechado e abrir **P0-2B** nas 4 telas que têm sessão.
+- `config.js`: `obterBootstrapTela(token, pagina)` reaproveita `_bootstrapApp`
+  devolve `{sucesso, valida, versao, usuario, parametrosSessao, foto:'', pagina}`.
+  `pagina` validada em `PAGINAS_BOOTSTRAP`. **Avatar continua adiado (P0-6)** —
+  `foto` volta vazia de propósito.
+- Telas: `menuPrincipal`, `moduloFornecedores`, `moduloUsuarios`,
+  `moduloLicitados` — 3–4 chamadas no boot viraram **1**. `ping()` e a
+  validação inicial do watchdog preservados; `WD.params` vem do bootstrap
+  (defaults 20/20, com validação da janela de aviso).
+- Contratos: `core/auth` + 1 função (111 públicas); `CONS-01` cobre fail-closed,
+  `pagina` inválida, parâmetros e ausência de senha/hash.
+- Validação no `/dev` por bridge: `obterBootstrapTela(token,'licitados')` →
+  `valida:true, sucesso:true, pagina:'licitados', foto:''`, versão e usuário OK.
+
 ### 🔁 PROCEDIMENTO PÓS-IMPORTAÇÃO ( repetível — usar nas próximas importações )
 
 1. Abrir **Ambiente de Testes** (`?page=testes`).
