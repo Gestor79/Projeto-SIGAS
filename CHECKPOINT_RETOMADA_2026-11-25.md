@@ -8,8 +8,8 @@
 
 | Item | Valor |
 |---|---|
-| Produção (`/exec`) | **@583** — deployment `AKfycbwgfTogb7m-...` (mesma URL) |
-| `@HEAD` / `/dev` | **2 commits à frente da produção** (`8afdb8e`, `3e28d9c`) |
+| Produção (`/exec`, 26/11) | **@584** — deployment `AKfycbwgfTogb7m-...` (mesma URL) |
+| `@HEAD` / `/dev` | **@584** — sincronizado com a produção |
 | Git ↔ clasp | **18/18 SHA-256 idênticos** |
 | Suíte (`--suite --diag`, /dev) | **50 casos · 818/818 · 0 falhas** |
 | Diagnóstico D1 | **26 ok / 2 avisos / 0 falhas** (28 executados) |
@@ -17,7 +17,7 @@
 | Escopo clasp | 18 arquivos (`verificar-escopo-clasp.ps1` OK) |
 
 **Commits de hoje (ordem):** `d1e5612` → `fb8ca02` → `6d57af9` → `a0a5552`
-→ `7f0c09d` → `8afdb8e` → `3e28d9c`.
+→ `7f0c09d` → `8afdb8e` → `3e28d9c` → `40e3172`.
 
 ## 2. O que foi entregue hoje
 
@@ -60,7 +60,12 @@
 - Versão **583** criada com conteúdo validado (18/18 via
   `clasp pull --versionNumber 583`), deployment de produção atualizado na
   mesma URL `/exec`. Smoke de produção **9/9**.
-- **Rollback:** `clasp update-deployment AKfycbwgfTogb7m-... -V 582`.
+- Versão **584** (26/11) com a limpeza de avisos — conteúdo conferido 18/18,
+  mesmo deployment. Smoke `--exec --diag`: **V1–V8 + D1 = 9/9**; D1
+  **26 ok / 2 avisos / 0 falhas** (1ª tentativa falhou só por timeout CDP;
+  repetida com `--timeout 480`).
+- **Rollback @583 → @582**, **rollback @584 → @583**:
+  `clasp update-deployment AKfycbwgfTogb7m-... -V <versão anterior>`.
 
 ## 3. Pendências deliberadas (NÃO foram feitas)
 
