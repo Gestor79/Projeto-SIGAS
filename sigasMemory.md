@@ -54,7 +54,25 @@ P1-5 e P2 seguem como backlog opcional.
 > segundos, sem tocar em dados. E nunca aplicar reparo em massa antes de checar
 > se `SALDO CANCELADO` está alinhado (o reparo usa o saldo da própria linha).
 
-### 🚀 PROMOÇÃO — produção @583 (25/11/2026, autorizado pelo proprietário)
+### ✅ P1-5 — troca obrigatória da senha padrão (26/11)
+
+> **Opção A autorizada pelo proprietário** (coercão no login, sem novo campo,
+> sem reset em massa e sem trocar o literal `123456` — proibido pelo plano).
+>
+- `processarLogin` e `processarLoginForcado` (`uteis.js`) passam a devolver
+  `trocarSenha: true` quando a senha usada é a padrão (`SENHA_PADRAO`).
+- `index.html`: ao receber o sinal, salva o token mas **não redireciona**;
+  abre o modal de troca com a senha atual preenchida, esconde "Cancelar" e
+  bloqueia o fechamento enquanto `trocaObrigatoria` estiver ativa. Só após
+  `alterarSenhaUsuario` com sucesso é que redireciona para o menu.
+- Reaproveita `alterarSenhaUsuario` (valida senha atual, mínimo 6, C20) —
+  nenhuma regra de autenticação foi enfraquecida.
+- Testes: `LOGIN-01` verifica o sinal nos dois caminhos; `USER-01` verifica o
+  runtime após reset para `123456`.
+- **Limitação conhecida (aceita):** é barreira de UX, não bloqueio server-side.
+  A opção B (flag em SESSOES + `exigirSessao`) segue como evolução futura.
+
+### 🚀 PROMOÇÃO — produção @584 (25/11/2026, autorizado pelo proprietário)
 
 > O proprietário confirmou que as **5 fases (0–4) estavam concluídas** e pediu
 > push + deploy. Sequência executada:

@@ -710,7 +710,7 @@ plataforma unificada.</p>
 </div>
 </div>
 <div class="modal-actions" style="margin-top:1.5rem">
-<button type="button" onclick="fecharModalMudarSenha()" class="btn-modal btn-cancel">Cancelar</button>
+<button type="button" id="btnCancelarSenha" onclick="fecharModalMudarSenha()" class="btn-modal btn-cancel">Cancelar</button>
 <button type="submit" id="btnSalvarSenha" class="btn-modal btn-confirm">Salvar Nova Senha</button>
 </div>
 </form>
@@ -847,6 +847,12 @@ b.disabled = false; b.innerHTML = '<span>Entrar no Sistema</span><i class="fa-so
 if (r.sucesso) {
 loopGuardReset(); // ✅ v1.4: login manual válido zera o contador de loop
 tokenAtual = r.token; salvarToken(r.token, lm);
+if (r.trocarSenha) {
+trocaObrigatoria = true;
+exibirMsg('Por segurança, troque a senha padrão antes de continuar.', 'warning');
+abrirModalMudarSenha(se);
+return;
+}
 redirecionarPara('menu');
 } else if (r.sessaoAtiva) {
 credPend = { email: em, senha: se, lembrarMe: lm };
@@ -881,7 +887,16 @@ b.disabled = true; b.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></
 google.script.run
 .withSuccessHandler(function(r) {
 b.disabled = false; b.innerHTML = '<span>Entrar no Sistema</span><i class="fa-solid fa-arrow-right-to-bracket"></i>';
-if (r.sucesso) { loopGuardReset(); tokenAtual = r.token; salvarToken(r.token, c.lembrarMe); redirecionarPara('menu'); }
+if (r.sucesso) {
+loopGuardReset(); tokenAtual = r.token; salvarToken(r.token, c.lembrarMe);
+if (r.trocarSenha) {
+trocaObrigatoria = true;
+exibirMsg('Por segurança, troque a senha padrão antes de continuar.', 'warning');
+abrirModalMudarSenha(c.senha);
+return;
+}
+redirecionarPara('menu');
+}
 else { exibirMsg(r.mensagem, 'error'); }
 })
 .withFailureHandler(function(err) {
@@ -891,6 +906,8 @@ exibirMsg('Erro: ' + err.message, 'error');
 .processarLoginForcado(c.email, c.senha, dispInfo);
 }
 function cancelarNovaSessao() { document.getElementById('modalSessaoAtiva').style.display = 'none'; credPend = null; exibirMsg('Login cancelado.', 'warning'); }
+// ✅ P1-5 — troca obrigatória quando o login usou a senha padrão.
+var trocaObrigatoria = false;
 function exibirMsg(txt, tipo) {
 const b = document.getElementById('messageBox'), icons = { error: 'fa-circle-xmark', success: 'fa-circle-check', warning: 'fa-triangle-exclamation' };
 var ic = document.createElement('i'); ic.className = 'fa-solid ' + (icons[tipo] || icons.warning);
@@ -899,14 +916,21 @@ b.innerHTML = ''; b.appendChild(ic); b.appendChild(document.createTextNode(' '))
 b.className = 'message-box ' + tipo; b.style.display = 'flex';
 if (tipo === 'success') setTimeout(function() { b.style.display = 'none'; }, 5000);
 }
-function abrirModalMudarSenha() {
+function abrirModalMudarSenha(senhaAtual) {
 document.getElementById('formMudarSenha').reset();
 document.getElementById('msgBoxSenha').style.display = 'none';
 document.getElementById('modalMudarSenha').style.display = 'flex';
 const emailLogin = document.getElementById('email').value;
 if(emailLogin) document.getElementById('msEmail').value = emailLogin;
+const cancelar = document.getElementById('btnCancelarSenha');
+if (cancelar) cancelar.style.display = trocaObrigatoria ? 'none' : '';
+if (senhaAtual) document.getElementById('msSenhaAtual').value = senhaAtual;
 }
-function fecharModalMudarSenha() { document.getElementById('modalMudarSenha').style.display = 'none'; }
+function fecharModalMudarSenha(force) {
+// ✅ P1-5: enquanto a troca for obrigatória, o modal não pode ser fechado.
+if (trocaObrigatoria && !force) return;
+document.getElementById('modalMudarSenha').style.display = 'none';
+}
 function abrirModalEsqueciSenha() { document.getElementById('modalEsqueciSenha').style.display = 'flex'; }
 function fecharModalEsqueciSenha() { document.getElementById('modalEsqueciSenha').style.display = 'none'; }
 function processarMudancaSenha(e) {
@@ -927,7 +951,12 @@ btn.disabled = false; btn.innerHTML = 'Salvar Nova Senha';
 if (r.sucesso) {
 msgBox.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>' + r.mensagem + '</span>';
 msgBox.className = 'message-box success'; msgBox.style.display = 'flex';
-setTimeout(function() { fecharModalMudarSenha(); document.getElementById('senha').value = novaSenha; }, 2000);
+setTimeout(function() {
+var eraObrigatoria = trocaObrigatoria;
+fecharModalMudarSenha(true);
+document.getElementById('senha').value = novaSenha;
+if (eraObrigatoria) { trocaObrigatoria = false; redirecionarPara('menu'); }
+}, 2000);
 } else {
 msgBox.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> <span>' + r.mensagem + '</span>';
 msgBox.className = 'message-box error'; msgBox.style.display = 'flex';

@@ -746,7 +746,7 @@ return { sucesso: false, sessaoAtiva: true, mensagem: MSG_ERRO_SESSAO_ATIVA };
 }
 const token = gerarTokenSessao(email);
 _registrarSessao(email, token, dispositivo);
-return { sucesso: true, token: token, mensagem: MSG_SUCESSO_LOGIN };
+return { sucesso: true, token: token, mensagem: MSG_SUCESSO_LOGIN, trocarSenha: (String(senha == null ? '' : senha) === SENHA_PADRAO) };
 } catch (erro) {
 registrarLog('ERRO', emailLog, dispositivo, 'ERRO', 'Erro no login: ' + erro.message, '');
 return { sucesso: false, mensagem: 'Erro interno do sistema' };
@@ -777,7 +777,7 @@ _encerrarSessoesAnteriores(email);
 const token = gerarTokenSessao(email);
 _registrarSessao(email, token, dispositivo);
 registrarLog('LOGIN', emailLog, dispositivo, 'SUCESSO', 'Login forçado - sessão anterior encerrada', '');
-return { sucesso: true, token: token, mensagem: MSG_SUCESSO_LOGIN };
+return { sucesso: true, token: token, mensagem: MSG_SUCESSO_LOGIN, trocarSenha: (String(senha == null ? '' : senha) === SENHA_PADRAO) };
 } catch (erro) {
 registrarLog('ERRO', emailLog, dispositivo, 'ERRO', 'Erro no login forçado: ' + erro.message, '');
 return { sucesso: false, mensagem: 'Erro interno do sistema' };

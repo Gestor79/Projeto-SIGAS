@@ -2429,6 +2429,11 @@ function testarProtecaoForcaBrutaLogin(rel) {
       srcSenha.indexOf('_registrarFalhaLogin(') !== -1 &&
       srcSenha.indexOf('_limparTentativasLogin(') !== -1,
       'alterarSenhaUsuario deve checar bloqueio antes de autenticar e registrar/limpar falhas (C20)', mod, rel);
+    // ✅ P1-5: ambos os caminhos de login sinalizam a senha padrão.
+    var srcLogin = '';
+    try { srcLogin = Function.prototype.toString.call(processarLogin); } catch (e) {}
+    _assert(srcLogin.indexOf('trocarSenha') !== -1 && srcForcado.indexOf('trocarSenha') !== -1,
+      'P1-5: processarLogin e processarLoginForcado devem sinalizar trocarSenha', mod, rel);
   } finally {
     limparTodos();
   }
@@ -3250,6 +3255,8 @@ function testarCicloUsuarioAdm(rel) {
       _assert(logAntiga == null || logAntiga.sucesso !== true, 'a senha antiga não deve mais autenticar após o reset', mod, rel);
       var logNova = processarLogin(email, '123456');
       _assert(logNova && logNova.sucesso === true, 'login com a senha padrão 123456 deve funcionar após o reset', mod, rel);
+      _assert(logNova && logNova.trocarSenha === true,
+        'P1-5: login com senha padrão deve exigir troca obrigatória', mod, rel);
     }
   } catch (err) {
     _assert(false, 'Erro inesperado no CRUD de usuário: ' + err.message, mod, rel);

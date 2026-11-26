@@ -67,6 +67,13 @@
 - **Rollback @583 → @582**, **rollback @584 → @583**:
   `clasp update-deployment AKfycbwgfTogb7m-... -V <versão anterior>`.
 
+### 2.5 P1-5 — troca obrigatória da senha padrão (26/11)
+
+- Opção A autorizada: `trocarSenha:true` no login com `123456`; `index.html`
+  abre modal de troca obrigatória (Cancelar oculto, não fecha) antes do menu.
+- Sem novo campo, sem reset em massa e sem trocar o literal `123456`.
+- Limitação aceita: coerção de UX, não bloqueio server-side.
+
 ## 3. Pendências deliberadas (NÃO foram feitas)
 
 O proprietário decidiu **verificar manualmente depois**:
