@@ -7056,7 +7056,7 @@ function confirmarLicItem() {
     marca: val('licItemMarca').trim(),
     valorUnitario: vu,
     qtdLicitada: qtd,
-    valorTotal: vu * qtd,
+    valorTotal: Math.round(vu * qtd * 100) / 100,
     consumidor: val('licItemConsumidor'),
     cota: val('licItemCota') || 'PRINCIPAL'
   });

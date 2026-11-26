@@ -8,8 +8,8 @@
 
 | Item | Valor |
 |---|---|
-| Produção (`/exec`, 26/11) | **@588** — deployment `AKfycbwgfTogb7m-...` (mesma URL) |
-| `@HEAD` / `/dev` | **@588** — sincronizado com a produção |
+| Produção (`/exec`, 26/11) | **@589** — deployment `AKfycbwgfTogb7m-...` (mesma URL) |
+| `@HEAD` / `/dev` | **@589** — sincronizado com a produção |
 | Git ↔ clasp | **18/18 SHA-256 idênticos** |
 | Suíte (`--suite --diag`, /dev) | **50 casos · 818/818 · 0 falhas** |
 | Diagnóstico D1 | **26 ok / 2 avisos / 0 falhas** (28 executados) |
@@ -73,10 +73,12 @@
   Smoke `/exec --diag`: **V1–V8 + D1 = 9/9**; D1 **26 ok / 2 avisos / 0 falhas**.
 - Versão **588** (26/11, P1-8) — conteúdo conferido 18/18, mesmo deployment.
   Smoke `/exec --diag`: **V1–V8 + D1 = 9/9**; D1 **26 ok / 2 avisos / 0 falhas**.
-- **Rollback @587 → @586**, **rollback @588 → @587**:
+- Versão **589** (26/11, P1-9) — conteúdo conferido 18/18, mesmo deployment.
+  Smoke `/exec --diag`: **V1–V8 + D1 = 9/9**; D1 **26 ok / 2 avisos / 0 falhas**.
+- **Rollback @588 → @587**, **rollback @589 → @588**:
   `clasp update-deployment AKfycbwgfTogb7m-... -V <versão anterior>`.
 
-### 2.5 P1-5, P1-6, P1-7 e P1-8 (26/11)
+### 2.5 P1-5 a P1-9 (26/11)
 
 - **P1-5:** login com `123456` devolve `trocarSenha:true`; `index.html` abre
   modal de troca obrigatória (Cancelar oculto, não fecha) antes do menu.
@@ -99,6 +101,8 @@
 - **P1-8:** `_numBR` reconhece milhar (`12.731` → 12731) mantendo decimais com
   vírgula. Auditoria: 0 quantidades fracionárias nas 3 abas; saldo da ATA
   001/2026 item 12 corrigido para 87.390.
+- **P1-9:** V. TOTAL arredondado a 2 casas (antes 78 registros com 3–4 casas);
+  V. UNIT. segue com 4. Planilha não alterada.
 
 ## 3. Pendências deliberadas (NÃO foram feitas)
 

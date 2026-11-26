@@ -16,7 +16,7 @@
 //
 // ## 🛑 RETOMADA 26/11 — LEIA PRIMEIRO
 //
-// **Produção promovida para @588** (P1-8: parser de milhar em quantidades),
+// **Produção promovida para @589** (P1-9: V. TOTAL com 2 casas financeiras),
 // validada 18/18 antes do deploy e smoke `/exec` **9/9** (V1–V8 + D1). `@HEAD` e
 // produção alinhados. Git ↔ clasp **18/18**; suíte **823/823**; D1 **26 ok /
 // 2 avisos / 0 falhas**.
@@ -68,6 +68,18 @@
 // > gravada com a OF embutida no Código Único — detecta deslocamento de linha em
 // > segundos, sem tocar em dados. E nunca aplicar reparo em massa antes de checar
 // > se `SALDO CANCELADO` está alinhado (o reparo usa o saldo da própria linha).
+//
+// ### ✅ P1-9 — V. TOTAL com padrão financeiro de 2 casas (26/11)
+//
+// > Proprietário confirmou: TOTAL é valor financeiro → **2 casas**; as 4 casas
+// > são apenas do **V. UNITÁRIO**.
+// >
+// - Corrigido em 3 pontos: `_montarLinhaLicitacao` (gravação), `buscarLicitacaoPorId`
+// > e `listarLicitacoes`, além do cálculo no frontend da lista de itens.
+// - Antes: 78 de 2.641 totais com 3–4 casas (ex.: linha 2410 = 670337.248).
+// > Depois: **0** com mais de 2 casas; linha 2410 = **670337.25**.
+// - Exemplos enviados ao proprietário: linhas 52, 53, 137, 139, 159, 163, 164,
+//   167, 191, 2410, 2000 e 2568. Planilha não foi alterada — só o cálculo.
 //
 // ### ✅ P1-8 — parser de quantidade com milhar corrigido em `_numBR` (26/11)
 //

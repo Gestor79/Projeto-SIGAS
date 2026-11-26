@@ -418,6 +418,10 @@
 //   `AKfycbwgfTogb7m-...` apontado para @583 na MESMA URL /exec. Rollback = -V 582.
 //   Smoke de produção `--exec --diag`: V1–V8 + D1 **9/9**. Entraram: correção de
 //   dados BDPROCESSOS + reparo pós-importação, P0-2B e P0-2C (modal ~24 ms).
+// - 26/11 (P1-7/8/9): `corrigirDadosImportados` padroniza CANCELADO com entrega
+//   parcial para SALDO CANCELADO (backup com 8 colunas); `_numBR` reconhece
+//   milhar (`12.731` → 12731) e `V. TOTAL` passa a 2 casas (V. UNIT. mantém 4).
+//   Produção @589; suíte 50 casos / 823/823; D1 26 ok / 2 avisos / 0 falhas.
 // - 25/11 (P0-2C): `buscarLicitacaoPorId` passa a leitura estreita (coluna A →
 //   linha → 21 células) e `_somaProcessosPorCodLicUnico` (2 colunas). No
 //   frontend, `_licPreencherSelect` monta o HTML uma vez (era `innerHTML +=`

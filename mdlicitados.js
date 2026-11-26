@@ -2971,7 +2971,8 @@ function _proximoIdDeValores(d, colIndex) {
 function _montarLinhaLicitacao(base, id, codigo, somas) {
   var vu = _numBR(base.valorUnitario);
   var qtd = _numBR(base.qtdLicitada);
-  var total = Math.round(vu * qtd * 10000) / 10000;
+  // ✅ P1-9: TOTAL é valor financeiro → 2 casas. V. UNIT. mantém 4 casas.
+  var total = Math.round(vu * qtd * 100) / 100;
   var validade = _dataLicitacao(base.validade);
   var dias = _calcDiasVencer(validade);
   var situacao = _str(base.situacao).trim() || LIC_SITUACAO_VALIDA;
@@ -3036,7 +3037,7 @@ function listarLicitacoes(token) {
         marca: _str(row[COL_LIC_MARCA]),
         valorUnitario: vu,
         qtdLicitada: qtd,
-        valorTotal: Math.round(vu * qtd * 10000) / 10000,
+        valorTotal: Math.round(vu * qtd * 100) / 100,
         fornecedor: _str(row[COL_LIC_FORNECEDOR]),
         consumidor: _str(row[COL_LIC_CONSUMIDOR]),
         saldoAta: _calcSaldoAta(qtd, soma),
@@ -3115,7 +3116,7 @@ function buscarLicitacaoPorId(id, token) {
         marca: _str(row[COL_LIC_MARCA]),
         valorUnitario: vu,
         qtdLicitada: qtd,
-        valorTotal: Math.round(vu * qtd * 10000) / 10000,
+        valorTotal: Math.round(vu * qtd * 100) / 100,
         fornecedor: _str(row[COL_LIC_FORNECEDOR]),
         consumidor: _str(row[COL_LIC_CONSUMIDOR]),
         saldoAta: _calcSaldoAta(qtd, _somaProcessosPorCodLicUnico(codigo)),
