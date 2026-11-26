@@ -8,8 +8,8 @@
 
 | Item | Valor |
 |---|---|
-| Produção (`/exec`, 26/11) | **@585** — deployment `AKfycbwgfTogb7m-...` (mesma URL) |
-| `@HEAD` / `/dev` | **@585** — sincronizado com a produção |
+| Produção (`/exec`, 26/11) | **@586** — deployment `AKfycbwgfTogb7m-...` (mesma URL) |
+| `@HEAD` / `/dev` | **@586** — sincronizado com a produção |
 | Git ↔ clasp | **18/18 SHA-256 idênticos** |
 | Suíte (`--suite --diag`, /dev) | **50 casos · 818/818 · 0 falhas** |
 | Diagnóstico D1 | **26 ok / 2 avisos / 0 falhas** (28 executados) |
@@ -67,7 +67,9 @@
 - Versão **585** (26/11, P1-5) — conteúdo conferido 18/18, mesmo deployment.
   Smoke `/exec --diag`: **V1–V8 + D1 = 9/9**; D1 **25 ok / 3 avisos / 0 falhas**.
   Aviso extra `sess_saude` é dado temporário (sessão vencida por inatividade).
-- **Rollback @584 → @583**, **rollback @585 → @584**:
+- Versão **586** (26/11, P1-6) — conteúdo conferido 18/18, mesmo deployment.
+  Smoke `/exec --diag`: **V1–V8 + D1 = 9/9**; D1 **25 ok / 3 avisos / 0 falhas**.
+- **Rollback @585 → @584**, **rollback @586 → @585**:
   `clasp update-deployment AKfycbwgfTogb7m-... -V <versão anterior>`.
 
 ### 2.5 P1-5 e P1-6 (26/11)

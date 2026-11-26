@@ -16,9 +16,9 @@
 //
 // ## 🛑 RETOMADA 26/11 — LEIA PRIMEIRO
 //
-// **Produção promovida para @585** (P1-5: troca obrigatória da senha padrão),
+// **Produção promovida para @586** (P1-6: corrida dos históricos trocados),
 // validada 18/18 antes do deploy e smoke `/exec` **9/9** (V1–V8 + D1). `@HEAD` e
-// produção alinhados. Git ↔ clasp **18/18**; suíte **820/820**; D1 **25 ok /
+// produção alinhados. Git ↔ clasp **18/18**; suíte **821/821**; D1 **25 ok /
 // 3 avisos / 0 falhas**.
 // Pontos de parada detalhados: `CHECKPOINT_RETOMADA_2026-11-25.md`.
 //
