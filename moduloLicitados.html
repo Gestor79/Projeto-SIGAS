@@ -6805,6 +6805,11 @@ function precarregarDetalhesLic() {
 function carregarProcessosLic(codigo, diasVencer) {
   var box = document.getElementById('licDetalheConteudo');
   if (!box) return;
+  // ⚡ P1-6: guard de corrida — se o usuário clicar outra linha enquanto esta
+  // resposta vem do servidor, o retorno antigo NÃO pode pintar no painel novo.
+  var detInicial = document.getElementById('licDetalheAtual');
+  var alvoId = detInicial ? detInicial.getAttribute('data-id') : '';
+  var alvoCodigo = codigo;
   // Se a pré-carga já trouxe este código, renderiza sem ir ao servidor.
   if (licDetalhesCache[codigo]) {
     window.__licProcDetalhe = licDetalhesCache[codigo].processos || [];
@@ -6813,20 +6818,31 @@ function carregarProcessosLic(codigo, diasVencer) {
   }
   google.script.run
     .withSuccessHandler(function (r) {
-      if (!document.getElementById('licDetalheConteudo')) return;
+      var det = document.getElementById('licDetalheAtual');
+      if (!det || det.getAttribute('data-id') !== alvoId) return;
       window.__licProcDetalhe = (r && r.dados) || [];
-      carregarControleLic(codigo, diasVencer);
+      carregarControleLic(alvoCodigo, diasVencer);
     })
     .withFailureHandler(function (e) {
+      var det = document.getElementById('licDetalheAtual');
+      if (!det || det.getAttribute('data-id') !== alvoId) return;
       var b = document.getElementById('licDetalheConteudo');
       if (b) b.innerHTML = '<div class="lic-detalhe-erro">Erro ao carregar processos: ' + esc(e && e.message) + '</div>';
     })
     .obterProcessosDaAta(codigo, tokenAtual);
 }
 function carregarControleLic(codigo, diasVencer) {
+  var detInicial = document.getElementById('licDetalheAtual');
+  var alvoId = detInicial ? detInicial.getAttribute('data-id') : '';
   google.script.run
-    .withSuccessHandler(function (ctl) { renderizarDetalheLic(codigo, diasVencer, ctl); })
+    .withSuccessHandler(function (ctl) {
+      var det = document.getElementById('licDetalheAtual');
+      if (!det || det.getAttribute('data-id') !== alvoId) return;
+      renderizarDetalheLic(codigo, diasVencer, ctl);
+    })
     .withFailureHandler(function (e) {
+      var det = document.getElementById('licDetalheAtual');
+      if (!det || det.getAttribute('data-id') !== alvoId) return;
       var b = document.getElementById('licDetalheConteudo');
       if (b) b.innerHTML = '<div class="lic-detalhe-erro">Erro ao carregar controle: ' + esc(e && e.message) + '</div>';
     })

@@ -1395,6 +1395,9 @@ function testarExpansaoLicL3L4(rel) {
     html.indexOf('obterDetalhesLicacoes(codigos, dias, tokenAtual)') !== -1 &&
     html.indexOf('licDetalhesCache[codigo]') !== -1,
     'L3: detalhes pré-carregados em lote junto com a tabela', mod, rel);
+  // ✅ P1-6: respostas antigas não podem pintar no painel de outra linha.
+  _assert(html.indexOf('getAttribute(\'data-id\') !== alvoId') !== -1,
+    'P1-6: retorno assíncrono do detalhe deve conferir a linha atual', mod, rel);
   _assert(html.indexOf('lic-pill-') !== -1 && html.indexOf('lic-kpi') !== -1 &&
     html.indexOf('lic-val-card') !== -1 && html.indexOf('lic-form-col') !== -1 &&
     html.indexOf('lic-btn-row') !== -1,

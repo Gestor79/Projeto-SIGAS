@@ -69,7 +69,26 @@
 // > segundos, sem tocar em dados. E nunca aplicar reparo em massa antes de checar
 // > se `SALDO CANCELADO` está alinhado (o reparo usa o saldo da própria linha).
 //
-// ### ✅ P1-5 — troca obrigatória da senha padrão (26/11)
+// ### ✅ P1-6 — corrida assíncrona trocava históricos ao clicar rápido (26/11)
+//
+// > Sintoma relatado pelo proprietário com prints: históricos pareciam trocados
+// > entre as ATAs 173/2026 e 174/2026. Verificação somente-leitura provou que o
+// > dado bruto e o servidor estão corretos:
+// > - linha 3057 → `174/202631`, item 31, OF 0406/2026, histórico "Em 30/09…";
+// > - linha 3058 → `173/202630`, item 30, OF 0525/2026, histórico "Em 14/09…".
+// > `obterProcessosDaAta` e `obterDetalhesLicacoes` devolvem exatamente esses
+// > agrupamentos. O erro era de **render**: `carregarProcessosLic`/`carregarControleLic`
+// > não verificavam se o painel aberto ainda pertencia à linha clicada — a
+// > resposta de um clique anterior podia pintar no painel do clique seguinte.
+// >
+// > Correção: capturar `data-id` do detalhe no momento do clique e ignorar
+// > qualquer retorno cujo `data-id` atual seja diferente. `LICIT-03` ganhou uma
+// > asserção estática da trava.
+// >
+// > Verificado no `/dev` por CDP: 173 → "Em 14/09…" (id 2409), 174 → "Em
+// > 30/09…" (id 2410), inclusive com clique rápido 173→174→173.
+//
+// ### ⚡ P1-5 — troca obrigatória da senha padrão (26/11)
 //
 // > **Opção A autorizada pelo proprietário** (coercão no login, sem novo campo,
 // > sem reset em massa e sem trocar o literal `123456` — proibido pelo plano).
