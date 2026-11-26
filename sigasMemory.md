@@ -2,10 +2,10 @@
 
 ## 🛑 RETOMADA 26/11 — LEIA PRIMEIRO
 
-**Produção promovida para @586** (P1-6: corrida dos históricos trocados),
-validada 18/18 antes do deploy e smoke `/exec` **9/9** (V1–V8 + D1). `@HEAD` e
-produção alinhados. Git ↔ clasp **18/18**; suíte **821/821**; D1 **25 ok /
-3 avisos / 0 falhas**.
+**Produção promovida para @587** (P1-7: cancelamento parcial no reparo pós-importação
+e parser de milhar corrigido), validada 18/18 antes do deploy e smoke `/exec`
+**9/9** (V1–V8 + D1). `@HEAD` e produção alinhados. Git ↔ clasp **18/18**; suíte
+**821/821**; D1 **26 ok / 2 avisos / 0 falhas**.
 Pontos de parada detalhados: `CHECKPOINT_RETOMADA_2026-11-25.md`.
 
 Os 2 avisos (`forn_integ`, `proc_regras`) ficam em aberto **por decisão do
@@ -74,6 +74,10 @@ P1-5 e P2 seguem como backlog opcional.
   somas — antes disso a simulação queria alterar 1.650 linhas; agora 4+3.
 - Simulação atual: 3 cancelamentos (1093, 1595, 2779) e 4 reparos
   (585, 1154, 1842, 3039). Nada foi gravado.
+- **Aplicado pelo proprietário em 26/11** via botão "Corrigir Dados Importados":
+  backup `BKP_BDPROCESSOS_20261126_110216`, 3 cancelamentos e 4 reparos gravados.
+  D1 pós-aplicação: `proc_agreg` **OK**, 0 falhas; restam 2 avisos
+  (`forn_integ`, `proc_regras`) aguardando decisão manual.
 
 ### ✅ Confirmação dos históricos após correção manual (26/11)
 

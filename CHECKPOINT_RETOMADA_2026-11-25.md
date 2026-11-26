@@ -8,8 +8,8 @@
 
 | Item | Valor |
 |---|---|
-| Produção (`/exec`, 26/11) | **@586** — deployment `AKfycbwgfTogb7m-...` (mesma URL) |
-| `@HEAD` / `/dev` | **@586** — sincronizado com a produção |
+| Produção (`/exec`, 26/11) | **@587** — deployment `AKfycbwgfTogb7m-...` (mesma URL) |
+| `@HEAD` / `/dev` | **@587** — sincronizado com a produção |
 | Git ↔ clasp | **18/18 SHA-256 idênticos** |
 | Suíte (`--suite --diag`, /dev) | **50 casos · 818/818 · 0 falhas** |
 | Diagnóstico D1 | **26 ok / 2 avisos / 0 falhas** (28 executados) |
@@ -69,7 +69,9 @@
   Aviso extra `sess_saude` é dado temporário (sessão vencida por inatividade).
 - Versão **586** (26/11, P1-6) — conteúdo conferido 18/18, mesmo deployment.
   Smoke `/exec --diag`: **V1–V8 + D1 = 9/9**; D1 **25 ok / 3 avisos / 0 falhas**.
-- **Rollback @585 → @584**, **rollback @586 → @585**:
+- Versão **587** (26/11, P1-7) — conteúdo conferido 18/18, mesmo deployment.
+  Smoke `/exec --diag`: **V1–V8 + D1 = 9/9**; D1 **26 ok / 2 avisos / 0 falhas**.
+- **Rollback @586 → @585**, **rollback @587 → @586**:
   `clasp update-deployment AKfycbwgfTogb7m-... -V <versão anterior>`.
 
 ### 2.5 P1-5, P1-6 e P1-7 (26/11)
@@ -89,7 +91,9 @@
   parcial e padroniza para SALDO CANCELADO (pend 0, empenho CANCELADO), antes
   do reparo. Backup com 8 colunas. Parser de milhar corrigido
   (`_parseQtdSeguro`) — sem isso a simulação queria corromper 1.650 linhas.
-  Simulação: 3 cancelamentos + 4 reparos. Nada gravado.
+  Simulação: 3 cancelamentos + 4 reparos.
+  Aplicado depois: backup `BKP_BDPROCESSOS_20261126_110216`, 3 cancelamentos
+  e 4 reparos gravados; D1 `proc_agreg` **OK**, 0 falhas.
 
 ## 3. Pendências deliberadas (NÃO foram feitas)
 
