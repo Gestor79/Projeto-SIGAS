@@ -602,14 +602,22 @@ function corrigirImportados() {
         exibirMsg('testesStatusMsg', 'Nada a corrigir: os dados já estão alinhados (OF × Código Único). Nenhuma gravação.', 'success');
         return;
       }
+      const nCancel = (res.cancelamentos && res.cancelamentos.itens || []).length;
       const resumo = res.blocos.length + ' bloco(s) deslocado(s) · OF alinhadas ' +
         res.antes.alinhadas + ' → ' + res.depois.alinhadas + ' · deslocadas ' +
         res.antes.deslocadas + ' → ' + res.depois.deslocadas + ' · reparo previsto em ' +
-        res.reparo.linhasAfetadas + ' linha(s).';
+        res.reparo.linhasAfetadas + ' linha(s)' +
+        (nCancel ? ' · cancelamento parcial em ' + nCancel + ' linha(s)' : '') + '.';
       const detalhes = res.blocos.map(function (b) {
         return 'linhas ' + b.linhaInicio + '–' + b.linhaFim + ' (' + b.deslocadas + ' deslocadas)';
       }).join('\n');
-      const confirma = confirm('SIMULAÇÃO\n\n' + resumo + '\n\n' + detalhes +
+      const detCancel = nCancel
+        ? '\n\nCANCELADO com entrega → SALDO CANCELADO:\n' +
+          res.cancelamentos.itens.map(function (c) {
+            return 'linha ' + c.linha + ' (' + c.codigo + ') saldo ' + c.antes.saldo + ' → ' + c.depois.saldo;
+          }).join('\n')
+        : '';
+      const confirma = confirm('SIMULAÇÃO\n\n' + resumo + '\n\n' + detalhes + detCancel +
         '\n\nGravar agora? Será criado backup em aba BKP_BDPROCESSOS_<data_hora>.');
       if (!confirma) {
         exibirMsg('testesStatusMsg', 'Simulação apenas — nada foi gravado. ' + resumo, 'info');
@@ -626,7 +634,8 @@ function corrigirImportados() {
           }
           exibirMsg('testesStatusMsg', '✅ Corrigido. Backup: ' +
             ((r2.backup && r2.backup.nome) || '(não informado)') +
-            ' · reparo em ' + ((r2.reparo && r2.reparo.linhasAfetadas) || 0) + ' linha(s).', 'success');
+            ' · reparo em ' + ((r2.reparo && r2.reparo.linhasAfetadas) || 0) + ' linha(s)' +
+            ' · cancelamentos: ' + (((r2.cancelamentos || {}).itens || []).length) + '.', 'success');
         })
         .withFailureHandler(function (err) {
           if (btn) btn.disabled = false;

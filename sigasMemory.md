@@ -55,6 +55,41 @@ P1-5 e P2 seguem como backlog opcional.
 > segundos, sem tocar em dados. E nunca aplicar reparo em massa antes de checar
 > se `SALDO CANCELADO` está alinhado (o reparo usa o saldo da própria linha).
 
+### ✅ P1-7 — cancelamento parcial entra no "Corrigir Dados Importados" (26/11)
+
+> Solicitado pelo proprietário: o botão de correção pós-importação deve
+> entender e corrigir também o caso "CANCELADO com entrega parcial".
+>
+- Nova função `corrigirDadosImportados` passa a detectar, **além do deslocamento
+  de uma linha**, as linhas com STATUS=CANCELADO + recebimento real > 0 e
+  empenho não marcado. Aplica a regra confirmada: saldo = QTD − recebido,
+  pendência = 0, status = `SALDO CANCELADO`, empenho = `CANCELADO` (C49).
+- Cancelamentos são aplicados **antes** do recálculo de agregados, para que a
+  régua já veja o empenho marcado.
+- Backup ampliado para 8 colunas (inclui STATUS EMPENHO, antes não salvo).
+- Tela de Testes mostra quantas linhas de cancelamento foram detectadas.
+- **Correção de segurança descoberta:** as quantidades gravadas como texto
+  `166.748` (milhar) eram lidas por `_numBR` como 166,748. Trocado para
+  `_parseQtdSeguro` em `_pendStatusSaldo`, núcleo do reparo, diagnósticos e
+  somas — antes disso a simulação queria alterar 1.650 linhas; agora 4+3.
+- Simulação atual: 3 cancelamentos (1093, 1595, 2779) e 4 reparos
+  (585, 1154, 1842, 3039). Nada foi gravado.
+
+### ✅ Confirmação dos históricos após correção manual (26/11)
+
+O proprietário corrigiu os dados diretamente na planilha. Auditoria somente-leitura
+confirmou:
+
+- `174/202631` (CIR. SERRA MAR) → histórico "Em 25/08 A empresa confirmou
+  recebimento, cobrado previsão de faturamento…" — correto.
+- `173/202630` (MEDILAR Filial) → histórico "Em 30/09 Solicitamos confirmação
+  de recebimento…" com menções a Medilar — correto.
+- Nenhuma outra linha da amostra (17 códigos adjacentes) menciona Medilar
+  indevidamente.
+
+Conclusão: **era dado bruto deslocado em `HISTCOBR`**, não falha do sistema.
+O guard P1-6 continua válido como proteção contra corrida de UI.
+
 ### ✅ P1-6 — corrida assíncrona trocava históricos ao clicar rápido (26/11)
 
 > Sintoma relatado pelo proprietário com prints: históricos pareciam trocados

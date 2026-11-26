@@ -128,9 +128,9 @@ function _statusEmpenhoCancelado(statusEmp) {
   return v === 'CANCELADO';
 }
 function _pendStatusSaldo(qtdOrig, recebida, saldoCancelado, statusEmpenho) {
-  var qtd = _numBR(qtdOrig);
-  var rec = _numBR(recebida);
-  var saldo = _numBR(saldoCancelado);
+  var qtd = _parseQtdSeguro(qtdOrig);
+  var rec = _parseQtdSeguro(recebida);
+  var saldo = _parseQtdSeguro(saldoCancelado);
   if (saldo < 0) saldo = 0;
   if (saldo > qtd) saldo = qtd;
   var pedidoEfetivo = qtd - saldo;
@@ -821,7 +821,7 @@ function cancelarSaldoPendenteBdProcessos(somenteSimular, token, codigos) {
     var somas = {};
     for (var i = 1; i < dR.length; i++) {
       var c = _codKey(dR[i][COL_REC_CODIGO]);
-      if (c) somas[c] = (somas[c] || 0) + _numBR(dR[i][COL_REC_QTD]);
+      if (c) somas[c] = (somas[c] || 0) + _parseQtdSeguro(dR[i][COL_REC_QTD]);
     }
     var achados = {}, mud = 0, amostra = [];
     for (var j = 1; j < dP.length; j++) {
@@ -1385,9 +1385,9 @@ function realinharRecebimentosBdProcessos(somenteSimular, token, inicio, fim) {
 
 /**
  * ✅ 25/11 — BACKUP antes de qualquer gravação em BDPROCESSOS.
- * Cria a aba `BKP_BDPROCESSOS_<data_hora>` com as 7 colunas envolvidas na
- * correção (linha, código, OF, recebida, saldo, pendência, status) e mantém
- * somente os 3 backups mais recentes. Rollback = copiar essas colunas de volta.
+ * Cria a aba `BKP_BDPROCESSOS_<data_hora>` com as 8 colunas envolvidas na
+ * correção (linha, código, OF, recebida, saldo, pendência, status, empenho) e
+ * mantém somente os 3 backups mais recentes. Rollback = copiar de volta.
  */
 function _backupBdProcessos(shP, dP) {
   var ss = _ssSigas();
@@ -1395,7 +1395,7 @@ function _backupBdProcessos(shP, dP) {
   var nome = 'BKP_BDPROCESSOS_' + ts;
   if (ss.getSheetByName(nome)) nome += '_' + Math.floor(Math.random() * 1000);
   var sh = ss.insertSheet(nome);
-  var out = [['linha', 'codigoUnico', 'numOF', 'qtdRecebida', 'saldoCancelado', 'qtdPendencia', 'statusEntrega']];
+  var out = [['linha', 'codigoUnico', 'numOF', 'qtdRecebida', 'saldoCancelado', 'qtdPendencia', 'statusEntrega', 'statusEmpenho']];
   for (var i = 1; i < dP.length; i++) {
     out.push([
       i + 1,
@@ -1404,16 +1404,71 @@ function _backupBdProcessos(shP, dP) {
       dP[i][COL_PA_QTDRECEBIDA],
       dP[i][COL_PA_SALDOCANCELADO],
       dP[i][COL_PA_QTDPENDENCIA],
-      _str(dP[i][COL_PA_STATUSENTREGA])
+      _str(dP[i][COL_PA_STATUSENTREGA]),
+      _str(dP[i][COL_PA_STATUSEMP])
     ]);
   }
   if (sh.getMaxRows() < out.length) sh.insertRowsAfter(sh.getMaxRows(), out.length - sh.getMaxRows());
-  sh.getRange(1, 1, out.length, 7).setValues(out);
+  sh.getRange(1, 1, out.length, 8).setValues(out);
   try { sh.setTabColor('#9e9e9e'); } catch (e0) { }
   var bks = ss.getSheets().filter(function (s) { return /^BKP_BDPROCESSOS_/.test(s.getName()); });
   bks.sort(function (a, b) { return a.getName() < b.getName() ? -1 : 1; });
   while (bks.length > 3) { ss.deleteSheet(bks.shift()); }
   return { nome: nome, linhas: out.length - 1 };
+}
+
+/**
+ * ✅ 26/11 (P1-7) — detecta CANCELADO com entrega parcial cujo EMPENHO ainda
+ * não está marcado. Regra confirmada pelo proprietário: nesses casos o saldo
+ * restante é cancelado, a pendência é ZERO e o status vira SALDO CANCELADO
+ * (C47/C49), com STATUS EMPENHO = CANCELADO.
+ * Só atua com evidência: status CANCELADO + recebimento real > 0 e <= QTD.
+ * Nunca converte cancelamento total (sem recebimento).
+ */
+function _detectarCancelamentosParciais(dP, somas) {
+  var out = [];
+  var ignorados = [];
+  for (var j = 1; j < dP.length; j++) {
+    var row = dP[j];
+    var st = String(row[COL_PA_STATUSENTREGA] || '').trim().toUpperCase();
+    if (st !== 'CANCELADO') continue;
+    var cod = _codKey(row[COL_PA_CODUNICO]);
+    if (_statusEmpenhoCancelado(row[COL_PA_STATUSEMP])) continue; // já consistente
+    var qtd = _parseQtdSeguro(row[COL_PA_QTD]);
+    var colRec = _parseQtdSeguro(row[COL_PA_QTDRECEBIDA]);
+    var temRec = !!(cod && (cod in somas));
+    var recebida = temRec ? somas[cod] : colRec;
+    if (recebida <= 0) continue; // cancelamento total — legítimo
+    if (!temRec && colRec > 0) {
+      ignorados.push('linha ' + (j + 1) + ' (' + cod + '): recebido na célula sem lançamento em BDCAD-REC — revisar manualmente.');
+      continue;
+    }
+    if (recebida > qtd) {
+      ignorados.push('linha ' + (j + 1) + ' (' + cod + '): recebido ' + recebida + ' > QTD ' + qtd + ' — revisar manualmente.');
+      continue;
+    }
+    var novoSaldo = qtd - recebida;
+    var pendAtual = _parseQtdSeguro(row[COL_PA_QTDPENDENCIA]);
+    var saldoAtual = _parseQtdSeguro(row[COL_PA_SALDOCANCELADO]);
+    if (saldoAtual === novoSaldo && pendAtual === 0) {
+      // só falta padronizar status/empenho
+    }
+    out.push({
+      idx: j,
+      linha: j + 1,
+      codigo: cod,
+      qtd: qtd,
+      recebida: recebida,
+      antes: {
+        saldo: saldoAtual, pend: pendAtual, status: st,
+        empenho: _str(row[COL_PA_STATUSEMP])
+      },
+      depois: {
+        saldo: novoSaldo, pend: 0, status: 'SALDO CANCELADO', empenho: 'CANCELADO'
+      }
+    });
+  }
+  return { itens: out, ignorados: ignorados };
 }
 
 /**
@@ -1491,19 +1546,17 @@ function corrigirDadosImportados(somenteSimular, token) {
     // envelope exata que maximize o alinhamento.
     var Ds = [];
     for (var j2 = 1; j2 < dP.length; j2++) if (cls[j2] === 'D') Ds.push(j2);
-    if (!Ds.length) {
-      return {
-        ok: true, nadaFazer: true, simulado: simular, blocos: [],
-        motivo: 'Nenhuma linha deslocada detectada (OF × Código Único já conferem). Nada foi gravado.'
-      };
-    }
+    // Se não há deslocamento, ainda assim seguimos: pode haver cancelamento
+    // parcial para padronizar (P1-7). "nadaFazer" é calculado no final.
     var grupos = [];
-    var atual = [Ds[0]];
-    for (var g1 = 1; g1 < Ds.length; g1++) {
-      if (Ds[g1] - Ds[g1 - 1] > GAP_SPLIT) { grupos.push(atual); atual = []; }
-      atual.push(Ds[g1]);
+    if (Ds.length) {
+      var atual = [Ds[0]];
+      for (var g1 = 1; g1 < Ds.length; g1++) {
+        if (Ds[g1] - Ds[g1 - 1] > GAP_SPLIT) { grupos.push(atual); atual = []; }
+        atual.push(Ds[g1]);
+      }
+      grupos.push(atual);
     }
-    grupos.push(atual);
 
     function contarAlinhamento(cols) {
       var r = { alinhadas: 0, deslocadas: 0, divergentes: 0, semOF: 0 };
@@ -1590,7 +1643,7 @@ function corrigirDadosImportados(somenteSimular, token) {
     }
     var antes = linhaBase;
     var depois = contarAlinhamento(sim);
-    if (depois.alinhadas <= antes.alinhadas || depois.deslocadas !== 0 || depois.divergentes > antes.divergentes) {
+    if (blocos.length && (depois.alinhadas <= antes.alinhadas || depois.deslocadas !== 0 || depois.divergentes > antes.divergentes)) {
       return {
         ok: false, abortado: true,
         erro: 'A simulação não zerou o deslocamento ou não melhorou o alinhamento. Nada foi gravado.',
@@ -1626,6 +1679,7 @@ function corrigirDadosImportados(somenteSimular, token) {
     // ---- 4/5/6. gravar: backup → realinhamento → reparo ----
     var backup = null;
     var reparo = null;
+    var cancelamentos = { itens: [], ignorados: [] };
     if (!simular) {
       backup = _backupBdProcessos(shP, dP);
       for (var b3 = 0; b3 < blocos.length; b3++) {
@@ -1640,7 +1694,19 @@ function corrigirDadosImportados(somenteSimular, token) {
         shP.getRange(bl3.ini + 2, COL_PA_QTDRECEBIDA + 1, valsRec.length, 4).setValues(valsRec);
       }
       var dP2 = shP.getDataRange().getValues();
-      var rep2 = _reparoAgregadosLinhas(dP2, somas, null);
+      // ✅ P1-7: cancelamento parcial (CANCELADO + entrega) → SALDO CANCELADO.
+      cancelamentos = _detectarCancelamentosParciais(dP2, somas);
+      for (var c1 = 0; c1 < cancelamentos.itens.length; c1++) {
+        var it = cancelamentos.itens[c1];
+        var lr = it.linha;
+        shP.getRange(lr, COL_PA_SALDOCANCELADO + 1).setValue(it.depois.saldo);
+        shP.getRange(lr, COL_PA_QTDPENDENCIA + 1).setValue(0);
+        shP.getRange(lr, COL_PA_STATUSENTREGA + 1).setValue('SALDO CANCELADO');
+        shP.getRange(lr, COL_PA_STATUSEMP + 1).setValue('CANCELADO');
+      }
+      // Relê depois de cancelar: a régua já vê o empenho marcado.
+      var dP3 = shP.getDataRange().getValues();
+      var rep2 = _reparoAgregadosLinhas(dP3, somas, null);
       if (rep2.out.length) shP.getRange(2, COL_PA_QTDRECEBIDA + 1, rep2.out.length, 4).setValues(rep2.out);
       reparo = { linhasAfetadas: rep2.totalMud, amostra: rep2.amostra };
     } else {
@@ -1656,21 +1722,36 @@ function corrigirDadosImportados(somenteSimular, token) {
         }
         simRows.push(rowS);
       }
+      // ✅ P1-7: aplica os cancelamentos em memória ANTES do reparo.
+      cancelamentos = _detectarCancelamentosParciais(simRows, somas);
+      for (var c2 = 0; c2 < cancelamentos.itens.length; c2++) {
+        var it2 = cancelamentos.itens[c2];
+        var sr = simRows[it2.idx];
+        sr[COL_PA_SALDOCANCELADO] = it2.depois.saldo;
+        sr[COL_PA_QTDPENDENCIA] = 0;
+        sr[COL_PA_STATUSENTREGA] = 'SALDO CANCELADO';
+        sr[COL_PA_STATUSEMP] = 'CANCELADO';
+      }
       var repSim = _reparoAgregadosLinhas(simRows, somas, null);
       reparo = { linhasAfetadas: repSim.totalMud, amostra: repSim.amostra };
     }
 
     return {
       ok: true,
+      nadaFazer: (!blocos.length && !cancelamentos.itens.length),
       simulado: simular,
       gravadoEm: simular ? null : new Date().toISOString(),
       blocos: blocos,
       antes: antes,
       depois: depois,
       reparo: reparo,
+      cancelamentos: cancelamentos,
       backup: backup,
       amostras: amostras,
-      avisos: ['A detecção cobre deslocamento de UMA linha. Outros padrões abortam (sem gravar).']
+      avisos: [
+        'A detecção cobre deslocamento de UMA linha. Outros padrões abortam (sem gravar).',
+        'CANCELADO com entrega parcial e empenho não marcado é padronizado para SALDO CANCELADO (P1-7).'
+      ]
     };
   } catch (e) {
     return { ok: false, erro: 'Falha: ' + e.message };
@@ -2981,7 +3062,7 @@ function _somaProcessosPorCodLicUnico(codigo) {
     var qtds = sh.getRange(2, COL_PA_QTD + 1, n, 1).getValues();
     var soma = 0;
     for (var i = 0; i < n; i++) {
-      if (String(cods[i][0] == null ? '' : cods[i][0]).trim().toUpperCase() === alvo) soma += _numBR(qtds[i][0]);
+      if (String(cods[i][0] == null ? '' : cods[i][0]).trim().toUpperCase() === alvo) soma += _parseQtdSeguro(qtds[i][0]);
     }
     return soma;
   } catch (e) {

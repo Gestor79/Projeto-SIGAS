@@ -72,7 +72,7 @@
 - **Rollback @585 → @584**, **rollback @586 → @585**:
   `clasp update-deployment AKfycbwgfTogb7m-... -V <versão anterior>`.
 
-### 2.5 P1-5 e P1-6 (26/11)
+### 2.5 P1-5, P1-6 e P1-7 (26/11)
 
 - **P1-5:** login com `123456` devolve `trocarSenha:true`; `index.html` abre
   modal de troca obrigatória (Cancelar oculto, não fecha) antes do menu.
@@ -81,6 +81,15 @@
   servidor conferidos corretos; causa foi corrida assíncrona no render do
   detalhe. Guard por `data-id` adicionado; verificado no /dev clicando
   173 → 174 → 173 (cada uma manteve seu histórico).
+  **Depois o proprietário confirmou que o erro era dos dados** e corrigiu
+  `HISTCOBR` manualmente. Auditoria pós-correção: 174 (CIR. SERRA MAR) com
+  histórico "Em 25/08…", 173 (MEDILAR) com "Em 30/09…" e menções a Medilar
+  apenas nela. Nenhum dado foi gravado pela IA.
+- **P1-7:** `corrigirDadosImportados` também detecta CANCELADO com entrega
+  parcial e padroniza para SALDO CANCELADO (pend 0, empenho CANCELADO), antes
+  do reparo. Backup com 8 colunas. Parser de milhar corrigido
+  (`_parseQtdSeguro`) — sem isso a simulação queria corromper 1.650 linhas.
+  Simulação: 3 cancelamentos + 4 reparos. Nada gravado.
 
 ## 3. Pendências deliberadas (NÃO foram feitas)
 

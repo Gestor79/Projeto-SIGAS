@@ -786,7 +786,7 @@ function _dtProcAgregados() {
   if (!shR || !shP) return _dgFail('📄 Planilha: abas BDCAD-REC e/ou BDPROCESSOS ausentes.');
   var dR = shR.getDataRange().getValues(), dP = shP.getDataRange().getValues();
   var somas = {};
-  for (var i = 1; i < dR.length; i++) { var c = _codKey(dR[i][COL_REC_CODIGO]); if (c) somas[c] = (somas[c] || 0) + _numBR(dR[i][COL_REC_QTD]); }
+  for (var i = 1; i < dR.length; i++) { var c = _codKey(dR[i][COL_REC_CODIGO]); if (c) somas[c] = (somas[c] || 0) + _parseQtdSeguro(dR[i][COL_REC_QTD]); }
   var legenda = 'LEGENDA: "hoje" = o que está GRAVADO nas colunas QTD RECEBIDA / QTD PENDÊNCIA / STATUS ENTREGA da aba BDPROCESSOS; "regra" = cálculo único do sistema (recebido = soma dos lançamentos de BDCAD-REC pelo Código Único; pendência = pedido − recebido − saldo cancelado, zerada quando o EMPENHO está CANCELADO; status derivado de _pendStatusSaldo — C49: STATUS EMPENHO (col. 18) decide CANCELADO/SALDO CANCELADO — com trava de CANCELADO/SALDO CANCELADO).';
   var div = [], semOF = 0;
   var tabBody = []; // ✅ v3.9: linhas da tabela do PDF
@@ -794,15 +794,15 @@ function _dtProcAgregados() {
     var row = dP[j];
     if (!_str(row[COL_PA_NUMOF]).trim()) semOF++;
     var cod = _codKey(row[COL_PA_CODUNICO]);
-    var saldo = _numBR(row[COL_PA_SALDOCANCELADO]);
+    var saldo = _parseQtdSeguro(row[COL_PA_SALDOCANCELADO]);
     var temRec = (cod && (cod in somas));
     if (!temRec && saldo <= 0) continue;
-    var recebida = temRec ? somas[cod] : _numBR(row[COL_PA_QTDRECEBIDA]);
+    var recebida = temRec ? somas[cod] : _parseQtdSeguro(row[COL_PA_QTDRECEBIDA]);
     var r = _pendStatusSaldo(row[COL_PA_QTD], recebida, saldo, row[COL_PA_STATUSEMP]);
     var curSt = String(row[COL_PA_STATUSENTREGA] || '').trim().toUpperCase();
     var stFin = _statusTravado(curSt, r.status);   // ✅ C47 trava (CANCELADO/SALDO CANCELADO)
-    var stRec = _numBR(row[COL_PA_QTDRECEBIDA]);
-    var stPend = _numBR(row[COL_PA_QTDPENDENCIA]);
+    var stRec = _parseQtdSeguro(row[COL_PA_QTDRECEBIDA]);
+    var stPend = _parseQtdSeguro(row[COL_PA_QTDPENDENCIA]);
     if (stRec !== recebida || stPend !== r.pend || curSt !== stFin) {
       var ofTxt = _str(row[COL_PA_NUMOF]).trim() || 'sem OF';
       var diffs = [];
@@ -861,8 +861,8 @@ function _dtProcRegras() {
     var st = String(d[i][COL_PA_STATUSENTREGA] || '').trim().toUpperCase();
     var emp = _str(d[i][COL_PA_STATUSEMP]).trim().toUpperCase();
     var empCanc = _statusEmpenhoCancelado(d[i][COL_PA_STATUSEMP]);
-    var rec = _numBR(d[i][COL_PA_QTDRECEBIDA]);
-    var sal = _numBR(d[i][COL_PA_SALDOCANCELADO]);
+    var rec = _parseQtdSeguro(d[i][COL_PA_QTDRECEBIDA]);
+    var sal = _parseQtdSeguro(d[i][COL_PA_SALDOCANCELADO]);
     if (of && !/^\d{4}\/\d{4}$/.test(of)) {
       ofBad++;
       if (amostrasOf.length < 6) amostrasOf.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': Nº OF "' + of + '" fora do padrão 0000/0000.');
@@ -886,7 +886,7 @@ function _dtProcRegras() {
         if (amostrasSalCanc.length < 6) amostrasSalCanc.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=SALDO CANCELADO sem recebimento — deveria ser CANCELADO (cancelamento total).');
         if (salCancSemRec <= CAPT) tabBody.push([String(i + 1), of || '-', st, emp || '-', String(rec), String(sal), 'SALDO CANCELADO sem recebimento (deveria ser CANCELADO)']);
       } else {
-        var pendC = _numBR(d[i][COL_PA_QTDPENDENCIA]);
+        var pendC = _parseQtdSeguro(d[i][COL_PA_QTDPENDENCIA]);
         if (pendC < 0) {
           salCancPendNeg++;
           if (amostrasSalCanc.length < 6) amostrasSalCanc.push('📄 BDPROCESSOS, linha ' + (i + 1) + ': STATUS=SALDO CANCELADO com PENDÊNCIA negativa (' + pendC + ') — recebimento após o cancelamento; revisar manualmente (trava R9 mantém o status).');
