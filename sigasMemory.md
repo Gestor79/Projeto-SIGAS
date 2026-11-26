@@ -55,6 +55,24 @@ P1-5 e P2 seguem como backlog opcional.
 > segundos, sem tocar em dados. E nunca aplicar reparo em massa antes de checar
 > se `SALDO CANCELADO` está alinhado (o reparo usa o saldo da própria linha).
 
+### ✅ P1-8 — parser de quantidade com milhar corrigido em `_numBR` (26/11)
+
+> Sintoma relatado com print: ATA 001/2026 item 12, QTD 100.121, processo
+> 12.731, saldo esperado 87.390 — o sistema mostrava 100.108,269 (subtraiu
+> 12,731 em vez de 12.731).
+>
+- `_numBR` passou a reconhecer `^\d{1,3}(\.\d{3})+$` como milhar antes do
+  `parseFloat`. Decimais continuam com vírgula (`1.129,50` → 1129.5).
+- Como quase todos os cálculos de quantidade passam por `_numBR`, a correção
+  foi feita no parser (uma vez), sem alterar dezenas de chamadores — e sem
+  quebrar as asserções que inspecionam o fonte (`_numBR(iv.recebido)` etc.).
+- `PARSER-01` ganhou 2 asserções: `12.731 → 12731` e `1.129,50 → 1129.5`.
+- Auditoria somente-leitura pós-correção:
+  - 2.641 licitações: **0** QTD fracionária, **0** saldo fracionário;
+  - 3.991 linhas de BDPROCESSOS: **0** recebida/saldo/pendência fracionários;
+  - 2.856 recebimentos BDCAD-REC: **0** QTD/QTD PEND fracionários.
+  - Caso do print: saldo agora **87.390** (conferido via `listarLicitacoes`).
+
 ### ✅ P1-7 — cancelamento parcial entra no "Corrigir Dados Importados" (26/11)
 
 > Solicitado pelo proprietário: o botão de correção pós-importação deve

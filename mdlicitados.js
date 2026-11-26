@@ -78,6 +78,11 @@ function _numBR(v) {
     }
   } else if (s.indexOf(',') !== -1) {
     s = s.replace(',', '.');
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+    // ✅ P1-8: "12.731" é MILHAR (12731), não decimal. Quantidades gravadas
+    // como texto com ponto milhar eram lidas como 12,731 e geravam saldos
+    // errados (ex.: 100.121 − 12,731 = 100.108,269 em vez de 87.390).
+    s = s.replace(/\./g, '');
   }
   var n = parseFloat(s);
   return isNaN(n) ? 0 : n;

@@ -74,7 +74,7 @@
 - **Rollback @586 → @585**, **rollback @587 → @586**:
   `clasp update-deployment AKfycbwgfTogb7m-... -V <versão anterior>`.
 
-### 2.5 P1-5, P1-6 e P1-7 (26/11)
+### 2.5 P1-5, P1-6, P1-7 e P1-8 (26/11)
 
 - **P1-5:** login com `123456` devolve `trocarSenha:true`; `index.html` abre
   modal de troca obrigatória (Cancelar oculto, não fecha) antes do menu.
@@ -94,6 +94,9 @@
   Simulação: 3 cancelamentos + 4 reparos.
   Aplicado depois: backup `BKP_BDPROCESSOS_20261126_110216`, 3 cancelamentos
   e 4 reparos gravados; D1 `proc_agreg` **OK**, 0 falhas.
+- **P1-8:** `_numBR` reconhece milhar (`12.731` → 12731) mantendo decimais com
+  vírgula. Auditoria: 0 quantidades fracionárias nas 3 abas; saldo da ATA
+  001/2026 item 12 corrigido para 87.390.
 
 ## 3. Pendências deliberadas (NÃO foram feitas)
 

@@ -846,6 +846,8 @@ function testarParsersEFormatadores(rel) {
   _assertEqual(_numBR('1.129,50'), 1129.5, '_numBR deve converter formato monetário brasileiro com milhar', mod, rel);
   _assertEqual(_numBR('129,50'), 129.5, '_numBR deve converter formato decimal simples com vírgula', mod, rel);
   _assertEqual(_numBR('100'), 100, '_numBR deve converter número inteiro em texto', mod, rel);
+  _assertEqual(_numBR('12.731'), 12731, '_numBR deve ler ponto milhar como milhar (P1-8)', mod, rel);
+  _assertEqual(_numBR('1.129,50'), 1129.5, '_numBR deve preservar decimal com milhar e vírgula (P1-8)', mod, rel);
   _assertEqual(_numBR(250.75), 250.75, '_numBR deve preservar números primitivos já parseados', mod, rel);
   _assertEqual(_numBR(''), 0, '_numBR com string vazia deve retornar 0', mod, rel);
   _assertEqual(_numBR(null), 0, '_numBR com null deve retornar 0', mod, rel);
