@@ -8,8 +8,8 @@
 
 | Item | Valor |
 |---|---|
-| Produção (`/exec`, 26/11) | **@587** — deployment `AKfycbwgfTogb7m-...` (mesma URL) |
-| `@HEAD` / `/dev` | **@587** — sincronizado com a produção |
+| Produção (`/exec`, 26/11) | **@588** — deployment `AKfycbwgfTogb7m-...` (mesma URL) |
+| `@HEAD` / `/dev` | **@588** — sincronizado com a produção |
 | Git ↔ clasp | **18/18 SHA-256 idênticos** |
 | Suíte (`--suite --diag`, /dev) | **50 casos · 818/818 · 0 falhas** |
 | Diagnóstico D1 | **26 ok / 2 avisos / 0 falhas** (28 executados) |
@@ -71,7 +71,9 @@
   Smoke `/exec --diag`: **V1–V8 + D1 = 9/9**; D1 **25 ok / 3 avisos / 0 falhas**.
 - Versão **587** (26/11, P1-7) — conteúdo conferido 18/18, mesmo deployment.
   Smoke `/exec --diag`: **V1–V8 + D1 = 9/9**; D1 **26 ok / 2 avisos / 0 falhas**.
-- **Rollback @586 → @585**, **rollback @587 → @586**:
+- Versão **588** (26/11, P1-8) — conteúdo conferido 18/18, mesmo deployment.
+  Smoke `/exec --diag`: **V1–V8 + D1 = 9/9**; D1 **26 ok / 2 avisos / 0 falhas**.
+- **Rollback @587 → @586**, **rollback @588 → @587**:
   `clasp update-deployment AKfycbwgfTogb7m-... -V <versão anterior>`.
 
 ### 2.5 P1-5, P1-6, P1-7 e P1-8 (26/11)

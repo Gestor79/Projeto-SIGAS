@@ -16,10 +16,10 @@
 //
 // ## 🛑 RETOMADA 26/11 — LEIA PRIMEIRO
 //
-// **Produção promovida para @587** (P1-7: cancelamento parcial no reparo pós-importação
-// e parser de milhar corrigido), validada 18/18 antes do deploy e smoke `/exec`
-// **9/9** (V1–V8 + D1). `@HEAD` e produção alinhados. Git ↔ clasp **18/18**; suíte
-// **821/821**; D1 **26 ok / 2 avisos / 0 falhas**.
+// **Produção promovida para @588** (P1-8: parser de milhar em quantidades),
+// validada 18/18 antes do deploy e smoke `/exec` **9/9** (V1–V8 + D1). `@HEAD` e
+// produção alinhados. Git ↔ clasp **18/18**; suíte **823/823**; D1 **26 ok /
+// 2 avisos / 0 falhas**.
 // Pontos de parada detalhados: `CHECKPOINT_RETOMADA_2026-11-25.md`.
 //
 // Os 2 avisos (`forn_integ`, `proc_regras`) ficam em aberto **por decisão do
