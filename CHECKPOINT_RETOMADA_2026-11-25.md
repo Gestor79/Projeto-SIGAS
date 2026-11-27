@@ -1,8 +1,8 @@
-# CHECKPOINT DE RETOMADA — 25/11/2026 (fim de sessão)
+# CHECKPOINT DE RETOMADA — 27/11/2026
 
-> **PONTO DE PARADA.** Tudo que foi feito hoje está commitado, publicado no
-> `@HEAD` e conferido SHA-256 a SHA-256 (18/18). **Produção: @583.**
-> Continuar amanhã a partir deste arquivo + `sigasMemory.md` + `Agents.js`.
+> **PONTO DE PARADA.** Tudo commitado, publicado no `@HEAD` e conferido
+> SHA-256 a SHA-256 (18/18). **Produção: @589.** Continuar a partir deste
+> arquivo + `sigasMemory.md` + `Agents.js`.
 
 ## 1. Estado final
 
@@ -11,13 +11,15 @@
 | Produção (`/exec`, 26/11) | **@589** — deployment `AKfycbwgfTogb7m-...` (mesma URL) |
 | `@HEAD` / `/dev` | **@589** — sincronizado com a produção |
 | Git ↔ clasp | **18/18 SHA-256 idênticos** |
-| Suíte (`--suite --diag`, /dev) | **50 casos · 818/818 · 0 falhas** |
+| Suíte (`--suite --diag`, /dev) | **50 casos · 823/823 · 0 falhas** |
 | Diagnóstico D1 | **26 ok / 2 avisos / 0 falhas** (28 executados) |
-| Smoke pós-deploy `/exec` @583 | **V1–V8 + D1 = 9/9** |
+| Smoke pós-deploy `/exec` @589 | **V1–V8 + D1 = 9/9** |
 | Escopo clasp | 18 arquivos (`verificar-escopo-clasp.ps1` OK) |
 
-**Commits de hoje (ordem):** `d1e5612` → `fb8ca02` → `6d57af9` → `a0a5552`
-→ `7f0c09d` → `8afdb8e` → `3e28d9c` → `40e3172`.
+**Commits (25–26/11, ordem):** `d1e5612` → `fb8ca02` → `6d57af9` → `a0a5552`
+→ `7f0c09d` → `8afdb8e` → `3e28d9c` → `40e3172` → `a345314` → `ac69307` →
+`07be626` → `4031a5e` → `65c4b2b` → `e983120` → `3b0846c` → `4ca6c08` →
+`edf8ff6` → `54f12cd`.
 
 ## 2. O que foi entregue hoje
 
@@ -48,7 +50,7 @@
   Abertura otimista com `licAllRows` + confirmação em segundo plano; se o
   usuário digitar nesse intervalo, `_licCapturarFormularioEditar` preserva.
 
-### 2.3 Limpeza de avisos (no @HEAD, ainda não em produção)
+### 2.3 Limpeza de avisos (publicada em @584)
 - `fn_orfas`: **não removi funções**. Eram falsos positivos (chamadas por
   `testeSistema.js`/`testesRunner.js`). Scanner passou a considerar chamadas
   de teste.
@@ -108,9 +110,10 @@
 
 O proprietário decidiu **verificar manualmente depois**:
 
-1. **`proc_regras`** — não padronizar nada. Hipótese dele: erro no código que
-   grava em `BDCAD-REC` (falta do `0` à esquerda) e/ou recebimentos anteriores
-   à existência de `BDPROCESSOS DE AQUISIÇÃO`. Grupos em aberto:
+1. **`proc_regras`** — proprietário optou por verificar manualmente e nada foi
+   padronizado pela IA. Hipótese dele: erro no código que grava em `BDCAD-REC`
+   (falta do `0` à esquerda) e/ou recebimentos anteriores à existência de
+   `BDPROCESSOS DE AQUISIÇÃO`. Grupos em aberto:
    - 7 CANCELADO com recebimento > 0 (linhas 89, 158, 243, 1093, 1595, 2003 + 1);
    - 29 CANCELADO sem empenho marcado (col. 18);
    - 3 empenho CANCELADO com status vazio (linhas 2039, 2308, 2524).
@@ -120,20 +123,34 @@ O proprietário decidiu **verificar manualmente depois**:
    - PHBR MEDICAL: 381/id394 e 409/id422
    - PÉROLA: 398/id411 e 415/id428
    - CDF: 429/id442 e 430/id443
-3. **P1-5** (senha padrão `123456`) e **P2** (divisão dos HTMLs) — backlog
-   opcional; cada um exige plano e autorização próprios.
-4. **Promover a limpeza (8afdb8e + 3e28d9c) para produção** — não autorizado
-   nesta sessão. `@HEAD` está pronto; produção segue em @583.
+3. **P2** (divisão dos HTMLs / SPA parcial) — único lote de performance em
+   aberto; exige plano e autorização próprios. **P1-5 já foi feito e publicado
+   na @585** (troca obrigatória de senha padrão).
+4. ~~Promover a limpeza para produção~~ — **feito na @584**. Histórico de
+   versões em 2.4. Nada mais pendente de deploy.
 
-## 4. Como retomar amanhã
+## 3.1 Comparativo com projeto modelo (27/11)
+
+Projeto externo clonado em `modelSistemPerformance/` (ID
+`1oMYVwXFlnf1kfNPvHHFGNcf9l_AHqg9g9CfIE9CAgnlav-DQU2MYu1LW`) **apenas para
+análise** — nenhum código alterado. Relatório:
+`C:\Users\S M S\AppData\Local\Temp\opencode\comparativo-performance-modelo-sigas.md`.
+
+- Modelo parece mais rápido por tela única (Dashboard 620 KB / 107 chamadas),
+  leitura grande única + filtro no cliente, endpoints em lote e cache client
+  (Map com TTL + dedupe em voo) — e porque **não tem guards de sessão**.
+- SIGAS já tem as mesmas técnicas (P0-1 a P0-6, Fases 0–4, P0-2B/2C) e é
+  superior em leitura por colunas, segurança, paginação e reparo de dados.
+- Maior gap restante: **P2** (SPA parcial/divisão dos HTMLs), mantendo C21.
+
+## 4. Como retomar em 27/11
 
 1. Ler este arquivo + `CHECKPOINT_CONTINUIDADE_FASE4_2026-11-24.md` +
-   `sigasMemory.md` + `Agents.js`.
+   `sigasMemory.md` + `Agents.js` + o comparativo do projeto modelo.
 2. Confirmar `git status --short`, `git log -3 --oneline`, `clasp deployments`
-   (produção @583, `@HEAD` à frente).
-3. Se for promover a limpeza: `clasp version "..."`, conferir 18/18 com
-   `clasp pull --versionNumber <N>`, `clasp update-deployment AKfycbwgfTogb7m-...
-   -V <N>`, smoke `--exec --diag`.
+   (produção **@589**, `@HEAD` alinhado).
+3. Próximo lote candidato: **P2** — apresentar plano antes de editar
+   (uma tela por vez, fallback de navegação, contratos atualizados e medição).
 4. Validar com `node smoke-p1-1\robo-smoke.mjs --suite --diag` (token via
    `SIGAS_TOKEN`; token novo lido em `http://127.0.0.1:9222/json/list`).
 5. **Nunca** gravar dado sem simulação + autorização. Nunca deploy de produção

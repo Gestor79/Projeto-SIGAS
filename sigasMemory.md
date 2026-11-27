@@ -1,11 +1,16 @@
 # SIGAS — Memória de Correções
 
-## 🛑 RETOMADA 26/11 — LEIA PRIMEIRO
+## 🛑 RETOMADA 27/11 — LEIA PRIMEIRO
 
-**Produção promovida para @589** (P1-9: V. TOTAL com 2 casas financeiras),
-validada 18/18 antes do deploy e smoke `/exec` **9/9** (V1–V8 + D1). `@HEAD` e
-produção alinhados. Git ↔ clasp **18/18**; suíte **823/823**; D1 **26 ok /
-2 avisos / 0 falhas**.
+Ponto de parada: `CHECKPOINT_RETOMADA_2026-11-25.md` (atualizado em 27/11).
+Produção **@589**; `@HEAD` alinhado; Git ↔ clasp **18/18**; suíte **823/823**;
+D1 **26 ok / 2 avisos / 0 falhas**; smoke `/exec` **9/9**.
+Projeto modelo CAF foi clonado em `modelSistemPerformance/` apenas para
+análise de performance — nada alterado. Comparativo em
+`C:\Users\S M S\AppData\Local\Temp\opencode\comparativo-performance-modelo-sigas.md`.
+Único lote de performance em aberto: **P2** (SPA parcial/divisão dos HTMLs).
+Os 2 avisos (`forn_integ`, `proc_regras`) seguem com verificação manual do
+proprietário.
 Pontos de parada detalhados: `CHECKPOINT_RETOMADA_2026-11-25.md`.
 
 Os 2 avisos (`forn_integ`, `proc_regras`) ficam em aberto **por decisão do
