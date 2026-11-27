@@ -23,6 +23,7 @@
 // análise de performance — nada alterado. Comparativo em
 // `C:\Users\S M S\AppData\Local\Temp\opencode\comparativo-performance-modelo-sigas.md`.
 // Único lote de performance em aberto: **P2** (SPA parcial/divisão dos HTMLs).
+// Auditoria de 27/11: verde — 823/823, D1 26/2/0, 18/18, 0 divergências remotas.
 // Os 2 avisos (`forn_integ`, `proc_regras`) seguem com verificação manual do
 // proprietário.
 // Pontos de parada detalhados: `CHECKPOINT_RETOMADA_2026-11-25.md`.

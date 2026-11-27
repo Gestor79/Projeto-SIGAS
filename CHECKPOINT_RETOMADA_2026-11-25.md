@@ -143,6 +143,19 @@ análise** — nenhum código alterado. Relatório:
   superior em leitura por colunas, segurança, paginação e reparo de dados.
 - Maior gap restante: **P2** (SPA parcial/divisão dos HTMLs), mantendo C21.
 
+## 4.1 Auditoria de estado em 27/11 (somente leitura)
+
+- Git: `f9da9dc` no topo, working tree limpo nos arquivos do projeto.
+- clasp: **18/18 SHA-256** idênticos; produção **@589**, `@HEAD` alinhado.
+- Suíte `--suite --diag`: **50 casos · 823/823 · 0 falhas**;
+  D1 **26 ok / 2 avisos / 0 falhas** (`forn_integ`, `proc_regras`).
+- Auditoria remota (Chrome CDP): 2.641 licitações tela × servidor com
+  **0 divergências**; 0 quantidades fracionárias em licitações, registros,
+  recebimentos e processos em cache. As 318 "divergências" de saldo no cache
+  são processos filtrados (CANCELADO/não-TRAMITADO) — 8/8 amostras conferem
+  com o servidor.
+- Nada foi gravado em planilha nesta auditoria.
+
 ## 4. Como retomar em 27/11
 
 1. Ler este arquivo + `CHECKPOINT_CONTINUIDADE_FASE4_2026-11-24.md` +
