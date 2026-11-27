@@ -143,6 +143,24 @@ análise** — nenhum código alterado. Relatório:
   superior em leitura por colunas, segurança, paginação e reparo de dados.
 - Maior gap restante: **P2** (SPA parcial/divisão dos HTMLs), mantendo C21.
 
+## 4.3 P2-1 — tentativa abortada (27/11)
+
+Implementado o shell de iframes no Menu (show/hide, 9–6 ms por troca) mas
+**rejeitado na validação remota**: a iframe filha carrega a rota com token, porém
+o Apps Script executa como `USER_ACCESSING` e a identidade do Google dentro da
+iframe filha não tem acesso ao Drive — página **"Acesso negado"** (conta
+`gestor.planilhas.ctsmc@gmail.com`), enquanto a aba principal funciona.
+`contentDocument` também é bloqueado por cross-origin.
+
+Decisão: **não publicar**. As 3 alterações (`menuPrincipal.html`,
+`diagnosticos.js`, `testeSistema.js`) foram guardadas em stash
+(`P2-1 abortado: iframe filha perde acesso ao Drive`) e o `@HEAD` voltou ao
+commit `3961612`, estável e em produção @589.
+
+Próximo caminho para P2 deve usar **troca de conteúdo no mesmo documento**
+(sem iframe filha), preservando C21 — ou manter a navegação atual como definitiva.
+O ganho de 3–4 s por troca não justifica quebrar autorização/Drive.
+
 ## 4.2 P2-0 — spike e baseline (27/11)
 
 - Baseline de navegação (CDP, reload completo): menu **4.099 ms**, licitados
