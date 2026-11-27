@@ -123,11 +123,15 @@ O proprietário decidiu **verificar manualmente depois**:
    - PHBR MEDICAL: 381/id394 e 409/id422
    - PÉROLA: 398/id411 e 415/id428
    - CDF: 429/id442 e 430/id443
-3. **P2** (divisão dos HTMLs / SPA parcial) — único lote de performance em
-   aberto; exige plano e autorização próprios. **P1-5 já foi feito e publicado
+3. ~~**P2** (divisão dos HTMLs / SPA parcial)~~ — **ENCERRADO POR DECISÃO DO
+   PROPRIETÁRIO (27/11)**: manter a navegação completa atual. P2-0 mediu o
+   custo (3–4 s), P2-1 mostrou que iframe filha perde acesso ao Drive; o
+   proprietário optou por **não trocar**. Nenhuma melhoria de navegação será
+   perseguida. Mudanças experimentais seguem em stash apenas como histórico.
+   **P1-5 já foi feito e publicado
    na @585** (troca obrigatória de senha padrão).
 4. ~~Promover a limpeza para produção~~ — **feito na @584**. Histórico de
-   versões em 2.4. Nada mais pendente de deploy.
+   versões em 2.4. Nada mais pendente de deploy. Nenhum lote de código em aberto.
 
 ## 3.1 Comparativo com projeto modelo (27/11)
 

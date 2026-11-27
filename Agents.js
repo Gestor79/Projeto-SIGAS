@@ -418,6 +418,9 @@
 //   `AKfycbwgfTogb7m-...` apontado para @583 na MESMA URL /exec. Rollback = -V 582.
 //   Smoke de produção `--exec --diag`: V1–V8 + D1 **9/9**. Entraram: correção de
 //   dados BDPROCESSOS + reparo pós-importação, P0-2B e P0-2C (modal ~24 ms).
+// - 27/11 (P2 ENCERRADO): proprietário optou por manter a navegação completa
+//   atual. P2-1 (iframes filhas) foi abortado: USER_ACCESSING perde acesso ao
+//   Drive na subiframe; mudanças ficaram em stash histórico, nunca aplicadas.
 // - 26/11 (P1-7/8/9): `corrigirDadosImportados` padroniza CANCELADO com entrega
 //   parcial para SALDO CANCELADO (backup com 8 colunas); `_numBR` reconhece
 //   milhar (`12.731` → 12731) e `V. TOTAL` passa a 2 casas (V. UNIT. mantém 4).

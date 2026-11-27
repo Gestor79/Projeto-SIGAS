@@ -17,8 +17,8 @@
 // ## 🛑 RETOMADA 27/11 — LEIA PRIMEIRO
 //
 // Ponto de parada: `CHECKPOINT_RETOMADA_2026-11-25.md` (atualizado em 27/11).
-// **P2-1 (iframes filhas) abortado**: perda de acesso ao Drive (`USER_ACCESSING`);
-// alterações em stash; `@HEAD` estável em `3961612`. Não repetir sem novo plano.
+// **P2 encerrado por decisão do proprietário (27/11)**: navegação completa atual
+// é definitiva; não persistir SPA/iframe. Stash do P2-1 é apenas histórico.
 // Produção **@589**; `@HEAD` alinhado; Git ↔ clasp **18/18**; suíte **823/823**;
 // D1 **26 ok / 2 avisos / 0 falhas**; smoke `/exec` **9/9**.
 // Projeto modelo CAF foi clonado em `modelSistemPerformance/` apenas para
