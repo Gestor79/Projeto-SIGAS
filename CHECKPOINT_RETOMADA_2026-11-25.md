@@ -191,6 +191,22 @@ O ganho de 3–4 s por troca não justifica quebrar autorização/Drive.
   com o servidor.
 - Nada foi gravado em planilha nesta auditoria.
 
+## 3.2 Backlog de higiene revisado em 27/11
+
+A memória (`sigasMemory.md`, seções P2/P3) teve os checkboxes atualizados
+contra o código real:
+
+- **Concluídos marcados [x]:** C23 (`_ssSigas()`), C25 (escritas em lote),
+  C26 (cache de sessão P0-5), C28 (janela de LOGS), C30 (filtro no cliente),
+  C35 (duplicado e pasta vazios), C51 (robô smoke).
+- **Abertos com status registrado:** C22 (parcial — faixas nas leituras
+  críticas), C24 (busca linear), C27 (limite de 100 KB / A5 rejeitado),
+  C29 (paginação feita, SRI não), C31 (acesso por decisão), C32
+  (`SheetProtection`), C38 (PDF/CDN), C39 (campo adiado por D4), C41
+  (colunas 41/42), **C50** (dívida técnica das 3 constantes órfãs).
+- Os 2 avisos de diagnóstico (`forn_integ`, `proc_regras`) seguem com
+  verificação manual do proprietário.
+
 ## 4. Como retomar em 27/11
 
 1. Ler este arquivo + `CHECKPOINT_CONTINUIDADE_FASE4_2026-11-24.md` +

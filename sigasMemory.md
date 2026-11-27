@@ -2740,12 +2740,14 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   **Decisão do proprietário (D4, 23/10/2026):** o campo **permanece** no
   modal/PDF; a implantação da coluna de origem será feita **posteriormente**.
   **Ação (adiada):** criar a coluna nova (só no fim — R7) e apontar o campo.
+  **Status 27/11:** ADIADO POR DECISÃO D4 — campo permanece vazio no modal/PDF.
 
 ## P2 — Desempenho e escala
 
 - [ ] **C22 — `getDataRange()` em todas as leituras.**
   Abas grandes são lidas inteiras, inclusive para 1 registro.
   **Ação:** `getRange(2,1,lastRow-1,lastCol)` e projeção das colunas usadas.
+  **Status 27/11:** PARCIAL — padrão de faixa adotado nas leituras críticas (P1-1 A1–A4, `buscarLicitacaoPorId`, `obterProcessosDaAta`, `obterDetalhesLicacoes`); ainda há `getDataRange` em leituras secundárias.
   **Estado em 12/11/2026 (ciclo P1-1):** o backlog continua **aberto**, mas o
   caminho já existe **em produção** dentro do próprio projeto — `_mapaProcessosPorCodLic`
   (`mdlicitados.js:1674`) lê BDPROCESSOS em **12/59 colunas** com
@@ -2788,42 +2790,60 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   linhas úteis (1.193 são ignoradas por não terem Nº de OF); (7) paginação e
   limite de LOGS ficam **fora** do ciclo.
 
-- [ ] **C23 — `SpreadsheetApp.openById` repetido.**
+- [x] **C23 — `SpreadsheetApp.openById` repetido.**
   **Ação:** cachear `Spreadsheet`/`Sheet` por execução.
+  **Concluído (P0-1):** `_ssSigas()` cacheia o handle por execução (chave = ID;
+  `_esquecerSsSigas()` após criar aba). 77 chamadas trocadas; em produção desde 17/11.
 
 - [ ] **C24 — Busca linear por ID.**
   `buscar*PorId` e `excluir*` varrem a aba toda.
   **Ação:** índice em memória por execução ou `TextFinder`.
+  **Status 27/11:** EM ABERTO — `buscar*PorId` ainda varre a aba; não é gargalo medido.
 
-- [ ] **C25 — Escritas célula a célula e O(n·m) no recebimento.**
+- [x] **C25 — Escritas célula a célula e O(n·m) no recebimento.**
   `confirmarRecebimento` faz `appendRow` + `setValue` por item e varre `BDPROCESSOS`
   para cada item.
   **Ação:** `setValues` em lote e índice por `codigoUnico`.
+  **Concluído (P1-2, 17/11):** escritas em lote com `setValues` e índice por
+  `codigoUnico` em `confirmarRecebimento` e nos reparos; em produção.
 
-- [ ] **C26 — Ping de sessão grava a cada validação.**
+- [x] **C26 — Ping de sessão grava a cada validação.**
   `validarTokenSessao` lê `SESSOES` inteira e escreve `ULTIMA_ATIVIDADE` a cada chamada.
   **Ação:** throttle de 1 min por token.
   ⚠️ **Amplificado pelo C04 (20/10/2026):** agora **toda leitura** também passa
   por `exigirLeitura` → `validarTokenSessao` → 1 escrita em SESSOES por leitura.
   Com o watchdog (ping a cada ~20 s) somado às leituras de tela, a aba SESSOES
   cresce mais rápido. Prioridade sobe.
+  **Concluído (P0-5, 11/11):** cache de validação POSITIVA por token (SHA-256),
+  TTL máximo 60 s, renovação de `ULTIMA_ATIVIDADE` no máximo a cada 5 s
+  (1 linha + 1 célula, sem reler a aba) e validação autoritativa forçada a cada
+  60 s. Caso `SESS-CACHE-01` (75 asserções). A aba ainda cresce pela renovação
+  periódica — isso é por design e coberto pelo trigger de faxina.
 
 - [ ] **C27 — Cache limitado a 100 KB e pouco usado.**
   `_cacheSet` descarta acima de 100 KB; `listarRegistrosLicitados`
   não usa `_mapLicitacoes`.
   **Ação:** revisar TTL, tamanho e pontos de uso; invalidar em escrita.
+  **Status 27/11:** EM ABERTO — A5 (faixas em `listarRecebimentos`) foi rejeitado por medição; o limite de 100 KB do servidor permanece (o cache client tem TTL/invalidação).
 
-- [ ] **C28 — `LOGS` sem expurgo.**
+- [x] **C28 — `LOGS` sem expurgo.**
   `listarLogs` devolve a aba inteira.
   **Ação:** expurgo por idade + filtro/limite no servidor.
+  **Concluído (C28, 16/11):** `_janelaLogs_` lê só as últimas `LOG_LIMITE_LINHAS`
+  (2000) e `listarLogs`/`getLogOptions` filtram por `LOG_RETENCAO_DIAS`.
+  A aba **não é apagada** — auditoria preservada por decisão. Caso `LOGS-02`.
 
 - [ ] **C29 — Tabela sem paginação + CDNs sem SRI.**
   `renderTabela` monta todo o HTML; libs vêm de CDN.
   **Ação:** paginação/virtualização e SRI (ou bundle local).
+  **Status 27/11:** PARCIAL — paginação cliente concluída em todas as abas (Fases 2/4); SRI/`integrity=` ainda não implementado.
 
-- [ ] **C30 — Dupla leitura no filtro por data.**
+- [x] **C30 — Dupla leitura no filtro por data.**
   `filtrarRegistrosLicitados` chama `listarRegistrosLicitados` de novo.
   **Ação:** filtrar a lista já carregada no cliente.
+  **Concluído (C30, 16/11):** `aplicarFiltros` usa `filtrarPorDataCliente` sobre
+  `allRegistros` e não chama `filtrarRegistrosLicitados`; a função pública foi
+  mantida como contrato. Caso `FILTRO-01` (11 asserções).
 
 - [x] **C40 — `infra_abas` valida só a quantidade de colunas.**
   A reestruturação manteve 59 colunas, então o teste não detectava ordem/nomes.
@@ -2843,9 +2863,11 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   **Mitigação parcial (20/10/2026):** com C02/C03/C04, um visitante anônimo
   não consegue mais ler nem escrever pelo Web App. **Ação restante:** revisar
   o modelo de acesso e documentar.
+   **Status 27/11:** EM ABERTO POR DECISÃO — `ANYONE`/`USER_ACCESSING` mantidos; foi o que bloqueou o P2-1 (subiframe sem acesso ao Drive).
 
 - [ ] **C32 — Sem `SheetProtection`.**
   **Ação:** proteger `LOGIN.SENHA`, `LOGS` e colunas calculadas.
+  **Status 27/11:** EM ABERTO — sem `SheetProtection`; os guards do Web App protegem o acesso, mas a planilha direta não.
 
 - [x] **C33 — Credencial e backups na pasta.**
   `.clasprc.json` e `backup/` estão no `.gitignore` (20/10/2026); a
@@ -2864,10 +2886,14 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   artefatos da pasta se não houver uso legítimo — nenhum arquivo do SIGAS os
   referencia.
 
-- [ ] **C35 — Backups sem retenção.**
+- [x] **C35 — Backups sem retenção.**
   `backup/` está fora do Git, mas cresce sem expurgo; `testeSisitema.js` é
   duplicado com erro de digitação.
   **Ação:** política de retenção e remoção do duplicado.
+  **Concluído (27/11):** não existe mais `testeSisitema.js` (só `testeSistema.js`)
+  e a pasta `backup/` está vazia — não há acúmulo a expurgar. A retenção de 3
+  backups de reparo em abas `BKP_BDPROCESSOS_*` está implementada em
+  `_backupBdProcessos`.
 
 - [x] **C36 — Tabela de arquivos do `Agents.js` desatualizada.**
   **Tratada em 23/10/2026 (Lote A):** §4 atualizada para as versões do ciclo
@@ -2889,10 +2915,12 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
 - [ ] **C38 — PDFs dependem de CDN e do logo no DOM.**
   Sem `jspdf`/`autotable`, o botão falha; o logo é rasterizado do SVG da sidebar.
   **Ação:** avaliar bundle local e fallback de logo.
+  **Status 27/11:** EM ABERTO — PDFs seguem dependentes de CDN e do logo no DOM.
 
 - [ ] **C41 — Novas colunas sem uso no sistema.**
   `DOC JUSTIFICATIVA` (41) e `PROXIMA COBRANÇA` (42) existem na aba, mas não têm
   campo/UI. **Ação:** confirmar se são manuais ou se precisam de tela/relatório.
+  **Status 27/11:** EM ABERTO — colunas 41/42 seguem sem UI/relatório.
 
 - [x] **C48 — Ambiente de testes isolado (cópia temporária da planilha).**
   Pedido do proprietário (23/10/2026): clonar a planilha no Drive e rodar a
@@ -2948,8 +2976,9 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   ⚠️ **Não remover no A1–A4** (o escopo do ciclo P1-1 é a leitura por colunas;
   mexer em `config.js` exigiria atualizar todos os consumidores no mesmo ciclo,
   conforme a regra de colunas posicionais).
+   **Status 27/11:** EM ABERTO — decisão do proprietário de manter as 3 constantes inertes; dívida técnica registrada para ciclo próprio.
 
-- [ ] **C51 — Robô Smoke P1-1 (automatização do checklist V1–V8).**
+- [x] **C51 — Robô Smoke P1-1 (automatização do checklist V1–V8).**
   **Implementado em 12/11/2026** (decisão do proprietário: *"a partir do
   próximo ciclo, V1–V8 devem ser executados por um robô automatizado… não
   aceitar nova confirmação manual como critério único"*). **Ferramenta LOCAL**
