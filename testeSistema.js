@@ -422,6 +422,7 @@ var TESTES_MAPA_ERROS = {
   E_CONTROLE_PR: { causa: 'L2: leitura do controle de validade da ata divergiu (limite de 90 dias, status gravado, DIAS dinâmico/congelado ou fail-closed).', correcao: 'Manter listarControleProrrogacao lendo só BdProrrogAta, usando diasVencer recebido da tela, os literais de status e o congelamento de DIAS em Aceita/Rejeitada; nunca tocar em prorrogarAta.', arquivo: 'mdlicitados.js (listarControleProrrogacao / config.js BdProrrogAta)' },
   E_EXPANSAO_LIC: { causa: 'L3/L4: expansão da linha de Licitações quebrada ou escrita vazando para BDLICITAÇÕES/prorrogarAta.', correcao: 'Manter o acordeão em renderLicitacoes, os cards, os IDs no ui_contratos e o CRUD exclusivamente em BdProrrogAta (guard, lock, log e limpeza do registro de teste).', arquivo: 'moduloLicitados.html / mdlicitados.js (controle de prorrogação)' },
   E_DETALHES_LIC: { causa: 'L3 (pré-carga): o mapa de detalhes em lote não trouxe processos/controle ou voltou a fazer uma chamada por item.', correcao: 'Manter obterDetalhesLicacoes lendo BDPROCESSOS em 2 faixas e BdProrrogAta uma vez, com guard de leitura e payload por código.', arquivo: 'mdlicitados.js (obterDetalhesLicacoes)' },
+  E_ANVISA: { causa: 'Consulta Anvisa: perdeu o guard de leitura, os filtros normalizados, o token OAuth em cache ou o PDF passou a depender de chamada externa no HTML.', correcao: 'Manter exigirLeitura, whitelist de 6 filtros, endpoint oficial, credenciais no PropertiesService e PDF gerado no cliente com jsPDF.', arquivo: 'anvisa.js / moduloLicitados.html' },
   E_LOGS: { causa: 'Auditoria (C08) sem autoria/ciclo ou com formato quebrado.', correcao: 'Conferir o registro de log: usuário, ação, status e data no formato do contrato.', arquivo: 'uteis.js (registrarLog)' },
   E_TOKEN: { causa: 'Token/sessão inválido, expirado ou sem ciclo completo (C10/C13/C44).', correcao: 'Conferir registro/validação de sessão, expiração e dados do usuário no token.', arquivo: 'mdusuarios.js / uteis.js' },
   E_LOCK: { causa: 'Escrita sem passar pelo lock (_executarComLock/_...SemLock, C12) — gravação pode ser perdida.', correcao: 'Encaminhar a escrita pelo lock; a suíte segue a delegação e acusa helper inexistente.', arquivo: 'mdlicitados.js / mdusuarios.js / mdFornecedores.js' },
@@ -509,7 +510,8 @@ function testesCatalogo_() {
     { id: 'LIC-04', modulo: 'EXPANSAO_LICITACOES_L1', nome: 'L1: processos da ata por CODLIC (STATUS GERAL != CANCELADO e TRAMITADO), payload enxuto e fail-closed', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_PROC_ATA', arquivo: 'mdlicitados.js (obterProcessosDaAta)', cobre: ['obterProcessosDaAta'], correcao: 'Manter a função separada de listarLicitacoes, as 2 faixas de leitura com índices literais, os filtros travados e o payload de 6 campos; prorrogarAta e saldos intocados.', executar: testarProcessosDaAtaL1 },
     { id: 'LIC-05', modulo: 'CONTROLE_PRORROGACAO_L2', nome: 'L2: controle de validade da ata em BdProrrogAta (status por dias, DIAS dinâmico/congelado, sem reler BDLICITAÇÕES)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTROLE_PR', arquivo: 'mdlicitados.js (listarControleProrrogacao) / config.js (BdProrrogAta)', cobre: ['listarControleProrrogacao'], correcao: 'Manter o guard exigirLeitura, o limite de 90 dias, os literais de status, o congelamento de DIAS no terminal e a leitura exclusiva de BdProrrogAta.', executar: testarControleProrrogacaoL2 },
     { id: 'LIC-06', modulo: 'EXPANSAO_LICITACOES_L3L4', nome: 'L3/L4: expansão da linha e CRUD do controle em BdProrrogAta (sem tocar em prorrogarAta/BDLICITAÇÕES)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_EXPANSAO_LIC', arquivo: 'moduloLicitados.html / mdlicitados.js', cobre: ['salvarControleProrrogacao', 'excluirControleProrrogacao'], correcao: 'Manter a expansão acordeão, os cards, os guards de escrita e o CRUD somente em BdProrrogAta, com limpeza do registro de teste.', executar: testarExpansaoLicL3L4 },
-    { id: 'LIC-07', modulo: 'PRECARGA_DETALHES_LIC', nome: 'L3: pré-carga em lote dos detalhes de Licitações (1 chamada, mapa por código)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_DETALHES_LIC', arquivo: 'mdlicitados.js (obterDetalhesLicacoes)', cobre: ['obterDetalhesLicacoes'], correcao: 'Manter a leitura única de BDPROCESSOS (2 faixas) e BdProrrogAta e o mapa de detalhes por código.', executar: testarPrecargaDetalhesLic }
+    { id: 'LIC-07', modulo: 'PRECARGA_DETALHES_LIC', nome: 'L3: pré-carga em lote dos detalhes de Licitações (1 chamada, mapa por código)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_DETALHES_LIC', arquivo: 'mdlicitados.js (obterDetalhesLicacoes)', cobre: ['obterDetalhesLicacoes'], correcao: 'Manter a leitura única de BDPROCESSOS (2 faixas) e BdProrrogAta e o mapa de detalhes por código.', executar: testarPrecargaDetalhesLic },
+    { id: 'ANVISA-01', modulo: 'INTEGRACAO_ANVISA', nome: 'Consulta Anvisa: guard de leitura, 6 filtros normalizados, credenciais no PropertiesService e modal com PDF local', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_ANVISA', arquivo: 'anvisa.js / moduloLicitados.html', cobre: ['anvisaConsultarRegistros', 'anvisaStatusCredenciais'], correcao: 'Manter exigirLeitura, whitelist de filtros, token OAuth em cache (endpoint oficial), nenhuma credencial no código e o PDF gerado no cliente com jsPDF.', executar: testarIntegracaoAnvisa }
   ];
 }
 
@@ -634,7 +636,7 @@ function testarAmbienteTestesF1(rel) {
 
   // 6) cobertura das públicas com trava de regressão
   var cov = _testesCobertura_(cat);
-  _assert(cov.total === 111, 'contrato de públicas com 111 funções (tem ' + cov.total + ')', mod, rel);
+  _assert(cov.total === 113, 'contrato de públicas com 113 funções (tem ' + cov.total + ')', mod, rel);
   _assert(cov.faltam.length <= TESTES_COBERTURA_FALTA_MAX,
     'cobertura sem regressão: faltam ' + cov.faltam.length + ' de ' + cov.total + ' (máximo permitido ' + TESTES_COBERTURA_FALTA_MAX + ')', mod, rel);
   Logger.log('📊 COBERTURA DAS FUNÇÕES PÚBLICAS: ' + (cov.total - cov.faltam.length) + '/' + cov.total + ' (' + cov.pct + '%) — meta 100%');
@@ -4175,6 +4177,35 @@ function testarAvatarAdiadoP06(rel) {
  *   - linha começando por "+" seguida de código (artefato de patch);
  *   - marcadores de conflito de merge.
  */
+/** ✅ ANVISA-01 — integração com a API da Anvisa (estático; sem chamada externa). */
+function testarIntegracaoAnvisa(rel) {
+  var mod = 'INTEGRACAO_ANVISA';
+  var srcConsulta = '', srcStatus = '', html = '';
+  try { srcConsulta = String(Function.prototype.toString.call(anvisaConsultarRegistros)); } catch (e) { }
+  try { srcStatus = String(Function.prototype.toString.call(anvisaStatusCredenciais)); } catch (e) { }
+  try { html = String(HtmlService.createTemplateFromFile('moduloLicitados').getRawContent()); } catch (e) { }
+  _assert(typeof anvisaConsultarRegistros === 'function' && typeof anvisaStatusCredenciais === 'function',
+    'ANVISA: funções públicas devem existir no runtime', mod, rel);
+  _assert(srcConsulta.indexOf('exigirLeitura(token)') !== -1 && srcStatus.indexOf('exigirLeitura(token)') !== -1,
+    'ANVISA: ambas as funções públicas devem chamar exigirLeitura(token)', mod, rel);
+  _assert(srcConsulta.indexOf('ANVISA_FILTROS') !== -1 && srcConsulta.indexOf('ANVISA_LIMITE_ITENS') !== -1 &&
+    srcConsulta.indexOf('replace(/\\D/g') !== -1 && srcConsulta.indexOf('preparacao') !== -1,
+    'ANVISA: whitelist de filtros, limite, normalização e preparação para a ponte', mod, rel);
+  _assert(srcConsulta.indexOf("getProperty('ANVISA_CLIENT_ID')") !== -1 &&
+    srcConsulta.indexOf("getProperty('ANVISA_CLIENT_SECRET')") !== -1 &&
+    srcConsulta.indexOf('UrlFetchApp') === -1 && srcConsulta.indexOf('Logger.log') === -1,
+    'ANVISA: servidor apenas prepara a consulta (sem UrlFetchApp, sem log de segredo)', mod, rel);
+  ['btnConsultaAnvisa', 'modalAnvisa', 'anvisaTipo', 'anvisaTermo', 'btnConsultarAnvisa', 'anvisaResultados', 'anvisaMsg'].forEach(function (id) {
+    _assert(html.indexOf('id="' + id + '"') !== -1, 'ANVISA: moduloLicitados.html deve ter #' + id, mod, rel);
+  });
+  _assert(html.indexOf('anvisaPonteFetch(') !== -1 && html.indexOf('chrome.runtime.sendMessage') !== -1 &&
+    html.indexOf('acesso.prd.apps.anvisa.gov.br') === -1,
+    'ANVISA: cliente usa a ponte (Chrome) e não expõe URL de token no HTML', mod, rel);
+  _assert(html.indexOf('function baixarPdfAnvisa(') !== -1 && html.indexOf('window.jspdf.jsPDF') !== -1 &&
+    html.indexOf('function anvisaNormalizar_(') !== -1,
+    'ANVISA: normalização e PDF gerados no cliente com jsPDF', mod, rel);
+}
+
 function testarHtmlArtefatoPatch(rel) {
   var mod = 'HTML_ARTEFATO_PATCH';
   var htmls = ['index', 'menuPrincipal', 'moduloUsuarios', 'moduloLicitados', 'moduloFornecedores', 'telaTestes', 'testesNavegador'];

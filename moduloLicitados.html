@@ -945,6 +945,13 @@
       display: flex;
     }
 
+    /* Consulta Anvisa */
+    #anvisaResultados table { width:100%; border-collapse:collapse; font-size:.78rem; }
+    #anvisaResultados th { background:#1e3a8a; color:#fff; text-align:left; padding:7px 8px; white-space:nowrap; }
+    #anvisaResultados td { border-bottom:1px solid var(--border); padding:7px 8px; vertical-align:top; }
+    #anvisaResultados tr:nth-child(even) td { background:#f8fafc; }
+    #anvisaResultados button { background:var(--brand); color:#fff; border:0; border-radius:8px; padding:6px 10px; cursor:pointer; font:inherit; }
+
     .modal {
       background: #fff;
       border-radius: var(--r-lg);
@@ -3234,6 +3241,7 @@
                   <button class="btn-filter" id="btnFiltrarRec"><i class="fa-solid fa-filter"></i> Filtrar</button>
                   <button class="btn-clear" id="btnLimparRec"><i class="fa-solid fa-rotate-left"></i> Limpar</button>
                   <button class="btn-pdf" id="btnPdfRecebimento" onclick="gerarPdfRecebimentoList()"><i class="fa-solid fa-file-pdf"></i> Gerar Relatório</button>
+                  <button class="btn-filter" id="btnConsultaAnvisa" onclick="abrirModalAnvisa()"><i class="fa-solid fa-magnifying-glass"></i> Consulta Anvisa</button>
                 </div>
               </div>
             </div>
@@ -3671,6 +3679,27 @@
         <button class="btn-cancel" onclick="fecharModalProrrogarAta()">Cancelar</button>
         <button class="btn-save" id="btnConfirmarProrrogacao"><i class="fa-solid fa-rotate"></i> Prorrogar</button>
       </div>
+    </div>
+  </div>
+  <!-- ✅ Consulta Anvisa — modal genérico (filtros da API + PDF local) -->
+  <div class="modal-overlay" id="modalAnvisa">
+    <div class="modal modal-form" style="max-width:840px;">
+      <h4><i class="fa-solid fa-magnifying-glass"></i> Consulta Anvisa</h4>
+      <p id="anvisaMsg" style="font-size:.8rem; color:#64748b; line-height:1.5; margin:0 0 10px;"></p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
+        <div class="fg"><label>Tipo de filtro</label><select id="anvisaTipo" class="fc">
+          <option value="nomeProduto">Nome do produto</option>
+          <option value="razaoSocial">Razão social</option>
+          <option value="cnpj">CNPJ</option>
+          <option value="numeroProcesso">Nº do processo</option>
+          <option value="registro">Registro</option>
+          <option value="numeroRegistro">Nº do registro</option>
+        </select></div>
+        <div class="fg" style="flex:1 1 260px;"><label>Valor da busca</label><input type="text" id="anvisaTermo" class="fc" placeholder="Digite o valor a consultar"></div>
+        <button class="btn-filter" id="btnConsultarAnvisa" onclick="consultarAnvisa()"><i class="fa-solid fa-magnifying-glass"></i> Consultar</button>
+        <button class="btn-cancel" onclick="fecharModalAnvisa()">Fechar</button>
+      </div>
+      <div id="anvisaResultados" style="margin-top:14px; overflow-x:auto;"></div>
     </div>
   </div>
   <!-- ############################################################ -->
@@ -7527,6 +7556,195 @@ function gerarPdfLicitacoes() {
   });
 }
 // ############################################################
+// ############ BLOCO: CONSULTA ANVISA - INÍCIO ##################
+var anvisaItens = [];
+function anvisaMsg_(txt) { var el = document.getElementById('anvisaMsg'); if (el) el.textContent = txt || ''; }
+var anvisaExtensao = 'adhakknnpiincklianjbcbhlohbebcpb';
+function anvisaPonteOk() {
+  return !!(window.chrome && window.chrome.runtime && typeof window.chrome.runtime.sendMessage === 'function');
+}
+function anvisaPonteFetch(url, options) {
+  return new Promise(function (resolve, reject) {
+    if (!anvisaPonteOk()) { reject(new Error('EXTENSAO_AUSENTE')); return; }
+    window.chrome.runtime.sendMessage(anvisaExtensao, { action: 'fetchAnvisa', url: url, options: options }, function (r) {
+      if (window.chrome.runtime.lastError) { reject(new Error('EXTENSAO_AUSENTE')); return; }
+      if (!r || !r.ok) { reject(new Error('HTTP_' + (r && r.status || 'ERRO'))); return; }
+      resolve(r.data);
+    });
+  });
+}
+function anvisaNormalizar_(content) {
+  return (content || []).map(function (r) {
+    var e = r.empresa || {};
+    var d = r.dataVencimento ? new Date(Number(r.dataVencimento)) : null;
+    return {
+      nomeProduto: r.produto || '',
+      razaoSocial: e.razaoSocial || '',
+      cnpj: e.cnpj || '',
+      numeroProcesso: r.processo || '',
+      registro: r.registro || '',
+      numeroRegistro: r.registro || '',
+      situacao: r.situacao || (r.vencimento && r.vencimento.descricao) || '',
+      dataVencimento: (d && !isNaN(d.getTime())) ? d.toLocaleDateString('pt-BR') : ''
+    };
+  });
+}
+function anvisaRenderItens() {
+  var box = document.getElementById('anvisaResultados');
+  if (!box) return;
+  if (!anvisaItens.length) { box.innerHTML = '<p style="color:#64748b;font-size:.82rem;">Nenhum registro encontrado.</p>'; return; }
+  var cols = ['nomeProduto', 'razaoSocial', 'cnpj', 'numeroProcesso', 'registro', 'situacao', 'dataVencimento'];
+  var rotulos = ['Produto', 'Razão Social', 'CNPJ', 'Processo', 'Registro', 'Situação', 'Validade'];
+  var h = '<table><thead><tr>';
+  rotulos.forEach(function (x) { h += '<th>' + esc(x) + '</th>'; });
+  h += '<th>PDF</th></tr></thead><tbody>';
+  anvisaItens.forEach(function (it, i) {
+    h += '<tr>';
+    cols.forEach(function (c) { h += '<td>' + esc(it[c] || '-') + '</td>'; });
+    h += '<td><button type="button" onclick="baixarPdfAnvisa(' + i + ')"><i class="fa-solid fa-download"></i> Baixar</button></td></tr>';
+  });
+  box.innerHTML = h + '</tbody></table>';
+}
+function abrirModalAnvisa() {
+  var m = document.getElementById('modalAnvisa');
+  if (!m) return;
+  m.classList.add('active');
+  anvisaMsg_('Verificando credenciais...');
+  var box = document.getElementById('anvisaResultados');
+  if (box) box.innerHTML = '';
+  anvisaItens = [];
+  google.script.run
+    .withSuccessHandler(function (r) {
+      if (!r || !r.sucesso || !r.configurado) {
+        anvisaMsg_('Credenciais da Anvisa não configuradas no servidor.');
+        return;
+      }
+      anvisaExtensao = r.extensao || anvisaExtensao;
+      anvisaMsg_(anvisaPonteOk()
+        ? 'Informe o filtro e clique em Consultar.'
+        : 'Instale a extensão "Ponte API Anvisa - SIGAS" (pasta C:\\sigas-anvisa-bridge) para consultar a Anvisa.');
+    })
+    .withFailureHandler(function (e) { anvisaMsg_('Falha ao verificar credenciais: ' + e.message); })
+    .anvisaStatusCredenciais(tokenAtual);
+}
+function fecharModalAnvisa() {
+  var m = document.getElementById('modalAnvisa');
+  if (m) m.classList.remove('active');
+}
+function consultarAnvisa() {
+  var tipo = document.getElementById('anvisaTipo');
+  var termo = document.getElementById('anvisaTermo');
+  var btn = document.getElementById('btnConsultarAnvisa');
+  if (!tipo || !termo) return;
+  var valor = String(termo.value || '').trim();
+  if (!valor) { anvisaMsg_('Informe o valor da busca.'); return; }
+  if (!anvisaPonteOk()) {
+    anvisaMsg_('Instale a extensão "Ponte API Anvisa - SIGAS" para consultar a Anvisa.');
+    return;
+  }
+  var filtro = {}; filtro[tipo.value] = valor;
+  anvisaMsg_('Preparando consulta...');
+  if (btn) btn.disabled = true;
+  google.script.run
+    .withSuccessHandler(function (r) {
+      if (!r || !r.sucesso) {
+        if (btn) btn.disabled = false;
+        anvisaItens = [];
+        var box0 = document.getElementById('anvisaResultados');
+        if (box0) box0.innerHTML = '';
+        var mapa0 = { CREDENCIAIS_NAO_CONFIGURADAS: 'Credenciais não configuradas.' };
+        anvisaMsg_(mapa0[r && r.mensagem] || ('Falha: ' + (r && r.mensagem || 'erro desconhecido')));
+        return;
+      }
+      var p = r.preparacao;
+      anvisaExtensao = p.extensao || anvisaExtensao;
+      anvisaMsg_('Obtendo token na Anvisa...');
+      var body = 'grant_type=client_credentials&client_id=' + encodeURIComponent(p.id) +
+        '&client_secret=' + encodeURIComponent(p.secret) + '&scope=openid';
+      anvisaPonteFetch(p.tokenUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+        body: body
+      })
+        .then(function (txt) {
+          var j = JSON.parse(txt);
+          if (!j.access_token) throw new Error('TOKEN_INVALIDO');
+          anvisaMsg_('Consultando registros...');
+          return anvisaPonteFetch(p.queryUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'Authorization': 'Bearer ' + j.access_token
+            },
+            body: JSON.stringify(p.payload)
+          });
+        })
+        .then(function (txt) {
+          if (btn) btn.disabled = false;
+          var j = JSON.parse(txt);
+          anvisaItens = anvisaNormalizar_(j.content);
+          var total = Number(j.totalElements != null ? j.totalElements : anvisaItens.length);
+          anvisaMsg_('Total: ' + total + (anvisaItens.length < total ? ' · exibindo ' + anvisaItens.length : ''));
+          anvisaRenderItens();
+        })
+        .catch(function (e) {
+          if (btn) btn.disabled = false;
+          anvisaItens = [];
+          var box1 = document.getElementById('anvisaResultados');
+          if (box1) box1.innerHTML = '';
+          var mapa = {
+            EXTENSAO_AUSENTE: 'Extensão ponte não instalada.',
+            TOKEN_INVALIDO: 'Token inválido; tente novamente.',
+            HTTP_401: 'Falha de autenticação na Anvisa.',
+            HTTP_403: 'Sem permissão de acesso à API.',
+            HTTP_429: 'Limite de consultas excedido; aguarde.',
+            HTTP_404: 'Nenhum registro encontrado para esse filtro.'
+          };
+          anvisaMsg_(mapa[e.message] || ('Falha na consulta: ' + e.message));
+        });
+    })
+    .withFailureHandler(function (e) {
+      if (btn) btn.disabled = false;
+      anvisaMsg_('Erro de comunicação: ' + e.message);
+    })
+    .anvisaConsultarRegistros(filtro, tokenAtual);
+}
+function baixarPdfAnvisa(i) {
+  var it = anvisaItens[i];
+  if (!it) return;
+  var rodar = function () {
+    try {
+      var doc = new window.jspdf.jsPDF();
+      var M = 14;
+      doc.setFontSize(13); doc.text('SIGAS - Registro Anvisa', M, 18);
+      doc.setFontSize(9);
+      var pares = [
+        ['Produto', it.nomeProduto], ['Razão Social', it.razaoSocial], ['CNPJ', it.cnpj],
+        ['Nº do processo', it.numeroProcesso], ['Registro', it.registro],
+        ['Nº do registro', it.numeroRegistro], ['Situação', it.situacao], ['Validade', it.dataVencimento]
+      ];
+      var y = 30;
+      pares.forEach(function (p) {
+        if (!p[1]) return;
+        doc.setFont(undefined, 'bold'); doc.text(p[0] + ':', M, y);
+        doc.setFont(undefined, 'normal'); doc.text(String(p[1]), M + 34, y);
+        y += 7;
+      });
+      var nome = String(it.registro || it.numeroProcesso || 'registro').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40);
+      doc.save('Anvisa_' + nome + '.pdf');
+      exibirMsg('PDF do registro gerado e baixado.', 'success');
+    } catch (e) {
+      exibirMsg('Erro ao gerar PDF: ' + e.message, 'error');
+    }
+  };
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    sigasLazy.libPdf().then(rodar).catch(function (e) { exibirMsg('Lib PDF não carregada: ' + e.message, 'error'); });
+    return;
+  }
+  rodar();
+}
+// ############ BLOCO: CONSULTA ANVISA - FIM ####################
 // ############ BLOCO: LICITAÇÕES - JS - FINAL ################
 // ############################################################
   </script>

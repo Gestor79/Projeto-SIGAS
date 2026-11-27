@@ -5,7 +5,7 @@
 Ponto de parada: `CHECKPOINT_RETOMADA_2026-11-25.md` (atualizado em 27/11).
 **P2 encerrado por decisão do proprietário (27/11)**: navegação completa atual
 é definitiva; não persistir SPA/iframe. Stash do P2-1 é apenas histórico.
-Produção **@589**; `@HEAD` alinhado; Git ↔ clasp **18/18**; suíte **823/823**;
+Produção **@589**; `@HEAD` alinhado; Git ↔ clasp **19/19** (inclui `anvisa.js`); suíte **823/823**;
 D1 **26 ok / 2 avisos / 0 falhas**; smoke `/exec` **9/9**.
 Projeto modelo CAF foi clonado em `modelSistemPerformance/` apenas para
 análise de performance — nada alterado. Comparativo em
@@ -19,6 +19,38 @@ Pontos de parada detalhados: `CHECKPOINT_RETOMADA_2026-11-25.md`.
 Os 2 avisos (`forn_integ`, `proc_regras`) ficam em aberto **por decisão do
 proprietário** — verificar dados manualmente antes de qualquer gravação.
 P1-5 e P2 seguem como backlog opcional.
+
+### ✅ Consulta Anvisa (27/11) — integração via ponte local
+
+- O gateway da Anvisa bloqueia `UrlFetchApp` (Cloudflare **403 "Just a moment..."**
+  em todas as URLs e formatos de autenticação testados). A solução adotada foi
+  uma **extensão local do Chrome** (uso interno): `C:\sigas-anvisa-bridge`, ID
+  `adhakknnpiincklianjbcbhlohbebcpb`, `externally_connectable` = `*.googleusercontent.com`.
+- Fluxo real validado: token **200** e consulta **200** com registros de
+  "MÁSCARA". Endpoints oficiais extraídos dos tutoriais do portal:
+  - token: `https://acesso.prd.apps.anvisa.gov.br/auth/realms/externo/protocol/openid-connect/token`
+    (`grant_type=client_credentials&client_id=...&client_secret=...&scope=openid`)
+  - consulta: `https://api-gateway.prd.apps.anvisa.gov.br/consultas-externas-api/api/v1/saude`
+    (payload `sorting`/`count`/`order`/`page`/`filter`; resposta em `content[]`)
+- `anvisa.js` v2: servidor só valida `exigirLeitura(token)`, normaliza os 6
+  filtros e devolve `preparacao` ao cliente. Credenciais ficam **somente** no
+  `PropertiesService`; nada é gravado em arquivo, log ou código versionado.
+- UI (`moduloLicitados.html`): botão "Consulta Anvisa" após "Gerar Relatório",
+  modal com 6 filtros, tabela e PDF gerado no cliente com jsPDF. A ponte é
+  obrigatória: sem a extensão, a tela avisa para instalá-la.
+- `appsscript.json` ganhou `oauthScopes` explícitos, incluindo
+  `script.external_request`; reautorização feita no `/dev`.
+- A extensão **não está versionada** e não contém credenciais. Para testar/local:
+  copiar o perfil do Chrome para um diretório não padrão antes de usar `--remote-debugging-port`
+  (Chrome 136+ recusa depuração no perfil padrão).
+- **Suíte final (27/11)**: 51 casos, 838/838, 0 falhas; ANVISA-01 13/13; D1
+  25 ok / 3 avisos / 0 falhas. Deploy de produção **não** autorizado.
+- **28/11 (retomada)**: ampliar a busca para **medicamentos + produtos para
+  saúde**. A API em tempo real ignora `registro`/`numeroRegistro` (404 = sem
+  resultado); `1037006910011` é registro de medicamento (Prometazina/Teuto) e
+  não está na base de Produtos para Saúde. Fontes oficiais já baixadas em
+  `AppData\Local\Temp\opencode`: `medicamentos-anvisa.csv` (46 MB) e
+  `produtos-saude-anvisa.csv` (53,6 MB), separador `;`. Detalhes no checkpoint.
 
 ### ✅ Cards de processo — 3 estados e ordem (24/11/2026)
 

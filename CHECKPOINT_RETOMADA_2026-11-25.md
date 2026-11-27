@@ -1,7 +1,7 @@
 # CHECKPOINT DE RETOMADA — 27/11/2026
 
 > **PONTO DE PARADA.** Tudo commitado, publicado no `@HEAD` e conferido
-> SHA-256 a SHA-256 (18/18). **Produção: @589.** Continuar a partir deste
+> SHA-256 a SHA-256 (19/19). **Produção: @589.** Continuar a partir deste
 > arquivo + `sigasMemory.md` + `Agents.js`.
 
 ## 1. Estado final
@@ -10,16 +10,70 @@
 |---|---|
 | Produção (`/exec`, 26/11) | **@589** — deployment `AKfycbwgfTogb7m-...` (mesma URL) |
 | `@HEAD` / `/dev` | **@589** — sincronizado com a produção |
-| Git ↔ clasp | **18/18 SHA-256 idênticos** |
+| Git ↔ clasp | **19/19 SHA-256 idênticos** (inclui `anvisa.js`) |
 | Suíte (`--suite --diag`, /dev) | **50 casos · 823/823 · 0 falhas** |
 | Diagnóstico D1 | **26 ok / 2 avisos / 0 falhas** (28 executados) |
 | Smoke pós-deploy `/exec` @589 | **V1–V8 + D1 = 9/9** |
-| Escopo clasp | 18 arquivos (`verificar-escopo-clasp.ps1` OK) |
+| Escopo clasp | 19 arquivos (`verificar-escopo-clasp.ps1` OK) |
 
 **Commits (25–26/11, ordem):** `d1e5612` → `fb8ca02` → `6d57af9` → `a0a5552`
 → `7f0c09d` → `8afdb8e` → `3e28d9c` → `40e3172` → `a345314` → `ac69307` →
 `07be626` → `4031a5e` → `65c4b2b` → `e983120` → `3b0846c` → `4ca6c08` →
 `edf8ff6` → `54f12cd`.
+
+## 1.1 Consulta Anvisa (27/11) — estado da implantação
+
+- **Implementada e publicada no `@HEAD`** (ainda sem deploy de produção).
+- 19º arquivo: `anvisa.js` v2 — servidor apenas valida `exigirLeitura(token)`,
+  normaliza os 6 filtros e devolve `preparacao`; credenciais no `PropertiesService`.
+- A API bloqueia `UrlFetchApp` (Cloudflare 403). A consulta roda no navegador
+  via extensão local `C:\sigas-anvisa-bridge` (ID `adhakknnpiincklianjbcbhlohbebcpb`).
+- **Teste real validado**: token **200** + consulta **200**, com registros de
+  "MÁSCARA". Endpoints oficiais dos tutoriais do portal:
+  `https://acesso.prd.apps.anvisa.gov.br/auth/realms/externo/protocol/openid-connect/token`
+  e `https://api-gateway.prd.apps.anvisa.gov.br/consultas-externas-api/api/v1/saude`.
+- UI: botão "Consulta Anvisa" após "Gerar Relatório" em Recebimento, modal com
+  6 filtros, tabela e PDF gerado no cliente (jsPDF).
+- `appsscript.json` com `oauthScopes` explícitos; reautorização feita no `/dev`.
+- **Validação concluída (27/11 15:45)**: suíte `--suite --diag` = **51 casos,
+  838/838 asserções, 0 falhas**; `ANVISA-01` **13/13**; D1 **25 ok / 3 avisos /
+  0 falhas**. `@HEAD`/`/dev` sincronizado com 19 arquivos; `verificar-escopo-clasp.ps1` OK.
+- **Deploy de produção NÃO feito** — aguardando autorização do proprietário.
+
+### 1.2 Retomada 28/11 — ampliar a busca (decisão do proprietário)
+
+- O proprietário quer que a consulta abranja **medicamentos e produtos para
+  saúde**, retornando os 8 campos atuais: Produto, Razão Social, CNPJ, Nº do
+  processo, Registro, Nº do registro, Situação e Validade. A fonte pode ser
+  outra, desde que confiável.
+- **Limitação descoberta na API em tempo real**: o gateway só filtra por
+  `nomeProduto`, `razaoSocial`, `cnpj` e `numeroProcesso`. `registro` é
+  **ignorado** (devolve os 193.906 registros todos) e `numeroRegistro` dá 404.
+  **404 = nenhum resultado** nessa API (confirmado com termo inexistente).
+- O número de teste `1037006910011` é registro de **medicamento** (Cloridrato
+  de Prometazina 25 mg, Teuto) e **não existe** na base de Produtos para Saúde
+  (busca por `PROMETAZINA` → 404). A ideia de filtrar depois do retorno da API
+  não resolve: o registro não está nessa base.
+- **Fontes oficiais já localizadas e baixadas** (Dados Abertos da Anvisa,
+  atualizados em 27/11/2026, em `C:\Users\S M S\AppData\Local\Temp\opencode\`):
+  - `medicamentos-anvisa.csv` (46,1 MB) — de
+    `https://dados.anvisa.gov.br/dados/DADOS_ABERTOS_MEDICAMENTOS.csv`.
+    Colunas: `TIPO_PRODUTO;NOME_PRODUTO;DATA_FINALIZACAO_PROCESSO;CATEGORIA_REGULATORIA;NUMERO_REGISTRO_PRODUTO;DATA_VENCIMENTO_REGISTRO;NUMERO_PROCESSO;CLASSE_TERAPEUTICA;EMPRESA_DETENTORA_REGISTRO;SITUACAO_REGISTRO;PRINCIPIO_ATIVO`.
+    `EMPRESA_DETENTORA_REGISTRO` vem como `CNPJ - RAZAO SOCIAL` (separar por
+    `" - "`); o CNPJ está sem pontuação.
+  - `produtos-saude-anvisa.csv` (53,6 MB) — de
+    `https://dados.anvisa.gov.br/dados/CONSULTAS/PRODUTOS/TA_CONSULTA_PRODUTOS_SAUDE.CSV`.
+    Colunas: `NU_PROCESSO;NO_RAZAO_SOCIAL_EMPRESA;NU_CNPJ_EMPRESA;NO_PRODUTO;NU_REGISTRO_PRODUTO;CO_SEQ_PRODUTO;CO_SEQ_SITUACAO_ASSUNTO_DOC;DT_PUBLICACAO;DS_SITUACAO_ASSUNTO_DOC;DT_VENCIMENTO_PRODUTO;NU_RESOLUCAO;DS_MOTIVO;CO_SEQ_SITUACAO_PRODUTO;TP_SITUACAO_PRODUTO;CANCELAMENTO;DT_CANCELAMENTO;DT_INICIO_VIGENCIA;SG_RISCO_PRODUTO;TIPOASSUNTO;DS_OBSERVACAO;CO_TIPO_PRODUTO;DT_VENCIMENTO_REGISTRO;SITUACAO_REGISTRO;DT_CARGA_ETL`.
+  - Ambos usam `;` como separador e encoding com `?` no lugar de acentos
+    (conferir cp1252/latin1 na importação).
+- **Próximo passo**: rotina agendada/importação para gravar as duas bases em
+  aba oculta do Sheets ou JSON no Drive; `anvisaConsultarRegistros` passa a
+  consultar também essas bases em memória, aplicando os 6 filtros e mapeando
+  para os 8 campos. Manter a ponte em tempo real para Produtos para Saúde e o
+  PDF gerado no cliente.
+- Ambiente de teste: Chrome com CDP no perfil copiado `C:\sigas-profile`
+  (Chrome 136+ recusa depuração no perfil padrão); extensão em
+  `C:\sigas-anvisa-bridge`, ID `adhakknnpiincklianjbcbhlohbebcpb`.
 
 ## 2. O que foi entregue hoje
 

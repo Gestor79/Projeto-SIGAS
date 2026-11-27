@@ -19,13 +19,13 @@
 // Ponto de parada: `CHECKPOINT_RETOMADA_2026-11-25.md` (atualizado em 27/11).
 // **P2 encerrado por decisão do proprietário (27/11)**: navegação completa atual
 // é definitiva; não persistir SPA/iframe. Stash do P2-1 é apenas histórico.
-// Produção **@589**; `@HEAD` alinhado; Git ↔ clasp **18/18**; suíte **823/823**;
+// Produção **@589**; `@HEAD` alinhado; Git ↔ clasp **19/19** (inclui `anvisa.js`); suíte **823/823**;
 // D1 **26 ok / 2 avisos / 0 falhas**; smoke `/exec` **9/9**.
 // Projeto modelo CAF foi clonado em `modelSistemPerformance/` apenas para
 // análise de performance — nada alterado. Comparativo em
 // `C:\Users\S M S\AppData\Local\Temp\opencode\comparativo-performance-modelo-sigas.md`.
 // Único lote de performance em aberto: **P2** (SPA parcial/divisão dos HTMLs).
-// Auditoria de 27/11: verde — 823/823, D1 26/2/0, 18/18, 0 divergências remotas.
+// Auditoria de 27/11: verde — 823/823, D1 26/2/0, 19/19, 0 divergências remotas.
 // Os 2 avisos (`forn_integ`, `proc_regras`) seguem com verificação manual do
 // proprietário.
 // Pontos de parada detalhados: `CHECKPOINT_RETOMADA_2026-11-25.md`.
@@ -33,6 +33,32 @@
 // Os 2 avisos (`forn_integ`, `proc_regras`) ficam em aberto **por decisão do
 // proprietário** — verificar dados manualmente antes de qualquer gravação.
 // P1-5 e P2 seguem como backlog opcional.
+//
+// ### ✅ Consulta Anvisa (27/11) — integração via ponte local
+// //
+// - O gateway da Anvisa bloqueia UrlFetchApp (Cloudflare 403 "Just a moment...").
+//   Solução: extensão local do Chrome (uso interno) em C:\sigas-anvisa-bridge,
+//   ID adhakknnpiincklianjbcbhlohbebcpb, externally_connectable = *.googleusercontent.com.
+// - Fluxo real validado: token 200 + consulta 200 com registros de "MÁSCARA".
+//   Token: https://acesso.prd.apps.anvisa.gov.br/auth/realms/externo/protocol/openid-connect/token
+//   Consulta: https://api-gateway.prd.apps.anvisa.gov.br/consultas-externas-api/api/v1/saude
+//   (payload sorting/count/order/page/filter; resposta em content[]).
+// - anvisa.js v2: o servidor só valida exigirLeitura(token), normaliza os 6 filtros
+//   e devolve `preparacao` ao cliente. Credenciais só no PropertiesService.
+// - UI: botão "Consulta Anvisa" após "Gerar Relatório", modal com 6 filtros,
+//   tabela e PDF gerado no cliente com jsPDF. Sem a extensão, a tela avisa.
+// - appsscript.json ganhou oauthScopes explícitos (script.external_request);
+//   reautorização feita no /dev. Extensão não versionada e sem credenciais.
+// - Chrome 136+ recusa depuração no perfil padrão: copiar o perfil antes de usar
+//   --remote-debugging-port.
+// - Suíte final (27/11): 51 casos, 838/838, 0 falhas; ANVISA-01 13/13; D1
+//   25 ok / 3 avisos / 0 falhas. Deploy de produção NÃO autorizado.
+// - 28/11 (retomada): ampliar busca para medicamentos + produtos para saúde.
+//   API em tempo real ignora registro/numeroRegistro (404 = sem resultado);
+//   1037006910011 é registro de medicamento (Prometazina/Teuto) e não está na
+//   base de Produtos para Saúde. CSVs oficiais baixados em Temp\opencode:
+//   medicamentos-anvisa.csv (46 MB) e produtos-saude-anvisa.csv (53,6 MB).
+//   Detalhes no CHECKPOINT_RETOMADA_2026-11-25.md.
 //
 // ### ✅ Cards de processo — 3 estados e ordem (24/11/2026)
 //

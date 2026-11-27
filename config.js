@@ -340,7 +340,8 @@ const FUNCOES_LEITURA_COM_GUARD = [
   'obterAnosLicitados', 'listarRecebimentos', 'getOfRecebimentoCompleta',
   'obterAnosRecebimento', 'listarItensBR', 'buscarItemBRPorId', 'listarBDBRList',
   'listarLicitacoes', 'buscarLicitacaoPorId', 'obterAtasLicitacoes', 'obterOpcoesLicitacoes', 'obterProcessosDaAta', 'listarControleProrrogacao', 'obterDetalhesLicacoes',
-  'obterRelatorioDiagnostico', 'testarAmbiente'
+  'obterRelatorioDiagnostico', 'testarAmbiente',
+  'anvisaConsultarRegistros', 'anvisaStatusCredenciais'
 ];
 
 // === C46 - CONTRATO DOS DIAGNÓSTICOS QUE LEEM DADOS ===
