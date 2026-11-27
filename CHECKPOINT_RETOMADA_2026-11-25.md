@@ -143,6 +143,19 @@ análise** — nenhum código alterado. Relatório:
   superior em leitura por colunas, segurança, paginação e reparo de dados.
 - Maior gap restante: **P2** (SPA parcial/divisão dos HTMLs), mantendo C21.
 
+## 4.2 P2-0 — spike e baseline (27/11)
+
+- Baseline de navegação (CDP, reload completo): menu **4.099 ms**, licitados
+  **3.240 ms**, usuários **3.010 ms**, fornecedores **3.317 ms** (média ≈3,4 s).
+- Spike de iframe filha apontando para `/dev?page=...&t=...`: **carrega**,
+  `contentWindow` acessível, `postMessage` sem erro, **sem exceções**;
+  `contentDocument` bloqueado por cross-origin.
+- Conclusão: arquitetura de iframes show/hide é viável, mas o pai não chama
+  diretamente funções do módulo — ações "voltar ao menu" mantêm reload como
+  fallback na 1ª versão. Relatório:
+  `C:\Users\S M S\AppData\Local\Temp\opencode\p2-0-spike-baseline.md`.
+- Nenhum arquivo do SIGAS alterado neste spike.
+
 ## 4.1 Auditoria de estado em 27/11 (somente leitura)
 
 - Git: `f9da9dc` no topo, working tree limpo nos arquivos do projeto.
