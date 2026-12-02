@@ -967,11 +967,13 @@
     }
     #anvisaResultados .razaoSocial { word-break: break-word; overflow-wrap: break-word; max-width: 200px; }
 
-    /* ---- Base modal: apenas propriedades absolutamente comuns a TODOS os modais ---- */
+    /* ---- Base modal: propriedades comuns a TODOS os modais com fundo subtil ---- */
     .modal {
       position: relative;
       z-index: 1001;
       padding: 1.5rem;
+      background: var(--surface, #fff);
+      border-radius: var(--r-lg);
       animation: popIn .3s forwards;
     }
     .modal .modal-header,
