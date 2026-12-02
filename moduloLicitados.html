@@ -948,56 +948,89 @@
     /* Consulta Anvisa */
     #anvisaResultados table { width:100%; border-collapse:collapse; font-size:.78rem; }
     #anvisaResultados th { background:#1e3a8a; color:#fff; text-align:left; padding:7px 8px; white-space:nowrap; }
-    #anvisaResultados td { border-bottom:1px solid var(--border); padding:7px 8px; vertical-align:top; }
+    #anvisaResultados td { border-bottom:1px solid var(--border); padding:7px 8px; vertical-align:top; word-break: break-word; overflow-wrap: break-word; }
     #anvisaResultados tr:nth-child(even) td { background:#f8fafc; }
-    #anvisaResultados button { background:var(--brand); color:#fff; border:0; border-radius:8px; padding:6px 10px; cursor:pointer; font:inherit; }
+    #anvisaResultados .btn-consultarAnvisa {
+      background: var(--brand);
+      color: #fff;
+      border: none;
+      border-radius: var(--r-md);
+      padding: .75rem 1rem;
+      cursor: pointer;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 600;
+      font-size: .85rem;
+      transition: all .2s;
+    }
+    #anvisaResultados .btn-consultarAnvisa:hover {
+      background: var(--brand-dark);
+    }
+    #anvisaResultados .razaoSocial { word-break: break-word; overflow-wrap: break-word; max-width: 200px; }
 
+    /* ---- Base modal: apenas propriedades absolutamente comuns a TODOS os modais ---- */
     .modal {
-      background: #fff;
-      border-radius: var(--r-lg);
-      box-shadow: 0 20px 60px rgba(0, 0, 0, .28);
-      max-width: 90vw;
-      width: 520px;
-      max-height: 90vh;
-      overflow-y: auto;
       position: relative;
       z-index: 1001;
-      padding: 2rem;
-      text-align: center;
+      padding: 1.5rem;
       animation: popIn .3s forwards;
     }
+    .modal .modal-header,
+    .modal .modal-body,
+    .modal .modal-footer {
+      flex: 0 0 auto;
+    }
+    .modal .modal-header {
+      align-items: center;
+      gap: .5rem;
+      margin-bottom: 1rem;
+    }
+    .modal .modal-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .modal .modal-body { margin-top: 1rem; }
+    .modal .modal-footer { margin-top: 1rem; justify-content: flex-end; gap: .75rem; }
+    @keyframes popIn {
+      from { transform: scale(.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
 
+    /* Modal genérico com width/max-width padrão */
+    /* Modal genérico — width/max-width já vêm via classes abaixo */
+    .modal {}
+
+/    /* Modal wide: usado quando precisar de width fixo/centralizado (80-90%) */
+    .modal.modal-wide {
+      max-width: 90%;
+      width: 90%;
+      min-width: 400px;
+      text-align: center;
+    }
+
+    /* Modal form: usado em modais de formulário (layout em grid, labels à esquerda) */
     .modal.modal-form {
       max-width: 720px;
       text-align: left;
     }
-
-    .modal.modal-form h4 {
-      margin-bottom: 1.2rem;
-      font-size: 1rem;
-      display: flex;
+    .modal.modal-form .modal-header {
       align-items: center;
-      gap: 8px;
+      gap: .5rem;
+      margin-bottom: 1rem;
     }
-
-    .modal.modal-form h4 i {
-      color: var(--brand);
+    .modal.modal-form .modal-title {
+      font-size: 1rem;
     }
-
     .modal.modal-form .form-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 14px;
+      margin: 1rem 0;
     }
-
     .modal.modal-form .fg.full {
       grid-column: 1 / -1;
     }
-
-    .modal.modal-form .fg {
-      margin-bottom: 0;
-    }
-
+    .modal.modal-form .fg { margin-bottom: 0; }
     .modal.modal-form .fg label {
       display: block;
       font-size: .82rem;
@@ -1005,7 +1038,6 @@
       margin-bottom: .4rem;
       color: var(--text);
     }
-
     .modal.modal-form .fc {
       width: 100%;
       padding: .65rem .85rem;
@@ -1014,19 +1046,16 @@
       font-family: 'Poppins', sans-serif;
       font-size: .85rem;
     }
-
     .modal.modal-form .fc:focus {
       border-color: var(--brand);
       outline: none;
     }
-
     .modal .fc[readonly],
     .modal .fc-ro {
       background: #64748b52;
       color: #334155;
       font-weight: 600;
     }
-
     .modal.modal-form .form-actions {
       display: flex;
       gap: 10px;
@@ -1036,7 +1065,6 @@
       border-top: 1px solid var(--border);
       align-items: center;
     }
-
     .modal.modal-form .btn-cancel {
       padding: 9px 18px;
       border: 1px solid var(--border);
@@ -1047,12 +1075,10 @@
       font-weight: 500;
       font-size: .85rem;
     }
-
     .modal.modal-form .btn-cancel:hover {
       background: #f91406;
       color: #fff;
     }
-
     .modal.modal-form .btn-save {
       padding: 9px 18px;
       background: var(--brand);
@@ -1064,28 +1090,15 @@
       font-weight: 600;
       font-size: .85rem;
     }
-
     .modal.modal-form .btn-save:hover {
       background: var(--brand-dark);
     }
-
     .modal.modal-form .btn-save:disabled {
       background: #94a3b8;
       cursor: not-allowed;
     }
 
-    @keyframes popIn {
-      from {
-        transform: scale(.9);
-        opacity: 0;
-      }
-
-      to {
-        transform: scale(1);
-        opacity: 1;
-      }
-    }
-
+    /* Ícone do modal */
     .modal-icon {
       width: 60px;
       height: 60px;
@@ -1096,35 +1109,25 @@
       margin: 0 auto 1rem;
       font-size: 1.5rem;
     }
+    .modal-icon.store { background: #dbeafe; color: #1d4ed8; }
+    .modal.icon.delete { background: #fee2e2; color: #dc2626; }
 
-    .modal-icon.store {
-      background: #dbeafe;
-      color: #1d4ed8;
-    }
-
-    .modal-icon.delete {
-      background: #fee2e2;
-      color: #dc2626;
-    }
-
+    /* Título e texto do modal */
     .modal h3 {
       font-size: 1.1rem;
       font-weight: 600;
       color: var(--text);
       margin-bottom: .5rem;
     }
-
     .modal p {
       font-size: .9rem;
       color: var(--muted);
       margin-bottom: 1.5rem;
       line-height: 1.5;
     }
+    .modal p strong { color: var(--text); }
 
-    .modal p strong {
-      color: var(--text);
-    }
-
+    /* Ações do modal */
     .modal-actions {
       display: flex;
       gap: 10px;
@@ -1142,34 +1145,12 @@
       font-size: .85rem;
       transition: all .2s;
     }
-
-    .btn-modal-cancel {
-      background: #dc26266b;
-      color: var(--text);
-    }
-
-    .btn-modal-cancel:hover {
-      background: #dc2626eb;
-      color: #fff;
-    }
-
-    .btn-modal-confirm-store {
-      background: var(--brand);
-      color: #fff;
-    }
-
-    .btn-modal-confirm-store:hover {
-      background: var(--brand-dark);
-    }
-
-    .btn-modal-confirm-delete {
-      background: var(--danger);
-      color: #fff;
-    }
-
-    .btn-modal-confirm-delete:hover {
-      background: #b91c1c;
-    }
+    .btn-modal-cancel { background: #dc26266b; color: var(--text); }
+    .btn-modal-cancel:hover { background: #dc2626eb; color: #fff; }
+    .btn-modal-confirm-store { background: var(--brand); color: #fff; }
+    .btn-modal-confirm-store:hover { background: var(--brand-dark); }
+    .btn-modal-confirm-delete { background: var(--danger); color: #fff; }
+    .btn-modal-confirm-delete:hover { background: #b91c1c; }
 
     .select2-container {
       width: 100% !important;
@@ -1763,7 +1744,7 @@
       transform: none;
     }
 
-    #modalAddItem .modal {
+    #modalAddItem .modal.modal-wide {
       max-width: 900px;
       text-align: left;
       padding: 1.25rem 1.5rem;
@@ -2359,7 +2340,7 @@
   <!-- ############################################################ -->
   <style>
     /* ✅ v2.8 — Modal Gerenciar Lista: padrão tbl-wrap + filter-bar */
-    #modalGerenciarLista .modal {
+    #modalGerenciarLista .modal.modal-wide {
       max-width: 63%;
     }
 
@@ -2466,25 +2447,25 @@
       font-weight: 700;
     }
 
-    #modalLicItem .modal {
+    #modalLicItem .modal.modal-wide {
       width: 65%;
       max-width: 1100px;
       text-align: left;
     }
 
-    #modalLicEditar .modal {
+    #modalLicEditar .modal.modal-wide {
       width: 65%;
       max-width: 1100px;
       text-align: left;
     }
 
     /* Modais de confirmação (exclusão) - tamanho reduzido */
-    #modalConfirmAta .modal {
+    #modalConfirmAta .modal.modal-wide {
       max-width: 480px;
       text-align: center;
     }
 
-    #modalLicExcluir .modal {
+    #modalLicExcluir .modal.modal-wide {
       max-width: 480px;
       text-align: center;
     }
@@ -3696,7 +3677,7 @@
           <option value="numeroRegistro">Nº do registro</option>
         </select></div>
         <div class="fg" style="flex:1 1 260px;"><label>Valor da busca</label><input type="text" id="anvisaTermo" class="fc" placeholder="Digite o valor a consultar"></div>
-        <button class="btn-filter" id="btnConsultarAnvisa" onclick="consultarAnvisa()"><i class="fa-solid fa-magnifying-glass"></i> Consultar</button>
+        <button class="btn-filter btn-consultarAnvisa" id="btnConsultarAnvisa" onclick="consultarAnvisa()"><i class="fa-solid fa-magnifying-glass"></i> Consultar</button>
         <button class="btn-cancel" onclick="fecharModalAnvisa()">Fechar</button>
       </div>
       <div id="anvisaResultados" style="margin-top:14px; overflow-x:auto;"></div>
