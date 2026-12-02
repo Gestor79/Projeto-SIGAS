@@ -7559,35 +7559,10 @@ function gerarPdfLicitacoes() {
 // ############ BLOCO: CONSULTA ANVISA - INÍCIO ##################
 var anvisaItens = [];
 function anvisaMsg_(txt) { var el = document.getElementById('anvisaMsg'); if (el) el.textContent = txt || ''; }
-var anvisaExtensao = 'adhakknnpiincklianjbcbhlohbebcpb';
-function anvisaPonteOk() {
-  return !!(window.chrome && window.chrome.runtime && typeof window.chrome.runtime.sendMessage === 'function');
-}
-function anvisaPonteFetch(url, options) {
-  return new Promise(function (resolve, reject) {
-    if (!anvisaPonteOk()) { reject(new Error('EXTENSAO_AUSENTE')); return; }
-    window.chrome.runtime.sendMessage(anvisaExtensao, { action: 'fetchAnvisa', url: url, options: options }, function (r) {
-      if (window.chrome.runtime.lastError) { reject(new Error('EXTENSAO_AUSENTE')); return; }
-      if (!r || !r.ok) { reject(new Error('HTTP_' + (r && r.status || 'ERRO'))); return; }
-      resolve(r.data);
-    });
-  });
-}
-function anvisaNormalizar_(content) {
-  return (content || []).map(function (r) {
-    var e = r.empresa || {};
-    var d = r.dataVencimento ? new Date(Number(r.dataVencimento)) : null;
-    return {
-      nomeProduto: r.produto || '',
-      razaoSocial: e.razaoSocial || '',
-      cnpj: e.cnpj || '',
-      numeroProcesso: r.processo || '',
-      registro: r.registro || '',
-      numeroRegistro: r.registro || '',
-      situacao: r.situacao || (r.vencimento && r.vencimento.descricao) || '',
-      dataVencimento: (d && !isNaN(d.getTime())) ? d.toLocaleDateString('pt-BR') : ''
-    };
-  });
+function anvisaDataBase(iso) {
+  if (!iso) return '';
+  var d = new Date(iso);
+  return isNaN(d.getTime()) ? '' : d.toLocaleString('pt-BR');
 }
 function anvisaRenderItens() {
   var box = document.getElementById('anvisaResultados');
@@ -7609,23 +7584,21 @@ function abrirModalAnvisa() {
   var m = document.getElementById('modalAnvisa');
   if (!m) return;
   m.classList.add('active');
-  anvisaMsg_('Verificando credenciais...');
+  anvisaMsg_('Verificando base de dados...');
   var box = document.getElementById('anvisaResultados');
   if (box) box.innerHTML = '';
   anvisaItens = [];
   google.script.run
     .withSuccessHandler(function (r) {
-      if (!r || !r.sucesso || !r.configurado) {
-        anvisaMsg_('Credenciais da Anvisa não configuradas no servidor.');
-        return;
-      }
-      anvisaExtensao = r.extensao || anvisaExtensao;
-      anvisaMsg_(anvisaPonteOk()
-        ? 'Informe o filtro e clique em Consultar.'
-        : 'Instale a extensão "Ponte API Anvisa - SIGAS" (pasta C:\\sigas-anvisa-bridge) para consultar a Anvisa.');
+      if (!r || !r.sucesso) { anvisaMsg_('Não foi possível verificar a base de dados.'); return; }
+      var msg = 'Informe o filtro e clique em Consultar.';
+      if (r.atualizadoEm) msg += ' · Base atualizada em ' + anvisaDataBase(r.atualizadoEm) + '.';
+      if (r.antiga) msg += ' · Base desatualizada; aguardando atualização diária.';
+      if (r.linhas) msg += ' (' + r.linhas.toLocaleString('pt-BR') + ' registros)';
+      anvisaMsg_(msg);
     })
-    .withFailureHandler(function (e) { anvisaMsg_('Falha ao verificar credenciais: ' + e.message); })
-    .anvisaStatusCredenciais(tokenAtual);
+    .withFailureHandler(function (e) { anvisaMsg_('Falha ao verificar a base: ' + e.message); })
+    .anvisaStatusBase(tokenAtual);
 }
 function fecharModalAnvisa() {
   var m = document.getElementById('modalAnvisa');
@@ -7638,71 +7611,25 @@ function consultarAnvisa() {
   if (!tipo || !termo) return;
   var valor = String(termo.value || '').trim();
   if (!valor) { anvisaMsg_('Informe o valor da busca.'); return; }
-  if (!anvisaPonteOk()) {
-    anvisaMsg_('Instale a extensão "Ponte API Anvisa - SIGAS" para consultar a Anvisa.');
-    return;
-  }
   var filtro = {}; filtro[tipo.value] = valor;
-  anvisaMsg_('Preparando consulta...');
+  anvisaMsg_('Consultando base da Anvisa...');
   if (btn) btn.disabled = true;
   google.script.run
     .withSuccessHandler(function (r) {
+      if (btn) btn.disabled = false;
       if (!r || !r.sucesso) {
-        if (btn) btn.disabled = false;
         anvisaItens = [];
-        var box0 = document.getElementById('anvisaResultados');
-        if (box0) box0.innerHTML = '';
-        var mapa0 = { CREDENCIAIS_NAO_CONFIGURADAS: 'Credenciais não configuradas.' };
-        anvisaMsg_(mapa0[r && r.mensagem] || ('Falha: ' + (r && r.mensagem || 'erro desconhecido')));
+        var box = document.getElementById('anvisaResultados');
+        if (box) box.innerHTML = '';
+        anvisaMsg_('Falha: ' + (r && r.mensagem || 'erro desconhecido'));
         return;
       }
-      var p = r.preparacao;
-      anvisaExtensao = p.extensao || anvisaExtensao;
-      anvisaMsg_('Obtendo token na Anvisa...');
-      var body = 'grant_type=client_credentials&client_id=' + encodeURIComponent(p.id) +
-        '&client_secret=' + encodeURIComponent(p.secret) + '&scope=openid';
-      anvisaPonteFetch(p.tokenUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
-        body: body
-      })
-        .then(function (txt) {
-          var j = JSON.parse(txt);
-          if (!j.access_token) throw new Error('TOKEN_INVALIDO');
-          anvisaMsg_('Consultando registros...');
-          return anvisaPonteFetch(p.queryUrl, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer ' + j.access_token
-            },
-            body: JSON.stringify(p.payload)
-          });
-        })
-        .then(function (txt) {
-          if (btn) btn.disabled = false;
-          var j = JSON.parse(txt);
-          anvisaItens = anvisaNormalizar_(j.content);
-          var total = Number(j.totalElements != null ? j.totalElements : anvisaItens.length);
-          anvisaMsg_('Total: ' + total + (anvisaItens.length < total ? ' · exibindo ' + anvisaItens.length : ''));
-          anvisaRenderItens();
-        })
-        .catch(function (e) {
-          if (btn) btn.disabled = false;
-          anvisaItens = [];
-          var box1 = document.getElementById('anvisaResultados');
-          if (box1) box1.innerHTML = '';
-          var mapa = {
-            EXTENSAO_AUSENTE: 'Extensão ponte não instalada.',
-            TOKEN_INVALIDO: 'Token inválido; tente novamente.',
-            HTTP_401: 'Falha de autenticação na Anvisa.',
-            HTTP_403: 'Sem permissão de acesso à API.',
-            HTTP_429: 'Limite de consultas excedido; aguarde.',
-            HTTP_404: 'Nenhum registro encontrado para esse filtro.'
-          };
-          anvisaMsg_(mapa[e.message] || ('Falha na consulta: ' + e.message));
-        });
+      anvisaItens = r.itens || [];
+      var msg = 'Total: ' + (r.total != null ? r.total : anvisaItens.length) + ' · exibindo ' + anvisaItens.length;
+      if (r.atualizadoEm) msg += ' · Base: ' + anvisaDataBase(r.atualizadoEm);
+      if (r.aviso) msg += ' · ' + r.aviso;
+      anvisaMsg_(msg);
+      anvisaRenderItens();
     })
     .withFailureHandler(function (e) {
       if (btn) btn.disabled = false;

@@ -14,6 +14,22 @@
 //
 // # SIGAS — Memória de Correções
 //
+// ### ✅ 02/12 — Consulta Anvisa migrada 100% para o servidor (sem extensão)
+// - A extensão local foi **abandonada**: exigia instalação em cada máquina e o
+//   Chrome 158 removeu --load-extension. Nenhum usuário precisa instalar nada.
+// - Fonte: **Dados Abertos oficiais da Anvisa**, atualizados diariamente pela
+//   própria Anvisa em `dados.anvisa.gov.br`. UrlFetchApp acessa o servidor e
+//   suporta Range (206), permitindo download em pedaços de 5 MB (com retry).
+// - `anvisa.js` v3 converte os CSVs para JSON com os 8 campos e grava no Drive
+//   (`ANVISA_BASE_MED_ID` / `ANVISA_BASE_SAU_ID` / `ANVISA_BASE_ATUALIZADA` /
+//   `ANVISA_BASE_LINHAS`). Trigger diário às 05:00.
+// - Base real: **424.137 registros / 60 MB**, atualizada em 180s (dentro do limite
+//   de 6 min). Consulta leva ~15s e retorna os 8 campos.
+// - Validação real: `1037006910011` -> Prometazina/Teuto; `MASCARA` ->
+//   produtos para saúde. A tela mostra a data/hora da base.
+// - Chaves ANVISA_CLIENT_ID/SECRET e o manifesto com oauthScopes foram mantidos,
+//   mas não são mais usados pela consulta.
+
 // ## 🛑 RETOMADA 27/11 — LEIA PRIMEIRO
 //
 // Ponto de parada: `CHECKPOINT_RETOMADA_2026-11-25.md` (atualizado em 27/11).

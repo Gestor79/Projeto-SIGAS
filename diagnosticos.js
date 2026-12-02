@@ -302,7 +302,7 @@ function _dgContratoFuncoes() {
     'fornecedores': ['listarFornecedores', 'buscarFornecedorPorId', 'salvarFornecedor', 'excluirFornecedor'],
     'manutencao': ['recalcularAgregadosCodigoUnico', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2', 'cancelarSaldoPendenteBdProcessos', 'corrigirDadosImportados', 'realinharRecebimentosBdProcessos', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas'],
     'diagnostico': ['diagnosticarSistema', 'obterRelatorioDiagnostico', 'diagnosticarCardsRecebimento', 'diagPing'],
-    'anvisa': ['anvisaConsultarRegistros', 'anvisaStatusCredenciais'],
+    'anvisa': ['anvisaConsultarRegistros', 'anvisaStatusBase'],
     // ✅ v4.15 (Fase 2) — runner fatiado do Ambiente de Testes (testesRunner.js).
     // Coberto pelo caso RUN-01 da suíte (testeSistema v1.18); as 6 primeiras
     // estão em FUNCOES_ESCRITA_COM_GUARD e testarAmbiente em FUNCOES_LEITURA_COM_GUARD.

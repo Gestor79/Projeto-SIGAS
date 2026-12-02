@@ -418,20 +418,18 @@
 //   `AKfycbwgfTogb7m-...` apontado para @583 na MESMA URL /exec. Rollback = -V 582.
 //   Smoke de produção `--exec --diag`: V1–V8 + D1 **9/9**. Entraram: correção de
 //   dados BDPROCESSOS + reparo pós-importação, P0-2B e P0-2C (modal ~24 ms).
-// - 27/11 (ANVISA-01): arquivo `anvisa.js` (19º no push) integra a API de
-//   consultas da Anvisa. O gateway bloqueia UrlFetchApp (Cloudflare 403), então
-//   a consulta roda no NAVEGADOR via extensão local "Ponte API Anvisa - SIGAS"
-//   (ID adhakknnpiincklianjbcbhlohbebcpb; pasta C:\sigas-anvisa-bridge, fora do
-//   repositório). Credenciais no PropertiesService (nunca em arquivo/log); o
-//   servidor só valida exigirLeitura(token), normaliza os 6 filtros e devolve
-//   `preparacao` ao cliente. Token oficial:
-//   https://acesso.prd.apps.anvisa.gov.br/auth/realms/externo/protocol/openid-connect/token
-//   Consulta: https://api-gateway.prd.apps.anvisa.gov.br/consultas-externas-api/api/v1/saude
-//   (payload sorting/count/order/page/filter; resposta em `content[]`). UI na aba
-//   Recebimento: botão "Consulta Anvisa" após "Gerar Relatório", modal com
-//   filtro+termo, tabela e PDF gerado pelo SIGAS (jsPDF), sem Drive. Teste real:
-//   token 200 + consulta 200 com registros de "MÁSCARA". Manifesto ganhou
-//   escopo script.external_request (reautorização feita no /dev).
+// - 02/12 (ANVISA-01 v3): consulta 100% server-side, sem extensão e sem
+//   credenciais de API. Fonte: Dados Abertos oficiais da Anvisa
+//   (dados.anvisa.gov.br), atualizados diariamente pela própria Anvisa.
+//   `anvisa.js` baixa os 2 CSVs em pedaços de 5 MB via UrlFetchApp + Range
+//   (206, com retry), converte para JSON com os 8 campos e grava no Drive
+//   (chaves ANVISA_BASE_MED_ID / ANVISA_BASE_SAU_ID / ANVISA_BASE_ATUALIZADA /
+//   ANVISA_BASE_LINHAS). Trigger diário às 05:00 (anvisaConfigurarAtualizacaoDiaria).
+//   Base atual validada: 424.137 registros, 60 MB, atualização em 180s.
+//   Consulta de verdade validada: registro 1037006910011 -> Prometazina/Teuto;
+//   nomeProduto MASCARA -> produtos para saúde. UI: botão "Consulta Anvisa" após
+//   "Gerar Relatório", modal com 6 filtros, tabela com data da base e PDF em jsPDF.
+//   Sem extensão: qualquer usuário consulta sem instalar nada.
 // - 27/11 (P2 ENCERRADO): proprietário optou por manter a navegação completa
 //   atual. P2-1 (iframes filhas) foi abortado: USER_ACCESSING perde acesso ao
 //   Drive na subiframe; mudanças ficaram em stash histórico, nunca aplicadas.

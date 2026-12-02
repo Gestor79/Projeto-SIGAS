@@ -1,7 +1,8 @@
-# CHECKPOINT DE RETOMADA — 27/11/2026
+# CHECKPOINT DE RETOMADA — 02/12/2026
 
 > **PONTO DE PARADA.** Tudo commitado, publicado no `@HEAD` e conferido
-> SHA-256 a SHA-256 (19/19). **Produção: @589.** Continuar a partir deste
+> SHA-256 a SHA-256 (19/19). **Produção: @589.**
+> Atualizado em 02/12: consulta Anvisa migrada para servidor (sem extensão). Continuar a partir deste
 > arquivo + `sigasMemory.md` + `Agents.js`.
 
 ## 1. Estado final

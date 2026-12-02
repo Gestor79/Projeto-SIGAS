@@ -511,7 +511,7 @@ function testesCatalogo_() {
     { id: 'LIC-05', modulo: 'CONTROLE_PRORROGACAO_L2', nome: 'L2: controle de validade da ata em BdProrrogAta (status por dias, DIAS dinâmico/congelado, sem reler BDLICITAÇÕES)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTROLE_PR', arquivo: 'mdlicitados.js (listarControleProrrogacao) / config.js (BdProrrogAta)', cobre: ['listarControleProrrogacao'], correcao: 'Manter o guard exigirLeitura, o limite de 90 dias, os literais de status, o congelamento de DIAS no terminal e a leitura exclusiva de BdProrrogAta.', executar: testarControleProrrogacaoL2 },
     { id: 'LIC-06', modulo: 'EXPANSAO_LICITACOES_L3L4', nome: 'L3/L4: expansão da linha e CRUD do controle em BdProrrogAta (sem tocar em prorrogarAta/BDLICITAÇÕES)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_EXPANSAO_LIC', arquivo: 'moduloLicitados.html / mdlicitados.js', cobre: ['salvarControleProrrogacao', 'excluirControleProrrogacao'], correcao: 'Manter a expansão acordeão, os cards, os guards de escrita e o CRUD somente em BdProrrogAta, com limpeza do registro de teste.', executar: testarExpansaoLicL3L4 },
     { id: 'LIC-07', modulo: 'PRECARGA_DETALHES_LIC', nome: 'L3: pré-carga em lote dos detalhes de Licitações (1 chamada, mapa por código)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_DETALHES_LIC', arquivo: 'mdlicitados.js (obterDetalhesLicacoes)', cobre: ['obterDetalhesLicacoes'], correcao: 'Manter a leitura única de BDPROCESSOS (2 faixas) e BdProrrogAta e o mapa de detalhes por código.', executar: testarPrecargaDetalhesLic },
-    { id: 'ANVISA-01', modulo: 'INTEGRACAO_ANVISA', nome: 'Consulta Anvisa: guard de leitura, 6 filtros normalizados, credenciais no PropertiesService e modal com PDF local', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_ANVISA', arquivo: 'anvisa.js / moduloLicitados.html', cobre: ['anvisaConsultarRegistros', 'anvisaStatusCredenciais'], correcao: 'Manter exigirLeitura, whitelist de filtros, token OAuth em cache (endpoint oficial), nenhuma credencial no código e o PDF gerado no cliente com jsPDF.', executar: testarIntegracaoAnvisa }
+    { id: 'ANVISA-01', modulo: 'INTEGRACAO_ANVISA', nome: 'Consulta Anvisa: guard de leitura, 6 filtros normalizados, base no Drive atualizada diariamente, PDF local', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_ANVISA', arquivo: 'anvisa.js / moduloLicitados.html', cobre: ['anvisaConsultarRegistros', 'anvisaStatusBase', 'anvisaAtualizarBaseDadosAbertos'], correcao: 'Manter exigirLeitura, whitelist de 6 filtros, base no Drive atualizada via trigger diário, PDF gerado no cliente com jsPDF.', executar: testarIntegracaoAnvisa }
   ];
 }
 
@@ -4180,32 +4180,34 @@ function testarAvatarAdiadoP06(rel) {
 /** ✅ ANVISA-01 — integração com a API da Anvisa (estático; sem chamada externa). */
 function testarIntegracaoAnvisa(rel) {
   var mod = 'INTEGRACAO_ANVISA';
-  var srcConsulta = '', srcStatus = '', html = '';
+  var srcConsulta = '', srcStatus = '', srcAtualiza = '', html = '';
   try { srcConsulta = String(Function.prototype.toString.call(anvisaConsultarRegistros)); } catch (e) { }
-  try { srcStatus = String(Function.prototype.toString.call(anvisaStatusCredenciais)); } catch (e) { }
+  try { srcStatus = String(Function.prototype.toString.call(anvisaStatusBase)); } catch (e) { }
+  try { srcAtualiza = String(Function.prototype.toString.call(anvisaAtualizarBaseDadosAbertos)); } catch (e) { }
   try { html = String(HtmlService.createTemplateFromFile('moduloLicitados').getRawContent()); } catch (e) { }
-  _assert(typeof anvisaConsultarRegistros === 'function' && typeof anvisaStatusCredenciais === 'function',
+  _assert(typeof anvisaConsultarRegistros === 'function' && typeof anvisaStatusBase === 'function' &&
+    typeof anvisaAtualizarBaseDadosAbertos === 'function',
     'ANVISA: funções públicas devem existir no runtime', mod, rel);
   _assert(srcConsulta.indexOf('exigirLeitura(token)') !== -1 && srcStatus.indexOf('exigirLeitura(token)') !== -1,
-    'ANVISA: ambas as funções públicas devem chamar exigirLeitura(token)', mod, rel);
+    'ANVISA: funções de leitura devem chamar exigirLeitura(token)', mod, rel);
   _assert(srcConsulta.indexOf('ANVISA_FILTROS') !== -1 && srcConsulta.indexOf('ANVISA_LIMITE_ITENS') !== -1 &&
-    srcConsulta.indexOf('replace(/\\D/g') !== -1 && srcConsulta.indexOf('preparacao') !== -1,
-    'ANVISA: whitelist de filtros, limite, normalização e preparação para a ponte', mod, rel);
-  _assert(srcConsulta.indexOf("getProperty('ANVISA_CLIENT_ID')") !== -1 &&
-    srcConsulta.indexOf("getProperty('ANVISA_CLIENT_SECRET')") !== -1 &&
-    srcConsulta.indexOf('UrlFetchApp') === -1 && srcConsulta.indexOf('Logger.log') === -1,
-    'ANVISA: servidor apenas prepara a consulta (sem UrlFetchApp, sem log de segredo)', mod, rel);
+    srcConsulta.indexOf('replace(/\\D/g') !== -1 && srcConsulta.indexOf('ANVISA_COLS') !== -1 &&
+    srcConsulta.indexOf('anvisaLerBase_') !== -1,
+    'ANVISA: whitelist de filtros, limite, normalização, 8 colunas e leitura do Drive', mod, rel);
+  _assert(srcAtualiza.indexOf('anvisaBaixarCsv_(') !== -1 && srcAtualiza.indexOf('anvisaFetchRetry_') !== -1 &&
+    srcAtualiza.indexOf('DriveApp.createFile') !== -1 && srcAtualiza.indexOf('ANVISA_BASE_ATUALIZADA') !== -1 &&
+    srcAtualiza.indexOf('ANVISA_BASE_LINHAS') !== -1,
+    'ANVISA: atualização via download em pedaços, retry, JSON no Drive e contador de linhas', mod, rel);
   ['btnConsultaAnvisa', 'modalAnvisa', 'anvisaTipo', 'anvisaTermo', 'btnConsultarAnvisa', 'anvisaResultados', 'anvisaMsg'].forEach(function (id) {
     _assert(html.indexOf('id="' + id + '"') !== -1, 'ANVISA: moduloLicitados.html deve ter #' + id, mod, rel);
   });
-  _assert(html.indexOf('anvisaPonteFetch(') !== -1 && html.indexOf('chrome.runtime.sendMessage') !== -1 &&
-    html.indexOf('acesso.prd.apps.anvisa.gov.br') === -1,
-    'ANVISA: cliente usa a ponte (Chrome) e não expõe URL de token no HTML', mod, rel);
+  _assert(html.indexOf('.anvisaStatusBase(') !== -1 && html.indexOf('.anvisaConsultarRegistros(') !== -1 &&
+    html.indexOf('chrome.runtime') === -1 && html.indexOf('anvisaPonteFetch') === -1,
+    'ANVISA: cliente sem extensão, apenas server-side', mod, rel);
   _assert(html.indexOf('function baixarPdfAnvisa(') !== -1 && html.indexOf('window.jspdf.jsPDF') !== -1 &&
-    html.indexOf('function anvisaNormalizar_(') !== -1,
-    'ANVISA: normalização e PDF gerados no cliente com jsPDF', mod, rel);
+    html.indexOf('anvisaDataBase(') !== -1,
+    'ANVISA: data da base na tela e PDF gerado no cliente com jsPDF', mod, rel);
 }
-
 function testarHtmlArtefatoPatch(rel) {
   var mod = 'HTML_ARTEFATO_PATCH';
   var htmls = ['index', 'menuPrincipal', 'moduloUsuarios', 'moduloLicitados', 'moduloFornecedores', 'telaTestes', 'testesNavegador'];
