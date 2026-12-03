@@ -1,5 +1,20 @@
 # SIGAS — Memória de Correções
 
+## 📁 03/12 — Reorganização do repositório (documentação, sem mudança de código)
+
+- A documentação histórica foi movida com `git mv` para `documentacao/`
+  (`checkpoints/`, `relatorios/`, `prompts/`, `consultas/`, `artefatos/`).
+- Scripts locais antigos foram para `scripts/legado/`; o projeto-modelo clonado
+  foi para `projetos/modelSistemPerformance/`.
+- **Nada foi apagado.** Os 19 arquivos do push do clasp permanecem na raiz
+  (`skipSubdirectories: true`) e o espelho `sigasMemory.js` foi regenerado
+  pelo script oficial a partir deste `.md`, no mesmo commit.
+- Todas as referências de caminho foram atualizadas; o mapa está em
+  `documentacao/LEIA-ME.md`. `Agents.js` passou para v5.59.
+- **Saneamento de divergências:** R6 passou de 18 para **19 arquivos**; a regra
+  vale com `anvisa.js`. `Agents.js` v5.59 também no rodapé/tabela. A suíte real
+  é **v1.42 / 49 casos** e o contrato do diagnóstico tem **113 funções** —
+  números menores no histórico abaixo são de ciclos anteriores, não valores atuais.
 
 ### ✅ 02/12 — Consulta Anvisa migrada 100% para o servidor (sem extensão)
 
@@ -20,7 +35,7 @@
 
 ## 🛑 RETOMADA 27/11 — LEIA PRIMEIRO
 
-Ponto de parada: `CHECKPOINT_RETOMADA_2026-11-25.md` (atualizado em 27/11).
+Ponto de parada: `documentacao/checkpoints/CHECKPOINT_RETOMADA_2026-11-25.md` (atualizado em 02/12).
 **P2 encerrado por decisão do proprietário (27/11)**: navegação completa atual
 é definitiva; não persistir SPA/iframe. Stash do P2-1 é apenas histórico.
 Produção **@589**; `@HEAD` alinhado; Git ↔ clasp **19/19** (inclui `anvisa.js`); suíte **823/823**;
@@ -32,11 +47,12 @@ análise de performance — nada alterado. Comparativo em
 Auditoria de 27/11: verde — 823/823, D1 26/2/0, 18/18, 0 divergências remotas.
 Os 2 avisos (`forn_integ`, `proc_regras`) seguem com verificação manual do
 proprietário.
-Pontos de parada detalhados: `CHECKPOINT_RETOMADA_2026-11-25.md`.
+Pontos de parada detalhados: `documentacao/checkpoints/CHECKPOINT_RETOMADA_2026-11-25.md`.
 
 Os 2 avisos (`forn_integ`, `proc_regras`) ficam em aberto **por decisão do
 proprietário** — verificar dados manualmente antes de qualquer gravação.
-P1-5 e P2 seguem como backlog opcional.
+**P1-5: feito e publicado em @585** (26/11). **P2: encerrado por decisão do
+proprietário** (27/11) — não persistir SPA/iframe.
 
 ### ✅ Consulta Anvisa (27/11) — integração via ponte local
 
@@ -369,7 +385,7 @@ Ao retomar: simular antes de gravar; a trava C47/R9 protege os cancelamentos.
 > **PRIMEIRA TAREFA:** criar função de leitura SOMENTE-LEITURA em `mdlicitados.js`
 > que liste lançamentos de BDCAD-REC por Código Único, para confirmar/descartar
 > o deslocamento. Depois simular por código e aplicar em lotes pequenos com
-> autorização. Ver `CHECKPOINT_CONTINUIDADE_FASE4_2026-11-24.md` (seção 3).
+> autorização. Ver `documentacao/checkpoints/CHECKPOINT_CONTINUIDADE_FASE4_2026-11-24.md` (seção 3).
 
 ### ✅ Fase 4 — extensão para todas as abas e módulos (24/11/2026)
 
@@ -482,7 +498,7 @@ Re-medição após Fase 2: variações de ±2 s são ruído do servidor (a pagin
 > 5 avisos / 0 falhas**. **Produção segue em @581 — nenhuma promoção de versão
 > foi feita** (depende de autorização explícita do proprietário).
 >
-> Fonte completa: `CHECKPOINT_CONTINUIDADE_FASE1_2026-11-23.md`.
+> Fonte completa: `documentacao/checkpoints/CHECKPOINT_CONTINUIDADE_FASE1_2026-11-23.md`.
 > Próximo ciclo: Fase 2 (paginação cliente de Licitações) → Fase 3
 > (pré-carga híbrida em idle).
 
@@ -519,7 +535,7 @@ Re-medição após Fase 2: variações de ±2 s são ruído do servidor (a pagin
 > Git ↔ `@HEAD` **18/18 SHA-256**.
 >
 > Fonte completa de retomada:
-> `CHECKPOINT_CONTINUIDADE_EXPANSAO_LIC_2026-11-19.md` — decisões travadas,
+> `documentacao/checkpoints/CHECKPOINT_CONTINUIDADE_EXPANSAO_LIC_2026-11-19.md` — decisões travadas,
 > lotes @576→@581, estado da interface, contratos, rollback e, principalmente,
 > a **análise do próximo ciclo** (pré-carregamento híbrido dos módulos: prós,
 > contras, medições e plano recomendado). Não havia nada pendente ao parar.
@@ -666,7 +682,7 @@ Ajustes pedidos pelo proprietário após teste manual em @578:
 ### 📌 RETOMADA 19/11/2026 — Expansão da aba Licitações + card `BdProrrogAta`
 
 > Planejamento FECHADO em 18/11, **nenhum código funcional alterado**.
-> Fonte completa: `CHECKPOINT_CONTINUIDADE_LIC_EXPANSAO_2026-11-18.md`
+> Fonte completa: `documentacao/checkpoints/CHECKPOINT_CONTINUIDADE_LIC_EXPANSAO_2026-11-18.md`
 > (decisões travadas, imagens em `modelos/`, âncoras de código, garantias de
 > não-regressão, lotes L1–L5 e 7 dúvidas pendentes).
 > Resumo: expansão da linha ao clicar; cards de processos filtrados por
@@ -1305,11 +1321,13 @@ também fica dentro de `#viewLicitacoes`, a regra ocultava sua coluna
 **HEAD do repositório:** `bb4739e` (**estado final do ciclo P0-5 + P0-6**, com a promoção para a versão 559 registrada; o `4167108` era o HEAD real quando este cabeçalho foi escrito pela primeira vez e já foi corrigido — **este commit de documentação vem logo depois**, então o HEAD real da branch `main` é o hash do último commit; este campo aponta para o commit de **código + promoção**) · **Deploy em produção:** `AKfycbwgTogb7m-...` = **`@559`** (mesmo deployment ID e mesma URL `/exec`, **promovido de 557 → 558 → 559** em 11/11/2026 → **a produção agora serve o P0-5 + P0-6**; rollback = reverter o `versionNumber` para 557 (P0-4) ou 558 (mesmo código, sem as docs do fechamento)) · **Implantação usada na validação:** `AKfycby-hQn7Ev4c3wlOIyui-OmKeU7bhOWH3hgL7sRNXOjutaWJNTlt5XxqcuCcmxTVpRXAUA` = **`@556 - P0-4 validacao`** · **Implantação do HEAD fechado:** `AKfycbxAJkQgx2LlpfTQdQLxlI3dkQ-2IiAjCic_B5MobzOmrhOl5cNuIdUma5WGN2wZl3I8ng` = **`@557 - P0-4 fechado`**
 
 > **Sobre o estado do workspace:** "árvore limpa" neste documento significa **apenas os
-> arquivos RASTREADOS** — o `git status` ainda mostra os **10 arquivos não rastreados
-> pré-existentes** (`.opencode/`, `PROMPT_*.md`, `Documentação_consulta_*.txt`,
-> `Skill1.0/skill/extracted/`, `extract.ps1`, `fix_dup.ps1`, `test-gateway.mjs`).
-> Eles são anteriores a este ciclo, **não foram apagados, movidos nem commitados** (e não
-> entram em nenhum push do `clasp`).
+> arquivos RASTREADOS**. Na época existiam 10 arquivos não rastreados pré-existentes
+> (`.opencode/`, prompts soltos, docs de consulta, `Skill1.0/skill/extracted/`,
+> scripts legados). Em **03/12/2026** houve reorganização: os documentos
+> rastreados foram movidos com `git mv` para `documentacao/` e os soltos para
+> `documentacao/prompts/`, `documentacao/consultas/`, `scripts/legado/` e
+> `projetos/` — **nada foi apagado** e nenhum arquivo do push saiu da raiz.
+> Registro completo em `documentacao/LEIA-ME.md`.
 >
 > **Regra obrigatória:** ler este arquivo antes de qualquer correção e atualizá-lo
 > no mesmo commit da alteração. Ver `Agents.js` §1.3.
@@ -1473,7 +1491,7 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 | R3 | Todo **HTML** passa `tokenAtual` nas leituras (nenhum `.listarX()` sem argumento) | `html_guard` (diagnóstico, varre o source real dos HTMLs) | chamada de leitura sem token no HTML |
 | R4 | Toda **manutenção destrutiva** exige ADMIN (token) ou execução no editor pelo proprietário; o trigger tem caminho próprio | `manut_guard` + `FUNCOES_MANUTENCAO_COM_GUARD` | manutenção sem guard |
 | R5 | **Nenhuma função devolve o hash da senha.** Só `_autenticarUsuario` compara a senha | `GUARD_LEITURA_MANUTENCAO` (testeSistema) | hash exposto por função de leitura |
-| R6 | O **push do clasp** envia exatamente **18 arquivos** (nem backup, nem Node, nem credencial, nem `.md`) | `verificar-escopo-clasp.ps1` (local) + `.claspignore` + `skipSubdirectories: true` | arquivo fora da lista no push |
+| R6 | O **push do clasp** envia exatamente **19 arquivos** (nem backup, nem Node, nem credencial, nem `.md`; o 19º é `anvisa.js`) | `verificar-escopo-clasp.ps1` (local) + `.claspignore` + `skipSubdirectories: true` | arquivo fora da lista no push |
 | R7 | `COL_*` é posicional: coluna nova **só no fim**, com `config.js` no mesmo deploy | `infra_abas` (diagnóstico) | coluna fora de ordem / contrato violado |
 | R8 | `_codKey` preserva zeros à esquerda; código único nunca é normalizado | `proc_agreg` + teste `CODIGO_UNICO` | normalização de código |
 | R9 | `CANCELADO` e `SALDO CANCELADO` são **pegajosos**: recálculo/reparo **nunca** sobrescreve (pendência negativa mantém o status + WARN) | `proc_agreg` + `proc_regras` (diagnóstico) + teste `REGRA_SALDO_CANCELADO` (`_statusTravado`) | status travado sobrescrito ou anomalia silenciosa |
@@ -1531,7 +1549,7 @@ Prioridades: **P0** bloqueador/segurança crítica · **P1** funcional/seguranç
 > - `proc_regras`: 8 linhas STATUS=CANCELADO sem STATUS EMPENHO=CANCELADO
 > - `fn_orfas`: 2 funções sem chamador (`obterEmailSessao`, `testesFinalizar`)
 >
-> **5. Análise de performance (RELATORIO_PERFORMANCE_SIGAS.txt):** o relatório
+> **5. Análise de performance (documentacao/relatorios/RELATORIO_PERFORMANCE_SIGAS.txt):** o relatório
 > lista 6 quick wins P0-1 a P0-6. **P0-1 está aplicado, testado e fechado**
 > (cache `_ssSigas()`, validado em 09/11/2026; sem ganho de tempo comprovado).
 > **P0-2 aplicado e fechado (09/11/2026)** — `_bootstrapApp(token)` substitui as 3

@@ -188,5 +188,5 @@ Chamadas `google.script.run` com `withSuccessHandler` e `withFailureHandler`, en
 - Arquivos: `Testes.js`, `TestesCasosInfra.js`, `TestesCasosContrato.js`, `TestesCasosDados.js` (ou por domínio), `TestesCasosDocumentos.js`, `TestesUI.html`, `TestesNavegador.html`.
 - `CONFIG.ABAS.TESTES` e `CONFIG.ABAS.TESTES_DETALHES`.
 - `Regras.js` com `bugs`, `mapaErros`, `mudancas`.
-- `AGENTS.md` com checklist de revisão e seção 10 assinada.
+- `../../AGENTS.md` com checklist de revisão e seção 10 assinada.
 - Validadores locais passando e suíte executada no Apps Script com relatório anexado.

@@ -3,7 +3,7 @@
 > **PONTO DE PARADA.** Tudo commitado, publicado no `@HEAD` e conferido
 > SHA-256 a SHA-256 (19/19). **Produção: @589.**
 > Atualizado em 02/12: consulta Anvisa migrada para servidor (sem extensão). Continuar a partir deste
-> arquivo + `sigasMemory.md` + `Agents.js`.
+> arquivo + `../../sigasMemory.md` + `../../Agents.js`.
 
 ## 1. Estado final
 
@@ -11,11 +11,11 @@
 |---|---|
 | Produção (`/exec`, 26/11) | **@589** — deployment `AKfycbwgfTogb7m-...` (mesma URL) |
 | `@HEAD` / `/dev` | **@589** — sincronizado com a produção |
-| Git ↔ clasp | **19/19 SHA-256 idênticos** (inclui `anvisa.js`) |
+| Git ↔ clasp | **19/19 SHA-256 idênticos** (inclui `../../anvisa.js`) |
 | Suíte (`--suite --diag`, /dev) | **50 casos · 823/823 · 0 falhas** |
 | Diagnóstico D1 | **26 ok / 2 avisos / 0 falhas** (28 executados) |
 | Smoke pós-deploy `/exec` @589 | **V1–V8 + D1 = 9/9** |
-| Escopo clasp | 19 arquivos (`verificar-escopo-clasp.ps1` OK) |
+| Escopo clasp | 19 arquivos (`../../verificar-escopo-clasp.ps1` OK) |
 
 **Commits (25–26/11, ordem):** `d1e5612` → `fb8ca02` → `6d57af9` → `a0a5552`
 → `7f0c09d` → `8afdb8e` → `3e28d9c` → `40e3172` → `a345314` → `ac69307` →
@@ -25,7 +25,7 @@
 ## 1.1 Consulta Anvisa (27/11) — estado da implantação
 
 - **Implementada e publicada no `@HEAD`** (ainda sem deploy de produção).
-- 19º arquivo: `anvisa.js` v2 — servidor apenas valida `exigirLeitura(token)`,
+- 19º arquivo: `../../anvisa.js` v2 — servidor apenas valida `exigirLeitura(token)`,
   normaliza os 6 filtros e devolve `preparacao`; credenciais no `PropertiesService`.
 - A API bloqueia `UrlFetchApp` (Cloudflare 403). A consulta roda no navegador
   via extensão local `C:\sigas-anvisa-bridge` (ID `adhakknnpiincklianjbcbhlohbebcpb`).
@@ -35,10 +35,10 @@
   e `https://api-gateway.prd.apps.anvisa.gov.br/consultas-externas-api/api/v1/saude`.
 - UI: botão "Consulta Anvisa" após "Gerar Relatório" em Recebimento, modal com
   6 filtros, tabela e PDF gerado no cliente (jsPDF).
-- `appsscript.json` com `oauthScopes` explícitos; reautorização feita no `/dev`.
+- `../../appsscript.json` com `oauthScopes` explícitos; reautorização feita no `/dev`.
 - **Validação concluída (27/11 15:45)**: suíte `--suite --diag` = **51 casos,
   838/838 asserções, 0 falhas**; `ANVISA-01` **13/13**; D1 **25 ok / 3 avisos /
-  0 falhas**. `@HEAD`/`/dev` sincronizado com 19 arquivos; `verificar-escopo-clasp.ps1` OK.
+  0 falhas**. `@HEAD`/`/dev` sincronizado com 19 arquivos; `../../verificar-escopo-clasp.ps1` OK.
 - **Deploy de produção NÃO feito** — aguardando autorização do proprietário.
 
 ### 1.2 Retomada 28/11 — ampliar a busca (decisão do proprietário)
@@ -107,7 +107,7 @@
 
 ### 2.3 Limpeza de avisos (publicada em @584)
 - `fn_orfas`: **não removi funções**. Eram falsos positivos (chamadas por
-  `testeSistema.js`/`testesRunner.js`). Scanner passou a considerar chamadas
+  `../../testeSistema.js`/`../../testesRunner.js`). Scanner passou a considerar chamadas
   de teste.
 - `infra_abas`: contrato C40 aceita os cabeçalhos reais de BDPROCESSOS e
   `colsExtrasAceitos` para BDLICITAÇÕES (+1) e BDBR (+2) — sem tocar na planilha.
@@ -137,7 +137,7 @@
 
 ### 2.5 P1-5 a P1-9 (26/11)
 
-- **P1-5:** login com `123456` devolve `trocarSenha:true`; `index.html` abre
+- **P1-5:** login com `123456` devolve `trocarSenha:true`; `../../index.html` abre
   modal de troca obrigatória (Cancelar oculto, não fecha) antes do menu.
   Sem novo campo, sem reset em massa e sem trocar o literal. Publicado @585.
 - **P1-6:** históricos trocados ao clicar rápido entre ATAs. Dado bruto e
@@ -190,7 +190,7 @@ O proprietário decidiu **verificar manualmente depois**:
 
 ## 3.1 Comparativo com projeto modelo (27/11)
 
-Projeto externo clonado em `modelSistemPerformance/` (ID
+Projeto externo clonado em `../../projetos/modelSistemPerformance/` (ID
 `1oMYVwXFlnf1kfNPvHHFGNcf9l_AHqg9g9CfIE9CAgnlav-DQU2MYu1LW`) **apenas para
 análise** — nenhum código alterado. Relatório:
 `C:\Users\S M S\AppData\Local\Temp\opencode\comparativo-performance-modelo-sigas.md`.
@@ -211,8 +211,8 @@ iframe filha não tem acesso ao Drive — página **"Acesso negado"** (conta
 `gestor.planilhas.ctsmc@gmail.com`), enquanto a aba principal funciona.
 `contentDocument` também é bloqueado por cross-origin.
 
-Decisão: **não publicar**. As 3 alterações (`menuPrincipal.html`,
-`diagnosticos.js`, `testeSistema.js`) foram guardadas em stash
+Decisão: **não publicar**. As 3 alterações (`../../menuPrincipal.html`,
+`../../diagnosticos.js`, `../../testeSistema.js`) foram guardadas em stash
 (`P2-1 abortado: iframe filha perde acesso ao Drive`) e o `@HEAD` voltou ao
 commit `3961612`, estável e em produção @589.
 
@@ -248,7 +248,7 @@ O ganho de 3–4 s por troca não justifica quebrar autorização/Drive.
 
 ## 3.2 Backlog de higiene revisado em 27/11
 
-A memória (`sigasMemory.md`, seções P2/P3) teve os checkboxes atualizados
+A memória (`../../sigasMemory.md`, seções P2/P3) teve os checkboxes atualizados
 contra o código real:
 
 - **Concluídos marcados [x]:** C23 (`_ssSigas()`), C25 (escritas em lote),
@@ -265,7 +265,7 @@ contra o código real:
 ## 4. Como retomar em 27/11
 
 1. Ler este arquivo + `CHECKPOINT_CONTINUIDADE_FASE4_2026-11-24.md` +
-   `sigasMemory.md` + `Agents.js` + o comparativo do projeto modelo.
+   `../../sigasMemory.md` + `../../Agents.js` + o comparativo do projeto modelo.
 2. Confirmar `git status --short`, `git log -3 --oneline`, `clasp deployments`
    (produção **@589**, `@HEAD` alinhado).
 3. Próximo lote candidato: **P2** — apresentar plano antes de editar
@@ -280,4 +280,4 @@ contra o código real:
   (`node call-app.mjs <funcao> '<json>'`, aceita `@arquivo.json` e `__TOKEN__`).
 - Diagnóstico: `call-app.mjs obterRelatorioDiagnostico '@args-diag.json'`.
 - CDP: Chrome remoto `--remote-debugging-port=9222 --user-data-dir="C:\sigas-cdp"`.
-- Relatório da última suíte: `smoke-p1-1/relatorios/2026-11-25T15-07-25/relatorio.json`.
+- Relatório da última suíte: `../../smoke-p1-1/relatorios/2026-11-25T15-07-25/relatorio.json`.

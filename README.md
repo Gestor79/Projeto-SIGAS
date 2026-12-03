@@ -6,6 +6,15 @@ Sistema de gestão de licitações, recebimentos e fornecedores construído em
 
 ## Estrutura
 
+> **Organização de 03/12/2026:** a documentação histórica saiu da raiz e foi
+> para `documentacao/` (`checkpoints/`, `relatorios/`, `prompts/`, `consultas/`
+> e `artefatos/`). Scripts locais antigos ficam em `scripts/legado/` e o
+> projeto-modelo em `projetos/modelSistemPerformance/`. Nada foi apagado e
+> nenhum arquivo do push do clasp saiu da raiz. Mapa completo:
+> `documentacao/LEIA-ME.md`.
+
+### Código e arquivos que sobem ao Apps Script (raiz obrigatória)
+
 - `config.js` — constantes, abas, colunas, rotas e contratos de autorização.
 - `uteis.js` — sessão, login, logs, hash, Drive/fotos, helpers globais e a
   camada de autorização (`exigirSessao`, `exigirLeitura`, `exigirAdminManutencao`).
@@ -17,6 +26,15 @@ Sistema de gestão de licitações, recebimentos e fornecedores construído em
 - `sigasMemory.md` — checklist vivo de correções + **regras de não-regressão**
   (fonte canônica).
 - `sigasMemory.js` — espelho da memória em comentários, enviado pelo clasp.
+
+### Documentação (todas fora do push)
+
+- `documentacao/checkpoints/` — pontos de parada e checkpoints.
+- `documentacao/relatorios/` — relatórios de diagnóstico e performance.
+- `documentacao/prompts/` — instruções/passos de trabalho para agentes.
+- `documentacao/consultas/` — material de consulta ANVISA/CNPJ.
+- `documentacao/artefatos/` — diffs e logs antigos (somente histórico).
+- `documentacao/LEIA-ME.md` — índice e regras da organização.
 
 ### Fora do push (não sobem ao Apps Script)
 

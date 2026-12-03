@@ -26,7 +26,7 @@ Este relatorio separa:
   - P2 = ganho duradouro, esforco alto (replanejamento)
 
 Front-end : Apps Script HtmlService (iframe), HTML/CSS/JS inline
-Back-end  : Apps Script V8 (uteis.js, mdlicitados.js, mdusuarios.js, etc.)
+Back-end  : Apps Script V8 (../../uteis.js, ../../mdlicitados.js, ../../mdusuarios.js, etc.)
 Banco     : Google Sheets (LOGIN, LOGS, SESSOES, BDCAD-REC,
             BDPROCESSOS DE AQUISICAO (59 colunas), BDLICITACOES (21 colunas),
             BDFornecedores, BDBR, BDBRList, LISTA ITEMS)
@@ -40,22 +40,22 @@ Rotas     : doGet com ?page=login|menu|usuarios|licitados|fornecedores|testes
 
 Arquivo                          Tamanho    Linhas   Chamada  Obs.
 -----------------------------------------------------------------------
-moduloLicitados.html             271.2 KB  6202     45 script.run
-moduloUsuarios.html              100.9 KB  2534     24 script.run
-mdlicitados.js                    97.3 KB  2198     44 leituras inteiras
-uteis.js                          46.4 KB  1138     12 leituras inteiras
-menuPrincipal.html                34.1 KB   993     13 script.run
-index.html (login)                28.0 KB   945      6 script.run
-moduloFornecedores.html           61.1 KB  1287     16 script.run
-mdusuarios.js                      9.1 KB   250      7 leituras inteiras
-mdFornecedores.js                  6.7 KB   149      3 leituras inteiras
+../../moduloLicitados.html             271.2 KB  6202     45 script.run
+../../moduloUsuarios.html              100.9 KB  2534     24 script.run
+../../mdlicitados.js                    97.3 KB  2198     44 leituras inteiras
+../../uteis.js                          46.4 KB  1138     12 leituras inteiras
+../../menuPrincipal.html                34.1 KB   993     13 script.run
+../../index.html (login)                28.0 KB   945      6 script.run
+../../moduloFornecedores.html           61.1 KB  1287     16 script.run
+../../mdusuarios.js                      9.1 KB   250      7 leituras inteiras
+../../mdFornecedores.js                  6.7 KB   149      3 leituras inteiras
 
 Legenda:
   - script.run       = chamadas google.script.run (cada uma = 1 a 3s)
   - leituras inteiras= getDataRange().getValues() (le a aba TODA)
 
 Conclusao das medicoes:
-  - moduloLicitados.html e o maior e mais lento: 271 KB, 6202 linhas,
+  - ../../moduloLicitados.html e o maior e mais lento: 271 KB, 6202 linhas,
     45 chamadas ao servidor, 44 leituras de planilha inteira no back-end.
   - E a tela que o usuario percebe como "mais lenta".
   - O moduloFornecedores e o mais leve e ja usa lazy load - e a referencia
@@ -66,7 +66,7 @@ Conclusao das medicoes:
 ================================================================================
 
 --------------------------------------------------------------------------------
-3.1  uteis.js - GARGALO NUMERO 1 (back-end)
+3.1  ../../uteis.js - GARGALO NUMERO 1 (back-end)
 --------------------------------------------------------------------------------
 
 [1a] Linhas 28-36 - _ssSigas() com cache DESLIGADO por engano
@@ -83,26 +83,26 @@ Conclusao das medicoes:
     so para sessao, usuario, aba e LOG.
     SpreadsheetApp.openById e uma das chamadas mais caras do Apps Script.
 
-    Evidencia: Agents.js, secao 4, linha 503, documenta esta otimizacao
+    Evidencia: ../../Agents.js, secao 4, linha 503, documenta esta otimizacao
     como ja aplicada, mas o codigo atual a anula.
 
 [1b] Cadeia de validacao ANTES de qualquer dado (cada elo = leitura inteira)
 
     Ordem real de uma leitura protegida:
 
-      exigirLeitura (uteis.js:743)
-        -> exigirSessao (uteis.js:617)
-          -> obterDadosUsuarioFromToken (uteis.js:504)
-            -> validarTokenSessao (uteis.js:267)  = le aba SESSOES inteira
-            -> _buscarUsuarioPorEmail (uteis.js:48) = le aba LOGIN inteira
+      exigirLeitura (../../uteis.js:743)
+        -> exigirSessao (../../uteis.js:617)
+          -> obterDadosUsuarioFromToken (../../uteis.js:504)
+            -> validarTokenSessao (../../uteis.js:267)  = le aba SESSOES inteira
+            -> _buscarUsuarioPorEmail (../../uteis.js:48) = le aba LOGIN inteira
 
     Depois disso, a funcao de negocio ainda faz suas proprias leituras.
     Resultado: 2 a 4 leituras completas ANTES do trabalho real.
 
     Linhas-chave:
-      - uteis.js:48-51   _buscarUsuarioPorEmail: getDataRange().getValues()
-      - uteis.js:267-270 validarTokenSessao: getDataRange().getValues()
-      - uteis.js:760-766 _tokenRotaValido: le SESSOES inteira a cada
+      - ../../uteis.js:48-51   _buscarUsuarioPorEmail: getDataRange().getValues()
+      - ../../uteis.js:267-270 validarTokenSessao: getDataRange().getValues()
+      - ../../uteis.js:760-766 _tokenRotaValido: le SESSOES inteira a cada
                          troca de pagina (gate C21 do doGet)
 
 [1c] Fotos - Data URL (linhas 1041-1115)
@@ -122,7 +122,7 @@ Conclusao das medicoes:
     mas nao resolve o custo de baixar todas as fotos de uma vez.
 
 --------------------------------------------------------------------------------
-3.2  mdlicitados.js - 44 LEITURAS DE PLANILHA INTEIRA
+3.2  ../../mdlicitados.js - 44 LEITURAS DE PLANILHA INTEIRA
 --------------------------------------------------------------------------------
 
 [2a] listarRegistrosLicitados (linha 171) - 3 leituras gigantes
@@ -175,12 +175,12 @@ Conclusao das medicoes:
       em lote - padrao correto que nao foi aplicado aqui.
 
 --------------------------------------------------------------------------------
-3.3  config.js - ROTEAMENTO (doGet, linha 407)
+3.3  ../../config.js - ROTEAMENTO (doGet, linha 407)
 --------------------------------------------------------------------------------
 
     - Toda navegacao (menu -> licitados -> menu...) e um RELOAD completo
       do iframe: window.top.location.href = _urlPagina(url, page)
-      (menuPrincipal.html:1074-1078, index.html:808-833)
+      (../../menuPrincipal.html:1074-1078, ../../index.html:808-833)
 
     Efeito: a cada clique:
       1. o HTML gigante (ate 271 KB) e reparsado
@@ -191,7 +191,7 @@ Conclusao das medicoes:
     Nao ha navegacao tipo SPA (troca de "pagina" sem recarregar).
 
 --------------------------------------------------------------------------------
-3.4  menuPrincipal.html - CHAMADAS EM CADEIA SEQUENCIAL
+3.4  ../../menuPrincipal.html - CHAMADAS EM CADEIA SEQUENCIAL
 --------------------------------------------------------------------------------
 
     Linhas 1015-1058 (DOMContentLoaded):
@@ -208,15 +208,15 @@ Conclusao das medicoes:
       6. obterMinhaFotoDataUrl (avatar, linha 987)
 
     Mesmo padrao repetido em:
-      - moduloFornecedores.html:907-926
-      - moduloUsuarios.html, moduloLicitados.html, telaTestes.html
+      - ../../moduloFornecedores.html:907-926
+      - ../../moduloUsuarios.html, ../../moduloLicitados.html, ../../telaTestes.html
 
     O watchdog (linhas 926-965) ainda faz ping / validarToken a cada
     interacao (minimo 20s) + heartbeat de 60s (linhas 943-959).
     Cada ping = mais uma leitura da aba SESSOES.
 
 --------------------------------------------------------------------------------
-3.5  moduloLicitados.html (271 KB) - PESO NO NAVEGADOR
+3.5  ../../moduloLicitados.html (271 KB) - PESO NO NAVEGADOR
 --------------------------------------------------------------------------------
 
     - Carrega sincrono em TODA abertura (linhas 9-11 + scripts no fim):
@@ -231,18 +231,18 @@ Conclusao das medicoes:
     - Watchdog duplicado (copiado em todos os HTMLs): ve 3.4.
 
 --------------------------------------------------------------------------------
-3.6  moduloUsuarios.html - FOTOS E LOGS
+3.6  ../../moduloUsuarios.html - FOTOS E LOGS
 --------------------------------------------------------------------------------
 
-    - obterFotosDataUrls (uteis.js:1097): ver 3.1c. Cada foto = 1
+    - obterFotosDataUrls (../../uteis.js:1097): ver 3.1c. Cada foto = 1
       abertura de arquivo no Drive + base64 de ate 400 KB.
     - aplicarAvatarTopo (menuPrincipal:967-992): mais uma chamada ao
       Drive so para o avatar.
     - listarLogs + listarUsuarios: leem as abas inteiras.
-    - Console de diagnostico (v4.18): tambem le tudo (diagnosticos.js).
+    - Console de diagnostico (v4.18): tambem le tudo (../../diagnosticos.js).
 
 --------------------------------------------------------------------------------
-3.7  moduloFornecedores.html - O MAIS LEVE (referencia boa)
+3.7  ../../moduloFornecedores.html - O MAIS LEVE (referencia boa)
 --------------------------------------------------------------------------------
 
     Pontos positivos ja existentes:
@@ -262,7 +262,7 @@ Conclusao das medicoes:
 --------------------------------------------------------------------------------
 
 P0-1  Ligar de verdade o cache _ssSigas()
-      Onde : uteis.js, linhas 28-36
+      Onde : ../../uteis.js, linhas 28-36
       O que: remover a linha que apaga _SIGAS_SS_CACHE a cada chamada
       Risco: baixo - o proprio comentario (linhas 17-27) descreve este
              comportamento como desejado; a chave e o ID, entao o
@@ -271,8 +271,8 @@ P0-1  Ligar de verdade o cache _ssSigas()
              as telas.
 
 P0-2  Bootstrap unico de boot
-      Onde : index.html, menuPrincipal.html, moduloUsuarios.html,
-             moduloLicitados.html, moduloFornecedores.html, telaTestes.html
+      Onde : ../../index.html, ../../menuPrincipal.html, ../../moduloUsuarios.html,
+             ../../moduloLicitados.html, ../../moduloFornecedores.html, ../../telaTestes.html
              (blocos DOMContentLoaded / init)
       O que: uma unica funcao no servidor que devolve de uma vez
              { versao, parametrosSessao, usuario, permissao, fotoUrlId }
@@ -280,22 +280,22 @@ P0-2  Bootstrap unico de boot
       Ganho: menu/login aparece apos 1 chamada em vez de 5 a 6.
 
 P0-3  Paralelizar chamadas independentes
-      Onde : menuPrincipal.html:1015-1058 e padroes equivalentes
+      Onde : ../../menuPrincipal.html:1015-1058 e padroes equivalentes
       O que: disparar validarToken, obterDadosUsuario, obterParametrosSessao
              e obterConstanteGlobal JUNTOS (sem aninhamento), e so quando
              dependem, aguardar.
       Ganho: metade do tempo de boot sem mudar nenhuma regra.
 
 P0-4  Carregar bibliotecas so quando precisar (lazy scripts)
-      Onde : moduloLicitados.html, moduloUsuarios.html,
-             moduloFornecedores.html
+      Onde : ../../moduloLicitados.html, ../../moduloUsuarios.html,
+             ../../moduloFornecedores.html
       O que: jQuery/Select2/jsPDF/autoTable carregados dinamicamente
              na primeira acao que precisa (filtro com Select2, botao PDF),
              nao no <head> de toda abertura.
       Ganho: menos bloqueio no primeiro paint; tela abre mais rapido.
 
 P0-5  Cache curto de validacao de sessao
-      Onde : uteis.js, validarTokenSessao (267) / _tokenRotaValido (760)
+      Onde : ../../uteis.js, validarTokenSessao (267) / _tokenRotaValido (760)
       O que: guardar "token valido ate X" por 60s no CacheService,
              em vez de ler a aba SESSOES inteira a cada ping do watchdog
              e a cada troca de pagina.
@@ -303,7 +303,7 @@ P0-5  Cache curto de validacao de sessao
       Ganho: pings do watchdog ficam praticamente gratuitos.
 
 P0-6  Avatar adiado e nao bloqueante
-      Onde : menuPrincipal.html:967-992 (aplicarAvatarTopo) e equivalentes
+      Onde : ../../menuPrincipal.html:967-992 (aplicarAvatarTopo) e equivalentes
       O que: mostrar cards/usuario texto primeiro; avatar depois, quando
              o Drive responder.
       Ganho: percepcao de "tela pronta" muito mais rapida.
@@ -313,14 +313,14 @@ P0-6  Avatar adiado e nao bloqueante
 --------------------------------------------------------------------------------
 
 P1-7  Cache de leitura com TTL + invalidacao na escrita
-      Onde : mdlicitados.js (listarRecebimentos 941, listarRegistrosLicitados
-             171), mdFornecedores.js (listarFornecedores), mdusuarios.js
+      Onde : ../../mdlicitados.js (listarRecebimentos 941, listarRegistrosLicitados
+             171), ../../mdFornecedores.js (listarFornecedores), ../../mdusuarios.js
       O que: CacheService com TTL 60 a 300s; invalidar/matar a chave em
              toda escrita (salvar, excluir, confirmarRecebimento, etc.).
       Ganho: reabrir a tela deixa de reler milhares de linhas.
 
 P1-8  Paginacao no servidor
-      Onde : mdlicitados.js, filtrarRegistrosLicitados (417),
+      Onde : ../../mdlicitados.js, filtrarRegistrosLicitados (417),
              listarRecebimentos (941); front-end das tabelas
       O que: devolver 100 a 200 linhas por vez, com filtro feito no
              servidor (na planilha), nao no navegador.
@@ -328,7 +328,7 @@ P1-8  Paginacao no servidor
              rolagem fluida.
 
 P1-9  Escrita em lote
-      Onde : mdlicitados.js
+      Onde : ../../mdlicitados.js
              - confirmarRecebimento (1034): trocar appendRow por item
                por appendRows em lote (1 chamada) + setValues em lote
                na BDPROCESSOS.
@@ -338,15 +338,15 @@ P1-9  Escrita em lote
       Ganho: recebimento com 50 itens: de ~200 chamadas para ~2.
 
 P1-10 Lazy load por aba (replicar o padrao do Fornecedores)
-      Onde : moduloLicitados.html (Licitacoes, Recebidos, Itens,
-             Recebimento), moduloUsuarios.html (Cadastro, Logs)
+      Onde : ../../moduloLicitados.html (Licitacoes, Recebidos, Itens,
+             Recebimento), ../../moduloUsuarios.html (Cadastro, Logs)
       O que: cada aba so chama o servidor quando o usuario clica nela,
              nao tudo no boot.
       Ganho: abrir o modulo fica quase instantaneo; o custo so aparece
              na aba usada.
 
 P1-11 Thumbs pequenas pre-geradas e cacheadas p/ fotos
-      Onde : uteis.js, _fotoBlobDoDrive (1041), obterFotosDataUrls (1097)
+      Onde : ../../uteis.js, _fotoBlobDoDrive (1041), obterFotosDataUrls (1097)
       O que: em vez de blob original de ate 400 KB por usuario, servir
              thumb pequena (ex.: 100x100, ~20-50 KB) com cache.
       Ganho: lista de usuarios deixa de travar ao carregar fotos.
@@ -363,7 +363,7 @@ P2-12 Ler so colunas/intervalos necessarios
       Ganho: menos trafego Sheets <-> Apps Script.
 
 P2-13 SPA dentro do iframe (navegacao sem reload)
-      Onde : config.js (doGet) + todos os HTMLs
+      Onde : ../../config.js (doGet) + todos os HTMLs
       O que: trocar de modulo sem window.top.location.href; em vez disso,
              manter o iframe unico e trocar o conteudo via roteador
              interno (o gate C21 continua no doGet para a carga inicial).
@@ -371,7 +371,7 @@ P2-13 SPA dentro do iframe (navegacao sem reload)
              bibliotecas nem repetir boot.
 
 P2-14 Agregacao no servidor p/ contadores e anos
-      Onde : mdlicitados.js, obterAnosRecebimento (1121),
+      Onde : ../../mdlicitados.js, obterAnosRecebimento (1121),
              obterAnosLicitados (378), cards de estatistica
       O que: derivar anos/contadores de colunas agregadas ou de um
              cache, nao de baixar a tabela inteira so para contar.
@@ -379,7 +379,7 @@ P2-14 Agregacao no servidor p/ contadores e anos
              triviais.
 
       Nota: a aparencia dos cards de estatisticas esta CONGELADA por
-      decisao do proprietario (Agents.js, secao 2.3). Nao alterar visual.
+      decisao do proprietario (../../Agents.js, secao 2.3). Nao alterar visual.
 
 ================================================================================
 5. ORDEM DE APLICACAO RECOMENDADA
@@ -406,23 +406,23 @@ Depois:
   P2-12, P2-13, P2-14 (replanejamento, se desejado)
 
 ================================================================================
-6. RISCOS E CUIDADOS (obrigatorios pelo Agents.js)
+6. RISCOS E CUIDADOS (obrigatorios pelo ../../Agents.js)
 ================================================================================
 
-- Regras de ouro (Agents.js, secao 7): manutencao destrutiva exige ADMIN;
-  diagnostico centralizado em diagnosticos.js; R14 exige teste de regressao
-  em testeSistema.js para todo bug corrigido.
-- Memória viva: ler sigasMemory.md antes de qualquer correcao e
-  atualiza-la no mesmo ciclo; regenerar sigasMemory.js com
-  gerar-espelho-memoria.ps1 (nunca editar a mao).
-- Contratos em config.js:
+- Regras de ouro (../../Agents.js, secao 7): manutencao destrutiva exige ADMIN;
+  diagnostico centralizado em ../../diagnosticos.js; R14 exige teste de regressao
+  em ../../testeSistema.js para todo bug corrigido.
+- Memória viva: ler ../../sigasMemory.md antes de qualquer correcao e
+  atualiza-la no mesmo ciclo; regenerar ../../sigasMemory.js com
+  ../../gerar-espelho-memoria.ps1 (nunca editar a mao).
+- Contratos em ../../config.js:
     * FUNCOES_ESCRITA_COM_GUARD / FUNCOES_LEITURA_COM_GUARD /
       FUNCOES_MANUTENCAO_COM_GUARD / FUNCOES_DIAGNOSTICO_COM_GUARD
       Nao remover guards C02/C03/C04 ao otimizar. Cache nao substitui
       exigencia de sessao; ele so evita releitura apos validacao.
     * Gate C21 (_tokenRotaValido + ?t=token): nao remover.
     * C18: nao reintroduzir rota ?page=foto; fotos sao via Data URL.
-- Pos-deploy obrigatorio (Agents.js, secao 3.3):
+- Pos-deploy obrigatorio (../../Agents.js, secao 3.3):
     1. Publicar nova versao do Web App
     2. Executar testarSistemaCompleto() - ZERO falha
     3. Executar diagnosticarSistema() - ZERO falha
@@ -437,9 +437,9 @@ Depois:
 ================================================================================
 
 O SIGAS esta lento por ACUMULO, nao por um defeito unico:
-  1. validação de sessao repetida e sequencial (uteis.js + watchdog)
+  1. validação de sessao repetida e sequencial (../../uteis.js + watchdog)
   2. leitura de planilhas inteiras em praticamente toda acao
-     (44x em mdlicitados.js)
+     (44x em ../../mdlicitados.js)
   3. navegacao com reload completo do iframe a cada pagina
   4. bibliotecas pesadas (jsPDF, jQuery, Select2) em toda abertura
   5. fotos em Data URL de ate 400 KB por usuario

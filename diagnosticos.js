@@ -1053,7 +1053,7 @@ function _dtCacheSessaoP05() {
   if (semSessao !== null) probs.push('UTEIS.GS: validarTokenSessao("") deve devolver null (fail-closed).');
   if (probs.length) return _dgFail('Contrato do cache de sessao (P0-5) violado (' + probs.length + ').', probs);
   return _dgOk('Cache de sessao (P0-5): chave por token, TTL <= 60s, so validacao positiva, invalidacao no logout e no encerramento de sessoes anteriores.', [
-    'Contrato de 111 funcoes; 27 testes na suite de diagnostico.'
+    'Contrato de 113 funcoes; 27 testes na suite de diagnostico.'
   ]);
 }
 

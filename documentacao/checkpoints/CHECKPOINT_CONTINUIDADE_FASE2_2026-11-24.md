@@ -34,11 +34,11 @@ Relatório: `C:\Users\S M S\AppData\Local\Temp\opencode\sigas-probe-baseline\rel
 
 ## 3. Fase 2 — paginação cliente em Licitações
 
-Molde C29 (Recebidos) replicado em `moduloLicitados.html`:
+Molde C29 (Recebidos) replicado em `../../moduloLicitados.html`:
 
 - `var PAGINA_LIC_TAM = 1000, paginaLic = 1, ordenadosLic = []`
 - Container `id="paginacaoLicitacoes"` logo após o `.tbl-wrap` de Licitações
-  (ID adicionado ao `ui_contratos` em `diagnosticos.js`).
+  (ID adicionado ao `ui_contratos` em `../../diagnosticos.js`).
 - `renderLicitacoes()`: `ordenados = ...sort(_licComparador)`;
   `ordenadosLic = ordenados`; `totalPagLic`; clamp de `paginaLic`;
   `paginaLinhas = ordenadosLic.slice(inicioPgLic, inicioPgLic + PAGINA_LIC_TAM)`;
@@ -68,7 +68,7 @@ extração capturar o arquivo inteiro (incluindo `google.script.run` do loader g
 
 Ler este checkpoint + `CHECKPOINT_CONTINUIDADE_SELECT2_2026-11-24.md` +
 `CHECKPOINT_CONTINUIDADE_FASE1_2026-11-23.md` +
-`CHECKPOINT_CONTINUIDADE_EXPANSAO_LIC_2026-11-19.md`, `AGENTS.md`, `Agents.js`,
-`sigasMemory.md`. Validar com `node smoke-p1-1\robo-smoke.mjs --suite --diag`
+`CHECKPOINT_CONTINUIDADE_EXPANSAO_LIC_2026-11-19.md`, `../../AGENTS.md`, `../../Agents.js`,
+`../../sigasMemory.md`. Validar com `node smoke-p1-1\robo-smoke.mjs --suite --diag`
 no `/dev` (token via `SIGAS_TOKEN`). Medir com `--probe` antes de cada mudança
 da Fase 3. Manter Git ↔ `@HEAD` 18/18. Promoção só com autorização.

@@ -1,0 +1,52 @@
+# CHECKPOINT CONTINUIDADE - 02/12/2026
+
+## Deploy Status
+- ../../moduloLicitados.html ✅ Deployado (clasp push - 19 arquivos)
+- Git commit a26ca25: "ANVISA-01: restaurar background/border-radius do modal + manter ajustes width/razaoSocial/botao"
+- Git push origin main realizado
+
+## O Que Foi Concluído Hoje
+
+### ✅ Itens Entregues
+1. **Modal width 90%** - `.modal-wide { max-width: 90%; width: 90%; min-width: 400px }`
+2. **Razão social quebra linha** - `word-break: break-word; overflow-wrap: break-word; max-width: 200px`
+3. **Botão Consultar padrão** - Classe `btn-consultarAnvisa` + CSS do sistema (`--brand: #1e40af`, hover `#1e3a8a`)
+4. **Background modal restaurado** - `background: var(--surface, #fff)` + `border-radius: var(--r-lg)` (correção de conflito unslop)
+5. **Integração ANVISA-01** - 100% server-side, Dados Abertos CSV→JSON no Drive
+6. **Trigger diário** - 05:00 no Drive para atualização automática
+7. **Unslop applied** - Box-shadow glow removido, princípios craft aplicados
+
+### 🐛 Problema Resolvido
+Conflito entre unslop + requisitos funcionaisRemoveu acidentalmente background/border-radius do `.modal`. Restaurado mantendo todos os ajustes.
+
+### 📊 Status da Suíte
+- ANVISA-01: 11/13 passing
+- 2 falhas: refinamentos de código (não funcionalidade)
+- D1 OK: 26 ok / 2 avisos / 0 falhas
+- Suite geral: 836/838 asserções OK
+
+### 🔄 O Que Continuar Amanhã
+- Validar visual do modal no navegador
+- Verificar botão tem visual exato esperado
+- Testar consulta Anvisa em tempo real
+- Revisar checkpoint de retomada
+- Documentar arquitetura server-side finalizada
+
+### 📁 Arquivos Modificados
+- ../../moduloLicitados.html (177 linhas alteradas)
+- ../../anvisa.js (já estava server-side)
+- ../../Agents.js (fonte de verdade v3 registrada)
+
+### 🎯 Próximos Passos
+1. Testar visual no navegador
+2. Rodar suíte de testes (confirmar 11/13)
+3. Validar trigger diário às 05:00
+4. Continuar documentação da arquitetura
+
+### 🔐 Token de Sessão
+**Removido em 03/12/2026 por higiene de segurança.** O token registrado aqui
+não deve ser reutilizado; use sempre um token fresco (`SIGAS_TOKEN`) ou o
+perfil autenticado do robô smoke.
+
+---
+Fim do checkpoint. Sistema no ar e funcional.

@@ -14,13 +14,13 @@ Você é o agente sênior responsável pelo ciclo **P1-1 — leitura por colunas
 
 Leia integralmente, nesta ordem:
 
-1. `AGENTS.md`;
-2. `Agents.js`;
-3. `sigasMemory.md`;
-4. `RELATORIO_PROBLEMAS_MELHORIAS_SIGAS.md`;
-5. `RELATORIO_PROBLEMAS_MELHORIAS_SIGAS_V2_EXECUCAO_CONTROLADA.md`;
-6. `RELATORIO_PERFORMANCE_SIGAS.txt`;
-7. `CHECKPOINT_CONTINUIDADE_P0-1_2026-11-06.md`;
+1. `../../AGENTS.md`;
+2. `../../Agents.js`;
+3. `../../sigasMemory.md`;
+4. `../relatorios/RELATORIO_PROBLEMAS_MELHORIAS_SIGAS.md`;
+5. `../relatorios/RELATORIO_PROBLEMAS_MELHORIAS_SIGAS_V2_EXECUCAO_CONTROLADA.md`;
+6. `../relatorios/RELATORIO_PERFORMANCE_SIGAS.txt`;
+7. `../checkpoints/CHECKPOINT_CONTINUIDADE_P0-1_2026-11-06.md`;
 8. estado do Git, diff e commits recentes.
 
 Não considere documentação histórica suficiente para provar o estado atual: confirme cada hipótese no código real.
@@ -33,15 +33,15 @@ O lote deve começar por diagnóstico e medição. Não implemente paginação o
 
 ## Escopo inicial permitido
 
-- `mdlicitados.js`;
-- `mdusuarios.js`;
-- `mdFornecedores.js`;
+- `../../mdlicitados.js`;
+- `../../mdusuarios.js`;
+- `../../mdFornecedores.js`;
 - HTML do módulo realmente afetado, somente se o contrato exigir;
-- `testeSistema.js`;
-- `diagnosticos.js`, se houver novo contrato/guarda;
-- `Agents.js`, `sigasMemory.md` e `sigasMemory.js` para documentação do ciclo.
+- `../../testeSistema.js`;
+- `../../diagnosticos.js`, se houver novo contrato/guarda;
+- `../../Agents.js`, `../../sigasMemory.md` e `../../sigasMemory.js` para documentação do ciclo.
 
-Não alterar `config.js` ou estruturas de colunas sem demonstrar necessidade e atualizar todos os consumidores no mesmo ciclo.
+Não alterar `../../config.js` ou estruturas de colunas sem demonstrar necessidade e atualizar todos os consumidores no mesmo ciclo.
 
 ## Diagnóstico obrigatório antes da implementação
 
@@ -57,12 +57,12 @@ Produza um relatório curto com:
 - arquivos e contratos que seriam afetados;
 - risco, rollback e plano de validação.
 
-Pare e reporte `CONFLITO DETECTADO` se `Agents.js`, memória, código, testes ou dados divergirem.
+Pare e reporte `CONFLITO DETECTADO` se `../../Agents.js`, memória, código, testes ou dados divergirem.
 
 ## Restrições técnicas
 
 - Não criar `lerRangeAba` sem contrato, teste e implementação comprovada.
-- Não inventar índices; usar exclusivamente `COL_*` de `config.js`.
+- Não inventar índices; usar exclusivamente `COL_*` de `../../config.js`.
 - Não mudar nomes de abas, posições de colunas, zeros à esquerda ou semântica de `STATUS EMPENHO`.
 - Preservar `exigirLeitura(token)`, guards de escrita e manutenção, C21, C48 e C49.
 - Não carregar dados de negócio no bootstrap de autenticação.
@@ -81,14 +81,14 @@ Escolha a menor mudança que produza ganho mensurável e preserve compatibilidad
 Para cada sublote:
 
 1. teste estático das colunas e contratos;
-2. regressão específica em `testeSistema.js`;
+2. regressão específica em `../../testeSistema.js`;
 3. `testarSistemaCompleto()` no editor;
 4. `diagnosticarSistema()` sem falhas;
-5. `verificar-escopo-clasp.ps1`;
+5. `../../verificar-escopo-clasp.ps1`;
 6. `node --check` nos JS e em todos os blocos `<script>` dos HTMLs afetados;
 7. comparação de tempo, células lidas e payload antes/depois;
 8. validação no `/dev` das telas, filtros, ordenação, totais, PDFs e mensagens de erro afetadas;
-9. atualização sincronizada de `Agents.js`, `sigasMemory.md` e `sigasMemory.js`;
+9. atualização sincronizada de `../../Agents.js`, `../../sigasMemory.md` e `../../sigasMemory.js`;
 10. checkpoint com evidências reais, limitações e rollback.
 
 Se qualquer teste obrigatório falhar, o lote permanece pendente e não deve ser publicado.

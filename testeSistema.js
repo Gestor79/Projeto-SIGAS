@@ -1,6 +1,6 @@
 //===TESTESISTEMA.GS - INICIO ===================================================================//
 /**
- * SIGAS TEST SUITE - v1.18 (27/10/2026)
+ * SIGAS TEST SUITE - v1.42 (versão real em TESTES_VERSAO, linha 403; 49 casos)
  * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
  * v1.1 — C02: autorização server-side (guard), contrato das 14 escritas e
  *        sessão temporária com teardown para os testes de CRUD.
@@ -380,12 +380,12 @@ function _imprimirRelatorioTestes(relatorio) {
 // ####################################################################################
 // ############ AMBIENTE DE TESTES — FASE 1 (CATÁLOGO, MAPA DE ERROS, COBERTURA) #####
 // ####################################################################################
-// Origem: PROMPT_AMBIENTE_TESTES.md (spec do Ambiente de Testes do projeto CAF
+// Origem: documentacao/prompts/PROMPT_AMBIENTE_TESTES.md (spec do Ambiente de Testes do projeto CAF
 // Inventário), adaptada ao SIGAS em Fase 1: catálogo, mapa de erros e
 // cobertura TUDO neste arquivo. A Fase 2 aprovada vive em testesRunner.js
 // (runner fatiado + histórico TESTES/TESTES_DETALHES), telaTestes.html
 // (?page=testes) e testesNavegador.html; o escopo do clasp passou de 15 para
-// 18 arquivos (verificar-escopo-clasp.ps1). A suíte completa roda em ~1 min,
+// 19 arquivos (verificar-escopo-clasp.ps1). A suíte completa roda em ~1 min,
 // muito abaixo do limite de 6 min do Apps Script — o fatiamento existe para
 // a TELA não estourar o tempo de uma chamada google.script.run.
 // Regras desta fase:

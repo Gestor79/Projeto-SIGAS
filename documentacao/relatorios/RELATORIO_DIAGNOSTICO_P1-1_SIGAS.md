@@ -1,8 +1,8 @@
 # DIAGNÓSTICO P1-1 — SIGAS (leitura por colunas e paginação)
 
 > Ciclo **P1-1**. Este documento é o **diagnóstico e a medição** exigidos pelo
-> `PROMPT_SENIOR_P1-1_SIGAS.md`. **Nenhum arquivo de código foi alterado.**
-> Fonte de verdade: `Agents.js` (v5.52) · `sigasMemory.md` (v40) · `config.js` (v1.14).
+> `../prompts/PROMPT_SENIOR_P1-1_SIGAS.md`. **Nenhum arquivo de código foi alterado.**
+> Fonte de verdade: `../../Agents.js` (v5.52) · `../../sigasMemory.md` (v40) · `../../config.js` (v1.14).
 > Data: 12/11/2026 · HEAD `93b5e1d` · branch `main` (ahead 51 de `origin/main`).
 
 ---
@@ -27,10 +27,10 @@ Confirmação necessária para editar: sim
 ## 0. CONFLITO DETECTADO (bloqueante para o lote — ver §2)
 
 O prompt e a memória afirmam que *"a tentativa anterior de P1-1 foi revertida"* e que
-o `mdlicitados.js` *"voltou a ficar igual ao HEAD"*. **Isso é verdade apenas em
+o `../../mdlicitados.js` *"voltou a ficar igual ao HEAD"*. **Isso é verdade apenas em
 relação ao HEAD — e o HEAD contém o resíduo da tentativa, não o código limpo.**
 
-O commit `1dce3fc` ("fix: encoding UTF-8 do config.js (mojibake) + memória v10",
+O commit `1dce3fc` ("fix: encoding UTF-8 do ../../config.js (mojibake) + memória v10",
 05/11/2026) deveria **substituir** um log com mojibake, mas **inseriu** um bloco
 inteiro de código no meio de `listarRegistrosLicitados`. Esse bloco:
 
@@ -38,7 +38,7 @@ inteiro de código no meio de `listarRegistrosLicitados`. Esse bloco:
 - chama `_obterDoCacheLeitura(...)` — **a função não existe**;
 - usa `cacheProc` / `cacheLic` **antes** de declarados;
 - usa `d.length` **antes** de `var d = ...`;
-- e o `config.js` (linhas 607-611) ficou com as constantes órfãs
+- e o `../../config.js` (linhas 607-611) ficou com as constantes órfãs
   `ITENS_POR_PAGINA`, `MAX_ITENS_POR_PAGINA`, `PAGINA_ATUAL_PARAMETRO`
   — **referenciadas apenas por esse bloco morto**.
 
@@ -72,21 +72,21 @@ explícita**, porque toca a função-alvo do lote.
 |---|---|
 | HEAD | `93b5e1d` — "docs: fechar smoke e preparar ciclo P1-1" |
 | Branch | `main` (ahead 51 de `origin/main`) |
-| Árvore rastreada | **limpa** (`git status --short` só mostra 10 itens **não rastreados**, pré-existentes: `.opencode/`, `PROMPT_*.md`, `Documentação_consulta_*.txt`, `Skill1.0/…`, `extract.ps1`, `fix_dup.ps1`, `test-gateway.mjs`) |
+| Árvore rastreada | **limpa** na época (`git status --short` só mostrava 10 itens não rastreados pré-existentes). Em 03/12/2026 esses itens e a documentação rastreada foram reorganizados; ver `../LEIA-ME.md` |
 | Commit que introduziu o resíduo | `1dce3fc` (05/11/2026) |
-| Último commit que tocou `mdlicitados.js` | `1dce3fc` (05/11/2026) |
+| Último commit que tocou `../../mdlicitados.js` | `1dce3fc` (05/11/2026) |
 | `node --check` (9 JS) | **9/9 OK** |
-| `verificar-escopo-clasp.ps1` | **OK — 18 arquivos** (não mexer; `*.md` fora do push) |
+| `../../verificar-escopo-clasp.ps1` | **OK — 18 arquivos** (não mexer; `*.md` fora do push) |
 | Deploy em produção | `@559` (`AKfycbwgfTogb7m-…`), mesma URL `/exec`; rollback = reverter `versionNumber` para 557 |
-| Documentos lidos (obrigatórios) | `AGENTS.md`, `Agents.js` (1359 l.), `sigasMemory.md` (1836 l.), `RELATORIO_PROBLEMAS_MELHORIAS_SIGAS.md`, `RELATORIO_PROBLEMAS_MELHORIAS_SIGAS_V2_EXECUCAO_CONTROLADA.md`, `RELATORIO_PERFORMANCE_SIGAS.txt`, `CHECKPOINT_CONTINUIDADE_P0-1_2026-11-06.md`, estado do Git/diff/commits |
+| Documentos lidos (obrigatórios) | `../../AGENTS.md`, `../../Agents.js` (1359 l.), `../../sigasMemory.md` (1836 l.), `RELATORIO_PROBLEMAS_MELHORIAS_SIGAS.md`, `RELATORIO_PROBLEMAS_MELHORIAS_SIGAS_V2_EXECUCAO_CONTROLADA.md`, `RELATORIO_PERFORMANCE_SIGAS.txt`, `../checkpoints/CHECKPOINT_CONTINUIDADE_P0-1_2026-11-06.md`, estado do Git/diff/commits |
 
 ### Divergências doc ↔ código encontradas (as 3 checagens do prompt)
 
 | # | Documento diz | Código real diz | Veredicto |
 |---|---|---|---|
-| D1 | "P1-1 revertido; `mdlicitados.js` voltou a ficar igual ao HEAD" | o **HEAD** tem o resíduo morto (`1dce3fc`) | **divergência real** (§0) |
+| D1 | "P1-1 revertido; `../../mdlicitados.js` voltou a ficar igual ao HEAD" | o **HEAD** tem o resíduo morto (`1dce3fc`) | **divergência real** (§0) |
 | D2 | "a tentativa usava `lerRangeAba`, que não existe" | `lerRangeAba` **realmente não existe**; os resíduos vivos são `parametros` e `_obterDoCacheLeitura` | **memória parcialmente incorreta** — o nome cited no log não é o que sobrou no código |
-| D3 | `config.js` "somente se forem necessárias constantes de paginação" (`RELATORIO…V2` §7) | `config.js` **já tem** `ITEMS_POR_PAGINA`/`MAX_ITENS_POR_PAGINA`/`PAGINA_ATUAL_PARAMETRO` (órfãs, §0) | **resíduo a remover** |
+| D3 | `../../config.js` "somente se forem necessárias constantes de paginação" (`RELATORIO…V2` §7) | `../../config.js` **já tem** `ITEMS_POR_PAGINA`/`MAX_ITENS_POR_PAGINA`/`PAGINA_ATUAL_PARAMETRO` (órfãs, §0) | **resíduo a remover** |
 
 ---
 
@@ -96,36 +96,36 @@ explícita**, porque toca a função-alvo do lote.
 
 | Arquivo | Ocorrências | Onde |
 |---|---|---|
-| `mdlicitados.js` | **44** | BLOCO 2 (Recebidos), BLOCO 3 (recálculos), BLOCO 4 (cache/OF), BLOCO 5 (Recebimento), BLOCO 6/7 (BDBR), BLOCO 8 (Licitações) |
-| `uteis.js` | 12 | sessão, LOGIN, SESSOES, logs, fotos |
-| `mdusuarios.js` | 7 | LOGIN, LOGS |
-| `mdFornecedores.js` | 3 | BDFORNECEDORES |
-| `diagnosticos.js` | 14 | diagnóstico (fora do escopo do lote) |
-| `testeSistema.js` / `testesRunner.js` | 16 | testes (fora do escopo) |
+| `../../mdlicitados.js` | **44** | BLOCO 2 (Recebidos), BLOCO 3 (recálculos), BLOCO 4 (cache/OF), BLOCO 5 (Recebimento), BLOCO 6/7 (BDBR), BLOCO 8 (Licitações) |
+| `../../uteis.js` | 12 | sessão, LOGIN, SESSOES, logs, fotos |
+| `../../mdusuarios.js` | 7 | LOGIN, LOGS |
+| `../../mdFornecedores.js` | 3 | BDFORNECEDORES |
+| `../../diagnosticos.js` | 14 | diagnóstico (fora do escopo do lote) |
+| `../../testeSistema.js` / `../../testesRunner.js` | 16 | testes (fora do escopo) |
 
 ### 2.2 Funções **de produção** que chamam o frontend (`google.script.run`)
 
 | Função | Arquivo:linha | Chamada por | Colunas realmente usadas |
 |---|---|---|---|
-| `listarRegistrosLicitados` | `mdlicitados.js:171` | aba **Recebidos** (abrir) e a cada `carregarRegistros()` (salvar/excluir/armazenar) | BDCAD-REC **14/14** · BDPROCESSOS **3/59** · BDLICITAÇÕES **2/21** |
-| `filtrarRegistrosLicitados` | `mdlicitados.js:471` | aba **Recebidos**, **só quando há filtro de data** | delega a `listarRegistrosLicitados` → mesma leitura + filtro de 7 campos |
-| `obterAnosLicitados` | `mdlicitados.js:432` | aba **Recebidos** (popular `fAno`) | BDCAD-REC **1/14** (`COL_REC_ANO`) |
-| `listarRecebimentos` | `mdlicitados.js:995` | aba **Recebimento** (abrir) | BDPROCESSOS **21/59** |
-| `obterAnosRecebimento` | `mdlicitados.js:1175` | aba **Recebimento** (popular `fRAno`) | BDPROCESSOS **1/59** (`COL_PA_ANOPROCESSO`), mas via `listarRecebimentos` → **59/59** |
-| `getOfRecebimentoCompleta` | `mdlicitados.js:942` | **abrir 1 OF** | delega `listarRecebimentos` (59) + `_mapLicitacoes` (21) + `_mapaFornecedores` (11) |
-| `getDadosOfRecebimento` | `mdlicitados.js:1036` | (servidor; não usado pelo HTML atual) | BDFORNECEDORES **2/11** + `listarRecebimentos` (59) |
-| `getItensOfRecebimento` | `mdlicitados.js:1071` | (servidor; não usado pelo HTML atual) | idem |
-| `listarLicitacoes` | `mdlicitados.js:1785` | aba **Licitações** | BDLICITAÇÕES **19/21** + `_mapaProcessosPorCodLic` (**já lê só 12/59**) |
-| `obterAtasLicitacoes` | `mdlicitados.js:1882` | modal de prorrogação | BDLICITAÇÕES **3/21** |
-| `obterOpcoesLicitacoes` | `mdlicitados.js:1910` | selects da aba Licitações | LISTA ITEMS **4/4** · BDFORNECEDORES **1/11** · BDLICITAÇÕES **2/21** |
-| `listarUsuarios` | `mdusuarios.js:12` | aba **Cadastro** | LOGIN **5/6** (pula `SENHA`) |
-| `listarLogs` | `mdusuarios.js:173` | aba **Logs** | LOGS **dinâmico** (cabeçalhos lidos em runtime) → **não dá para projetar colunas** |
-| `getLogOptions` | `mdusuarios.js:217` | aba **Logs** (2º select) | idem |
-| `listarFornecedores` | `mdFornecedores.js:20` | aba **Cadastro** | BDFORNECEDORES **11/11** → **sem ganho possível** |
+| `listarRegistrosLicitados` | `../../mdlicitados.js:171` | aba **Recebidos** (abrir) e a cada `carregarRegistros()` (salvar/excluir/armazenar) | BDCAD-REC **14/14** · BDPROCESSOS **3/59** · BDLICITAÇÕES **2/21** |
+| `filtrarRegistrosLicitados` | `../../mdlicitados.js:471` | aba **Recebidos**, **só quando há filtro de data** | delega a `listarRegistrosLicitados` → mesma leitura + filtro de 7 campos |
+| `obterAnosLicitados` | `../../mdlicitados.js:432` | aba **Recebidos** (popular `fAno`) | BDCAD-REC **1/14** (`COL_REC_ANO`) |
+| `listarRecebimentos` | `../../mdlicitados.js:995` | aba **Recebimento** (abrir) | BDPROCESSOS **21/59** |
+| `obterAnosRecebimento` | `../../mdlicitados.js:1175` | aba **Recebimento** (popular `fRAno`) | BDPROCESSOS **1/59** (`COL_PA_ANOPROCESSO`), mas via `listarRecebimentos` → **59/59** |
+| `getOfRecebimentoCompleta` | `../../mdlicitados.js:942` | **abrir 1 OF** | delega `listarRecebimentos` (59) + `_mapLicitacoes` (21) + `_mapaFornecedores` (11) |
+| `getDadosOfRecebimento` | `../../mdlicitados.js:1036` | (servidor; não usado pelo HTML atual) | BDFORNECEDORES **2/11** + `listarRecebimentos` (59) |
+| `getItensOfRecebimento` | `../../mdlicitados.js:1071` | (servidor; não usado pelo HTML atual) | idem |
+| `listarLicitacoes` | `../../mdlicitados.js:1785` | aba **Licitações** | BDLICITAÇÕES **19/21** + `_mapaProcessosPorCodLic` (**já lê só 12/59**) |
+| `obterAtasLicitacoes` | `../../mdlicitados.js:1882` | modal de prorrogação | BDLICITAÇÕES **3/21** |
+| `obterOpcoesLicitacoes` | `../../mdlicitados.js:1910` | selects da aba Licitações | LISTA ITEMS **4/4** · BDFORNECEDORES **1/11** · BDLICITAÇÕES **2/21** |
+| `listarUsuarios` | `../../mdusuarios.js:12` | aba **Cadastro** | LOGIN **5/6** (pula `SENHA`) |
+| `listarLogs` | `../../mdusuarios.js:173` | aba **Logs** | LOGS **dinâmico** (cabeçalhos lidos em runtime) → **não dá para projetar colunas** |
+| `getLogOptions` | `../../mdusuarios.js:217` | aba **Logs** (2º select) | idem |
+| `listarFornecedores` | `../../mdFornecedores.js:20` | aba **Cadastro** | BDFORNECEDORES **11/11** → **sem ganho possível** |
 
 ### 2.3 A técnica **já existe e está em produção** (precedente interno)
 
-`mdlicitados.js:1674` — `_mapaProcessosPorCodLic()`:
+`../../mdlicitados.js:1674` — `_mapaProcessosPorCodLic()`:
 
 ```js
 var largura = Math.max(COL_PA_ID, COL_PA_CODLIC, COL_PA_NPROCESSO, COL_PA_QTD) + 1;
@@ -133,9 +133,9 @@ var d = sh.getRange(2, 1, ultima - 1, largura).getValues();
 ```
 
 Já lê BDPROCESSOS em **12/59 colunas**, cacheia em `_LIC_CACHE.PROCESSOS` e
-invalida em `_invalidarCacheProcessosLicitacao()` (chamado em `mdlicitados.js:2129`
+invalida em `_invalidarCacheProcessosLicitacao()` (chamado em `../../mdlicitados.js:2129`
 e `:2326`, nas escritas que mexem em `CODLIC`). **É exatamente a ação pedida no
-backlog C22** (`sigasMemory.md:1553-1555`: *"`getRange(2,1,lastRow-1,lastCol)` e
+backlog C22** (`../../sigasMemory.md:1553-1555`: *"`getRange(2,1,lastRow-1,lastCol)` e
 projeção das colunas usadas"*).
 
 **Consequência:** o P1-1 **não precisa inventar `lerRangeAba`** — basta replicar
@@ -148,7 +148,7 @@ o padrão já validado no mesmo arquivo. Nenhuma função nova, nenhum contrato 
 ### 3.0 Volumes REAIS (medidos no editor em 12/11/2026 — substituem as estimativas)
 
 > **As medições reais invalidaram a estimativa mais pessimista do diagnóstico.**
-> Eu tinha lido "1,19 mil linhas sem Nº OF" (`Agents.js:669`) como se fosse o
+> Eu tinha lido "1,19 mil linhas sem Nº OF" (`../../Agents.js:669`) como se fosse o
 > **total** do BDPROCESSOS. **Não é**: é o subconjunto **sem** Nº de OF. O
 > total real é **3.991 linhas** — **3,4× maior** que a estimativa. Isso
 > **eleva** o ganho esperado do A1 (ver §5).
@@ -185,10 +185,10 @@ próximo ciclo):
 
 | Aba | Linhas | Colunas | Células | Origem do número |
 |---|---|---|---|---|
-| BDCAD-REC | 3.073 | 14 | 43.022 | linhas 2092 e 3073 citadas (`Agents.js:350,397`) · 1.024 ITENS distintos (`CHECKPOINT:417`) · 621 linhas no ano corrente (`tblBody`, `CHECKPOINT:420`) |
-| BDPROCESSOS | **~1.190** | 59 | ~70.210 | "≈1,19 mil linhas sem Nº OF" (`Agents.js:669`) + linha 1109 citada · **ESTIMATIVA — confirmar `getLastRow()` no editor** |
+| BDCAD-REC | 3.073 | 14 | 43.022 | linhas 2092 e 3073 citadas (`../../Agents.js:350,397`) · 1.024 ITENS distintos (`CHECKPOINT:417`) · 621 linhas no ano corrente (`tblBody`, `CHECKPOINT:420`) |
+| BDPROCESSOS | **~1.190** | 59 | ~70.210 | "≈1,19 mil linhas sem Nº OF" (`../../Agents.js:669`) + linha 1109 citada · **ESTIMATIVA — confirmar `getLastRow()` no editor** |
 | BDLICITAÇÕES | **~400** | 21 | ~8.400 | **ESTIMATIVA** (aba nova em 28/10) — confirmar no editor |
-| BDFORNECEDORES | 464 | 11 | 5.104 | "base atual tinha 464" (`Agents.js:756`) |
+| BDFORNECEDORES | 464 | 11 | 5.104 | "base atual tinha 464" (`../../Agents.js:756`) |
 | LOGS | ~4.000 | 7 | ~28.000 | **ESTIMATIVA** (sem expurgo — backlog C28) |
 | LOGIN | 16 | 6 | 96 | 14 usuários (`CHECKPOINT:422`) |
 | SESSOES | 43 | 7 | 301 | `CHECKPOINT:175` ("SESSOES saudável: 43 linhas") |
@@ -199,7 +199,7 @@ próximo ciclo):
 
 ### 3.2 Como medir a verdade no editor (A0, ~5 min, sem tocar em regra)
 
-`diagnosticos.js:837` já publica o número de linhas sem OF na mensagem do
+`../../diagnosticos.js:837` já publica o número de linhas sem OF na mensagem do
 `proc_agreg` ("linhas sem OF: N"). Rodar `diagnosticarSistema()` no editor entrega:
 
 - `semOF` real do BDPROCESSOS;
@@ -212,8 +212,8 @@ entrada temporário **no editor** (não no push) → tabela de volumes exata.
 
 ## 4. Baseline
 
-Medido com **harness Node/VM que executa o código real** (`config.js` + `uteis.js`
-+ `mdlicitados.js` + `mdusuarios.js` + `mdFornecedores.js` carregados e instrumentados;
+Medido com **harness Node/VM que executa o código real** (`../../config.js` + `../../uteis.js`
++ `../../mdlicitados.js` + `../../mdusuarios.js` + `../../mdFornecedores.js` carregados e instrumentados;
 `getDataRange()`/`getRange()` contados; guards substituídos para isolar o custo de
 negócio). Planilhas simuladas com os volumes da §3.1.
 
@@ -270,11 +270,11 @@ negócio). Planilhas simuladas com os volumes da §3.1.
 
 | Padrão | Onde | Custo |
 |---|---|---|
-| `filtrarRegistrosLicitados` → `listarRegistrosLicitados` | `mdlicitados.js:474` | **re-read completo (121.632 células)** a cada filtro de data |
-| `getOfRecebimentoCompleta` → `listarRecebimentos` | `mdlicitados.js:945` | re-read de 70.210 células para **uma** OF |
+| `filtrarRegistrosLicitados` → `listarRegistrosLicitados` | `../../mdlicitados.js:474` | **re-read completo (121.632 células)** a cada filtro de data |
+| `getOfRecebimentoCompleta` → `listarRecebimentos` | `../../mdlicitados.js:945` | re-read de 70.210 células para **uma** OF |
 | `getItensOfRecebimento` / `getDadosOfRecebimento` → `listarRecebimentos` | `:1038`, `:1073` | idem (funções sem chamador no HTML atual) |
-| `obterAnosRecebimento` → `listarRecebimentos` | `mdlicitados.js:1178` | 70.210 células para devolver **~5 strings** |
-| `listarRegistrosLicitados` após cada escrita | `moduloLicitados.html:3959/3969/…` | 121.632 células por salvar/excluir/armazenar |
+| `obterAnosRecebimento` → `listarRecebimentos` | `../../mdlicitados.js:1178` | 70.210 células para devolver **~5 strings** |
+| `listarRegistrosLicitados` após cada escrita | `../../moduloLicitados.html:3959/3969/…` | 121.632 células por salvar/excluir/armazenar |
 
 ### 4.4 Custos **fora** do escopo (não mexer neste lote)
 
@@ -358,15 +358,15 @@ negócio). Planilhas simuladas com os volumes da §3.1.
 
 | Arquivo | Mudança | Justificativa |
 |---|---|---|
-| `mdlicitados.js` | **sim** | alvo principal (A1, A2, A3, A4) + remoção do resíduo morto |
-| `config.js` | **não** (só remover 3 constantes órfãs, se o dono autorizar) | prompt: "não alterar `config.js` sem necessidade demonstrada"; A1..A4 **não** precisam de constante nova |
-| `mdusuarios.js` | **não neste lote** | `listarLogs` exige limite de linhas (payload) → P1 separado; `listarUsuarios` = ganho de 16 células |
-| `mdFornecedores.js` | **não** | ganho zero |
-| `moduloLicitados.html` | **não** (só se o lote B — paginação — for aprovado) | A1..A4 **não** tocam o frontend |
-| `testeSistema.js` | **sim** (caso de regressão novo) | R14 |
-| `diagnosticos.js` | **só se** entrar função/aba/regra nova (R11) — A1..A4 **não** criam função pública |
-| `Agents.js`, `sigasMemory.md`, `sigasMemory.js` | **sim** | documentação do ciclo (mesmo commit) |
-| `RELATORIO_DIAGNOSTICO_P1-1_SIGAS.md` | **novo** | este relatório (fora do push: `*.md` está no `.claspignore`) |
+| `../../mdlicitados.js` | **sim** | alvo principal (A1, A2, A3, A4) + remoção do resíduo morto |
+| `../../config.js` | **não** (só remover 3 constantes órfãs, se o dono autorizar) | prompt: "não alterar `../../config.js` sem necessidade demonstrada"; A1..A4 **não** precisam de constante nova |
+| `../../mdusuarios.js` | **não neste lote** | `listarLogs` exige limite de linhas (payload) → P1 separado; `listarUsuarios` = ganho de 16 células |
+| `../../mdFornecedores.js` | **não** | ganho zero |
+| `../../moduloLicitados.html` | **não** (só se o lote B — paginação — for aprovado) | A1..A4 **não** tocam o frontend |
+| `../../testeSistema.js` | **sim** (caso de regressão novo) | R14 |
+| `../../diagnosticos.js` | **só se** entrar função/aba/regra nova (R11) — A1..A4 **não** criam função pública |
+| `../../Agents.js`, `../../sigasMemory.md`, `../../sigasMemory.js` | **sim** | documentação do ciclo (mesmo commit) |
+| `RELATORIO_DIAGNOSTICO_P1-1_SIGAS.md` | **novo** | este relatório (fora do push: `*.md` está no `../../.claspignore`) |
 
 ---
 
@@ -377,7 +377,7 @@ negócio). Planilhas simuladas com os volumes da §3.1.
 | # | Sub-lote | Função | Payload muda? | Guard muda? | Contrato público muda? |
 |---|---|---|---|---|---|
 | **A0** | medir volumes reais no editor | — | não | não | não |
-| **A0b** | remover o **resíduo morto** de `listarRegistrosLicitados` (linhas 176-233) + as 3 constantes órfãs do `config.js` | — | não | não | **não** (comportamento observável idêntico: hoje o bloco é inalcançável) |
+| **A0b** | remover o **resíduo morto** de `listarRegistrosLicitados` (linhas 176-233) + as 3 constantes órfãs do `../../config.js` | — | não | não | **não** (comportamento observável idêntico: hoje o bloco é inalcançável) |
 | **A1** | `listarRegistrosLicitados` + `filtrarRegistrosLicitados`: BDPROCESSOS 59→**4** colunas; BDLICITAÇÕES 21→**12** colunas | — | **não** (mesmos campos, mesma ordem, mesmos valores) | não (`exigirLeitura` intacto) | **não** |
 | **A2** | `obterAnosLicitados`: BDCAD-REC 14→**1** coluna (`COL_REC_ANO`) | — | não (array de anos) | não | não |
 | **A3** | `obterAnosRecebimento`: BDPROCESSOS 59→**2** colunas (`COL_PA_NUMOF`, `COL_PA_ANOPROCESSO`) | — | não (array de anos) — **preservar o filtro `if (!numOF) continue`** | não | não |
@@ -392,7 +392,7 @@ negócio). Planilhas simuladas com os volumes da §3.1.
 C48 (cópia temporária) · C49/`_pendStatusSaldo` · `_statusTravado` (CANCELADO/SALDO CANCELADO pegajosos) ·
 `_codKey` (zeros à esquerda) · R5 (hash nunca sai) · R7 (`COL_*` posicional) · R11 (contrato do diagnóstico).
 
-**Nenhuma função pública nova é criada em A0b..A5 ⇒ `config.js` e `diagnosticos.js`
+**Nenhuma função pública nova é criada em A0b..A5 ⇒ `../../config.js` e `../../diagnosticos.js`
 não precisam de guarda nova (R11).** Isso é proposital: **minimiza o risco**.
 
 ---
@@ -419,7 +419,7 @@ não precisam de guarda nova (R11).** Isso é proposital: **minimiza o risco**.
 O prompt manda: *"Se a paginação exigir alteração de payload ou fluxo visual,
 classifique como P1 separado e não a misture automaticamente."*
 
-**Verificação no código real:** `moduloLicitados.html` **precisa do conjunto
+**Verificação no código real:** `../../moduloLicitados.html` **precisa do conjunto
 inteiro** de `listarRegistrosLicitados`:
 
 | Consumidor | O que exige do conjunto completo |
@@ -466,20 +466,20 @@ B (caro, com contrato).**
 
 | # | Teste | Onde | Critério |
 |---|---|---|---|
-| **T0** | Teste estático: nenhuma função de leitura pode conter `getDataRange()` onde a projeção foi aplicada; nenhum `COL_*` trocado de posição; nenhum índice reescrito | `testeSistema.js` (novo caso) | passa |
-| **T1** | Regressão de **payload**: `listarRegistrosLicitados` / `filtrarRegistrosLicitados` / `listarRecebimentos` / `obterAnosLicitados` / `obterAnosRecebimento` / `getDadosOfRecebimento` devem devolver **exatamente** os mesmos campos, valores e ordem que antes | `testeSistema.js` (caso `COLS-01`) | passa |
+| **T0** | Teste estático: nenhuma função de leitura pode conter `getDataRange()` onde a projeção foi aplicada; nenhum `COL_*` trocado de posição; nenhum índice reescrito | `../../testeSistema.js` (novo caso) | passa |
+| **T1** | Regressão de **payload**: `listarRegistrosLicitados` / `filtrarRegistrosLicitados` / `listarRecebimentos` / `obterAnosLicitados` / `obterAnosRecebimento` / `getDadosOfRecebimento` devem devolver **exatamente** os mesmos campos, valores e ordem que antes | `../../testeSistema.js` (caso `COLS-01`) | passa |
 | **T2** | Regressão de **regra**: `_pendStatusSaldo`, `_statusTravado`, `_codKey` (zeros à esquerda), `STATUS EMPENHO` — intocados | já cobertos (`REGRA_SALDO_CANCELADO`, `CODIGO_UNICO`) | 0 falhas |
 | **T3** | **Medição de tempo no editor**: `Date.now()` em volta de cada leitura, para `listarRecebimentos` (1 chamada × 59 col × N linhas) vs (7 chamadas × 21 col) | editor, script temporário **não enviado** | tabela antes/depois |
 | **T4** | Guard fail-closed intacto: token falso → `[]` em todas as funções tocadas | já coberto (`GUARD-01`, `CONS-01`) | 0 falhas |
 | **T5** | Isolamento C48 | já coberto | 0 falhas |
 | **T6** | `testarSistemaCompleto()` no editor | editor | **0 falhas** (baseline atual: 646/646, 38 casos, cobertura 103/103) |
 | **T7** | `diagnosticarSistema()` | editor | **0 falhas** (baseline: v4.24 → 24 ok / 4 avisos / 0 falhas; os 4 avisos são backlog de dados, fora do lote) |
-| **T8** | `verificar-escopo-clasp.ps1` | local | 18/18 |
+| **T8** | `../../verificar-escopo-clasp.ps1` | local | 18/18 |
 | **T9** | `node --check` nos JS + em **todos** os blocos `<script>` dos HTMLs afetados | local | 0 falhas |
 | **T10** | `git diff --check` | local | limpo |
 | **T11** | Comparativo de **células lidas e tempo** antes/depois (o harness desta §4 é re-executável e serve de referência) | local + editor | tabela anexada ao checkpoint |
 | **T12** | Validação no `/dev`: abas Recebidos/Recebimento/Licitações, os 13 filtros, ordenação, os 6 cards, badge "X de Y", PDFs de Recebidos/Recebimento/Licitações, mensagens de erro, selects de filtro (264/1024/4/9 opções), export de PDF de registro | navegador `/dev` | tudo verde, console sem `Uncaught` |
-| **T13** | `sigasMemory.md` + `sigasMemory.js` regenerados pelo `gerar-espelho-memoria.ps1` (**nunca à mão**) + `Agents.js` atualizado | mesmo commit | sincronizados |
+| **T13** | `../../sigasMemory.md` + `../../sigasMemory.js` regenerados pelo `../../gerar-espelho-memoria.ps1` (**nunca à mão**) + `../../Agents.js` atualizado | mesmo commit | sincronizados |
 | **T14** | Checkpoint com evidências reais, limitações e rollback | arquivo | fechado |
 
 **Guards que não podem regredir:** `sess_guard` · `leit_guard` · `manut_guard` ·
@@ -498,7 +498,7 @@ B (caro, com contrato).**
 
 | Lote | Conteúdo | Tipo | Risco | Depende |
 |---|---|---|---|---|
-| **A0** | Medição real dos volumes no editor (T3 parcial) + **remoção do resíduo morto** (§0) e das 3 constantes órfãs do `config.js` | **pré-requisito** | baixo | autorização do dono |
+| **A0** | Medição real dos volumes no editor (T3 parcial) + **remoção do resíduo morto** (§0) e das 3 constantes órfãs do `../../config.js` | **pré-requisito** | baixo | autorização do dono |
 | **A1** | `listarRegistrosLicitados` (+ `filtrarRegistrosLicitados` por consequência): BDPROCESSOS 59→4 col, BDLICITAÇÕES 21→12 col — **índices e payload 100 % preservados** | leitura por colunas | **baixo** | A0 |
 | **A2** | `obterAnosLicitados`: BDCAD-REC 14→1 col (`COL_REC_ANO`) | leitura por colunas | médio (reindexa) | A0 |
 | **A3** | `obterAnosRecebimento`: BDPROCESSOS 59→2 col (`COL_PA_NUMOF`+`COL_PA_ANOPROCESSO`) | leitura por colunas | médio (reindexa) | A0 |
@@ -534,15 +534,15 @@ B   paginação no cliente (C29)                             (P1 separado)
 - ❌ `listarLogs` (payload) → P1 separado;
 - ❌ qualquer alteração de coluna, nome de aba, `COL_*`, `STATUS EMPENHO`,
   `CANCELADO`/`SALDO CANCELADO`, `_codKey`, `exigirLeitura`, C21, C48;
-- ❌ `config.js` com constantes novas (A1..A5 **não** precisam de nenhuma);
+- ❌ `../../config.js` com constantes novas (A1..A5 **não** precisam de nenhuma);
 - ❌ deploy de produção sem autorização explícita;
-- ❌ tocar `uteis.js`, `diagnosticos.js`, `mdusuarios.js`, `mdFornecedores.js`
+- ❌ tocar `../../uteis.js`, `../../diagnosticos.js`, `../../mdusuarios.js`, `../../mdFornecedores.js`
   e os HTMLs — **não são necessários** para A0..A5.
 
 ### 12.4 Perguntas ao dono (bloqueiam o início da edição)
 
 1. **A0b — remover o resíduo morto** de `listarRegistrosLicitados` (176-233) e as
-   3 constantes órfãs do `config.js`? *(hoje é código inalcançável; amanhã pode
+   3 constantes órfãs do `../../config.js`? *(hoje é código inalcançável; amanhã pode
    ser um `ReferenceError` ativo)*
 2. **A2/A3 — aceitar a variante "agressiva"** (1 e 2 colunas, com reindexação
    documentada: `d[i][0]` dentro de um bloco de 1 coluna, posição calculada por
@@ -563,7 +563,7 @@ Harnesss de medição (fora do repositório, em `%TEMP%\opencode\`, **não entra
 
 | Arquivo | O que faz |
 |---|---|
-| `harness-ler.js` | executa `mdlicitados.js` real em VM e **prova** que o resíduo da §0 é inalcançável |
+| `harness-ler.js` | executa `../../mdlicitados.js` real em VM e **prova** que o resíduo da §0 é inalcançável |
 | `baseline-p1-1.js` | mede **células lidas / chamadas / payload** por função (§4.1) |
 | `colunas-p1-1.js` | extrai do código real as **colunas usadas** por função e calcula a projeção (§5) |
 | `projecao-p1-1.js` | consolida antes/depois por função e por tela (§5.1, §5.2) |

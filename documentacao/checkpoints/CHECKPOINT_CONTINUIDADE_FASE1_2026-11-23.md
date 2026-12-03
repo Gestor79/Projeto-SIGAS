@@ -15,14 +15,14 @@
 | `@HEAD` / `/dev` | Sincronizado com o Git — **18/18 SHA-256** |
 | Suíte (`--suite --diag`, `/dev`) | **50 casos · 801/801 · 0 falhas** |
 | Diagnóstico D1 | **23 ok / 5 avisos / 0 falhas** (avisos conhecidos: `infra_abas`, `sess_saude`, `forn_integ`, `proc_regras`, `fn_orfas`) |
-| Escopo clasp | **18 arquivos** (`.claspignore` inalterado) |
+| Escopo clasp | **18 arquivos** (`../../.claspignore` inalterado) |
 | Commits | ver `git log` — último: sincronização clasp/git/memória desta data |
 
 ---
 
 ## 2. O que foi entregue hoje
 
-### 2.1 Correções visuais da expansão de Licitações (`moduloLicitados.html`)
+### 2.1 Correções visuais da expansão de Licitações (`../../moduloLicitados.html`)
 
 Solicitadas pelo proprietário a partir de print da tela real:
 
@@ -96,7 +96,7 @@ Fase 2 ~3–5 h; Fase 3 ~5–10 h; Fase 4 ~3–6 h por módulo.
 
 ## 5. Como retomar
 
-1. Ler este checkpoint, `AGENTS.md`, `Agents.js`, `sigasMemory.md`.
+1. Ler este checkpoint, `../../AGENTS.md`, `../../Agents.js`, `../../sigasMemory.md`.
 2. Seguir a ordem da seção 4, com medição `--probe` antes de cada mudança.
 3. Validar sempre com `node smoke-p1-1\robo-smoke.mjs --suite --diag` no `/dev`.
    O robô aceita `SIGAS_TOKEN` por variável de ambiente quando a sessão do

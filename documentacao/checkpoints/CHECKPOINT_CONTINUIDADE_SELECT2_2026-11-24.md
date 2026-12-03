@@ -15,7 +15,7 @@
 
 ## 2. O que foi entregue hoje
 
-Correção do CSS do Select2 em `moduloLicitados.html` e `moduloUsuarios.html`.
+Correção do CSS do Select2 em `../../moduloLicitados.html` e `../../moduloUsuarios.html`.
 
 **Causa raiz:** o CSS do CDN `select2@4.1.0-rc.0` é injetado em `document.head`
 pelo `sigasLazy.css()` (linha ~2700) **depois** do `<style>` inline do app. Com
@@ -50,15 +50,15 @@ Nenhuma lógica, ID, função, atributo ou contrato alterado — somente CSS.
 
 ## 2b. Cards de processo — 3 estados e ordem (24/11/2026)
 
-- `renderizarDetalheLic()` (`moduloLicitados.html`): classe `.lic-sem-of`
+- `renderizarDetalheLic()` (`../../moduloLicitados.html`): classe `.lic-sem-of`
   (azul, borda `#2563eb`) quando `numeroOF` vazio; `.lic-pendente` (vermelho)
   quando tem OF e `pendente > 0`; verde (padrão) quando tem OF sem pendência.
   Antes, sem OF caía no verde porque a decisão era só `pendente > 0`.
-- `_ordenarProcessosPorPendencia()` (`mdlicitados.js`): níveis `0 vermelho,
+- `_ordenarProcessosPorPendencia()` (`../../mdlicitados.js`): níveis `0 vermelho,
   1 azul, 2 verde`, desempate por Nº Processo. Função única usada nos dois
   caminhos (pré-carga em lote e clique). Antes era pendência decrescente com
   zero por último.
-- Validado: `node --check mdlicitados.js` OK; suíte 50/50, 801/801; D1 24/4/0.
+- Validado: `node --check ../../mdlicitados.js` OK; suíte 50/50, 801/801; D1 24/4/0.
 
 ## 3. Decisões travadas
 
@@ -76,7 +76,7 @@ só com autorização, rollback por `git revert` + versão anterior.
 ## 5. Como retomar
 
 Ler este checkpoint + `CHECKPOINT_CONTINUIDADE_FASE1_2026-11-23.md` +
-`CHECKPOINT_CONTINUIDADE_EXPANSAO_LIC_2026-11-19.md`, `AGENTS.md`, `Agents.js`,
-`sigasMemory.md`. Validar com `node smoke-p1-1\robo-smoke.mjs --suite --diag`
+`CHECKPOINT_CONTINUIDADE_EXPANSAO_LIC_2026-11-19.md`, `../../AGENTS.md`, `../../Agents.js`,
+`../../sigasMemory.md`. Validar com `node smoke-p1-1\robo-smoke.mjs --suite --diag`
 no `/dev` (token via `SIGAS_TOKEN` se a sessão do perfil expirar). Manter
 Git ↔ `@HEAD` 18/18. Promoção em produção só com autorização.

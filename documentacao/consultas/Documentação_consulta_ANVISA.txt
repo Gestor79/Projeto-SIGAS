@@ -1,0 +1,535 @@
+/**
+ * ============================================================================
+ * DOCUMENTAÇÃO COMPLETA: INTEGRAÇÃO COM API ANVISA
+ * ============================================================================
+ * 
+ * AMBIENTE DE EXECUÇÃO: Google Apps Script (V8 Runtime)
+ * PÚBLICO-ALVO: Agentes de IA, Desenvolvedores e Sistemas de Automação
+ * DATA: 06/11/2026
+ * VERSÃO: 1.0
+ * 
+ * ============================================================================
+ * 1. VISÃO GERAL
+ * ============================================================================
+ * 
+ * A Agência Nacional de Vigilância Sanitária (Anvisa) disponibiliza um Portal 
+ * de APIs para consulta de registros de produtos (com foco em Produtos para Saúde), 
+ * empresas e documentos. A integração permite:
+ * 
+ * - Buscar dados paginados de produtos registrados
+ * - Aplicar filtros específicos (nome, CNPJ, processo, registro)
+ * - Exportar documentos oficiais em PDF ou Excel
+ * - Automatizar consultas regulatórias
+ * 
+ * ============================================================================
+ * 2. PRÉ-REQUISITOS E AUTENTICAÇÃO
+ * ============================================================================
+ * 
+ * A API utiliza o protocolo OAuth 2.0 vinculado a contas gov.br.
+ * 
+ * 2.1. OBTENÇÃO DE CREDENCIAIS:
+ * 
+ * Passo 1: Acesse o Portal APIs ANVISA: https://api.anvisa.gov.br/
+ * Passo 2: Faça login com sua conta gov.br (nível Prata ou Ouro)
+ * Passo 3: No painel do desenvolvedor, registre uma nova aplicação
+ * Passo 4: Anote o Client ID e Client Secret fornecidos
+ * 
+ * 2.2. ARMAZENAMENTO SEGURO NO APPS SCRIPT:
+ * 
+ * NUNCA faça hardcode das credenciais no código. Use o PropertiesService:
+ * 
+ * Exemplo de configuração (executar uma vez):
+ * 
+ * const props = PropertiesService.getScriptProperties();
+ * props.setProperty('ANVISA_CLIENT_ID', 'SEU_CLIENT_ID_AQUI');
+ * props.setProperty('ANVISA_CLIENT_SECRET', 'SEU_CLIENT_SECRET_AQUI');
+ * 
+ * ============================================================================
+ * 3. ESPECIFICAÇÃO DOS ENDPOINTS (PRODUTOS PARA SAÚDE)
+ * ============================================================================
+ * 
+ * URL Base do Gateway: https://api-gateway.prd.apps.anvisa.gov.br
+ * 
+ * 3.1. CONSULTAR PRODUTOS (LISTA PAGINADA)
+ * 
+ * Método: POST
+ * Endpoint: /api/v1/saude
+ * Headers:
+ *   - Authorization: Bearer {ACCESS_TOKEN}
+ *   - Content-Type: application/json
+ * 
+ * Body (JSON):
+ * {
+ *   "page": 1,
+ *   "count": 20,
+ *   "order": "nomeProduto",
+ *   "filter": {
+ *     "nomeProduto": "ALGODAO",
+ *     "cnpj": "00000000000100"
+ *   }
+ * }
+ * 
+ * FILTROS DISPONÍVEIS NO OBJETO 'filter':
+ * 
+ * | Chave              | Tipo   | Descrição                                    |
+ * |--------------------|--------|----------------------------------------------|
+ * | nomeProduto        | string | Nome comercial do produto                    |
+ * | razaoSocial        | string | Razão social da empresa detentora            |
+ * | cnpj               | string | CNPJ da empresa (apenas números)             |
+ * | numeroProcesso     | string | Número do processo administrativo (21 dígitos)|
+ * | registro           | string | Número do registro (ex: 80207450001)         |
+ * | numeroRegistro     | string | Número da notificação ou registro completo   |
+ * 
+ * 3.2. BAIXAR DOCUMENTO OFICIAL (PDF/EXCEL)
+ * 
+ * Método: GET
+ * Endpoint: /api/v1/saude/downloadPDF/{numeroProcesso}
+ * Alternativa: /api/v1/saude/downloadExcel/{numeroProcesso}
+ * Headers:
+ *   - Authorization: Bearer {ACCESS_TOKEN}
+ * 
+ * Retorno: Arquivo binário (blob) ou base64
+ * 
+ * ============================================================================
+ * 4. DIRETRIZES PARA O AGENTE DE IA
+ * ============================================================================
+ * 
+ * Ao utilizar ou adaptar este código, o Agente deve observar:
+ * 
+ * 4.1. CICLO DE VIDA DO TOKEN:
+ * 
+ * O token de acesso expira (geralmente em 1 hora). A função getAnvisaToken_() 
+ * gerencia isso automaticamente lendo/escrevendo no PropertiesService.
+ * NÃO tente armazenar o token em variáveis globais de memória, pois o ambiente 
+ * do Apps Script é efêmero.
+ * 
+ * 4.2. LIMITES DE QUOTA (RATE LIMITING):
+ * 
+ * A Anvisa aplica limites de requisições por minuto. Se o Agente precisar fazer 
+ * buscas em massa, implemente um delay entre as chamadas:
+ * 
+ * Exemplo:
+ * for (let i = 0; i < 100; i++) {
+ *   consultarProdutosSaude({nomeProduto: "PRODUTO_" + i});
+ *   Utilities.sleep(1000); // Aguarda 1 segundo entre requisições
+ * }
+ * 
+ * Isso evita o erro HTTP 429 (Too Many Requests).
+ * 
+ * 4.3. TRATAMENTO DE FILTROS:
+ * 
+ * Os filtros são case-sensitive em alguns campos e exigem formatação exata:
+ * - CNPJ: apenas números, sem pontuação (ex: "12345678000199")
+ * - Número de processo: 21 dígitos sem formatação
+ * - Nome do produto: pode ser parcial, mas respeita case
+ * 
+ * O Agente deve normalizar os dados de entrada antes de montar o objeto filter.
+ * 
+ * 4.4. EXTRAÇÃO DE DADOS (BLOB):
+ * 
+ * A função baixarPdfRegistro() retorna um Blob. Opções de uso:
+ * 
+ * - Salvar no Google Drive: DriveApp.createFile(blob)
+ * - Enviar por e-mail: GmailApp.sendEmail({attachments: [blob]})
+ * - Processar binário: blob.getBytes() ou blob.getDataAsString()
+ * - Converter para base64: Utilities.base64Encode(blob.getBytes())
+ * 
+ * 4.5. ESCOPO DO OAUTH DO GOOGLE:
+ * 
+ * O script requer os seguintes escopos (solicitados na primeira execução):
+ * 
+ * - https://www.googleapis.com/auth/script.external_request
+ *   (necessário para usar o UrlFetchApp)
+ * 
+ * - https://www.googleapis.com/auth/drive
+ *   (necessário se for salvar arquivos no Google Drive)
+ * 
+ * ============================================================================
+ * 5. CONFIGURAÇÃO DO AMBIENTE
+ * ============================================================================
+ */
+
+const ANVISA_CONFIG = {
+  TOKEN_URL: 'https://api.anvisa.gov.br/oauth/token', // URL do endpoint de autenticação
+  BASE_URL: 'https://api-gateway.prd.apps.anvisa.gov.br', // URL base da API
+  SCOPES: ['https://www.googleapis.com/auth/script.external_request'] // Escopos necessários
+};
+
+/**
+ * ============================================================================
+ * FUNÇÃO: getAnvisaToken_()
+ * ============================================================================
+ * 
+ * Obtém ou renova o Token de Acesso OAuth2 da Anvisa.
+ * Faz cache do token no PropertiesService para evitar requisições redundantes.
+ * 
+ * @returns {string} Token de acesso válido
+ * @throws {Error} Se as credenciais não estiverem configuradas ou se a autenticação falhar
+ * 
+ * FLUXO DE EXECUÇÃO:
+ * 
+ * 1. Verifica se existe um token em cache no PropertiesService
+ * 2. Se existir e ainda for válido (com margem de 5 minutos), retorna o token
+ * 3. Se não existir ou estiver expirado, faz uma nova requisição de token
+ * 4. Salva o novo token e sua data de expiração no PropertiesService
+ * 5. Retorna o novo token
+ * 
+ * IMPORTANTE: Esta função é privada (indicada pelo underscore no final do nome)
+ * e não deve ser chamada diretamente pelo agente. Use as funções públicas.
+ */
+function getAnvisaToken_() {
+  const props = PropertiesService.getScriptProperties();
+  let token = props.getProperty('ANVISA_ACCESS_TOKEN');
+  let expiresAt = props.getProperty('ANVISA_TOKEN_EXPIRES');
+  
+  // Retorna token em cache se ainda for válido (com margem de 5 minutos)
+  if (token && expiresAt && (new Date().getTime() < parseInt(expiresAt) - 300000)) {
+    return token;
+  }
+  
+  const clientId = props.getProperty('ANVISA_CLIENT_ID');
+  const clientSecret = props.getProperty('ANVISA_CLIENT_SECRET');
+  
+  if (!clientId || !clientSecret) {
+    throw new Error('Credenciais da Anvisa não configuradas no PropertiesService. Execute a configuração inicial.');
+  }
+
+  const payload = {
+    grant_type: 'client_credentials',
+    client_id: clientId,
+    client_secret: clientSecret
+  };
+
+  const options = {
+    method: 'post',
+    contentType: 'application/x-www-form-urlencoded',
+    payload: payload,
+    muteHttpExceptions: true
+  };
+
+  const response = UrlFetchApp.fetch(ANVISA_CONFIG.TOKEN_URL, options);
+  const json = JSON.parse(response.getContentText());
+
+  if (json.access_token) {
+    props.setProperty('ANVISA_ACCESS_TOKEN', json.access_token);
+    const newExpiresAt = new Date().getTime() + (json.expires_in * 1000);
+    props.setProperty('ANVISA_TOKEN_EXPIRES', newExpiresAt.toString());
+    return json.access_token;
+  } else {
+    throw new Error('Erro na autenticação Anvisa: ' + response.getContentText());
+  }
+}
+
+/**
+ * ============================================================================
+ * FUNÇÃO: consultarProdutosSaude()
+ * ============================================================================
+ * 
+ * Consulta registros de Produtos para Saúde na Anvisa.
+ * 
+ * @param {Object} filtros - Objeto com os filtros de busca
+ * @param {string} [filtros.nomeProduto] - Nome comercial do produto (busca parcial)
+ * @param {string} [filtros.razaoSocial] - Razão social da empresa
+ * @param {string} [filtros.cnpj] - CNPJ da empresa (apenas números)
+ * @param {string} [filtros.numeroProcesso] - Número do processo (21 dígitos)
+ * @param {string} [filtros.registro] - Número do registro
+ * @param {string} [filtros.numeroRegistro] - Número da notificação/registro completo
+ * @param {number} [pagina=1] - Número da página para paginação
+ * @param {number} [itensPorPagina=20] - Quantidade de itens por página (máx: 100)
+ * 
+ * @returns {Object} JSON com a lista de produtos e metadados de paginação
+ * @returns {number} returns.total - Total de registros encontrados
+ * @returns {Array} returns.data - Array de objetos com os dados dos produtos
+ * @returns {number} returns.page - Página atual
+ * @returns {number} returns.count - Quantidade de itens por página
+ * 
+ * @throws {Error} Se a requisição falhar ou retornar código HTTP diferente de 200
+ * 
+ * EXEMPLO DE USO:
+ * 
+ * // Buscar por nome do produto
+ * const resultado = consultarProdutosSaude({nomeProduto: "MASCARA"}, 1, 20);
+ * 
+ * // Buscar por CNPJ
+ * const resultado = consultarProdutosSaude({cnpj: "12345678000199"}, 1, 20);
+ * 
+ * // Buscar por número de processo
+ * const resultado = consultarProdutosSaude({numeroProcesso: "25351123456202012"}, 1, 20);
+ * 
+ * // Combinar filtros
+ * const resultado = consultarProdutosSaude({
+ *   nomeProduto: "ALGODAO",
+ *   razaoSocial: "EMPRESA EXEMPLO"
+ * }, 1, 20);
+ * 
+ * ESTRUTURA DA RESPOSTA:
+ * 
+ * {
+ *   "total": 150,
+ *   "page": 1,
+ *   "count": 20,
+ *   "data": [
+ *     {
+ *       "nomeProduto": "MASCARA CIRURGICA",
+ *       "razaoSocial": "EMPRESA EXEMPLO LTDA",
+ *       "cnpj": "12345678000199",
+ *       "numeroProcesso": "25351123456202012",
+ *       "registro": "81234560001",
+ *       "situacao": "VIGENTE",
+ *       "dataVencimento": "2025-12-31"
+ *     },
+ *     ...
+ *   ]
+ * }
+ */
+function consultarProdutosSaude(filtros = {}, pagina = 1, itensPorPagina = 20) {
+  const token = getAnvisaToken_();
+  const url = `${ANVISA_CONFIG.BASE_URL}/api/v1/saude`;
+
+  const payload = {
+    page: pagina,
+    count: itensPorPagina,
+    order: "nomeProduto",
+    filter: filtros
+  };
+
+  const options = {
+    method: 'post',
+    contentType: 'application/json',
+    headers: {
+      'Authorization': `Bearer ${token}`
+    },
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  };
+
+  const response = UrlFetchApp.fetch(url, options);
+  const responseCode = response.getResponseCode();
+  const content = response.getContentText();
+
+  if (responseCode !== 200) {
+    throw new Error(`Falha na consulta Anvisa (HTTP ${responseCode}): ${content}`);
+  }
+
+  return JSON.parse(content);
+}
+
+/**
+ * ============================================================================
+ * FUNÇÃO: baixarPdfRegistro()
+ * ============================================================================
+ * 
+ * Baixa o PDF oficial do registro de um produto de saúde.
+ * 
+ * @param {string} numeroProcesso - O número do processo administrativo (21 dígitos)
+ * 
+ * @returns {GoogleAppsScript.Base.Blob} O arquivo PDF em formato Blob
+ * 
+ * @throws {Error} Se o download falhar ou o processo não for encontrado
+ * 
+ * EXEMPLO DE USO:
+ * 
+ * // Baixar PDF e salvar no Google Drive
+ * const pdfBlob = baixarPdfRegistro("25351123456202012");
+ * DriveApp.createFile(pdfBlob);
+ * 
+ * // Baixar PDF e enviar por e-mail
+ * const pdfBlob = baixarPdfRegistro("25351123456202012");
+ * GmailApp.sendEmail(
+ *   "destinatario@email.com",
+ *   "Registro Anvisa",
+ *   "Segue em anexo o registro do produto.",
+ *   {attachments: [pdfBlob]}
+ * );
+ * 
+ * // Baixar PDF e converter para base64
+ * const pdfBlob = baixarPdfRegistro("25351123456202012");
+ * const base64 = Utilities.base64Encode(pdfBlob.getBytes());
+ * 
+ * // Baixar PDF e renomear
+ * const pdfBlob = baixarPdfRegistro("25351123456202012");
+ * const pdfRenomeado = pdfBlob.setName("Registro_Mascara_Cirurgica.pdf");
+ * DriveApp.createFile(pdfRenomeado);
+ * 
+ * ALTERNATIVA: BAIXAR EM EXCEL
+ * 
+ * Se preferir baixar os dados em formato Excel, use:
+ * const url = `${ANVISA_CONFIG.BASE_URL}/api/v1/saude/downloadExcel/${numeroProcesso}`;
+ * 
+ * O restante do código é idêntico ao desta função.
+ */
+function baixarPdfRegistro(numeroProcesso) {
+  const token = getAnvisaToken_();
+  const url = `${ANVISA_CONFIG.BASE_URL}/api/v1/saude/downloadPDF/${numeroProcesso}`;
+
+  const options = {
+    method: 'get',
+    headers: {
+      'Authorization': `Bearer ${token}`
+    },
+    muteHttpExceptions: true
+  };
+
+  const response = UrlFetchApp.fetch(url, options);
+  
+  if (response.getResponseCode() !== 200) {
+    throw new Error(`Falha ao baixar PDF (HTTP ${response.getResponseCode()})`);
+  }
+
+  // Retorna o Blob do PDF, que pode ser salvo no Drive ou enviado por e-mail
+  return response.getBlob().setName(`Registro_${numeroProcesso}.pdf`);
+}
+
+/**
+ * ============================================================================
+ * FUNÇÃO: testarIntegracao()
+ * ============================================================================
+ * 
+ * Função de teste para validar a integração com a API da Anvisa.
+ * Executa uma consulta de exemplo e salva o PDF no Google Drive.
+ * 
+ * @returns {void}
+ * 
+ * COMO USAR:
+ * 
+ * 1. Configure as credenciais no PropertiesService (ver seção 2.2)
+ * 2. Execute esta função no editor do Apps Script
+ * 3. Verifique os logs em View > Logs (ou Ctrl+Enter)
+ * 4. O PDF será salvo automaticamente no Google Drive
+ * 
+ * EXPECTATIVA:
+ * 
+ * - Log: "Total de registros encontrados: X"
+ * - Log: "Primeiro produto: NOME_DO_PRODUTO"
+ * - Log: "PDF salvo com sucesso no Google Drive!"
+ * - Arquivo PDF criado no Google Drive raiz
+ */
+function testarIntegracao() {
+  try {
+    // 1. Buscar produtos filtrando por nome
+    const filtros = { nomeProduto: "MASCARA" };
+    const resultado = consultarProdutosSaude(filtros, 1, 5);
+    
+    Logger.log("Total de registros encontrados: " + resultado.total);
+    Logger.log("Primeiro produto: " + resultado.data[0].nomeProduto);
+    
+    // 2. Se houver um processo, baixar o PDF e salvar no Drive
+    if (resultado.data && resultado.data.length > 0) {
+      const processo = resultado.data[0].numeroProcesso;
+      const pdfBlob = baixarPdfRegistro(processo);
+      DriveApp.createFile(pdfBlob);
+      Logger.log("PDF salvo com sucesso no Google Drive!");
+    }
+  } catch (error) {
+    Logger.log("ERRO: " + error.message);
+  }
+}
+
+/**
+ * ============================================================================
+ * FUNÇÕES AUXILIARES (OPCIONAIS)
+ * ============================================================================
+ * 
+ * Funções úteis para o agente de IA manipular os dados retornados.
+ */
+
+/**
+ * Formata um CNPJ removendo pontuação
+ * @param {string} cnpj - CNPJ com ou sem formatação
+ * @returns {string} CNPJ apenas com números
+ * 
+ * Exemplo: formatarCNPJ("12.345.678/0001-99") retorna "12345678000199"
+ */
+function formatarCNPJ(cnpj) {
+  return cnpj.replace(/\D/g, '');
+}
+
+/**
+ * Formata um número de processo removendo pontuação
+ * @param {string} processo - Número do processo com ou sem formatação
+ * @returns {string} Número do processo apenas com números (21 dígitos)
+ * 
+ * Exemplo: formatarProcesso("25351.123456/2020-12") retorna "25351123456202012"
+ */
+function formatarProcesso(processo) {
+  return processo.replace(/\D/g, '');
+}
+
+/**
+ * Itera por todas as páginas de um resultado paginado
+ * @param {Object} filtros - Filtros de busca
+ * @param {number} itensPorPagina - Itens por página (padrão: 100)
+ * @returns {Array} Array com todos os registros encontrados
+ * 
+ * IMPORTANTE: Use com cautela em buscas que retornem muitos resultados.
+ * Implemente um delay entre as requisições para evitar rate limiting.
+ * 
+ * Exemplo:
+ * const todosRegistros = buscarTodosRegistros({nomeProduto: "MASCARA"}, 100);
+ */
+function buscarTodosRegistros(filtros, itensPorPagina = 100) {
+  let todosRegistros = [];
+  let pagina = 1;
+  let temMaisPaginas = true;
+  
+  while (temMaisPaginas) {
+    const resultado = consultarProdutosSaude(filtros, pagina, itensPorPagina);
+    todosRegistros = todosRegistros.concat(resultado.data);
+    
+    // Verifica se há mais páginas
+    temMaisPaginas = resultado.data.length === itensPorPagina;
+    pagina++;
+    
+    // Delay para evitar rate limiting
+    Utilities.sleep(1000);
+  }
+  
+  return todosRegistros;
+}
+
+/**
+ * ============================================================================
+ * 6. LINKS ÚTEIS
+ * ============================================================================
+ * 
+ * - Portal APIs ANVISA: https://api.anvisa.gov.br/
+ * - Consultas Externas Anvisa: https://consultas.anvisa.gov.br/
+ * - Dados Abertos Anvisa: https://dados.gov.br/
+ * - Documentação Oficial: https://api.anvisa.gov.br/consultas-externas
+ * 
+ * ============================================================================
+ * 7. SOLUÇÃO DE PROBLEMAS
+ * ============================================================================
+ * 
+ * ERRO: "Credenciais da Anvisa não configuradas"
+ * SOLUÇÃO: Execute a configuração inicial no PropertiesService (ver seção 2.2)
+ * 
+ * ERRO: "Erro na autenticação Anvisa"
+ * SOLUÇÃO: Verifique se o Client ID e Client Secret estão corretos
+ * 
+ * ERRO: "HTTP 429 - Too Many Requests"
+ * SOLUÇÃO: Implemente um delay entre as requisições (Utilities.sleep)
+ * 
+ * ERRO: "HTTP 401 - Unauthorized"
+ * SOLUÇÃO: O token expirou. A função getAnvisaToken_() deve renovar automaticamente.
+ * Se persistir, verifique as credenciais.
+ * 
+ * ERRO: "HTTP 404 - Not Found"
+ * SOLUÇÃO: Verifique se o número do processo está correto (21 dígitos)
+ * 
+ * ERRO: "Exception: Request failed for [URL] returned code 403"
+ * SOLUÇÃO: Sua conta gov.br não tem permissão para acessar esta API.
+ * Verifique o nível da conta (Prata ou Ouro) e o cadastro no portal.
+ * 
+ * ============================================================================
+ * FIM DA DOCUMENTAÇÃO
+ * ============================================================================
+ *
+* KEY anvisa: 27idSwOUnL9daVgxDd5lQdfAOwMqSDjx
+*
+*
+*
+*
+*/
+
+

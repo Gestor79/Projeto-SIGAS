@@ -4,6 +4,11 @@
 > Este `AGENTS.md` é só a instrução local para a IA deste repositório — não
 > duplica regras do projeto; em caso de conflito, vale o `Agents.js`.
 
+Mapa do repositório após a reorganização de 03/12/2026: `documentacao/LEIA-ME.md`.
+A documentação histórica vive em `documentacao/`; os 19 arquivos do contrato do
+clasp e os scripts oficiais (`verificar-escopo-clasp.ps1`,
+`gerar-espelho-memoria.ps1`) permanecem na raiz.
+
 Quando a conversa, o histórico ou a saída de uma ferramenta ficar grande, use a skill `eco-context-compression`.
 
 Priorize deduplicação e referências recuperáveis. Preserve objetivos, restrições, números, negações, código, parâmetros, URLs, evidências e critérios de conclusão.

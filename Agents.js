@@ -1,6 +1,24 @@
-// === INICIO DO AGENTS_SIGAS v5.58 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.59 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
+//
+// ## 📁 REORGANIZAÇÃO DO REPOSITÓRIO — 03/12/2026 (v5.59)
+//
+// A documentação histórica foi movida para `documentacao/` com `git mv`:
+// `checkpoints/`, `relatorios/`, `prompts/`, `consultas/` e `artefatos/`.
+// Scripts locais sem relação com o Apps Script foram para `scripts/legado/`.
+// O projeto-modelo clonado foi para `projetos/modelSistemPerformance/`.
+// **Nada foi apagado.** Os 19 arquivos do contrato do clasp continuam na raiz
+// (o `.clasp.json` usa `skipSubdirectories: true`) e `sigasMemory.js` segue
+// sendo gerado por `gerar-espelho-memoria.ps1` a partir de `sigasMemory.md`.
+// Todas as referências de caminho neste documento e nos demais docs foram
+// atualizadas. Mapa completo: `documentacao/LEIA-ME.md`.
+//
+// **VALORES CORRENTES (autoritativos — o restante do documento é histórico de ciclo):**
+// - Push do clasp: **19 arquivos** (R6 em `sigasMemory.md` corrigida em 03/12).
+// - Suíte: `TESTES_VERSAO` **v1.42**, catálogo **49 casos** (`testeSistema.js:403,466-514`).
+// - Diagnóstico: **v4.24**, 27 testes, contrato de **113 funções** (`diagnosticos.js:294-310`).
+// - `Agents.js` **v5.59**. Números diferentes na tabela/rodapé abaixo são históricos.
 //
 // > Fonte de verdade do projeto. Este documento deve ser atualizado no mesmo
 // > commit de qualquer mudança de regra, contrato, estrutura de dados, fluxo,
@@ -21,7 +39,7 @@
 //
 // Tudo concluído, validado e publicado em @581: suíte 49 casos · 801/801,
 // diagnóstico 24/4/0, smoke /exec 8/8 + D1, Git <-> @HEAD 18/18 SHA-256.
-// Fonte de retomada: CHECKPOINT_CONTINUIDADE_EXPANSAO_LIC_2026-11-19.md
+// Fonte de retomada: documentacao/checkpoints/CHECKPOINT_CONTINUIDADE_EXPANSAO_LIC_2026-11-19.md
 // (decisões, lotes, contratos, rollback e análise do pré-carregamento híbrido
 // dos módulos — próximo ciclo, não implementado).
 //
@@ -81,7 +99,7 @@
 // ## 📌 RETOMADA 19/11/2026 — EXPANSÃO DE LICITAÇÕES + BdProrrogAta
 //
 // Planejamento fechado, NENHUM código funcional alterado. Fonte completa:
-// CHECKPOINT_CONTINUIDADE_LIC_EXPANSAO_2026-11-18.md (decisões, imagens em
+// documentacao/checkpoints/CHECKPOINT_CONTINUIDADE_LIC_EXPANSAO_2026-11-18.md (decisões, imagens em
 // modelos/, âncoras, garantias de não-regressão, lotes L1–L5, 7 dúvidas).
 // Regras duras: só BdProrrogAta é interagida (já existe); prorrogarAta, saldos
 // e todas as abas intocados; >90 dias => VALIDA, <=90 => Solicitar Prorrogação;
@@ -597,10 +615,12 @@
 //   Versões 488 (órfã) e 489 ("v1.18 suite verde 422/422", sem o partial do
 //   navegador) ficam no histórico — a produção usa a 490.
 // - **Estado do workspace:** "árvore limpa" neste documento = **só os arquivos RASTREADOS**.
-//   O `git status` ainda mostra os **10 arquivos não rastreados pré-existentes**
-//   (`.opencode/`, `PROMPT_*.md`, `Documentação_consulta_*.txt`, `Skill1.0/skill/extracted/`,
-//   `extract.ps1`, `fix_dup.ps1`, `test-gateway.mjs`): são anteriores a este ciclo, **não foram
-//   apagados, movidos nem commitados**, e não entram em nenhum push do `clasp`.
+//   Na época havia 10 arquivos não rastreados pré-existentes (`.opencode/`,
+//   prompts soltos, docs de consulta, `Skill1.0/skill/extracted/`, scripts
+//   legados). Em **03/12/2026** eles foram **reorganizados** (sem apagar nada)
+//   para `documentacao/prompts/`, `documentacao/consultas/`, `scripts/legado/`,
+//   `projetos/`; os que eram rastreados foram movidos com `git mv`. Nenhum
+//   arquivo do push do `clasp` saiu da raiz. Ver `documentacao/LEIA-ME.md`.
 // - Idioma operacional: português brasileiro
 // - Formato da versão Apps Script: arquivo somente com comentários de linha //
 // - Política de atualização: não sobrescrever backups datados
@@ -972,7 +992,7 @@
 // | moduloUsuarios.html    | v3.6 / w2.6 / PDF v3.12  | CRUD, logs, PDFs, fotos, watchdog, relatório diagnóstico + CONSOLE DO DIAGNÓSTICO (v3.12 opção B) e navegação com ?t=token + strip (C21). v3.6: dialog da engrenagem ganhou o botão **Ambiente de Testes** (`btnAbrirTestes`, ADMIN, abre ?page=testes em nova aba). P0-4: jQuery/Select2 sob demanda (pré-carga no idle, aguardados na 1ª abertura da aba Logs), guarda `throw "jQuery não carregou"` → `console.info`, filtros/PDF dos Logs sem dependência de jQuery (`_selVal`/`_selLimpar`), jsPDF sob demanda, FA não bloqueante. |
 // | moduloLicitados.html   | v2.8 / w2.6              | Seis abas (Licitações ativa por padrão), Recebimento restaurado, PDFs (6 cards: + Saldo Cancelado, EXCEDENTE em Entregues), loader guard, restore idempotente, watchdog e navegação com ?t=token + strip (C21). v2.8: aba **Licitações** completa (cards 3m/6m, filtros ao digitar, checkbox "Exibir vencidos", workspace "Nova Ata" + modal de item, edição individual, prorrogação, exclusão por item/ATA, link da ata e PDF). Ajustes de UI (28/10/2026): cards 3m/6m mesmo tamanho, CANCELADA em vermelho, card "Itens Válidos" (apenas VÁLIDA), coluna Validade ocultada, colunas centralizadas (exceto DESCRIÇÃO), confirmação real na exclusão de ATA, modais com tamanhos diferenciados. P0-4: jQuery/Select2 pré-carregados em background (o boot dos filtros usa), `popularSelectsRecebidos()` assíncrona com a ordem preservada, fallbacks nativos em `fillSelect2`/`_licSelect2`/`_licSelect2Obj`, `_selLimpar` nos "Limpar filtros", jsPDF sob demanda (4 botões), FA não bloqueante. C30 (P1-1): filtro de data no cliente (`filtrarPorDataCliente`/`_dataFiltroCliente`, parse local sem UTC, 00:00:00.000/23:59:59.999) sobre `allRegistros`; `aplicarFiltros` não chama mais `filtrarRegistrosLicitados` (segunda leitura ~7–11 s por clique). |
 // | moduloFornecedores.html| v1.3 / w2.6              | Três tabs, cadastro operativo, cache local, modais, filtro, PDF de 11 colunas, watchdog e navegação com ?t=token + strip (C21). P0-4: jQuery/Select2 **removidos** (nunca usados — 0 ocorrências de `$`/`jQuery`), jsPDF sob demanda, FA não bloqueante. |
-// | AGENTS.GS              | documento (v5.56)        | Somente comentários de linha; não usar /* ... */. |
+// | AGENTS.GS              | documento (v5.59)        | Somente comentários de linha; não usar /* ... */. |
 // | sigasMemory.md         | memória viva (v25)       | Checklist de correções + REGRAS DE NÃO-REGRESSÃO (R1-R15); fonte canônica. Não é enviado pelo clasp (extensão .md). |
 // | TESTESISTEMA.GS        | v1.30                    **v1.30 (16/11/2026): P1-1 / C30 — caso FILTRO-01 (catálogo 41 casos) e código E_FILTRO_DATA; trava que aplicarFiltros não volta ao servidor pela data, que fDi/fDf chegam ao filtro do cliente, que os helpers existem e que filtrarRegistrosLicitados segue público; contrato de públicas segue 103; v1.29 (13/11/2026): correção do assert estático do LEIT-02 — o esperado era o literal `BDCAD-REC`, inexistente no fonte (o código usa `ABA_BDCAD_REC`); agora exige `ABA_BDCAD_REC` + `var d = sh.getDataRange().getValues()` (mesmo padrão v1.25→v1.26; nenhuma outra asserção mudou; catálogo segue 40 casos); v1.28 (13/11/2026): P1-1 / A1 — novo caso LEIT-02 (catálogo **40 casos**; 13 asserts estáticos + 3 funcionais; contrato de públicas segue 103; faixa iniciada na coluna 1 com largura por Math.max(COL_*)+1, guardas ultima<2 e getMaxColumns()<largura; índices d[i][COL_*] intocados); v1.27 (12/11): probe de tempo no LEIT-01; v1.26 (12/11/2026): correcao do PROPRIO caso LEIT-01** - a 1a execucao real da v1.25 no editor deu 666 asserções / 665 OK / 1 FALHA, e a falha era do TESTE (a asserção 'token falso => lista vazia' e invalida no editor, porque `exigirNivel()` devolve `via:'EDITOR'` quando `_editorDoProprietario()` autoriza o dono - bypass C03/C04 por design, o mesmo motivo do 'runtime fail-closed skipado no editor' no `leit_guard`). As 2 asserções de fail-closed runtime passaram a rodar **apenas fora do editor**, com o mesmo padrão do GUARD-01 (skip explicito); no editor entram 2 asserções positivas de 'SKIP runtime do editor', mantendo o total em 20 nos dois contextos. Catalogos continua com 39 casos; contrato de públicas segue 103. Prova local nos DOIS contextos: base com residuo 18/20 (2 falhas) e corrigido 20/20. Catálogo com **39 casos**. | Suíte de testes: parsers (C09), regra de saldo + trava (C47/C49: 4 exemplos canônicos do proprietário com STATUS EMPENHO), autorização (escritas, leituras, manutenção, diagnósticos), gate C21, rota de foto removida (C18), força bruta no login, CONFIG_C11 (C11), Lote A (C07/C08/C10/C12/C13/C15/C16/C37/C40), isolamento C48 (cópia temporária), CATÁLOGO de **39 casos** (cobertura **103/103** com trava em 100%, XFAIL/XPASSO/IGNORADO, TESTES_MAPA_ERROS com 19 códigos) e regressão por bug (R14). v1.16: restauração da suíte real (a versão em produção no commit ffca2c0 era um stub de 2 casos) + RUN-01. v1.17: RUN-01 corrigido após a 1ª execução real (419/408/11) - cobre os dois caminhos de isolamento e prova que a cópia da suíte sobrevive ao run. v1.18: 2ª execução real (421/410/11, todas no RUN-01) mostrou typo do TESTE no filtro por módulo; o módulo agora vem do catálogo (PARSER-01). Executada em 27/10/2026: **422/422, RUN-01 79/79**. v1.19: casos **LICIT-01..03** (CRUD da ata em lote, prorrogação e opções/guard). v1.20: **CACHE-01** (P0-1) - executada em 09/11/2026 com **474/474, 35 casos, 0 falhas** (339,58s e 197,23s). v1.21 (P0-2): 11 asserções de `_bootstrapApp` no CONS-01; executada em 09/11/2026 com **485/485, 35 casos, 0 falhas, 323,10s**. v1.22 (P0-5): caso **SESS-CACHE-01** (módulo `CACHE_SESSAO_P0_5`, 75 asserções) - chave por token, só validação positiva, vencimento absoluto e inatividade conferidos localmente, TTL máximo de 60s, invalidação no logout e no encerramento de sessões anteriores, falha simulada de get/put/remove do CacheService (injeção de backend, caminho real de código) e ausência de senha/hash no cache; ponto de entrada isolado `validarCacheSessaoP05()` (cópia temporária do C48); **v1.22 (revisão)**: o caso ganhou a cobertura da **renovação da `ULTIMA_ATIVIDADE`** no cache hit, da **validação autoritativa periódica** (o cache não autoriza sozinho além de 60s) e do **descarte do cache quando a linha não confere**; contrato **103 funções**, cobertura 103/103. v1.24 (P0-6, correção): caso **HTML-01** (módulo `HTML_ARTEFATO_PATCH`, 20 asserções) - varre os 7 HTMLs (e os JS cujo source o runtime expõe) atrás de artefato de patch e de marca de conflito de merge; a guarda existe porque um artefato no `telaTestes.html` mantinha a tela `?page=testes` travada em "Carregando...". Catálogo com **38 casos**. v1.23 (P0-6): caso **AVATAR-01** (módulo `AVATAR_ADIADO_P0_6`, 66 asserções) - contrato do avatar adiado nas 4 telas (carga tardia, sem token, sem duplicidade, resposta de sessão antiga ignorada, fallback preservado, paridade do bloco e fonte enviada ao navegador); código de erro novo `E_AVATAR`. **v1.25 (P1-1 / A0, 12/11/2026): caso `LEIT-01`** (módulo `LEITURA_COLUNAS_P1_1`, 20 asserções) - trava da leitura por colunas: (1) estático, nenhum identificador inexistente (`parametros`, `_obterDoCacheLeitura`, `ITEMS_POR_PAGINA`) no corpo de `listarRegistrosLicitados`; (2) estático, guard `exigirLeitura(token)` e expressões `COL_REC_*` preservados; (3) funcional, fail-closed sem sessão e payload com as **17 chaves na ordem exata** do contrato (o bloco morto tinha `pendencia` antes de `ano`). Catálogo **38 → 39 casos**; contrato de públicas segue **103** (nenhuma função nova) e a cobertura 103/103. **As execuções reais no EDITOR foram feitas em 11/11/2026:** catálogo **v1.24** → **646/646, 0 falhas, 38 casos, cobertura 103/103, 275,66s** (a v1.23 havia fechado 626/626 em 336,61s), `validarCacheSessaoP05()` 75/75 e `diagnosticarSistema()` v4.24 com 24 ok / 4 avisos / 0 falhas; no navegador `/dev` os blocos A-D e o `NAV-09` **16/16**. **Em produção desde 11/11/2026 (v559).** ⚠️ **A v1.25 ainda NÃO foi executada no editor** — rode `testarSistemaCompleto()` e registre o total real antes de qualquer push. |
 // | TESTESRUNNER.GS        | v1.3                     | Fase 2 — runner FATIADO do Ambiente de Testes: `testarAmbiente` (boot real: versão, usuário/permissão, planilha, abas do contrato + TESTES/TESTES_DETALHES, estado ativo, catálogo + cobertura, mapa de erros, histórico, detalhes por runId, fontes do frontend), `testesIniciar` (cópia isolada C48 + estado; v1.2: dentro da suíte REUTILIZA a cópia temporária), `testesStatus`, `testesExecutarProximo` (1 caso por fatia), `testesFinalizar` (histórico + lixeira, exceto cópia reutilizada), `testesForcarLimpeza` e `testesRegistrarResultadosNavegador`. 6 escritas exigem ADMIN (C02); o boot exige leitura (C04). Estado em Script Properties (9KB/valor) e evidência em TESTES_DETALHES. v1.3 (C30): `_testesFontesFrontend_` também expõe `_dataFiltroCliente`/`filtrarPorDataCliente` para o NAV-10. |
@@ -1842,4 +1862,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.56 =============================================
+// === FIM DO AGENTS_SIGAS v5.59 =============================================

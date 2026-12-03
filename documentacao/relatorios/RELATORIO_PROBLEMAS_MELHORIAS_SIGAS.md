@@ -3,7 +3,7 @@
 **Data da auditoria:** 05/11/2026  
 **Escopo:** leitura completa do código-fonte e da documentação local, sem alteração dos arquivos existentes.  
 **Arquivo criado:** este relatório.  
-**Fonte de verdade do projeto:** `Agents.js`; em caso de conflito, seguir `Agents.js` e `sigasMemory.md`.
+**Fonte de verdade do projeto:** `../../Agents.js`; em caso de conflito, seguir `../../Agents.js` e `../../sigasMemory.md`.
 
 ## 1. Como interpretar este relatório
 
@@ -44,23 +44,23 @@ Estas necessidades apareciam como problemas no levantamento anterior, mas foram 
 
 ### 3.1 Encoding dos nomes das abas — CORRIGIDO
 
-O histórico registra que os nomes de `BDLICITAÇÕES` e `BDPROCESSOS DE AQUISIÇÃO` estavam corrompidos por encoding. `config.js` foi reescrito em UTF-8 e os nomes atuais estão acentuados corretamente.
+O histórico registra que os nomes de `BDLICITAÇÕES` e `BDPROCESSOS DE AQUISIÇÃO` estavam corrompidos por encoding. `../../config.js` foi reescrito em UTF-8 e os nomes atuais estão acentuados corretamente.
 
 **Não refazer essa correção.** Antes de editar textos acentuados, preservar UTF-8 e verificar os nomes reais das abas.
 
 ### 3.2 IDs obrigatórios da UI de licitações — CORRIGIDO
 
-O histórico registra que `#statLicVencidos` e `#licItemFornecedor` haviam desaparecido do HTML e foram restaurados. O contrato atual de UI em `diagnosticos.js` deve continuar sendo usado para detectar novas remoções.
+O histórico registra que `#statLicVencidos` e `#licItemFornecedor` haviam desaparecido do HTML e foram restaurados. O contrato atual de UI em `../../diagnosticos.js` deve continuar sendo usado para detectar novas remoções.
 
 ### 3.3 Gate de sessão C21 no deploy — CORRIGIDO segundo a documentação
 
 `PAGINAS_PROTEGIDAS` inclui `menu`, `usuarios`, `licitados`, `fornecedores` e `testes`. `doGet()` chama `_tokenRotaValido()` antes de entregar páginas internas.
 
-`Agents.js` registra a publicação da versão 490 no deployment de produção. Ainda assim, qualquer alteração futura em `doGet()` exige novo deploy e teste no `/dev` e no `/exec`.
+`../../Agents.js` registra a publicação da versão 490 no deployment de produção. Ainda assim, qualquer alteração futura em `doGet()` exige novo deploy e teste no `/dev` e no `/exec`.
 
 ### 3.4 Suíte principal de testes — CORRIGIDA/VALIDAÇÃO HISTÓRICA
 
-`Agents.js` registra execução real da v1.18 com 422/422 asserções, 31/31 casos e RUN-01 aprovado. O código atual também contém a evolução v1.19 com novos casos de licitações, mas a previsão de resultado da v1.19 não equivale a uma execução comprovada.
+`../../Agents.js` registra execução real da v1.18 com 422/422 asserções, 31/31 casos e RUN-01 aprovado. O código atual também contém a evolução v1.19 com novos casos de licitações, mas a previsão de resultado da v1.19 não equivale a uma execução comprovada.
 
 **Status operacional:** a v1.18 tem evidência histórica; a versão atual precisa ser executada novamente após mudanças relevantes.
 
@@ -70,15 +70,15 @@ O código atual usa `STATUS EMPENHO`, `_pendStatusSaldo()` e a trava de status c
 
 ### 3.6 Escopo do clasp — OK
 
-`verificar-escopo-clasp.ps1` foi executado e confirmou 18 arquivos destinados ao Apps Script. O `.claspignore` exclui backups, dependências Node, credenciais e documentação não suportada.
+`../../verificar-escopo-clasp.ps1` foi executado e confirmou 18 arquivos destinados ao Apps Script. O `../../.claspignore` exclui backups, dependências Node, credenciais e documentação não suportada.
 
-Não remover o `.claspignore` nem adicionar arquivos automaticamente ao push.
+Não remover o `../../.claspignore` nem adicionar arquivos automaticamente ao push.
 
 ## 4. Problemas pendentes e ajustes recomendados
 
 ### P0 — Cache do objeto Spreadsheet desativado — PENDENTE
 
-**Evidência:** `uteis.js`, `_ssSigas()`, atualmente limpa `_SIGAS_SS_CACHE` no início de toda chamada e executa `SpreadsheetApp.openById()` novamente.
+**Evidência:** `../../uteis.js`, `_ssSigas()`, atualmente limpa `_SIGAS_SS_CACHE` no início de toda chamada e executa `SpreadsheetApp.openById()` novamente.
 
 **Impacto:** quase todas as funções reabrem a mesma planilha várias vezes na mesma execução. Isso aumenta a latência e o risco de atingir limites de tempo.
 
@@ -129,7 +129,7 @@ O bootstrap deve chamar os guards apropriados e nunca devolver hash de senha, to
 
 ### P1 — Leitura de abas inteiras — PENDENTE
 
-**Evidência:** `mdlicitados.js` e `uteis.js` usam repetidamente `getDataRange().getValues()`. `BDPROCESSOS DE AQUISIÇÃO` possui 59 colunas.
+**Evidência:** `../../mdlicitados.js` e `../../uteis.js` usam repetidamente `getDataRange().getValues()`. `BDPROCESSOS DE AQUISIÇÃO` possui 59 colunas.
 
 **Impacto:** alto consumo de tempo, memória e tráfego; piora conforme a base cresce.
 
@@ -144,7 +144,7 @@ O bootstrap deve chamar os guards apropriados e nunca devolver hash de senha, to
 
 **Critério de aceitação:** cada função documenta quais colunas precisa e os testes comprovam que o payload mantém o mesmo contrato.
 
-**Cuidado:** os índices de `config.js` são contratos centrais. Alterar uma coluna exige ajustar módulo, diagnóstico, teste, memória e deploy no mesmo ciclo.
+**Cuidado:** os índices de `../../config.js` são contratos centrais. Alterar uma coluna exige ajustar módulo, diagnóstico, teste, memória e deploy no mesmo ciclo.
 
 ### P1 — Filtros depois do carregamento completo — PENDENTE
 
@@ -222,7 +222,7 @@ O bootstrap deve chamar os guards apropriados e nunca devolver hash de senha, to
 
 ### P1 — HTMLs monolíticos — PENDENTE
 
-`moduloLicitados.html` concentra milhares de linhas, várias telas, tabelas, modais, PDFs e lógica de navegação.
+`../../moduloLicitados.html` concentra milhares de linhas, várias telas, tabelas, modais, PDFs e lógica de navegação.
 
 **Ajuste recomendado:** não fazer uma grande reescrita de uma vez. Separar por fases:
 
@@ -265,11 +265,11 @@ Há IDs fixos para a planilha container e pasta do Drive. O uso de Script Proper
 - documentar explicitamente quais IDs são de produção e quais são de teste;
 - nunca colocar tokens ou credenciais em código.
 
-### S8 — `.clasprc.json` — CUIDADO OPERACIONAL
+### S8 — `../../.clasprc.json` — CUIDADO OPERACIONAL
 
 O arquivo local contém uma propriedade `tokens`. Ele deve continuar fora do Git e fora do push.
 
-**Ação recomendada:** confirmar que `.gitignore` e `.claspignore` continuam bloqueando o arquivo. Se tokens vazarem, revogar e autenticar novamente.
+**Ação recomendada:** confirmar que `../../.gitignore` e `../../.claspignore` continuam bloqueando o arquivo. Se tokens vazarem, revogar e autenticar novamente.
 
 ### S9 — CDNs sem SRI — MELHORIA RECOMENDADA
 
@@ -309,8 +309,8 @@ O banco não possui chaves estrangeiras reais. As relações são feitas por IDs
 
 Antes de editar:
 
-1. Ler `Agents.js`.
-2. Ler `sigasMemory.md`.
+1. Ler `../../Agents.js`.
+2. Ler `../../sigasMemory.md`.
 3. Conferir se o problema já está marcado como corrigido.
 4. Identificar arquivos afetados.
 5. Identificar contratos C01–C49 e regras R1–R15 afetados.
@@ -330,12 +330,12 @@ Durante a alteração:
 
 Depois da alteração:
 
-1. Adicionar teste de regressão em `testeSistema.js`, quando aplicável.
-2. Atualizar `diagnosticos.js` se contrato, aba, coluna, rota ou UI mudou.
-3. Atualizar `sigasMemory.md`.
-4. Regenerar `sigasMemory.js` pelo script próprio.
+1. Adicionar teste de regressão em `../../testeSistema.js`, quando aplicável.
+2. Atualizar `../../diagnosticos.js` se contrato, aba, coluna, rota ou UI mudou.
+3. Atualizar `../../sigasMemory.md`.
+4. Regenerar `../../sigasMemory.js` pelo script próprio.
 5. Rodar verificação sintática.
-6. Rodar `verificar-escopo-clasp.ps1`.
+6. Rodar `../../verificar-escopo-clasp.ps1`.
 7. Executar a suíte real no editor.
 8. Executar `diagnosticarSistema()`.
 9. Validar `/dev`.

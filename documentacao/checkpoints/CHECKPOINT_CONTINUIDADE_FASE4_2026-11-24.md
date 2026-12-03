@@ -22,7 +22,7 @@
 
 ## 2. O que foi entregue (Fase 4)
 
-### Licitados (`moduloLicitados.html`)
+### Licitados (`../../moduloLicitados.html`)
 - Recebimento: `PAGINA_REC_TAM = 1000`, `paginaRec`, `ordenadosRec`,
   `renderControlesPaginacaoRec()`, `irParaPaginaRec(p)`, container
   `paginacaoRecebimento`. Reset em `aplicarFiltrosRec()` / `limparFiltrosRec()`.
@@ -30,18 +30,18 @@
   `renderControlesPaginacaoItens()`, `irParaPaginaItens(p)`, container
   `paginacaoItens`. Reset em `aplicarFiltrosItens()`.
 
-### Usuários (`moduloUsuarios.html`)
+### Usuários (`../../moduloUsuarios.html`)
 - `__moduloCache` + TTL 60s em `carregarUsuarios()` e `carregarLogs()`.
 - Invalidação em `salvarUsuario`, `resetarSenhaUsuario`, `excluirUsuario`.
 - Paginação: `PAGINA_USU_TAM = 500` (`paginacaoUsuarios`) e
   `PAGINA_LOGS_TAM = 500` (`paginacaoLogs`), com controles e reset nos filtros.
 
-### Fornecedores (`moduloFornecedores.html`)
+### Fornecedores (`../../moduloFornecedores.html`)
 - `__moduloCache` + TTL 60s em `carregarFornecedores()`.
 - Invalidação em `salvarFornecedor`, `excluirFornecedor`.
 - Paginação: `PAGINA_FORN_TAM = 500` (`paginacaoFornecedores`).
 
-### Contratos (`diagnosticos.js`)
+### Contratos (`../../diagnosticos.js`)
 Novos IDs em `ui_contratos`: `paginacaoRecebimento`, `paginacaoItens`,
 `paginacaoUsuarios`, `paginacaoLogs`, `paginacaoFornecedores`.
 
@@ -111,7 +111,7 @@ Padrões observados nas amostras:
 
 ### ✅ DESLOCAMENTO CONFIRMADO — a falha é em BDPROCESSOS, não em BDCAD-REC (25/11)
 
-Funções de leitura criadas (SOMENTE LEITURA, nada gravado) em `mdlicitados.js`:
+Funções de leitura criadas (SOMENTE LEITURA, nada gravado) em `../../mdlicitados.js`:
 `listarLancamentosBDCAD(codigo, token)`, `listarContextoBDCAD(codigo, token, antes, depois)`,
 `lerLinhasBdProcessos(linhas, token)` e `diagnosticoOfAbas(token)` (+ helpers
 `_linhaBdcadRec`, `_ofEsperadaDoCodigo`, `_ofNormalizada`). Chamadas via bridge
@@ -230,10 +230,10 @@ Achados adicionais:
 ### ✅ P0-2B — bootstrap único nas 4 telas com sessão (25/11)
 
 - **Escopo autorizado pelo proprietário** após conflito resolvido: P0-2 estava
-  marcado como fechado em `Agents.js` (só o menu, com `_bootstrapApp`), enquanto
+  marcado como fechado em `../../Agents.js` (só o menu, com `_bootstrapApp`), enquanto
   o relatório V2 pedia `obterBootstrapTela` para 6 telas. Decisão: manter P0-2
   fechado e abrir **P0-2B** nas 4 telas que têm sessão.
-- `config.js`: `obterBootstrapTela(token, pagina)` reaproveita `_bootstrapApp`
+- `../../config.js`: `obterBootstrapTela(token, pagina)` reaproveita `_bootstrapApp`
   devolve `{sucesso, valida, versao, usuario, parametrosSessao, foto:'', pagina}`.
   `pagina` validada em `PAGINAS_BOOTSTRAP`. **Avatar continua adiado (P0-6)** —
   `foto` volta vazia de propósito.
@@ -295,7 +295,7 @@ Quando houver decisão, simular antes de gravar (como sempre).
    **Se os dados já estiverem bons, a tela diz "Nada a corrigir" e não grava.**
 5. Rodar a suíte (`--suite --diag`) e conferir D1 `proc_agreg` = OK.
 
-Detalhes técnicos em `mdlicitados.js` → `corrigirDadosImportados`. A detecção
+Detalhes técnicos em `../../mdlicitados.js` → `corrigirDadosImportados`. A detecção
 cobre deslocamento de UMA linha; outros padrões fazem a função abortar (não
 grava). Backup das 7 colunas em `BKP_BDPROCESSOS_<data_hora>` (últimos 3).
 
@@ -319,7 +319,7 @@ Pendências de dados (menores, sem afetar a regra):
 - Linha **1763** com colunas trocadas na horizontal (colagem) — corrigir à mão.
 - 8 OFs "estranhas" em BDCAD-REC (ano anterior / sem zero à esquerda).
 
-Snapshot completo das colunas (backup/rollback):
+Snapshot completo das colunas (../../backup/rollback):
 `C:\Users\S M S\AppData\Local\Temp\opencode\snapshot-bdprocessos-2026-11-25.json`
 (3.991 linhas × [linha, código, rec, saldo, pend, status, OF]).
 
@@ -338,7 +338,7 @@ Ler este checkpoint + `CHECKPOINT_CONTINUIDADE_FASE3_2026-11-24.md` +
 `CHECKPOINT_CONTINUIDADE_FASE2_2026-11-24.md` +
 `CHECKPOINT_CONTINUIDADE_SELECT2_2026-11-24.md` +
 `CHECKPOINT_CONTINUIDADE_FASE1_2026-11-23.md` +
-`CHECKPOINT_CONTINUIDADE_EXPANSAO_LIC_2026-11-19.md`, `AGENTS.md`, `Agents.js`,
-`sigasMemory.md`. **Primeiro**: verificar os dados brutos (seção 3). Validar com
+`CHECKPOINT_CONTINUIDADE_EXPANSAO_LIC_2026-11-19.md`, `../../AGENTS.md`, `../../Agents.js`,
+`../../sigasMemory.md`. **Primeiro**: verificar os dados brutos (seção 3). Validar com
 `node smoke-p1-1\robo-smoke.mjs --suite --diag` (token via `SIGAS_TOKEN`).
 Manter Git ↔ `@HEAD` 18/18. Promoção só com autorização.

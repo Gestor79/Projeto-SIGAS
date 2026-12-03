@@ -15,10 +15,10 @@
 |---|---|
 | Produção | **@581** (mesmo deployment `AKfycbwgfTogb7m-…`, URL `/exec` inalterada) |
 | Rollback | `versionNumber` **580** (ou 579/578/577/576 por lote) |
-| Suíte | **49 casos · 801/801 · 0 falhas** (`testeSistema.js` v1.42) |
+| Suíte | **49 casos · 801/801 · 0 falhas** (`../../testeSistema.js` v1.42) |
 | Diagnóstico | **24 ok / 4 avisos / 0 falhas** (D1 do robô) |
 | Smoke `/exec` | **8/8 + D1** |
-| Escopo clasp | **18 arquivos**, `verificar-escopo-clasp.ps1` OK |
+| Escopo clasp | **18 arquivos**, `../../verificar-escopo-clasp.ps1` OK |
 | Sincronização | Git ↔ `@HEAD`: **0 divergências em 18/18 SHA-256** |
 | D1 do robô | corrigido: chave `ok` duplicada e `rotulo` textual (`OK`/`AVISO`/`FALHA`) |
 
@@ -84,11 +84,11 @@ A pré-carga `obterDetalhesLicacoes` roda junto com a tabela; o clique usa
 
 ## 5. Contratos e testes
 
-- `config.js`: `ABA_BDPRORROGATA`, `COL_PR_*` (0–5), 6 funções novas nos
+- `../../config.js`: `ABA_BDPRORROGATA`, `COL_PR_*` (0–5), 6 funções novas nos
   contratos de leitura/escrita. Contrato de públicas: **103 → 108**.
-- `diagnosticos.js`: aba `BdProrrogAta` no `_dgContratoAbas`, grupo
+- `../../diagnosticos.js`: aba `BdProrrogAta` no `_dgContratoAbas`, grupo
   `licitacoes` com as funções novas, `ui_contratos` com os IDs novos.
-- `testeSistema.js`: casos novos `LIC-04`, `LIC-05`, `LIC-06`, `LIC-07`;
+- `../../testeSistema.js`: casos novos `LIC-04`, `LIC-05`, `LIC-06`, `LIC-07`;
   `AMB-01` atualizado para 108 funções. Versão **v1.42**.
 - Guards R1/R2/R7/R11/R14 preservados; nenhum guard desligado.
 
@@ -131,7 +131,7 @@ Script; necessidade de TTL, invalidação em escrita e fallback por aba.
 
 ## 7. Como retomar
 
-1. Ler este checkpoint, `AGENTS.md`, `Agents.js`, `sigasMemory.md`.
+1. Ler este checkpoint, `../../AGENTS.md`, `../../Agents.js`, `../../sigasMemory.md`.
 2. Se o proprietário quiser o pré-carregamento, seguir a seção 6 (com medição
    antes de qualquer implementação).
 3. Validar sempre com `node smoke-p1-1\robo-smoke.mjs --suite --diag` e depois

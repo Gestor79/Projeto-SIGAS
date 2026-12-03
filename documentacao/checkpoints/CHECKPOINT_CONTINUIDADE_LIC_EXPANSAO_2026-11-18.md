@@ -15,7 +15,7 @@
 
 Na tela **"SIGAS - Gestão de Licitados (Licitações)"**, ao clicar em um item,
 a linha deve expandir para baixo e mostrar dois blocos (ver imagens em
-`modelos/`):
+`../../modelos/`):
 
 1. **Processos vinculados** — um card por processo de `BDPROCESSOS DE AQUISIÇÃO`
    cujo `CODLIC` seja igual ao `COL_LIC_CODIGO` do item, filtrado por:
@@ -31,8 +31,8 @@ a linha deve expandir para baixo e mostrar dois blocos (ver imagens em
    `ID | CODIGO LICITAÇÕES | DATA DA SOLICITAÇÃO | DIAS | RETORNO | STATUS`).
 
 Visual de referência (imagens recebidas):
-- `modelos/WhatsApp Image 2026-11-18 at 11.22.49.jpeg`
-- `modelos/WhatsApp Image 2026-11-18 at 11.23.25.jpeg`
+- `../../modelos/WhatsApp Image 2026-11-18 at 11.22.49.jpeg`
+- `../../modelos/WhatsApp Image 2026-11-18 at 11.23.25.jpeg`
 Layout "Raio-X": cards empilhados com fundo verde/vermelho por situação
 (estilo "PENDÊNCIAS") e bloco "LICITAÇÕES ATIVAS / AÇÃO A TOMAR" com
 seletor + botões "Salvar Ação" / "Remover Ação". Os demais blocos das imagens
@@ -72,12 +72,12 @@ deste pedido.
 
 | Arquivo | Onde |
 |---|---|
-| `config.js` | `COL_LIC_*` ≈ linhas 208–228; `COL_PA_*` ≈ 147–205; `FUNCOES_ESCRITA_COM_GUARD` 306–316; `FUNCOES_LEITURA_COM_GUARD` 324–332 |
-| `mdlicitados.js` | `listarLicitacoes()` ≈ 1850; `_calcDiasVencer()` ≈ 1696 (positivo = dias a vencer); `prorrogarAta()` ≈ 2358 (**não tocar**); `_somaProcessosPorCodLic()` (não tocar) |
-| `moduloLicitados.html` | `licAllRows/licFiltered` ≈ 6033; `loader_licitacoes` ≈ 6168; `renderLicitacoes()` ≈ 6356; `gerarPdfLicitacoes()` ≈ 6813 (usa `licFiltered`, **não** o DOM) |
-| `diagnosticos.js` | `_dgContratoAbas` ≈ 241; `_dgContratoFuncoes` ≈ 286 (grupo `licitacoes`); `_dgContratoUi` ≈ 1519 (IDs de `moduloLicitados`) |
-| `testeSistema.js` | catálogo `LICIT-01/02/03` ≈ 481–483; versão **v1.36**, 45 casos, 737 asserções; `LICIT-02` cobre `prorrogarAta` — **manter inalterado e verde** |
-| imagens | `modelos/*.jpeg` (2 arquivos listados acima) |
+| `../../config.js` | `COL_LIC_*` ≈ linhas 208–228; `COL_PA_*` ≈ 147–205; `FUNCOES_ESCRITA_COM_GUARD` 306–316; `FUNCOES_LEITURA_COM_GUARD` 324–332 |
+| `../../mdlicitados.js` | `listarLicitacoes()` ≈ 1850; `_calcDiasVencer()` ≈ 1696 (positivo = dias a vencer); `prorrogarAta()` ≈ 2358 (**não tocar**); `_somaProcessosPorCodLic()` (não tocar) |
+| `../../moduloLicitados.html` | `licAllRows/licFiltered` ≈ 6033; `loader_licitacoes` ≈ 6168; `renderLicitacoes()` ≈ 6356; `gerarPdfLicitacoes()` ≈ 6813 (usa `licFiltered`, **não** o DOM) |
+| `../../diagnosticos.js` | `_dgContratoAbas` ≈ 241; `_dgContratoFuncoes` ≈ 286 (grupo `licitacoes`); `_dgContratoUi` ≈ 1519 (IDs de `moduloLicitados`) |
+| `../../testeSistema.js` | catálogo `LICIT-01/02/03` ≈ 481–483; versão **v1.36**, 45 casos, 737 asserções; `LICIT-02` cobre `prorrogarAta` — **manter inalterado e verde** |
+| imagens | `../../modelos/*.jpeg` (2 arquivos listados acima) |
 
 ---
 
@@ -92,8 +92,8 @@ deste pedido.
 - R1: escrita com `exigirSessao(token, PERMISSAO_COLAB)` + lock + `registrarLog` sem token.
 - R2: leitura com `exigirLeitura(token)` e fail-closed.
 - R6: escopo do clasp permanece 18 arquivos.
-- R7/R11: novas funções entram em `config.js` (listas de guard) e `diagnosticos.js` (contrato de funções e, se houver novos IDs, `ui_contratos`) **no mesmo ciclo**.
-- R14: todo lote ganha teste de regressão em `testeSistema.js`.
+- R7/R11: novas funções entram em `../../config.js` (listas de guard) e `../../diagnosticos.js` (contrato de funções e, se houver novos IDs, `ui_contratos`) **no mesmo ciclo**.
+- R14: todo lote ganha teste de regressão em `../../testeSistema.js`.
 - Desempenho: medir com `--probe` antes/depois; **não** repetir o erro do A5 (reduzir células sem ganho de tempo).
 
 ---
@@ -102,11 +102,11 @@ deste pedido.
 
 | Lote | Escopo | Validação |
 |---|---|---|
-| **L1 — Leitura de processos** | `obterProcessosDaAta(codigo, token)`: lê só 9 colunas de BDPROCESSOS por `CODLIC`, aplica os dois filtros travados e devolve payload enxuto. Função separada do `listarLicitacoes`. | `exigirLeitura`; contratos em `config.js`/`diagnosticos.js`; `_probe_` de tempo |
+| **L1 — Leitura de processos** | `obterProcessosDaAta(codigo, token)`: lê só 9 colunas de BDPROCESSOS por `CODLIC`, aplica os dois filtros travados e devolve payload enxuto. Função separada do `listarLicitacoes`. | `exigirLeitura`; contratos em `../../config.js`/`../../diagnosticos.js`; `_probe_` de tempo |
 | **L2 — Leitura do controle** | `listarControleProrrogacao(codigo, token)`: lê `BdProrrogAta`, aplica a tabela de status, calcula `DIAS` dinâmico e congela no terminal. | Mesmos guards; payload enxuto |
 | **L3 — UI** | Expansão no clique: cards de processo (visual "PENDÊNCIAS") + card de validade com seletor e botões Salvar/Remover Ação (visual "AÇÃO A TOMAR"). Novos IDs em `ui_contratos`; CSS escopado; estado da expansão reaplicado ao filtrar. | NAV no `/dev`, `node --check` nos blocos `<script>` |
 | **L4 — Escrita isolada** | `salvarControleProrrogacao` e `excluirControleProrrogacao`: ID automático, DATA na criação, RETORNO padrão, transições, lock, log. **Só `BdProrrogAta`**. | `exigirSessao` + lock, C02/R1 |
-| **L5 — Testes e deploy** | Casos: filtro, payload, CRUD, transições, congelamento de DIAS, fail-closed, XSS, expansão; **teste provando que BDLICITAÇÕES/saldos não mudam**. Atualizar `Agents.js`, memória, espelho. Push `@HEAD`, versão, deploy, smoke `/exec`. | `--canonico`, `--diag`, smoke 8/8 + D1; rollback = versão anterior |
+| **L5 — Testes e deploy** | Casos: filtro, payload, CRUD, transições, congelamento de DIAS, fail-closed, XSS, expansão; **teste provando que BDLICITAÇÕES/saldos não mudam**. Atualizar `../../Agents.js`, memória, espelho. Push `@HEAD`, versão, deploy, smoke `/exec`. | `--canonico`, `--diag`, smoke 8/8 + D1; rollback = versão anterior |
 
 **Critério de conclusão:** suíte verde, diagnóstico sem falha nova, smoke verde, nenhum guard removido.
 **Rollback por lote:** `git revert` (nunca `reset --hard`), backup datado e `versionNumber` anterior.
@@ -139,7 +139,7 @@ deste pedido.
 
 ## 7. Como retomar amanhã
 
-1. Ler este checkpoint, `AGENTS.md`, `Agents.js`, `sigasMemory.md`.
+1. Ler este checkpoint, `../../AGENTS.md`, `../../Agents.js`, `../../sigasMemory.md`.
 2. Responder as dúvidas da seção 6.
-3. Executar **L1** e, a cada lote, validar com `node --check`, `verificar-escopo-clasp.ps1`, `--canonico`, `--diag` e smoke.
+3. Executar **L1** e, a cada lote, validar com `node --check`, `../../verificar-escopo-clasp.ps1`, `--canonico`, `--diag` e smoke.
 4. Só promover ao deploy com autorização e gates verdes; manter Git, `@HEAD` e produção sincronizados (18/18 SHA-256).

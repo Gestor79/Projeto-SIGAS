@@ -16,7 +16,7 @@
 
 ## 2. O que foi entregue (Fase 3)
 
-Arquivo: `moduloLicitados.html`. Nenhuma lógica de negócio alterada — só
+Arquivo: `../../moduloLicitados.html`. Nenhuma lógica de negócio alterada — só
 orquestração de carga e invalidação.
 
 ### Núcleo do cache (logo após o boot, ~4092)
@@ -80,7 +80,7 @@ Recebimento e depois Usuários/Fornecedores, sempre com `--probe` antes.
 Ler este checkpoint + `CHECKPOINT_CONTINUIDADE_FASE2_2026-11-24.md` +
 `CHECKPOINT_CONTINUIDADE_SELECT2_2026-11-24.md` +
 `CHECKPOINT_CONTINUIDADE_FASE1_2026-11-23.md` +
-`CHECKPOINT_CONTINUIDADE_EXPANSAO_LIC_2026-11-19.md`, `AGENTS.md`, `Agents.js`,
-`sigasMemory.md`. Validar com `node smoke-p1-1\robo-smoke.mjs --suite --diag`
+`CHECKPOINT_CONTINUIDADE_EXPANSAO_LIC_2026-11-19.md`, `../../AGENTS.md`, `../../Agents.js`,
+`../../sigasMemory.md`. Validar com `node smoke-p1-1\robo-smoke.mjs --suite --diag`
 no `/dev` (token via `SIGAS_TOKEN`). Medir com `--probe` antes de cada mudança.
 Manter Git ↔ `@HEAD` 18/18. Promoção só com autorização.

@@ -8,11 +8,11 @@
 - `HEAD` no início deste checkpoint: `ebd1b84` (`docs: adicionar relatorios de problemas e plano controlado`).
 - Este checkpoint foi commitado em `8458c04` (`docs: registrar checkpoint de continuidade do P0-1`).
 - Existem alterações locais não commitadas nos arquivos:
-  - `uteis.js`
-  - `testeSistema.js`
-  - `moduloLicitados.html`
-  - `sigasMemory.md`
-  - `sigasMemory.js`
+  - `../../uteis.js`
+  - `../../testeSistema.js`
+  - `../../moduloLicitados.html`
+  - `../../sigasMemory.md`
+  - `../../sigasMemory.js`
 - Não foram feitos `clasp push`, versionamento Apps Script ou deploy após essas alterações.
 - O escopo local do clasp continua com 18 arquivos e a verificação de escopo passa.
 - Arquivos não rastreados de ferramentas/documentos permanecem fora deste checkpoint e não devem ser enviados automaticamente.
@@ -21,7 +21,7 @@
 
 ### P0-1 — cache por execução de `_ssSigas()`
 
-Implementação presente em `uteis.js`:
+Implementação presente em `../../uteis.js`:
 
 - reutiliza o objeto `Spreadsheet` quando o `SPREADSHEET_ID` é o mesmo;
 - abre outra planilha quando o ID muda;
@@ -30,7 +30,7 @@ Implementação presente em `uteis.js`:
 
 ### Regressão `CACHE-01`
 
-`testeSistema.js` está na versão **v1.20** e possui o caso `CACHE-01`, com três asserções para:
+`../../testeSistema.js` está na versão **v1.20** e possui o caso `CACHE-01`, com três asserções para:
 
 - abrir a planilha configurada;
 - reutilizar o mesmo handle na mesma execução;
@@ -40,7 +40,7 @@ O teste é compatível com o padrão Apps Script do projeto; o bloco inválido `
 
 ### Remoção das tentativas indevidas do P1-1
 
-As alterações experimentais em `mdlicitados.js` foram revertidas. Não reintroduzir neste ciclo:
+As alterações experimentais em `../../mdlicitados.js` foram revertidas. Não reintroduzir neste ciclo:
 
 - `lerRangeAba()`;
 - `lerColunaAba()`;
@@ -50,7 +50,7 @@ As alterações experimentais em `mdlicitados.js` foram revertidas. Não reintro
 
 ### Ajustes estruturais do modal
 
-Em `moduloLicitados.html`:
+Em `../../moduloLicitados.html`:
 
 - o `.form-actions` duplicado foi removido;
 - o `</div>` extra foi removido;
@@ -67,14 +67,14 @@ Não restaurar `#licItemFornecedor` apenas para silenciar o diagnóstico.
 
 ## Pendência de contrato
 
-`diagnosticos.js` ainda exige `#licItemFornecedor` em `ui_contratos`. Isso é uma divergência de contrato, não motivo para restaurar o campo removido.
+`../../diagnosticos.js` ainda exige `#licItemFornecedor` em `ui_contratos`. Isso é uma divergência de contrato, não motivo para restaurar o campo removido.
 
 Próximo ciclo autorizado:
 
 1. confirmar no código que nenhum fluxo válido depende desse ID;
-2. remover `#licItemFornecedor` de `ui_contratos` em `diagnosticos.js`;
+2. remover `#licItemFornecedor` de `ui_contratos` em `../../diagnosticos.js`;
 3. ajustar teste/contagem do contrato, se necessário;
-4. atualizar `Agents.js`, `sigasMemory.md` e `sigasMemory.js` no mesmo ciclo;
+4. atualizar `../../Agents.js`, `../../sigasMemory.md` e `../../sigasMemory.js` no mesmo ciclo;
 5. executar `diagnosticarSistema()` e confirmar `ui_contratos` sem falhas;
 6. validar visualmente o modal e o salvamento da ATA.
 
@@ -90,12 +90,12 @@ Próximo ciclo autorizado:
 
 ## Regras para o próximo agente
 
-- Começar lendo `Agents.js`, `sigasMemory.md`, este checkpoint e os relatórios V2.
+- Começar lendo `../../Agents.js`, `../../sigasMemory.md`, este checkpoint e os relatórios V2.
 - Analisar o estado antes de editar.
 - Não refazer P0-1 nem P1-1.
 - Não implementar P0-2, P0-3 ou qualquer P1 sem autorização separada.
 - Não restaurar `#licItemFornecedor`; atualizar o contrato em ciclo próprio.
-- Não tocar em `config.js`, regras de saldo, guards, C21, C48, C49, índices `COL_*` ou rota de foto.
+- Não tocar em `../../config.js`, regras de saldo, guards, C21, C48, C49, índices `COL_*` ou rota de foto.
 - Não fazer commit de código, `clasp push` ou deploy sem as validações reais obrigatórias.
 - Preservar alterações do proprietário e não usar `git reset --hard` ou `git checkout --`.
 
@@ -111,7 +111,7 @@ O P0-1 continua **PENDENTE** e o código atual **ainda não subiu** (`clasp push
 nem colagem manual). Portanto `/dev` também não reflete as alterações: a
 validação de interface só é possível depois do push.
 
-Antes do push, foi feita apenas a higiene local em `testeSistema.js`:
+Antes do push, foi feita apenas a higiene local em `../../testeSistema.js`:
 
 - `_executarComPlanilhaTemporaria()` chama `_esquecerSsSigas()` no `finally`;
 - `CACHE-01` prova a invalidação pelo cache vazio (id `''` + handle nulo) e o
@@ -127,7 +127,7 @@ Ordem aprovada para o restante do ciclo:
    total real de casos e asserções, substituindo as previsões;
 4. validação visual em `/dev`;
 5. somente então remover `#licItemFornecedor` de `ui_contratos`, subir
-   `diagnosticos.js` (v4.19), `Agents.js` e memória para **68/68 IDs
+   `../../diagnosticos.js` (v4.19), `../../Agents.js` e memória para **68/68 IDs
    presentes**;
 6. repetir testes, esperando **0 falhas** (a confirmar, não presumir);
 7. iniciar P0-2 apenas depois disso.
@@ -185,27 +185,27 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
 - **Restam apenas avisos de DADOS:** `infra_abas` (headers), `forn_integ` (3
   referências duplicadas), `proc_regras` (CANCELADO × empenho) e `fn_orfas`
   (`obterEmailSessao`, `testesFinalizar`). Nenhum é falha de código.
-- **P0-1: CONCLUÍDO.** Próximo item: **P0-2** (`_bootstrapApp()` em `config.js`
-  + 1 chamada em `menuPrincipal.html`), ainda não iniciado.
+- **P0-1: CONCLUÍDO.** Próximo item: **P0-2** (`_bootstrapApp()` em `../../config.js`
+  + 1 chamada em `../../menuPrincipal.html`), ainda não iniciado.
 
 ## P0-2 — bootstrap único (implementado em 09/11/2026, em validação)
 
-- **Commit exclusivo do P0-1:** `5d65260` (8 arquivos: `diagnosticos.js` v4.19,
-  `testeSistema.js` v1.20, `moduloLicitados.html`, `uteis.js`, `Agents.js`,
+- **Commit exclusivo do P0-1:** `5d65260` (8 arquivos: `../../diagnosticos.js` v4.19,
+  `../../testeSistema.js` v1.20, `../../moduloLicitados.html`, `../../uteis.js`, `../../Agents.js`,
   memória v13, espelho e este checkpoint). Nada do P0-2 entrou nele.
-- **`config.js`:** `_bootstrapApp(token)` devolve, numa única resposta,
+- **`../../config.js`:** `_bootstrapApp(token)` devolve, numa única resposta,
   `{ valida, sucesso, versao, usuario:{nome,email,permissao,foto} }`.
   Usa `validarTokenSessao` (1 leitura de SESSOES) + `_buscarUsuarioPorEmail`
   (C44, sem recursão). Sem token/expirado → `valida:false`; sessão válida sem
   usuário no LOGIN → `valida:true, sucesso:false` (mesmo efeito de antes).
-- **`menuPrincipal.html` v2.9:** o `DOMContentLoaded` troca
+- **`../../menuPrincipal.html` v2.9:** o `DOMContentLoaded` troca
   `obterConstanteGlobal` + `validarToken` + `obterDadosUsuarioFromToken` por uma
   única `._bootstrapApp(token)`. Preservados: `sigasSessaoExpirada`,
   `redirecionarComAviso('login','expired=1')`, remoção do token, card ADMIN,
   loader e a versão sem tags HTML.
-- **`diagnosticos.js` v4.20:** `_bootstrapApp` no grupo `core/auth` do contrato —
+- **`../../diagnosticos.js` v4.20:** `_bootstrapApp` no grupo `core/auth` do contrato —
   **93 funções públicas**.
-- **`testeSistema.js` v1.21:** 11 asserções novas no caso CONS-01 (fail-closed
+- **`../../testeSistema.js` v1.21:** 11 asserções novas no caso CONS-01 (fail-closed
   com token vazio/inexistente + caminho feliz com token real, permissão e
   versão idêntica a `obterConstanteGlobal()`); `cobre` inclui `_bootstrapApp`.
   Catálogo continua em 35 casos; **previsão 485 asserções** (474 + 11).
@@ -224,23 +224,23 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
 
 ## P0-2 — FECHADO (09/11/2026)
 
-- **`config.js`:** `_bootstrapApp(token)` devolve `{ valida, sucesso, versao, usuario:{nome,email,permissao,foto} }` numa única resposta. Usa `validarTokenSessao` + `_buscarUsuarioPorEmail` (C44, sem recursão).
-- **`menuPrincipal.html` v2.9:** uma única `._bootstrapApp(token)` substitui as 3 chamadas iniciais. Preservados: `sigasSessaoExpirada`, `redirecionarComAviso('login','expired=1')`, remoção do token, card ADMIN, loader, versão sem tags HTML.
-- **`diagnosticos.js` v4.20:** `_bootstrapApp` no grupo `core/auth` — contrato de **93 funções públicas**.
-- **`testeSistema.js` v1.21:** 11 asserções novas no `CONS-01`; cobertura segue 100%.
-- **Confirmado no navegador `/dev` (09/11/2026, após push 09:19):** execução do snippet no console do menu retornou `{frame: '(sem nome)', url: 'https://n-6trzge5yxen2nqt4kucghkqgjeqvmt5y37wyqbi-…ntent.com/userCodeAppPanel?createOAuthDialog=true', menu: true, bootstrap: true}`. Isso confirma: frame correto, menu carregado (`menu: true`), `menuPrincipal.html` servido com `_bootstrapApp` presente (`bootstrap: true`), sessão válida (menu não redirecionou para login). Token inválido anteriormente já foi rejeitado pelo fail-closed do `_bootstrapApp`.
+- **`../../config.js`:** `_bootstrapApp(token)` devolve `{ valida, sucesso, versao, usuario:{nome,email,permissao,foto} }` numa única resposta. Usa `validarTokenSessao` + `_buscarUsuarioPorEmail` (C44, sem recursão).
+- **`../../menuPrincipal.html` v2.9:** uma única `._bootstrapApp(token)` substitui as 3 chamadas iniciais. Preservados: `sigasSessaoExpirada`, `redirecionarComAviso('login','expired=1')`, remoção do token, card ADMIN, loader, versão sem tags HTML.
+- **`../../diagnosticos.js` v4.20:** `_bootstrapApp` no grupo `core/auth` — contrato de **93 funções públicas**.
+- **`../../testeSistema.js` v1.21:** 11 asserções novas no `CONS-01`; cobertura segue 100%.
+- **Confirmado no navegador `/dev` (09/11/2026, após push 09:19):** execução do snippet no console do menu retornou `{frame: '(sem nome)', url: 'https://n-6trzge5yxen2nqt4kucghkqgjeqvmt5y37wyqbi-…ntent.com/userCodeAppPanel?createOAuthDialog=true', menu: true, bootstrap: true}`. Isso confirma: frame correto, menu carregado (`menu: true`), `../../menuPrincipal.html` servido com `_bootstrapApp` presente (`bootstrap: true`), sessão válida (menu não redirecionou para login). Token inválido anteriormente já foi rejeitado pelo fail-closed do `_bootstrapApp`.
 - **Git:** P0-1 no commit `5d65260`; P0-2 nos commits `dedeaf5` (fix 92→93) e `6698d68` (bootstrap).
 - **Pendente:** deploy de produção para promover o HEAD atual para `@550` (o usuário informa que o deployment real já é `@550`; promover quando autorizado).
 - **Observação (fora do escopo do P0-2):** o watchdog ainda faz uma segunda validação de sessão no load (`validarToken(t0)`, linha ~947) e o avatar consulta a foto 1s depois. Candidato natural a P0-3/P0-5.
 
 ### Passo 6 aplicado — contrato `ui_contratos` (09/11/2026)
 
-- `diagnosticos.js` **v4.19**: removido `'licItemFornecedor'` de
+- `../../diagnosticos.js` **v4.19**: removido `'licItemFornecedor'` de
   `_dgContratoUi()` (moduloLicitados). Contrato em **68/68 IDs**; 25 testes
   inalterados.
-- `Agents.js`: linha `DIAGNOSTICOS.GS` para v4.19 e nota da decisão funcional
+- `../../Agents.js`: linha `DIAGNOSTICOS.GS` para v4.19 e nota da decisão funcional
   (fornecedor do item vem do workspace por `confirmarAtaFront`).
-- `sigasMemory.md` v13 e espelho regenerado.
+- `../../sigasMemory.md` v13 e espelho regenerado.
 - **Confirmado no editor (08:06):** banner **v4.19**, **21 ok / 4 avisos /
   0 falhas**. Os 4 avisos restantes são de DADOS (`infra_abas`, `forn_integ`,
   `proc_regras`, `fn_orfas`), não falhas.
@@ -252,8 +252,8 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
 
 ## Atualização final — 09/11/2026
 
-- **P0-2 fechado e validado:** `_bootstrapApp(token)` em `config.js`, uma chamada
-  no `menuPrincipal.html` v2.9, contrato v4.20 com 93 funções e CONS-01 cobrindo
+- **P0-2 fechado e validado:** `_bootstrapApp(token)` em `../../config.js`, uma chamada
+  no `../../menuPrincipal.html` v2.9, contrato v4.20 com 93 funções e CONS-01 cobrindo
   fail-closed/caminho feliz.
 - **Suíte v1.21:** 485/485, 35 casos, 0 falhas, 323,10s; cobertura 93/93.
 - **Diagnóstico v4.20:** 20 ok / 5 avisos / 0 falhas. Os avisos são de dados ou
@@ -261,7 +261,7 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
 - **Validação `/dev`:** no frame `userCodeAppPanel`, o menu retornou
   `menu: true` e `bootstrap: true`; o teste com token inválido foi rejeitado.
 - **Estado Git:** HEAD `69e09f6`; o último commit normalizou o cabeçalho de
-  `config.js` e sincronizou o espelho v15. O HEAD ainda não foi publicado em
+  `../../config.js` e sincronizou o espelho v15. O HEAD ainda não foi publicado em
   produção; o deployment existente é `@550`.
 - **Próximo lote:** P0-3, mas a proposta antiga de paralelizar as três chamadas
   iniciais precisa ser reavaliada porque o P0-2 já as fundiu. O foco restante é
@@ -275,7 +275,7 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
 - **P0-2:** fechado e validado anteriormente: `_bootstrapApp(token)` no menu;
   suíte v1.21 `485/485`, 35 casos, 0 falhas; diagnóstico v4.20 sem falhas;
   navegador confirmou `menu: true` e `bootstrap: true` no frame interno.
-- **P0-3 — código:** corrigido em `menuPrincipal.html`. O watchdog inicia com
+- **P0-3 — código:** corrigido em `../../menuPrincipal.html`. O watchdog inicia com
   `{timeoutMin: 20, avisoSeg: 20}`; `obterParametrosSessao()` valida
   `timeoutMin > 0`, `avisoSeg >= 0` e `avisoSeg < timeoutMin * 60`; há
   `withFailureHandler` e `catch`, ambos com fallback 20/20. A validação inicial
@@ -309,19 +309,19 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
   sido enviado**. O último `clasp push` era o do P0-2, então o `/dev` rodava o
   snapshot antigo (`timeoutMin: 15` inicial + `validarToken(t0)` presente).
   Todo probe anterior mediu código antigo.
-- **Diagnóstico local (Fase 0, sem editar):** `verificar-escopo-clasp.ps1` → 18
+- **Diagnóstico local (Fase 0, sem editar):** `../../verificar-escopo-clasp.ps1` → 18
   arquivos; `git diff --check` limpo; os 2 blocos `<script>` do
-  `menuPrincipal.html` parseiam; nenhum resíduo de `var t0 = tok()` /
-  `validarToken(t0)`; `gerar-espelho-memoria.ps1` regenerou o espelho idêntico
-  (1434 linhas); `obterParametrosSessao()` (`uteis.js:183`) retorna
-  `{timeoutMin:20, avisoSeg:20, validadeHoras:24}` (`config.js:262-264`),
+  `../../menuPrincipal.html` parseiam; nenhum resíduo de `var t0 = tok()` /
+  `validarToken(t0)`; `../../gerar-espelho-memoria.ps1` regenerou o espelho idêntico
+  (1434 linhas); `obterParametrosSessao()` (`../../uteis.js:183`) retorna
+  `{timeoutMin:20, avisoSeg:20, validadeHoras:24}` (`../../config.js:262-264`),
   idêntico ao fallback do cliente — nenhum ramo altera a temporização.
 - **Sobre o `TypeError: window.__sigasWd indefinido`:** o console agrega os logs
   dos frames filhos, mas a expressão roda no contexto selecionado. Em `top`
   (`script.google.com/macros/...`) ou na página de login (sem watchdog)
   `__sigasWd` não existe. O probe deve se identificar antes de medir.
-- **Executado:** `git commit 369c8ce` (5 arquivos: `menuPrincipal.html`,
-  `Agents.js` v5.40, `sigasMemory.md`/`.js` v22, este checkpoint) e
+- **Executado:** `git commit 369c8ce` (5 arquivos: `../../menuPrincipal.html`,
+  `../../Agents.js` v5.40, `../../sigasMemory.md`/`.js` v22, este checkpoint) e
   **`clasp push --force` às 07:13 — 18 arquivos, sem deploy.** Produção segue
   em `@550`.
 - **Próximo passo (obrigatório para fechar P0-3):** no `/dev`, recarregar com
@@ -331,15 +331,15 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
   `params servidor: {"timeoutMin":20,"avisoSeg":20,"validadeHoras":24}`. Depois:
   token inválido → fail-closed; e, opcionalmente, o consumidor ao vivo do
   intervalo. **Sem essa evidência o P0-3 continua PENDENTE.**
-- **Fora do escopo, registrado:** `moduloLicitados.html:3616`,
-  `moduloUsuarios.html:1943` e `moduloFornecedores.html:807` ainda nascem com
+- **Fora do escopo, registrado:** `../../moduloLicitados.html:3616`,
+  `../../moduloUsuarios.html:1943` e `../../moduloFornecedores.html:807` ainda nascem com
   `timeoutMin: 15` — mesma classe do problema, lote próprio.
 - **Limpeza OBRIGATÓRIA no fechamento do P0-3 (junto com a evidência do probe):**
-  ~~a linha da tabela **P0-3** em `sigasMemory.md:251` (e o espelho
-  `sigasMemory.js:265`, gerado do .md) ainda diz *"não commitado, enviado ou
+  ~~a linha da tabela **P0-3** em `../../sigasMemory.md:251` (e o espelho
+  `../../sigasMemory.js:265`, gerado do .md) ainda diz *"não commitado, enviado ou
   deployado"*~~ → **FEITO em 10/11/2026:** linha da tabela, item **3** do
   "PLANO DE AÇÃO" e cabeçalho (v23/HEAD) atualizados no commit de fechamento.
-  As entradas datadas de histórico (`Agents.js:963,969` e "Registro do estado
+  As entradas datadas de histórico (`../../Agents.js:963,969` e "Registro do estado
   atual — 09/11/2026") **não foram reescritas** — são verdadeiras para a data
   em que foram escritas.
 
@@ -372,11 +372,11 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
   P0-1 (08:02) e o do P0-2 (08:36) — por isso não tinha `_bootstrapApp`.
 - **Contratos:** nenhuma função pública nova → suíte v1.21 (485/485) e
   `diagnosticarSistema()` v4.20 seguem válidos sem nova execução.
-- **Limpeza aplicada:** linha da tabela **P0-3** em `sigasMemory.md` (o "não
+- **Limpeza aplicada:** linha da tabela **P0-3** em `../../sigasMemory.md` (o "não
   commitado, enviado ou deployado"), item **3** do PLANO DE AÇÃO, cabeçalho
-  (memória **v23**) e `Agents.js` **v5.41**. Entradas datadas de histórico
+  (memória **v23**) e `../../Agents.js` **v5.41**. Entradas datadas de histórico
   preservadas como estão.
-- **Escopo:** `menuPrincipal.html` + documentação. `node --check`,
+- **Escopo:** `../../menuPrincipal.html` + documentação. `node --check`,
   `git diff --check` e escopo clasp **18/18** OK. Espelho regenerado pelo
   script (nunca editado à mão).
 - **Próximo lote seguro:** **P0-4** (lazy load de jQuery/Select2/jsPDF/
@@ -440,17 +440,17 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
 - **Preparação local verificada (11/11/2026):**
   `git status --short` → só arquivos **não rastreados** (nenhuma alteração
   rastreada pendente); `git diff --check` limpo; `node --check` OK em
-  `config.js`, `diagnosticos.js`, `testeSistema.js`, `uteis.js` (e em
-  `Agents.js` + `sigasMemory.js`); escopo clasp **18/18**; commit de código
-  `bebb441` toca **exatamente** os 5 HTMLs do P0-4 (`index.html`,
-  `menuPrincipal.html`, `moduloFornecedores.html`, `moduloLicitados.html`,
-  `moduloUsuarios.html`) — nenhum outro arquivo.
+  `../../config.js`, `../../diagnosticos.js`, `../../testeSistema.js`, `../../uteis.js` (e em
+  `../../Agents.js` + `../../sigasMemory.js`); escopo clasp **18/18**; commit de código
+  `bebb441` toca **exatamente** os 5 HTMLs do P0-4 (`../../index.html`,
+  `../../menuPrincipal.html`, `../../moduloFornecedores.html`, `../../moduloLicitados.html`,
+  `../../moduloUsuarios.html`) — nenhum outro arquivo.
 - **Estado do servidor (HEAD, via `clasp pull`):** `window.sigasLazy` em
   `moduloLicitados:2542`, `moduloUsuarios:1391`, `moduloFornecedores:479`;
   `media="print" onload` nos 5 HTMLs; **zero** `<script src="https://…">`
   estático nos 5 HTMLs (todos as CDNs são dinâmicas); chamadas
   `sigasLazy.libPdf()` = **4** (Licitados) + **2** (Usuários) + **1**
-  (Fornecedores) = **7 botões de PDF**; `Agents.js` **v5.42** com a tabela da
+  (Fornecedores) = **7 botões de PDF**; `../../Agents.js` **v5.42** com a tabela da
   memória coerente em **v24**.
 - **Trampa do probe (registrada):** `Invoke-WebRequest` nas URLs `/exec`
   devolve a **página de login do Google** (945 KB, `accounts.google.com`) —
@@ -472,7 +472,7 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
 - **Contratos:** sem função pública nova → suíte v1.21 (485/485) e
   `diagnosticarSistema()` v4.20 seguem válidos sem nova execução.
 - **Estado da documentação:** memória **v25** (P0-4 FECHADO na tabela, no
-  plano e no cabeçalho) e `Agents.js` **v5.43** (versão do documento, tabela
+  plano e no cabeçalho) e `../../Agents.js` **v5.43** (versão do documento, tabela
   de arquivos com a nota do P0-4 em cada HTML, histórico e próximo lote).
 - **Promoção para a produção (11/11/2026):** o deployment de produção
   `AKfycbwgfTogb7m-...` (o mesmo da `@553 - Teste4.1` — **mesma URL `/exec`**,
@@ -487,7 +487,7 @@ esses 469/469 são o **baseline real pré-P0-1**, não a validação da v1.20.
   src="https://…">` estático, `sigasLazy.libPdf()` = 4+2+1 = **7 botões**.
   **O código promovido é byte-a-byte o validado no navegador** — entre as
   versões 556 (validada) e 557 só mudou a documentação.
-- **Próximo passo:** o **P0-5** (cache de validação de sessão, `uteis.js`) foi
+- **Próximo passo:** o **P0-5** (cache de validação de sessão, `../../uteis.js`) foi
   registrado como **ciclo separado**, a ser desenvolvido **apenas em `/dev`**
   até ter validação real própria, com as restrições definidas pelo
   proprietário (chave por token · só validações positivas · email/status/

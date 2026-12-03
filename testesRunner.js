@@ -28,7 +28,7 @@
  *        C04 acusava leit_guard e a tela abria vazia.
  *        Coberto pelo caso RUN-01 de testeSistema.js v1.18.
  *
- * Origem: PROMPT_AMBIENTE_TESTES.md (§2 runner, §4 abas de histórico,
+ * Origem: documentacao/prompts/PROMPT_AMBIENTE_TESTES.md (§2 runner, §4 abas de histórico,
  * §5 testes de navegador, §6 tela, §7 integração) — Fase 2 aprovada.
  * A Fase 1 (testeSistema.js) mantém CATÁLOGO, MAPA DE ERROS e COBERTURA;
  * este arquivo só acrescenta o runner que executa o MESMO catálogo uma

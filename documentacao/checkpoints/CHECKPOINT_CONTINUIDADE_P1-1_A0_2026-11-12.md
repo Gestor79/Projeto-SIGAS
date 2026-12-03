@@ -10,8 +10,8 @@
 > corrigido) e V8 (transitório); **15:45: 8/8 PASSOU**. **Pendente:** `clasp
 > push` do `@HEAD` da **v1.29** — **NÃO autorizado ainda** (Git local já tem
 > a v1.29); depois: suíte no editor (esperado **40 casos · 684/684**) → robô
-> `--suite` → registro final/fecho do A1. Fonte de verdade: `Agents.js`
-> v5.55 · `sigasMemory.md` (espelho regenerado) · `config.js` v1.14.
+> `--suite` → registro final/fecho do A1. Fonte de verdade: `../../Agents.js`
+> v5.55 · `../../sigasMemory.md` (espelho regenerado) · `../../config.js` v1.14.
 > Histórico do A0 preservado nas seções abaixo.
 
 ---
@@ -31,7 +31,7 @@ aparecer.
 testarSistemaCompleto()          # no editor do Apps Script — FEITO (10:52:07→10:57:35)
 
 # (2) robô — 1ª execução COMPLETA do V1–V8 feita (credencial válida do SIGAS)
-#     Relatório em smoke-p1-1/relatorios/<timestamp>/
+#     Relatório em ../../smoke-p1-1/relatorios/<timestamp>/
 node smoke-p1-1\robo-smoke.mjs   # FEITO (13/11/2026)
 ```
 
@@ -50,13 +50,13 @@ node smoke-p1-1\robo-smoke.mjs   # FEITO (13/11/2026)
 
 | Item | Definição (aprovada pelo proprietário) |
 |---|---|
-| Alvo | `listarRegistrosLicitados` (`mdlicitados.js`) — 3 leituras, **286.443 células** hoje |
+| Alvo | `listarRegistrosLicitados` (`../../mdlicitados.js`) — 3 leituras, **286.443 células** hoje |
 | BDPROCESSOS | `getRange(2, 1, ultima-1, 4)` com `largura = Math.max(COL_PA_CODLIC, COL_PA_CODUNICO, COL_PA_CCUSTO) + 1` → 3991×4 = **15.964** (−93,2 %) |
 | BDLICITAÇÕES | `getRange(2, 1, ultima-1, COL_LIC_CLASSIFICACAO + 1)` → 400×12 = **~4.800** |
 | BDCAD-REC | usa 14/14 colunas → **manter `getDataRange()`** |
 | Resultado | 286.443 → **63.338 células (−77,9 %)**, **mesmas 3 chamadas** |
 | Guardas | `ultima < 2` (aba vazia) e `sh.getMaxColumns() < largura` (fallback para `getDataRange()`) |
-| **Proibido** | reindexar `d[i][COL_*]`, A5, paginação, alteração de payload, `config.js` |
+| **Proibido** | reindexar `d[i][COL_*]`, A5, paginação, alteração de payload, `../../config.js` |
 | Ganho por tela | Recebidos **329.017 → 102.871 (−68,7 %)** · Recebimento 470.938 → 319.280 (−32,2 %) · filtro com data 286.443 → 63.338 (−77,9 %) |
 | Prova | `LEIT-01` estendido (largura da faixa ≤4 e ≤12 lida do **fonte real**; equivalência campo a campo) + **probe de tempo** (linha de base já colhida) + **robô** (relatórios antes/depois) |
 
@@ -68,7 +68,7 @@ node smoke-p1-1\robo-smoke.mjs   # FEITO (13/11/2026)
   (3991×59) para devolver ~2.798 linhas úteis (1.193 são ignoradas por não
   terem Nº de OF).
 - **Paginação (A/B/C)** e **limite de LOGS (C28)** fora do ciclo.
-- **Constantes órfãs do `config.js`** registradas como **C50** (dívida técnica),
+- **Constantes órfãs do `../../config.js`** registradas como **C50** (dívida técnica),
   **não** removidas neste ciclo.
 - **Volumes estimados ainda por confirmar:** BDLICITAÇÕES (~400 linhas) — as % de
   redução não dependem disso (são razão de colunas).
@@ -79,22 +79,22 @@ node smoke-p1-1\robo-smoke.mjs   # FEITO (13/11/2026)
 
 | Item | Valor |
 |---|---|
-| HEAD | `4be9ea3` — `docs: registrar as constantes órfãs do config.js como dívida técnica (C50)` |
+| HEAD | `4be9ea3` — `docs: registrar as constantes órfãs do ../../config.js como dívida técnica (C50)` |
 | Commits do ciclo | `4be9ea3` (docs C50) · `d778c67` (checkpoint) · `9e0209e` (**A0 — código**) · `c22fd7b` (diagnóstico) |
 | Base | `93b5e1d` — `docs: fechar smoke e preparar ciclo P1-1` (estado recebido) |
 | Branch | `main` (ahead 55 de `origin/main`) |
-| Árvore | **limpa** — só os 10 itens **não rastreados** pré-existentes (`.opencode/`, `PROMPT_*.md`, `Documentação_consulta_*.txt`, `Skill1.0/…`, `extract.ps1`, `fix_dup.ps1`, `test-gateway.mjs`), **intactos** |
-| Arquivos tocados pelo A0 | `mdlicitados.js`, `testeSistema.js`, `Agents.js`, `sigasMemory.md`, `sigasMemory.js` (5) |
+| Árvore | **limpa** na época — só 10 itens **não rastreados** pré-existentes, **intactos**. Em 03/12/2026 esses itens foram reorganizados para `../prompts/`, `../consultas/` e `../../scripts/legado/`; ver `../LEIA-ME.md` |
+| Arquivos tocados pelo A0 | `../../mdlicitados.js`, `../../testeSistema.js`, `../../Agents.js`, `../../sigasMemory.md`, `../../sigasMemory.js` (5) |
 | Push | ✅ **`clasp push --force` — 18 arquivos em 12/11/2026 08:31:05** (só `@HEAD`; a árvore local não foi tocada na verificação) |
 | Deploy de produção | ❌ **NENHUM.** `clasp push` não versiona nem implanta; a lista de versões continua terminando em 559 |
 | Produção | ✅ **inalterada em `@559`** (`AKfycbwgfTogb7m-…`) |
-| Backup | `backup/SIGAS_2026-11-12_P1-1_A0/` (mdlicitados.js, testeSistema.js, Agents.js, sigasMemory.md, sigasMemory.js) — gitignored, datado, nunca sobrescrito |
+| Backup | `../../backup/SIGAS_2026-11-12_P1-1_A0/` (../../mdlicitados.js, ../../testeSistema.js, ../../Agents.js, ../../sigasMemory.md, ../../sigasMemory.js) — gitignored, datado, nunca sobrescrito |
 
 ---
 
 ## 2. O que foi feito (A0)
 
-**Remoção de código morto** em `mdlicitados.js` (`listarRegistrosLicitados`):
+**Remoção de código morto** em `../../mdlicitados.js` (`listarRegistrosLicitados`):
 54 linhas — paginação `parametros.pagina`, cache `_obterDoCacheLeitura`,
 `var d` duplicados, `return []` órfão e 2 `Logger.log` com mojibake.
 
@@ -102,14 +102,14 @@ O guard `if (!sh)` ficou **único e correto**, com o log
 `'❌ ERRO: Aba "…" não encontrada!'` preservado **byte a byte** e `return []`
 (fail-closed) na indentação certa.
 
-**Teste de regressão (R14):** `testeSistema.js` **v1.25**, caso **`LEIT-01`**
+**Teste de regressão (R14):** `../../testeSistema.js` **v1.25**, caso **`LEIT-01`**
 (módulo `LEITURA_COLUNAS_P1_1`, 20 asserções):
 1. **estático** — nenhum identificador inexistente no corpo da função;
 2. **estático** — guard `exigirLeitura(token)` (C04) e expressões `COL_REC_*` (R7) preservados;
 3. **funcional** — fail-closed sem sessão e payload com as **17 chaves na ordem exata**.
 
 Catálogo **38 → 39 casos**; contrato de públicas segue **103** (cobertura 103/103).
-`config.js` **não** foi tocado; `diagnosticos.js` **não** foi tocado; **nenhum HTML** foi tocado.
+`../../config.js` **não** foi tocado; `../../diagnosticos.js` **não** foi tocado; **nenhum HTML** foi tocado.
 
 ---
 
@@ -139,8 +139,8 @@ o `ReferenceError` em erro **ativo**, e o `catch` engole → `[]` em silêncio
 | E5 | `node --check` nos JS | ✅ **9/9** |
 | E6 | `node --check` nos blocos `<script>` dos 7 HTMLs | ✅ **20/20** |
 | E7 | `git diff --check` | ✅ limpo |
-| E8 | `verificar-escopo-clasp.ps1` | ✅ **18/18** |
-| E9 | Espelho da memória (`gerar-espelho-memoria.ps1`) | ✅ **2114 linhas, 0 diferenças** vs. `sigasMemory.md` |
+| E8 | `../../verificar-escopo-clasp.ps1` | ✅ **18/18** |
+| E9 | Espelho da memória (`../../gerar-espelho-memoria.ps1`) | ✅ **2114 linhas, 0 diferenças** vs. `../../sigasMemory.md` |
 | E10 | Baseline de leituras re-medido após o A0 | ✅ **inalterado** (3 chamadas · 121.726 células · payload ~1,3 MB) |
 
 Harnesss (fora do repositório, em `%TEMP%\opencode\`, **não entram no Git nem no push**):
@@ -155,12 +155,12 @@ Harnesss (fora do repositório, em `%TEMP%\opencode\`, **não entram no Git nem 
 | Item | Resultado |
 |---|---|
 | `clasp push --force` | ✅ **18 arquivos** em 08:31:05 |
-| Escopo do push | ✅ exatamente os 18 arquivos do contrato (`verificar-escopo-clasp.ps1`: 18/18 antes do push) |
+| Escopo do push | ✅ exatamente os 18 arquivos do contrato (`../../verificar-escopo-clasp.ps1`: 18/18 antes do push) |
 | Deploy de produção | ❌ **NENHUM** — `clasp push` não versiona nem implanta |
 | Produção | ✅ **inalterada em `@559`** (`AKfycbwgfTogb7m-eCGIJ4VSZtm9E3btdOWkeZcKIMDRJaZVtEzFvrfs9RC2E7HHvCpurHJ-OA`, descrição *"P0-5 + P0-6 fechados (docs do fechamento)"*) — continua sendo a última versão (a lista de versões vai até 559; **nenhuma 560 foi criada**) |
 | `@HEAD` | ✅ deployment `AKfycbygVz44T4n_n189_LnmJa_qDeu8rMnf0SVoJ5mzSOYQ` — recebe o código novo (é o `/dev`) |
 | Verificação do servidor | ✅ `clasp pull` numa pasta **temporária** (a árvore de trabalho não foi tocada) → **SHA-256 18/18 idênticos** ao HEAD local |
-| Conteúdo remoto conferido | ✅ `mdlicitados.js` remoto **sem** `parametros.pagina`, **sem** `_obterDoCacheLeitura`, **sem** `ITEMS_POR_PAGINA`; **com** `exigirLeitura(token)` e as 17 chaves do payload · `testeSistema.js` remoto com `TESTES_VERSAO = 'v1.25'`, caso `LEIT-01` e `testarLeituraPorColunasP11` · `config.js` remoto **mantém** as 3 constantes órfãs (decisão C50) |
+| Conteúdo remoto conferido | ✅ `../../mdlicitados.js` remoto **sem** `parametros.pagina`, **sem** `_obterDoCacheLeitura`, **sem** `ITEMS_POR_PAGINA`; **com** `exigirLeitura(token)` e as 17 chaves do payload · `../../testeSistema.js` remoto com `TESTES_VERSAO = 'v1.25'`, caso `LEIT-01` e `testarLeituraPorColunasP11` · `../../config.js` remoto **mantém** as 3 constantes órfãs (decisão C50) |
 | Estado do Git | `4be9ea3` (docs C50) · `d778c67` (checkpoint) · `9e0209e` (A0) · `c22fd7b` (diagnóstico) — árvore limpa, só os 10 não rastreados pré-existentes |
 
 ---
@@ -331,17 +331,17 @@ Como consequência o baseline real é **pior** do que projetei e o **ganho do A1
 
 ### 7.7 Robô Smoke P1-1 — **CRIADO E EXECUTADO** (13/11/2026)
 
-**Onde:** `smoke-p1-1/` — **local, não rastreado, fora do escopo do clasp**
-(`verificar-escopo-clasp.ps1` segue **18/18**). `robo-smoke.mjs` + `LEIA-ME.md`.
+**Onde:** `../../smoke-p1-1/` — **local, não rastreado, fora do escopo do clasp**
+(`../../verificar-escopo-clasp.ps1` segue **18/18**). `robo-smoke.mjs` + `LEIA-ME.md`.
 
 **Execução completa (13/11/2026):** robô rodou com credencial válida do SIGAS,
 login automatizado funcionou, sessão Google persistida no perfil `.perfil`.
-Relatório arquivado em `smoke-p1-1/relatorios/2026-11-13T12-43-26/`
+Relatório arquivado em `../../smoke-p1-1/relatorios/2026-11-13T12-43-26/`
 (`relatorio.json`, `relatorio.md`, `evidencias/V1..V8.png`, `pdfs/`).
 
 **Robô `--suite` (suíte completa pelo runner Fase 2):** executado com sucesso
 — **39 casos · 666 asserções · 666 OK · 0 falhas** (relatório em
-`smoke-p1-1/relatorios/2026-11-13T12-33-22/`).
+`../../smoke-p1-1/relatorios/2026-11-13T12-33-22/`).
 
 O robô serve para a comparação **antes/depois** do A1 (mesmo robô, mesmo
 perfil, mesma URL do /dev).
@@ -354,7 +354,7 @@ perfil, mesma URL do /dev).
 | Código do A0 | ✅ **validado** (equivalência HEAD × corrigido byte a byte; diagnóstico 24/4/0; código morto removido sem regressão) |
 | Caso `LEIT-01` | ✅ **20/20, 0 falhas** (v1.27 com probe de tempo) |
 | `/dev` V1–V8 | ✅ **PASSARAM todos** (execução manual, 12/11) + robô Smoke P1-1 criado e executado (suíte `--suite`: 39 casos · 666/666) |
-| **Robô Smoke P1-1** | ✅ **criado e executado** — 1ª execução completa feita com credencial válida do SIGAS; relatório arquivado em `smoke-p1-1/relatorios/` |
+| **Robô Smoke P1-1** | ✅ **criado e executado** — 1ª execução completa feita com credencial válida do SIGAS; relatório arquivado em `../../smoke-p1-1/relatorios/` |
 | **A0** | ✅ **FECHADO** — suíte **666/666, 0 falhas** + diagnóstico v4.24 24 ok / 4 avisos / 0 falhas + robô executado |
 | **A1** | ✅ **LIBERADO** — condições do proprietário: preservar índices `d[i][COL_*]`, faixas iniciadas na coluna 1, largura por `Math.max(COL_*)`, **sem** A5, **sem** paginação, **sem** alteração de payload |
 
@@ -384,7 +384,7 @@ faixas iniciadas na coluna 1, **não** incluir A5, **não** incluir paginação,
 - **A1–A4** — aprovados **somente no modo conservador**: faixa a partir da
   **coluna 1**, largura por `Math.max(COL_*)`, expressões `d[i][COL_*]`
   **intactas**. Nenhuma função nova (`lerRangeAba` **não** será criada: o padrão
-  já existe em produção em `_mapaProcessosPorCodLic`, `mdlicitados.js:1674`).
+  já existe em produção em `_mapaProcessosPorCodLic`, `../../mdlicitados.js:1674`).
 - **Modo agressivo** (remapeamento de índices, ex. `d[i][0]` com posição
   calculada por `COL_* + 1`) — **NÃO aprovado**; fica como experimento posterior,
   em commit separado, **somente** com teste campo a campo e ganho comprovado.
@@ -394,22 +394,22 @@ faixas iniciadas na coluna 1, **não** incluir A5, **não** incluir paginação,
   **comportamento com e sem registros sem Nº OF**. Só implementar se o ganho real
   compensar o custo de múltiplas chamadas.
 - **Fora do ciclo:** paginação (A/B/C) e limite de LOGS (C28).
-- **Não alterar** `config.js` (as 3 constantes órfãs `ITEMS_POR_PAGINA`,
+- **Não alterar** `../../config.js` (as 3 constantes órfãs `ITEMS_POR_PAGINA`,
   `MAX_ITENS_POR_PAGINA`, `PAGINA_ATUAL_PARAMETRO` permanecem **inertes** até
-  um ciclo autorizado), `diagnosticos.js`, HTMLs nem payloads.
+  um ciclo autorizado), `../../diagnosticos.js`, HTMLs nem payloads.
 
 ---
 
 ## 9. Sequência do A1 — **@HEAD v1.28 · robô V1–V8 8/8 (15:45) · v1.29 commitada localmente (b3b8539), push NÃO autorizado**
 
 > **Status (13/11/2026, fim do dia): A1 validado no navegador (8/8); revalidação da suíte e push da v1.29 pendentes.**
-> Aplicado em `mdlicitados.js` (`listarRegistrosLicitados`): BDPROCESSOS
+> Aplicado em `../../mdlicitados.js` (`listarRegistrosLicitados`): BDPROCESSOS
 > `getRange(2, 1, ultimaProc - 1, larguraProc)` com largura
 > `Math.max(COL_PA_CODLIC, COL_PA_CODUNICO, COL_PA_CCUSTO) + 1`; BDLICITAÇÕES
 > `getRange(2, 1, ultimaLic - 1, larguraLic)` com largura
 > `COL_LIC_CLASSIFICACAO + 1`; guardas `ultima < 2` e `getMaxColumns() < largura`
 > (fallback `getDataRange()`); BDCAD-REC mantido; índices `d[i][COL_*]` intocados;
-> payload/assinatura/`config.js` inalterados. `testeSistema.js` **v1.28**: novo
+> payload/assinatura/`../../config.js` inalterados. `../../testeSistema.js` **v1.28**: novo
 > caso **LEIT-02**; **v1.29**: correção do seu único assert estático errado
 > (esperava o literal `BDCAD-REC`, inexistente no fonte — usa `ABA_BDCAD_REC`;
 > agora exige `ABA_BDCAD_REC` + `var d = sh.getDataRange().getValues()`).
@@ -443,7 +443,7 @@ faixas iniciadas na coluna 1, **não** incluir A5, **não** incluir paginação,
 > `SIGAS_Recebidos_20261113_1246.pdf` **9.307.325 bytes, assinatura `%PDF`** →
 > confirma que a falha das 15:32 era **transitória** (CDN/sandbox), sem
 > relação com o A1. Nenhuma alteração no app/produção por causa do robô.
-> **v1.29 commitada localmente** (commit `b3b8539`: testeSistema.js + docs;
+> **v1.29 commitada localmente** (commit `b3b8539`: ../../testeSistema.js + docs;
 > espelho regenerado) — **`clasp push` do `@HEAD` NÃO foi autorizado ainda**;
 > `git status` limpo (só não rastreados pré-existentes).
 > **Pendente para o fechamento do A1:** (1) autorização explícita para
@@ -451,7 +451,7 @@ faixas iniciadas na coluna 1, **não** incluir A5, **não** incluir paginação,
 > (2) suíte no editor → **40 casos · 684/684 esperados** (anotar probe
 > LEIT-01 para comparar com 8128 ms); (3) robô `--suite` (esperado 40 casos ·
 > 684/684) — o smoke V1–V8 já está verde (8/8); (4) registrar os números
-> finais (Agents.js/sigasMemory/checkpoint) + commit de fechamento do A1.
+> finais (../../Agents.js/sigasMemory/checkpoint) + commit de fechamento do A1.
 
 > **Decisão do proprietário (12/11/2026):** o A1 só é preparado/executado
 > **depois** de (1) a suíte v1.27 com **666/666 e 0 falhas** e (2) o checklist
@@ -462,7 +462,7 @@ faixas iniciadas na coluna 1, **não** incluir A5, **não** incluir paginação,
 > **Os números de redução de células são PROJEÇÃO DE LEITURA, não ganho de
 > tempo** — só passam a ser ganho depois de medidos em tempo real no editor.
 
-**Alvo:** `listarRegistrosLicitados` (`mdlicitados.js`) — 3 leituras /
+**Alvo:** `listarRegistrosLicitados` (`../../mdlicitados.js`) — 3 leituras /
 **286.443 células** hoje (BDCAD-REC 42.574 + BDPROCESSOS **235.469** +
 BDLICITAÇÕES ~8.400), das quais só **3** colunas do BDPROCESSOS e **2** da
 BDLICITAÇÕES são usadas.
@@ -540,13 +540,13 @@ medição específica → decisão sobre A5.
 - Harness local (Node/VM, código real): E1–E4, E10 → **todas verdes**.
 - `node --check` 9/9 JS + 20/20 `<script>` (E5, E6) → **verde**.
 - `git diff --check` (E7) → **limpo**.
-- `verificar-escopo-clasp.ps1` (E8) → **18/18**.
+- `../../verificar-escopo-clasp.ps1` (E8) → **18/18**.
 - Espelho da memória (E9) → **idêntico** (2141 linhas, 0 diferenças).
 - **`clasp push --force`** → **18 arquivos** em 12/11/2026 08:31:05; escopo 18/18
   conferido antes; **sem deploy**.
 - **`clasp pull` de verificação** numa pasta temporária → **SHA-256 18/18
-  idênticos** ao HEAD local; no remoto, `mdlicitados.js` **sem** o código morto
-  e **com** o guard + as 17 chaves; `testeSistema.js` com v1.25 + `LEIT-01`.
+  idênticos** ao HEAD local; no remoto, `../../mdlicitados.js` **sem** o código morto
+  e **com** o guard + as 17 chaves; `../../testeSistema.js` com v1.25 + `LEIT-01`.
 - **Não executado (exige o editor ou o navegador logado):**
   `testarSistemaCompleto()`, `diagnosticarSistema()`, validação no `/dev`,
   promoção de deploy.
@@ -574,7 +574,7 @@ medição específica → decisão sobre A5.
    8128 ms no v1.28; esperado ≈8,1 s) e `filtrarRegistrosLicitados` (≈6,9 s).
 3. Rodar `node smoke-p1-1\robo-smoke.mjs --suite` → esperado **40 casos ·
    684/684** (o smoke V1–V8 já está verde: 8/8).
-4. Eu registro os números finais nos docs (Agents.js, sigasMemory.md/espelho,
+4. Eu registro os números finais nos docs (../../Agents.js, ../../sigasMemory.md/espelho,
    este checkpoint §9) e faço o **commit de fechamento do A1**.
 
 **Rollback do A1 (se for preciso):** `git revert b3b8539` (v1.29) e/ou
@@ -584,8 +584,8 @@ backups (`%TEMP%\opencode\a1-push-backup\`, `%TEMP%\opencode\clasp-sync-check\`)
 Em produção, nada foi publicado.
 
 **Rollback do A0 (se for preciso):** `git revert 9e0209e` (ou
-`git checkout 93b5e1d -- mdlicitados.js testeSistema.js Agents.js sigasMemory.md
-sigasMemory.js`), seguido de **reenviar** ao `@HEAD` (`clasp push --force`) e
+`git checkout 93b5e1d -- ../../mdlicitados.js ../../testeSistema.js ../../Agents.js ../../sigasMemory.md
+../../sigasMemory.js`), seguido de **reenviar** ao `@HEAD` (`clasp push --force`) e
 reexecutar a suíte e o diagnóstico. Não usar `git reset --hard`; não apagar
 backups. Em produção, **nada foi publicado** — o rollback de produção continua
 sendo reverter o `versionNumber` de `@559` para `557`.

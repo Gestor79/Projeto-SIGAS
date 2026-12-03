@@ -8,7 +8,7 @@
 
 Nenhum agente deve implementar uma melhoria deste documento sem:
 
-1. ler `Agents.js` e `sigasMemory.md`;
+1. ler `../../Agents.js` e `../../sigasMemory.md`;
 2. verificar o estado atual do código;
 3. confirmar que o item ainda está pendente;
 4. declarar os arquivos que serão alterados;
@@ -36,7 +36,7 @@ As seguintes regras são invariáveis:
 - Nenhuma função de leitura pode devolver hash de senha.
 - `SPREADSHEET_ID` continua resolvido por Script Property/ambiente validado.
 - `SPREADSHEET_ID` pode ser trocado pela suíte C48 para uma cópia temporária.
-- `COL_*` e nomes das abas em `config.js` continuam sendo a única referência de posições.
+- `COL_*` e nomes das abas em `../../config.js` continuam sendo a única referência de posições.
 - Zeros à esquerda de códigos continuam significativos.
 - A régua de saldo continua usando `STATUS EMPENHO` e `_pendStatusSaldo()`.
 - `CANCELADO` e `SALDO CANCELADO` continuam protegidos pela trava de status.
@@ -48,15 +48,15 @@ As seguintes regras são invariáveis:
 
 ### Problema confirmado
 
-Em `uteis.js`, `_ssSigas()` limpa `_SIGAS_SS_CACHE` no início de toda chamada. O comentário diz que há cache por execução, mas a implementação reabre a planilha sempre.
+Em `../../uteis.js`, `_ssSigas()` limpa `_SIGAS_SS_CACHE` no início de toda chamada. O comentário diz que há cache por execução, mas a implementação reabre a planilha sempre.
 
 ### Arquivo autorizado
 
-- `uteis.js`
-- `testeSistema.js`, somente para teste de regressão se necessário
-- `sigasMemory.md` e `sigasMemory.js`, após a correção, conforme o protocolo do projeto
+- `../../uteis.js`
+- `../../testeSistema.js`, somente para teste de regressão se necessário
+- `../../sigasMemory.md` e `../../sigasMemory.js`, após a correção, conforme o protocolo do projeto
 
-Não alterar `config.js` neste lote.
+Não alterar `../../config.js` neste lote.
 
 ### Implementação obrigatória
 
@@ -103,14 +103,14 @@ Cada HTML faz chamadas separadas para versão, parâmetros, usuário, token e av
 
 ### Arquivos autorizados
 
-- novo helper em `uteis.js` ou `config.js`, preferencialmente `uteis.js` se usar sessão;
-- `index.html`;
-- `menuPrincipal.html`;
-- `moduloUsuarios.html`;
-- `moduloFornecedores.html`;
-- `moduloLicitados.html`;
-- `telaTestes.html`;
-- `config.js` somente se o novo endpoint exigir configuração;
+- novo helper em `../../uteis.js` ou `../../config.js`, preferencialmente `../../uteis.js` se usar sessão;
+- `../../index.html`;
+- `../../menuPrincipal.html`;
+- `../../moduloUsuarios.html`;
+- `../../moduloFornecedores.html`;
+- `../../moduloLicitados.html`;
+- `../../telaTestes.html`;
+- `../../config.js` somente se o novo endpoint exigir configuração;
 - testes e diagnósticos correspondentes.
 
 ### Contrato recomendado
@@ -173,10 +173,10 @@ Manter temporariamente o fluxo antigo atrás de uma flag local somente durante o
 
 ### Arquivos autorizados
 
-- `uteis.js`;
-- `config.js`, somente para constantes de TTL;
-- `testeSistema.js`;
-- `diagnosticos.js`, se for criado contrato de cache.
+- `../../uteis.js`;
+- `../../config.js`, somente para constantes de TTL;
+- `../../testeSistema.js`;
+- `../../diagnosticos.js`, se for criado contrato de cache.
 
 ### Implementação obrigatória
 
@@ -214,11 +214,11 @@ Listagens usam `getDataRange().getValues()` e carregam tabelas inteiras, especia
 
 ### Arquivos autorizados
 
-- `mdlicitados.js`;
-- `mdusuarios.js`;
-- `mdFornecedores.js`;
+- `../../mdlicitados.js`;
+- `../../mdusuarios.js`;
+- `../../mdFornecedores.js`;
 - HTML do módulo correspondente;
-- `config.js` somente se forem necessárias constantes de paginação;
+- `../../config.js` somente se forem necessárias constantes de paginação;
 - testes e diagnósticos.
 
 ### Ordem obrigatória
@@ -288,9 +288,9 @@ Retorno:
 
 ### Arquivos autorizados
 
-- `mdlicitados.js`;
-- `testeSistema.js`;
-- `diagnosticos.js` somente se o diagnóstico medir o contrato.
+- `../../mdlicitados.js`;
+- `../../testeSistema.js`;
+- `../../diagnosticos.js` somente se o diagnóstico medir o contrato.
 
 ### Algoritmo obrigatório
 
@@ -341,10 +341,10 @@ Retorno:
 
 ### Arquivos autorizados
 
-- `uteis.js`;
-- `mdusuarios.js` somente se o payload do usuário precisar mudar;
-- `moduloUsuarios.html`;
-- `menuPrincipal.html` e módulos que carregam avatar;
+- `../../uteis.js`;
+- `../../mdusuarios.js` somente se o payload do usuário precisar mudar;
+- `../../moduloUsuarios.html`;
+- `../../menuPrincipal.html` e módulos que carregam avatar;
 - testes de foto.
 
 ### Implementação obrigatória
@@ -419,7 +419,7 @@ Não iniciar antes de P0 e P1.
 
 - manter `doGet()` e C21;
 - não remover IDs contratados;
-- não dividir arquivos sem atualizar `diagnosticos.js`;
+- não dividir arquivos sem atualizar `../../diagnosticos.js`;
 - preservar funções chamadas por `google.script.run`;
 - migrar uma tela por vez;
 - manter fallback para navegação completa durante a transição;
@@ -438,11 +438,11 @@ Para cada lote:
 5. Rodar o teste específico.
 6. Rodar `testarSistemaCompleto()`.
 7. Rodar `diagnosticarSistema()`.
-8. Rodar `verificar-escopo-clasp.ps1`.
+8. Rodar `../../verificar-escopo-clasp.ps1`.
 9. Testar `/dev`.
 10. Comparar logs e tempos.
-11. Atualizar `sigasMemory.md`.
-12. Regenerar `sigasMemory.js`.
+11. Atualizar `../../sigasMemory.md`.
+12. Regenerar `../../sigasMemory.js`.
 13. Só então considerar deploy.
 
 Se qualquer diagnóstico obrigatório falhar, o lote não está concluído.
