@@ -24,7 +24,8 @@
 // - Novas variáveis `anvisaUltimoFiltro` / `anvisaBaseAtualizada` gravadas no
 //   sucesso de `consultarAnvisa()`.
 // - Validação: 6 blocos `<script>` OK, `git diff --check` limpo.
-// - **Pendente:** `clasp push` + novo deploy (versão 591) para subir ao ar.
+// - **✅ @591 (04/12):** `clasp push` 19 arquivos (08:12) + versão 591 +
+//   deployment promovido (mesma URL `/exec`). Rollback = versão 590.
 //
 // ## 🧪 04/12 — Suíte canônica via robô (em andamento)
 //
