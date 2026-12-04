@@ -9,15 +9,15 @@
   fresca em andamento em `smoke-p1-1/relatorios/suite-dev-2026-12-04b/`.
 - A auditoria de fontes de 04/12 encontrou 17 divergências; todas corrigidas e
   comitadas em `c5c6201`, com diretriz obrigatória de sincronização.
-- **Resultado final da suíte (04/12, `RUN-20261204-072059-1321`): 50 casos,
-  836/838 asserções, 1 falha — `ANVISA-01` 11/13.** As 2 asserções falhas eram
-  **obsoletas** (esperavam `ANVISA_COLS` e `anvisaFetchRetry_` inline nos corpos
-  das funções; a v3 os moveu para constante/helper global). Corrigidas em
-  `testeSistema.js` (`testarIntegracaoAnvisa`), validadas por harness local:
-  todos os tokens presentes. **`clasp push --force` de 19 arquivos feito em
-  04/12 07:46** (só `@HEAD`/`/dev`; produção **@589 intacta**). A 1ª reexecução
-  ainda falhou 11/13 porque o `/dev` servia o teste antigo de 02/12 — corrigido
-  pelo push. Nova reexecução em andamento.
+- **Suíte FINAL (04/12, `RUN-20261204-074711-8532`): ✅ 50 casos, 838/838
+  asserções, 0 falhas.** `ANVISA-01` **13/13**. As 2 falhas anteriores eram
+  asserções obsoletas (esperavam `ANVISA_COLS`/`anvisaFetchRetry_` inline;
+  a v3 os moveu para constante/helper global), corrigidas em
+  `testeSistema.js` e enviadas por `clasp push --force` (19 arquivos, 07:46).
+- **⚠️ Botão "Consulta Anvisa" ausente na PRODUÇÃO:** o print de 04/12 mostrou
+  a tela `@589` (27/11), sem o botão nem a consulta v3 — ambos foram adicionados
+  em 02/12 e enviados ao `@HEAD`/`/dev` via `clasp push`, mas **nunca promovidos**
+  a `versionNumber`. Deploy pendente — autorizado pelo proprietário em 04/12.
 
 ## 📁 03/12 — Reorganização do repositório (documentação, sem mudança de código)
 
