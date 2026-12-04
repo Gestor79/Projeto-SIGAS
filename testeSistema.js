@@ -395,15 +395,15 @@ function _imprimirRelatorioTestes(relatorio) {
 //      (falha conhecida que parou de falhar) | IGNORADO.
 //   3. Todo caso aponta um código do TESTES_MAPA_ERROS (causa → correção →
 //      arquivo); a falha imprime a orientação na hora.
-//   4. Cobertura das funções públicas (_dgContratoFuncoes, 93) é medida a cada
+//   4. Cobertura das funções públicas (_dgContratoFuncoes, 113) é medida a cada
 //      execução; TESTES_COBERTURA_FALTA_MAX trava contra REGRESSÃO (não pode
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
 var TESTES_VERSAO = 'v1.42';
 
-// Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 93 funções
-// públicas do contrato estão cobertas (v1.21; inclui 'testes', 'licitacoes' e
+// Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 113 funções
+// públicas do contrato estão cobertas (inclui 'testes', 'licitacoes', 'anvisa' e
 // '_bootstrapApp'). Se entrar função nova no contrato e ninguém cobrir, vira 1
 // → suíte vermelha de propósito (força o autor a escrever o teste antes do push).
 var TESTES_COBERTURA_FALTA_MAX = 0;

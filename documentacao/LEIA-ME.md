@@ -23,6 +23,26 @@ movidos com `git mv` (o Git registra como renomeação); os demais, com
 Números menores que aparecem no corpo histórico de `Agents.js` e
 `sigasMemory.md` são registros de ciclos passados, não valores correntes.
 
+## 📌 Regra de sincronização (04/12/2026 — obrigatória)
+
+Toda mudança de estado (item concluído, versão, contagem, deploy, próximo
+passo) vai no **mesmo commit** em: `Agents.js` (fonte de verdade),
+`sigasMemory.md` (memória canônica), `sigasMemory.js` (espelho — **regenerado**
+por `gerar-espelho-memoria.ps1`, nunca à mão), `README.md`, `AGENTS.md` e o
+checkpoint mais recente.
+
+**Antes de declarar algo como "pendente" ou "não implementado", confira o
+código real.** Texto histórico desatualizado não é fonte de verdade.
+Divergência entre fontes é **defeito de documentação**, não interpretação.
+
+Exemplo real corrigido em 04/12: `Agents.js:38-44` dizia que o pré-carregamento
+híbrido era "próximo ciclo, não implementado" (texto de 19/11), mas as Fases 3
+e 4 foram concluídas em 24/11 e estão no código das 3 telas. Conferir sempre
+`moduloLicitados.html`, `moduloUsuarios.html` e `moduloFornecedores.html`.
+
+Validação obrigatória: `node --check` + `git diff --check` +
+`verificar-escopo-clasp.ps1`.
+
 ## Estrutura final
 
 ```

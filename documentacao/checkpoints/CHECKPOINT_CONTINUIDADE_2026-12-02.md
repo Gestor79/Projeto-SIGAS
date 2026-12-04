@@ -1,7 +1,9 @@
 # CHECKPOINT CONTINUIDADE - 02/12/2026
 
 ## Deploy Status
-- ../../moduloLicitados.html ✅ Deployado (clasp push - 19 arquivos)
+- ../../moduloLicitados.html ✅ **clasp push** de 19 arquivos feito em 02/12
+  (`@HEAD`/`/dev` atualizados). ⚠️ **Não** houve promoção de `versionNumber`:
+  produção documentada em **@589**; não confundir `push` com `deploy`.
 - Git commit a26ca25: "ANVISA-01: restaurar background/border-radius do modal + manter ajustes width/razaoSocial/botao"
 - Git push origin main realizado
 
@@ -35,7 +37,7 @@ Conflito entre unslop + requisitos funcionaisRemoveu acidentalmente background/b
 ### 📁 Arquivos Modificados
 - ../../moduloLicitados.html (177 linhas alteradas)
 - ../../anvisa.js (já estava server-side)
-- ../../Agents.js (fonte de verdade v3 registrada)
+- ../../anvisa.js v3 (fonte de verdade registrada em Agents.js v5.59)
 
 ### 🎯 Próximos Passos
 1. Testar visual no navegador

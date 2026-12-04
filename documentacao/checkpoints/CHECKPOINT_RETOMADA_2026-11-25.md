@@ -25,7 +25,10 @@
 ## 1.1 Consulta Anvisa (27/11) — estado da implantação
 
 - **Implementada e publicada no `@HEAD`** (ainda sem deploy de produção).
-- 19º arquivo: `../../anvisa.js` v2 — servidor apenas valida `exigirLeitura(token)`,
+  ⚠️ **ATUALIZADO 02/12:** `anvisa.js` **v3** migrou a consulta para 100%
+  server-side (sem extensão); `clasp push` de 19 arquivos feito em 02/12.
+  Produção documentada em **@589** — não há registro de @590 até 04/12.
+- 19º arquivo: `../../anvisa.js` v2 **(superado pela v3 em 02/12)** — servidor apenas valida `exigirLeitura(token)`,
   normaliza os 6 filtros e devolve `preparacao`; credenciais no `PropertiesService`.
 - A API bloqueia `UrlFetchApp` (Cloudflare 403). A consulta roda no navegador
   via extensão local `C:\sigas-anvisa-bridge` (ID `adhakknnpiincklianjbcbhlohbebcpb`).
@@ -39,7 +42,8 @@
 - **Validação concluída (27/11 15:45)**: suíte `--suite --diag` = **51 casos,
   838/838 asserções, 0 falhas**; `ANVISA-01` **13/13**; D1 **25 ok / 3 avisos /
   0 falhas**. `@HEAD`/`/dev` sincronizado com 19 arquivos; `../../verificar-escopo-clasp.ps1` OK.
-- **Deploy de produção NÃO feito** — aguardando autorização do proprietário.
+- **Deploy de produção NÃO feito** — aguardando autorização do proprietário
+  (afirmação de 27/11; ver nota de 02/12 acima — `clasp push` ≠ `versionNumber`).
 
 ### 1.2 Retomada 28/11 — ampliar a busca (decisão do proprietário)
 
@@ -268,8 +272,9 @@ contra o código real:
    `../../sigasMemory.md` + `../../Agents.js` + o comparativo do projeto modelo.
 2. Confirmar `git status --short`, `git log -3 --oneline`, `clasp deployments`
    (produção **@589**, `@HEAD` alinhado).
-3. Próximo lote candidato: **P2** — apresentar plano antes de editar
-   (uma tela por vez, fallback de navegação, contratos atualizados e medição).
+3. ~~Próximo lote candidato: P2~~ — **SUPERADO em 27/11**: P2 encerrado por
+   decisão do proprietário; navegação completa atual é definitiva (ver
+   `../../sigasMemory.md:49-50,64-65`). Não persistir SPA/iframe.
 4. Validar com `node smoke-p1-1\robo-smoke.mjs --suite --diag` (token via
    `SIGAS_TOKEN`; token novo lido em `http://127.0.0.1:9222/json/list`).
 5. **Nunca** gravar dado sem simulação + autorização. Nunca deploy de produção

@@ -15,6 +15,16 @@
   vale com `anvisa.js`. `Agents.js` v5.59 também no rodapé/tabela. A suíte real
   é **v1.42 / 49 casos** e o contrato do diagnóstico tem **113 funções** —
   números menores no histórico abaixo são de ciclos anteriores, não valores atuais.
+- **Correção 04/12 — pré-carregamento híbrido:** o texto de 19/11 em `Agents.js`
+  dizia "próximo ciclo, não implementado", mas as Fases 3 e 4 foram **concluídas
+  em 24/11** (seções abaixo). Código conferido em `moduloLicitados.html`,
+  `moduloUsuarios.html` e `moduloFornecedores.html` — está implementado e no ar.
+- **📌 REGRA DE SINCRONIZAÇÃO (04/12, obrigatória):** toda mudança de estado
+  (concluído, versão, contagem, deploy, próximo passo) vai no MESMO commit em
+  `Agents.js`, `sigasMemory.md`, `sigasMemory.js` (regenerado pelo script
+  oficial), `README.md`, `AGENTS.md` e checkpoint recente. Antes de marcar algo
+  como "pendente", **conferir o código real** — texto histórico desatualizado
+  não é fonte de verdade. Divergência entre fontes = defeito de documentação.
 
 ### ✅ 02/12 — Consulta Anvisa migrada 100% para o servidor (sem extensão)
 
@@ -43,8 +53,9 @@ D1 **26 ok / 2 avisos / 0 falhas**; smoke `/exec` **9/9**.
 Projeto modelo CAF foi clonado em `modelSistemPerformance/` apenas para
 análise de performance — nada alterado. Comparativo em
 `C:\Users\S M S\AppData\Local\Temp\opencode\comparativo-performance-modelo-sigas.md`.
-Único lote de performance em aberto: **P2** (SPA parcial/divisão dos HTMLs).
-Auditoria de 27/11: verde — 823/823, D1 26/2/0, 18/18, 0 divergências remotas.
+~~Único lote de performance em aberto: P2~~ — **SUPERADO em 27/11**: P2
+encerrado por decisão do proprietário (ver linha 49 e 64). Não persistir SPA.
+Auditoria de 27/11: verde — 823/823, D1 26/2/0, **19/19** (anvisa.js), 0 divergências remotas.
 Os 2 avisos (`forn_integ`, `proc_regras`) seguem com verificação manual do
 proprietário.
 Pontos de parada detalhados: `documentacao/checkpoints/CHECKPOINT_RETOMADA_2026-11-25.md`.
@@ -66,7 +77,8 @@ proprietário** (27/11) — não persistir SPA/iframe.
     (`grant_type=client_credentials&client_id=...&client_secret=...&scope=openid`)
   - consulta: `https://api-gateway.prd.apps.anvisa.gov.br/consultas-externas-api/api/v1/saude`
     (payload `sorting`/`count`/`order`/`page`/`filter`; resposta em `content[]`)
-- `anvisa.js` v2: servidor só valida `exigirLeitura(token)`, normaliza os 6
+- `anvisa.js` v2 **(superado em 02/12 pela v3 — 100% server-side, sem extensão)**:
+  servidor só valida `exigirLeitura(token)`, normaliza os 6
   filtros e devolve `preparacao` ao cliente. Credenciais ficam **somente** no
   `PropertiesService`; nada é gravado em arquivo, log ou código versionado.
 - UI (`moduloLicitados.html`): botão "Consulta Anvisa" após "Gerar Relatório",
@@ -79,6 +91,8 @@ proprietário** (27/11) — não persistir SPA/iframe.
   (Chrome 136+ recusa depuração no perfil padrão).
 - **Suíte final (27/11)**: 51 casos, 838/838, 0 falhas; ANVISA-01 13/13; D1
   25 ok / 3 avisos / 0 falhas. Deploy de produção **não** autorizado.
+  ⚠️ Catálogo real hoje: **49 casos** (`testeSistema.js:403,466-514`); a contagem
+  de 51 é histórica de 27/11. Execução vigente: ver checkpoint 02/12 (11/13).
 - **28/11 (retomada)**: ampliar a busca para **medicamentos + produtos para
   saúde**. A API em tempo real ignora `registro`/`numeroRegistro` (404 = sem
   resultado); `1037006910011` é registro de medicamento (Prometazina/Teuto) e
@@ -532,13 +546,15 @@ Re-medição após Fase 2: variações de ±2 s são ruído do servidor (a pagin
 
 > Tudo concluído, validado, publicado e sincronizado. Produção **@581**,
 > suíte **49 casos · 801/801**, diagnóstico **24/4/0**, smoke `/exec` **8/8 + D1**,
-> Git ↔ `@HEAD` **18/18 SHA-256**.
+> Git ↔ `@HEAD` **18/18 SHA-256** (18 era o correto em 19/11; hoje são 19 com
+> `anvisa.js`).
 >
 > Fonte completa de retomada:
 > `documentacao/checkpoints/CHECKPOINT_CONTINUIDADE_EXPANSAO_LIC_2026-11-19.md` — decisões travadas,
 > lotes @576→@581, estado da interface, contratos, rollback e, principalmente,
 > a **análise do próximo ciclo** (pré-carregamento híbrido dos módulos: prós,
 > contras, medições e plano recomendado). Não havia nada pendente ao parar.
+> ⚠️ Esse "próximo ciclo" foi **concluído em 24/11** (Fases 3 e 4, seções acima).
 
 
 
@@ -3056,9 +3072,11 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
   1 = alguma verificação falhou, 2 = erro de infraestrutura).
   **Não** é versionado (o `.perfil` guarda a sessão do Google — é credencial —
   e os relatórios carregam dados de operação) e **não** entra no push do
-  clasp (`verificar-escopo-clasp.ps1` continua em **18/18**). Ver a seção
+  clasp (`verificar-escopo-clasp.ps1` continua em **19/19**). Ver a seção
   "Robô Smoke P1-1" acima.
-  **Pendente:** (1) ~~o proprietário rodar **uma vez** com `--headed` para
+  **Pendente (registro de 12/11 — SUPERADO em 17/11: smoke 9/9 em produção;
+  reexecutado em 03/12 com smoke 8/8):**
+  (1) ~~o proprietário rodar **uma vez** com `--headed` para
   autenticar o perfil no Google~~ → **FEITO** (o login do Google agora é em
   **2 tempos**: `--login-google` abre uma janela NORMAL, sem automação, e o
   robô depois reabre o mesmo perfil com automação — o Google bloqueia login
@@ -3072,9 +3090,11 @@ Ficam fora: `backup/**`, `node_modules/**` (se recriado), `.clasprc.json`,
 - **login automatizado do SIGAS PROVADO** com credencial inválida: o app
   respondeu `"Usuário não encontrado"` — logo o bridge, o preenchimento do
   formulário e o envio **funcionam**.
-- **Falta só:** rodar com credencial **válida**
-  (`SIGAS_EMAIL`/`SIGAS_SENHA` no ambiente, ou `SIGAS_TOKEN` de sessão ativa)
-  para a execução completa do V1–V8 e o relatório arquivado.
+- **Falta só (12/11 — CONCLUÍDO em 17/11 e revalidado em 03/12):** rodar com
+  credencial **válida** (`SIGAS_EMAIL`/`SIGAS_SENHA` no ambiente, ou
+  `SIGAS_TOKEN` de sessão ativa) para a execução completa do V1–V8 e o relatório
+  arquivado. ✅ Smoke 9/9 em 17/11; **8/8 em produção em 03/12**
+  (`smoke-p1-1/relatorios/prod-v1-2026-12-03/`).
 
 ---
 

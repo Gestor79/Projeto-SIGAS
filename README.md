@@ -19,7 +19,7 @@ Sistema de gestão de licitações, recebimentos e fornecedores construído em
 - `uteis.js` — sessão, login, logs, hash, Drive/fotos, helpers globais e a
   camada de autorização (`exigirSessao`, `exigirLeitura`, `exigirAdminManutencao`).
 - `mdusuarios.js`, `mdFornecedores.js`, `mdlicitados.js` — regras de negócio.
-- `diagnosticos.js` — suíte de diagnóstico (25 testes) e contratos.
+- `diagnosticos.js` — suíte de diagnóstico (28 testes) e contratos.
 - `testeSistema.js` — suíte de testes automatizados (rodar no editor).
 - `index.html`, `menuPrincipal.html`, `modulo*.html` — interface.
 - `Agents.js` — documento mestre de arquitetura e regras.
@@ -51,7 +51,8 @@ clasp clone <scriptId>   # ou use este repositório, que já tem .clasp.json
 ```
 
 O escopo de envio está em `.claspignore` + `.clasp.json`
-(`skipSubdirectories: true`). Só sobem os 15 arquivos reais do Apps Script.
+(`skipSubdirectories: true`). Só sobem os 19 arquivos reais do Apps Script
+(inclui `anvisa.js`).
 
 **Antes de todo `clasp push`:**
 
@@ -86,6 +87,13 @@ powershell -ExecutionPolicy Bypass -File gerar-espelho-memoria.ps1
   identificadores internos.
 
 ## Continuidade
+
+> **Sincronização obrigatória (04/12):** ao registrar qualquer mudança de
+> estado (concluído/versão/contagem/deploy/próximo passo), atualize no **mesmo
+> commit**: `Agents.js`, `sigasMemory.md`, `sigasMemory.js` (regenerado pelo
+> script), `README.md`, `AGENTS.md` e o checkpoint recente. Antes de marcar algo
+> como "pendente", confira o código real — texto histórico desatualizado não é
+> fonte de verdade. Divergência entre fontes é defeito de documentação.
 
 Antes de alterar código, leia `sigasMemory.md` e `Agents.js` §1.3. Depois de
 cada correção, atualize a memória, regenere `sigasMemory.js` e registre o

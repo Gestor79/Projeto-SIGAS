@@ -17,8 +17,20 @@
 // **VALORES CORRENTES (autoritativos — o restante do documento é histórico de ciclo):**
 // - Push do clasp: **19 arquivos** (R6 em `sigasMemory.md` corrigida em 03/12).
 // - Suíte: `TESTES_VERSAO` **v1.42**, catálogo **49 casos** (`testeSistema.js:403,466-514`).
-// - Diagnóstico: **v4.24**, 27 testes, contrato de **113 funções** (`diagnosticos.js:294-310`).
+// - Diagnóstico: **v4.24**, 28 testes, contrato de **113 funções** (`diagnosticos.js:294-310`).
 // - `Agents.js` **v5.59**. Números diferentes na tabela/rodapé abaixo são históricos.
+//
+// ## 📌 REGRA DE SINCRONIZAÇÃO — 04/12/2026 (OBRIGATÓRIA)
+//
+// Toda mudança de estado (item concluído, versão, contagem, deploy, próximo
+// passo) DEVE ser refletida no MESMO commit em todas as fontes que a citam:
+// `Agents.js` (esta fonte de verdade), `sigasMemory.md` (memória canônica),
+// `sigasMemory.js` (espelho — REGENERADO por `gerar-espelho-memoria.ps1`,
+// NUNCA editado à mão), `README.md`, `AGENTS.md` e o checkpoint mais recente.
+// **Antes de declarar algo como "pendente" ou "não implementado", CONFERIR O
+// CÓDIGO REAL.** Texto histórico desatualizado NÃO é fonte de verdade.
+// Divergência entre fontes é DEFEITO DE DOCUMENTAÇÃO, não interpretação.
+// Validação: `node --check` + `git diff --check` + `verificar-escopo-clasp.ps1`.
 //
 // > Fonte de verdade do projeto. Este documento deve ser atualizado no mesmo
 // > commit de qualquer mudança de regra, contrato, estrutura de dados, fluxo,
@@ -35,13 +47,17 @@
 //
 // --------------------------------------------------------------------------
 //
-// ## 🛑 PONTO DE PARADA — 19/11/2026 (retomada)
+// ## 🛑 PONTO DE PARADA — 19/11/2026 (retomada — HISTÓRICO)
 //
 // Tudo concluído, validado e publicado em @581: suíte 49 casos · 801/801,
 // diagnóstico 24/4/0, smoke /exec 8/8 + D1, Git <-> @HEAD 18/18 SHA-256.
 // Fonte de retomada: documentacao/checkpoints/CHECKPOINT_CONTINUIDADE_EXPANSAO_LIC_2026-11-19.md
-// (decisões, lotes, contratos, rollback e análise do pré-carregamento híbrido
-// dos módulos — próximo ciclo, não implementado).
+// (decisões, lotes, contratos, rollback e análise do pré-carregamento híbrido).
+// ⚠️ ATUALIZAÇÃO 24/11/2026: o pré-carregamento híbrido NÃO está mais pendente —
+// Fase 3 concluída em `moduloLicitados.html` (cache __moduloCache TTL 60s, fila
+// recebidos→recebimento→itens em requestIdleCallback, invalidação em 15 escritas)
+// e Fase 4 estendida a `moduloUsuarios.html`/`moduloFornecedores.html` (cache +
+// paginação). Ver `sigasMemory.md:413-432` e os checkpoints FASE3/FASE4.
 //
 // ## 🚧 CORREÇÃO VISUAL DO CARD DE VALIDADE (19/11/2026)
 //

@@ -9,6 +9,17 @@ A documentação histórica vive em `documentacao/`; os 19 arquivos do contrato 
 clasp e os scripts oficiais (`verificar-escopo-clasp.ps1`,
 `gerar-espelho-memoria.ps1`) permanecem na raiz.
 
+> **REGRA DE SINCRONIZAÇÃO (04/12/2026) — OBRIGATÓRIA:**
+> Toda mudança de estado (item concluído, versão, contagem, deploy, próximo
+> passo) deve ser refletida **no mesmo commit** em **todas** as fontes que a
+> citam: `Agents.js` (fonte de verdade), `sigasMemory.md` (memória canônica),
+> `sigasMemory.js` (espelho — **regenerado** por `gerar-espelho-memoria.ps1`,
+> nunca editado à mão), `README.md`, `AGENTS.md` e o checkpoint mais recente.
+> Antes de declarar algo como "pendente" ou "não implementado", **confira o
+> código real** — um texto histórico desatualizado não é fonte de verdade.
+> Divergência entre fontes é defeito de documentação, não interpretação.
+> Validação: `node --check` + `git diff --check` + `verificar-escopo-clasp.ps1`.
+
 Quando a conversa, o histórico ou a saída de uma ferramenta ficar grande, use a skill `eco-context-compression`.
 
 Priorize deduplicação e referências recuperáveis. Preserve objetivos, restrições, números, negações, código, parâmetros, URLs, evidências e critérios de conclusão.
