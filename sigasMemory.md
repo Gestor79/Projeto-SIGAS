@@ -1,5 +1,15 @@
 # SIGAS — Memória de Correções
 
+## 🧪 04/12 — Suíte canônica via robô (em andamento)
+
+- `testarSistemaCompleto()` numa única execução **estourou o limite de 6 min**
+  da plataforma e caiu automaticamente para o proxy `--suite` (fatiado, mesmo
+  catálogo). Na 1ª tentativa, **36 casos PASSOU** antes de a sessão expirar
+  (erro de infraestrutura, **não** falha de teste). Nova execução com sessão
+  fresca em andamento em `smoke-p1-1/relatorios/suite-dev-2026-12-04b/`.
+- A auditoria de fontes de 04/12 encontrou 17 divergências; todas corrigidas e
+  comitadas em `c5c6201`, com diretriz obrigatória de sincronização.
+
 ## 📁 03/12 — Reorganização do repositório (documentação, sem mudança de código)
 
 - A documentação histórica foi movida com `git mv` para `documentacao/`
