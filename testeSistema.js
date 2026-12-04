@@ -4190,11 +4190,19 @@ function testarIntegracaoAnvisa(rel) {
     'ANVISA: funções públicas devem existir no runtime', mod, rel);
   _assert(srcConsulta.indexOf('exigirLeitura(token)') !== -1 && srcStatus.indexOf('exigirLeitura(token)') !== -1,
     'ANVISA: funções de leitura devem chamar exigirLeitura(token)', mod, rel);
+  // v3 (02/12): a normalização de dígitos e as colunas são helpers/constantes
+  // GLOBAIS (anvisaDigitos_ / ANVISA_COLS), não mais inline no corpo da consulta.
   _assert(srcConsulta.indexOf('ANVISA_FILTROS') !== -1 && srcConsulta.indexOf('ANVISA_LIMITE_ITENS') !== -1 &&
-    srcConsulta.indexOf('replace(/\\D/g') !== -1 && srcConsulta.indexOf('ANVISA_COLS') !== -1 &&
+    srcConsulta.indexOf('replace(/\\D/g') !== -1 &&
+    typeof ANVISA_COLS !== 'undefined' && ANVISA_COLS.length === 8 &&
     srcConsulta.indexOf('anvisaLerBase_') !== -1,
     'ANVISA: whitelist de filtros, limite, normalização, 8 colunas e leitura do Drive', mod, rel);
-  _assert(srcAtualiza.indexOf('anvisaBaixarCsv_(') !== -1 && srcAtualiza.indexOf('anvisaFetchRetry_') !== -1 &&
+  // v3: o retry vive em anvisaFetchRetry_ e é usado por anvisaBaixarCsv_, não
+  // inline no atualizador.
+  var srcBaixar = '';
+  try { srcBaixar = String(Function.prototype.toString.call(anvisaBaixarCsv_)); } catch (e) { }
+  _assert(srcAtualiza.indexOf('anvisaBaixarCsv_(') !== -1 &&
+    srcBaixar.indexOf('anvisaFetchRetry_') !== -1 &&
     srcAtualiza.indexOf('DriveApp.createFile') !== -1 && srcAtualiza.indexOf('ANVISA_BASE_ATUALIZADA') !== -1 &&
     srcAtualiza.indexOf('ANVISA_BASE_LINHAS') !== -1,
     'ANVISA: atualização via download em pedaços, retry, JSON no Drive e contador de linhas', mod, rel);

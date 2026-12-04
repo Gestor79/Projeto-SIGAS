@@ -9,6 +9,12 @@
   fresca em andamento em `smoke-p1-1/relatorios/suite-dev-2026-12-04b/`.
 - A auditoria de fontes de 04/12 encontrou 17 divergências; todas corrigidas e
   comitadas em `c5c6201`, com diretriz obrigatória de sincronização.
+- **Resultado final da suíte (04/12, `RUN-20261204-072059-1321`): 50 casos,
+  836/838 asserções, 1 falha — `ANVISA-01` 11/13.** As 2 asserções falhas eram
+  **obsoletas** (esperavam `ANVISA_COLS` e `anvisaFetchRetry_` inline nos corpos
+  das funções; a v3 os moveu para constante/helper global). Corrigidas em
+  `testeSistema.js` (`testarIntegracaoAnvisa`), validadas por harness local:
+  todos os tokens presentes. Reexecução da suíte pendente para confirmar 838/838.
 
 ## 📁 03/12 — Reorganização do repositório (documentação, sem mudança de código)
 
