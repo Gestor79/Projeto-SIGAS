@@ -28,7 +28,10 @@
 //   **obsoletas** (esperavam `ANVISA_COLS` e `anvisaFetchRetry_` inline nos corpos
 //   das funções; a v3 os moveu para constante/helper global). Corrigidas em
 //   `testeSistema.js` (`testarIntegracaoAnvisa`), validadas por harness local:
-//   todos os tokens presentes. Reexecução da suíte pendente para confirmar 838/838.
+//   todos os tokens presentes. **`clasp push --force` de 19 arquivos feito em
+//   04/12 07:46** (só `@HEAD`/`/dev`; produção **@589 intacta**). A 1ª reexecução
+//   ainda falhou 11/13 porque o `/dev` servia o teste antigo de 02/12 — corrigido
+//   pelo push. Nova reexecução em andamento.
 //
 // ## 📁 03/12 — Reorganização do repositório (documentação, sem mudança de código)
 //
