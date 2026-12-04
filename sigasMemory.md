@@ -14,10 +14,15 @@
   asserções obsoletas (esperavam `ANVISA_COLS`/`anvisaFetchRetry_` inline;
   a v3 os moveu para constante/helper global), corrigidas em
   `testeSistema.js` e enviadas por `clasp push --force` (19 arquivos, 07:46).
-- **⚠️ Botão "Consulta Anvisa" ausente na PRODUÇÃO:** o print de 04/12 mostrou
-  a tela `@589` (27/11), sem o botão nem a consulta v3 — ambos foram adicionados
-  em 02/12 e enviados ao `@HEAD`/`/dev` via `clasp push`, mas **nunca promovidos**
-  a `versionNumber`. Deploy pendente — autorizado pelo proprietário em 04/12.
+- **✅ DEPLOY @590 (04/12, autorizado pelo proprietário):** versão 590 criada
+  (`clasp version`) e deployment de produção `AKfycbwgfTogb7m-…` promovido com
+  `clasp deploy --deploymentId … --versionNumber 590`. Mesma URL `/exec`.
+  Smoke pós-deploy em produção: **8/8 PASSOU** (`prod-590-2026-12-04`).
+  Print confirma o **botão "Consulta Anvisa" visível** no painel de filtros de
+  Recebidos (canto inferior direito). Rollback = versão 589.
+- O botão estava ausente porque a produção @589 era de 27/11: o botão e a
+  consulta v3 foram adicionados em 02/12 e só foram ao `@HEAD`/`/dev` via
+  `clasp push` — `push` não promove `versionNumber`.
 
 ## 📁 03/12 — Reorganização do repositório (documentação, sem mudança de código)
 
