@@ -94,7 +94,11 @@ function anvisaConverter_(txt, ehMed) {
       processo = anvisaDigitos_(get(c, 'NU_PROCESSO'));
       registro = anvisaDigitos_(get(c, 'NU_REGISTRO_PRODUTO'));
       situacao = get(c, 'SITUACAO_REGISTRO') || get(c, 'DS_SITUACAO_ASSUNTO_DOC');
-      validade = anvisaDataBR_(get(c, 'DT_VENCIMENTO_REGISTRO') || get(c, 'DT_VENCIMENTO_PRODUTO'));
+      // ⚠️ Usar SOMENTE a validade do REGISTRO. DT_VENCIMENTO_PRODUTO é a
+      // validade do produto (ex.: 29/09/2018) e NÃO indica que o registro
+      // está vencido — registro com SITUACAO_REGISTRO="Válido" pode ter essa
+      // data antiga. Se o registro não tem vencimento, deixa em branco.
+      validade = anvisaDataBR_(get(c, 'DT_VENCIMENTO_REGISTRO'));
     }
     var partes = empresa.split(' - ');
     if (partes.length > 1 && anvisaDigitos_(partes[0]).length === 14) {

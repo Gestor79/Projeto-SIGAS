@@ -1,5 +1,21 @@
 # SIGAS — Memória de Correções
 
+## 🔍 04/12 — Correção de validade e destaque da Situação (Anvisa)
+
+- **Causa raiz confirmada na base oficial:** registro `10378330022` tem
+  `SITUACAO_REGISTRO = Válido` e `DT_VENCIMENTO_REGISTRO = (vazio)`, mas
+  `DT_VENCIMENTO_PRODUTO = 29/09/2018`. O código usava
+  `DT_VENCIMENTO_REGISTRO || DT_VENCIMENTO_PRODUTO`, exibindo 2018 como se o
+  **registro** estivesse vencido — **está certo o registro ser Válido**.
+- `anvisa.js`: validade agora usa **somente** `DT_VENCIMENTO_REGISTRO`; se
+  vazio, campo fica em branco. ⚠️ Exige atualização da base no Drive (JSON)
+  pelo trigger 05:00 ou.execução manual de `anvisaAtualizarBaseDadosAbertos`.
+- `moduloLicitados.html`: Situação em **caixa alta + negrito**, verde
+  (`VALID|DEFERID|ATIV`) ou vermelho (`CANCEL|VENCID|INDEFER|SUSPENS`);
+  validade vazia mostra `—` com tooltip. PDF: Situação em caixa alta/negrito/cor,
+  validade vazia diz "Não informada (registro sem vencimento na base)".
+- Validação: 6 blocos script OK, `node --check anvisa.js` OK, `git diff --check` limpo.
+
 ## 📄 04/12 — PDF da Consulta Anvisa padronizado
 
 - `baixarPdfAnvisa()` em `moduloLicitados.html` reescrito com o **mesmo molde**

@@ -966,6 +966,12 @@
       background: var(--brand-dark);
     }
     #anvisaResultados .razaoSocial { word-break: break-word; overflow-wrap: break-word; max-width: 200px; }
+    #anvisaResultados td.anvisa-sit-ok strong {
+      color: #15803d; font-weight: 700; letter-spacing: .03em;
+    }
+    #anvisaResultados td.anvisa-sit-bad strong {
+      color: #b91c1c; font-weight: 700; letter-spacing: .03em;
+    }
 
     /* ---- Base modal: propriedades comuns a TODOS os modais com fundo subtil ---- */
     .modal {
@@ -7558,7 +7564,19 @@ function anvisaRenderItens() {
   h += '<th>PDF</th></tr></thead><tbody>';
   anvisaItens.forEach(function (it, i) {
     h += '<tr>';
-    cols.forEach(function (c) { h += '<td>' + esc(it[c] || '-') + '</td>'; });
+    cols.forEach(function (c) {
+      var v = esc(it[c] || '-');
+      if (c === 'situacao') {
+        var s = String(it[c] || '').toUpperCase();
+        var cls = /VALID|DEFERID|ATIV/.test(s) ? 'anvisa-sit-ok'
+                : /CANCEL|VENCID|INDEFER|SUSPENS/.test(s) ? 'anvisa-sit-bad' : '';
+        h += '<td class="' + cls + '"><strong>' + v.toUpperCase() + '</strong></td>';
+      } else if (c === 'dataVencimento' && !it[c]) {
+        h += '<td title="Registro sem data de vencimento informada na base da Anvisa">—</td>';
+      } else {
+        h += '<td>' + v + '</td>';
+      }
+    });
     h += '<td><button type="button" onclick="baixarPdfAnvisa(' + i + ')"><i class="fa-solid fa-download"></i> Baixar</button></td></tr>';
   });
   box.innerHTML = h + '</tbody></table>';
@@ -7670,14 +7688,30 @@ function baixarPdfAnvisa(i) {
           ['Nº do processo', it.numeroProcesso], ['Registro', it.registro],
           ['Nº do registro', it.numeroRegistro], ['Situação', it.situacao], ['Validade', it.dataVencimento]
         ];
+        var sitUp = String(it.situacao || '').toUpperCase();
+        var sitOk = /VALID|DEFERID|ATIV/.test(sitUp);
+        var sitBad = /CANCEL|VENCID|INDEFER|SUSPENS/.test(sitUp);
+        var corpo = pares.map(function (p) {
+          if (p[0] === 'Validade' && !p[1]) return [p[0], 'Não informada (registro sem vencimento na base)'];
+          var v = String(p[1] || '-');
+          if (p[0] === 'Situação') v = v.toUpperCase();
+          return [p[0], v];
+        });
         doc.autoTable({
           startY: yPos,
           head: [['Campo', 'Valor']],
-          body: pares.filter(function (p) { return !!p[1]; }).map(function (p) { return [p[0], String(p[1])]; }),
+          body: corpo,
           theme: 'grid',
           styles: { fontSize: 9, cellPadding: 2 },
           headStyles: { fillColor: [71, 85, 105], halign: 'left', fontSize: 8 },
           columnStyles: { 0: { cellWidth: 42, fontStyle: 'bold' } },
+          didParseCell: function (data) {
+            if (data.section === 'body' && data.row.cells[0] && data.row.cells[0].text[0] === 'Situação') {
+              data.cell.styles.fontStyle = 'bold';
+              if (sitOk) data.cell.styles.textColor = [21, 128, 61];
+              else if (sitBad) data.cell.styles.textColor = [185, 28, 28];
+            }
+          },
           margin: { left: M, right: M }
         });
         var totalPages = doc.getNumberOfPages();
