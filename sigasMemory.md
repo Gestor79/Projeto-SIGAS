@@ -1,5 +1,17 @@
 # SIGAS — Memória de Correções
 
+## 📄 04/12 — PDF da Consulta Anvisa padronizado
+
+- `baixarPdfAnvisa()` em `moduloLicitados.html` reescrito com o **mesmo molde**
+  dos demais relatórios: logo SIGAS + faixa azul (30,64,175), título
+  "SIGAS — Sistema Integrado…" + "Relatório de Consulta Anvisa", emissão e
+  usuário, filtro usado + data da base, tabela `autoTable` (Campo/Valor),
+  rodapé com "Página X de Y" e nome de arquivo `SIGAS_Anvisa_...`.
+- Novas variáveis `anvisaUltimoFiltro` / `anvisaBaseAtualizada` gravadas no
+  sucesso de `consultarAnvisa()`.
+- Validação: 6 blocos `<script>` OK, `git diff --check` limpo.
+- **Pendente:** `clasp push` + novo deploy (versão 591) para subir ao ar.
+
 ## 🧪 04/12 — Suíte canônica via robô (em andamento)
 
 - `testarSistemaCompleto()` numa única execução **estourou o limite de 6 min**

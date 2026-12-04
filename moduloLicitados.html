@@ -7540,7 +7540,7 @@ function gerarPdfLicitacoes() {
 }
 // ############################################################
 // ############ BLOCO: CONSULTA ANVISA - INÍCIO ##################
-var anvisaItens = [];
+var anvisaItens = [], anvisaUltimoFiltro = null, anvisaBaseAtualizada = '';
 function anvisaMsg_(txt) { var el = document.getElementById('anvisaMsg'); if (el) el.textContent = txt || ''; }
 function anvisaDataBase(iso) {
   if (!iso) return '';
@@ -7608,6 +7608,8 @@ function consultarAnvisa() {
         return;
       }
       anvisaItens = r.itens || [];
+      anvisaUltimoFiltro = { tipo: tipo.value, valor: valor };
+      anvisaBaseAtualizada = r.atualizadoEm || '';
       var msg = 'Total: ' + (r.total != null ? r.total : anvisaItens.length) + ' · exibindo ' + anvisaItens.length;
       if (r.atualizadoEm) msg += ' · Base: ' + anvisaDataBase(r.atualizadoEm);
       if (r.aviso) msg += ' · ' + r.aviso;
@@ -7624,29 +7626,74 @@ function baixarPdfAnvisa(i) {
   var it = anvisaItens[i];
   if (!it) return;
   var rodar = function () {
-    try {
-      var doc = new window.jspdf.jsPDF();
-      var M = 14;
-      doc.setFontSize(13); doc.text('SIGAS - Registro Anvisa', M, 18);
-      doc.setFontSize(9);
-      var pares = [
-        ['Produto', it.nomeProduto], ['Razão Social', it.razaoSocial], ['CNPJ', it.cnpj],
-        ['Nº do processo', it.numeroProcesso], ['Registro', it.registro],
-        ['Nº do registro', it.numeroRegistro], ['Situação', it.situacao], ['Validade', it.dataVencimento]
-      ];
-      var y = 30;
-      pares.forEach(function (p) {
-        if (!p[1]) return;
-        doc.setFont(undefined, 'bold'); doc.text(p[0] + ':', M, y);
-        doc.setFont(undefined, 'normal'); doc.text(String(p[1]), M + 34, y);
-        y += 7;
-      });
-      var nome = String(it.registro || it.numeroProcesso || 'registro').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40);
-      doc.save('Anvisa_' + nome + '.pdf');
-      exibirMsg('PDF do registro gerado e baixado.', 'success');
-    } catch (e) {
-      exibirMsg('Erro ao gerar PDF: ' + e.message, 'error');
-    }
+    obterLogoSigasPNG(function (logoPng) {
+      try {
+        var jsPDF = window.jspdf.jsPDF;
+        var doc = new jsPDF('l', 'mm', 'a4');
+        var pageW = doc.internal.pageSize.getWidth();
+        var pageH = doc.internal.pageSize.getHeight();
+        var M = 5;
+        // Cabeçalho padrão SIGAS (mesmo molde dos demais relatórios).
+        doc.setFillColor(30, 64, 175);
+        doc.rect(0, 0, pageW, 22, 'F');
+        var textX = M;
+        if (logoPng) {
+          try {
+            var logoH = 14, logoW = logoH * (257 / 199);
+            doc.addImage(logoPng, 'PNG', M, 4, logoW, logoH);
+            textX = M + logoW + 3;
+          } catch (eImg) { textX = M; }
+        }
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
+        doc.text('SIGAS — Sistema Integrado de Gestão de Aquisição e Suprimentos', textX, 9);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+        doc.text('Relatório de Consulta Anvisa', textX, 16);
+        var agora = new Date();
+        var dd = String(agora.getDate()).padStart(2, '0');
+        var mm = String(agora.getMonth() + 1).padStart(2, '0');
+        var yyyy = agora.getFullYear();
+        var hh = String(agora.getHours()).padStart(2, '0');
+        var mi = String(agora.getMinutes()).padStart(2, '0');
+        var emissao = dd + '/' + mm + '/' + yyyy + ' ' + hh + ':' + mi;
+        var usuario = (document.getElementById('userNameDisplay').textContent || '') + ' (' + (document.getElementById('userRoleDisplay').textContent || '') + ')';
+        doc.setTextColor(60, 60, 60); doc.setFontSize(9);
+        doc.text('Emitido em: ' + emissao + '   |   Usuário: ' + usuario, M, 28);
+        var filtrosTxt = anvisaUltimoFiltro
+          ? 'Filtro: ' + anvisaUltimoFiltro.tipo + ' = ' + anvisaUltimoFiltro.valor
+          : 'Filtro: não registrado nesta sessão';
+        if (anvisaBaseAtualizada) filtrosTxt += '   |   Base atualizada em: ' + anvisaDataBase(anvisaBaseAtualizada);
+        doc.text(doc.splitTextToSize(filtrosTxt, pageW - (M * 2)), M, 33);
+        var yPos = 38;
+        var pares = [
+          ['Produto', it.nomeProduto], ['Razão Social', it.razaoSocial], ['CNPJ', it.cnpj],
+          ['Nº do processo', it.numeroProcesso], ['Registro', it.registro],
+          ['Nº do registro', it.numeroRegistro], ['Situação', it.situacao], ['Validade', it.dataVencimento]
+        ];
+        doc.autoTable({
+          startY: yPos,
+          head: [['Campo', 'Valor']],
+          body: pares.filter(function (p) { return !!p[1]; }).map(function (p) { return [p[0], String(p[1])]; }),
+          theme: 'grid',
+          styles: { fontSize: 9, cellPadding: 2 },
+          headStyles: { fillColor: [71, 85, 105], halign: 'left', fontSize: 8 },
+          columnStyles: { 0: { cellWidth: 42, fontStyle: 'bold' } },
+          margin: { left: M, right: M }
+        });
+        var totalPages = doc.getNumberOfPages();
+        for (var p = 1; p <= totalPages; p++) {
+          doc.setPage(p);
+          doc.setFontSize(8); doc.setTextColor(120, 120, 120);
+          doc.text('SIGAS — Consulta Anvisa', M, pageH - 5);
+          doc.text('Página ' + p + ' de ' + totalPages, pageW - M, pageH - 5, { align: 'right' });
+        }
+        var nome = String(it.registro || it.numeroProcesso || 'registro').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40);
+        doc.save('SIGAS_Anvisa_' + nome + '_' + yyyy + mm + dd + '_' + hh + mi + '.pdf');
+        exibirMsg('PDF do registro gerado e baixado.', 'success');
+      } catch (e) {
+        exibirMsg('Erro ao gerar PDF: ' + e.message, 'error');
+      }
+    });
   };
   if (!window.jspdf || !window.jspdf.jsPDF) {
     sigasLazy.libPdf().then(rodar).catch(function (e) { exibirMsg('Lib PDF não carregada: ' + e.message, 'error'); });

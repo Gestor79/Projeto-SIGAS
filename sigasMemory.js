@@ -14,6 +14,18 @@
 //
 // # SIGAS — Memória de Correções
 //
+// ## 📄 04/12 — PDF da Consulta Anvisa padronizado
+//
+// - `baixarPdfAnvisa()` em `moduloLicitados.html` reescrito com o **mesmo molde**
+//   dos demais relatórios: logo SIGAS + faixa azul (30,64,175), título
+//   "SIGAS — Sistema Integrado…" + "Relatório de Consulta Anvisa", emissão e
+//   usuário, filtro usado + data da base, tabela `autoTable` (Campo/Valor),
+//   rodapé com "Página X de Y" e nome de arquivo `SIGAS_Anvisa_...`.
+// - Novas variáveis `anvisaUltimoFiltro` / `anvisaBaseAtualizada` gravadas no
+//   sucesso de `consultarAnvisa()`.
+// - Validação: 6 blocos `<script>` OK, `git diff --check` limpo.
+// - **Pendente:** `clasp push` + novo deploy (versão 591) para subir ao ar.
+//
 // ## 🧪 04/12 — Suíte canônica via robô (em andamento)
 //
 // - `testarSistemaCompleto()` numa única execução **estourou o limite de 6 min**
@@ -23,15 +35,20 @@
 //   fresca em andamento em `smoke-p1-1/relatorios/suite-dev-2026-12-04b/`.
 // - A auditoria de fontes de 04/12 encontrou 17 divergências; todas corrigidas e
 //   comitadas em `c5c6201`, com diretriz obrigatória de sincronização.
-// - **Resultado final da suíte (04/12, `RUN-20261204-072059-1321`): 50 casos,
-//   836/838 asserções, 1 falha — `ANVISA-01` 11/13.** As 2 asserções falhas eram
-//   **obsoletas** (esperavam `ANVISA_COLS` e `anvisaFetchRetry_` inline nos corpos
-//   das funções; a v3 os moveu para constante/helper global). Corrigidas em
-//   `testeSistema.js` (`testarIntegracaoAnvisa`), validadas por harness local:
-//   todos os tokens presentes. **`clasp push --force` de 19 arquivos feito em
-//   04/12 07:46** (só `@HEAD`/`/dev`; produção **@589 intacta**). A 1ª reexecução
-//   ainda falhou 11/13 porque o `/dev` servia o teste antigo de 02/12 — corrigido
-//   pelo push. Nova reexecução em andamento.
+// - **Suíte FINAL (04/12, `RUN-20261204-074711-8532`): ✅ 50 casos, 838/838
+//   asserções, 0 falhas.** `ANVISA-01` **13/13**. As 2 falhas anteriores eram
+//   asserções obsoletas (esperavam `ANVISA_COLS`/`anvisaFetchRetry_` inline;
+//   a v3 os moveu para constante/helper global), corrigidas em
+//   `testeSistema.js` e enviadas por `clasp push --force` (19 arquivos, 07:46).
+// - **✅ DEPLOY @590 (04/12, autorizado pelo proprietário):** versão 590 criada
+//   (`clasp version`) e deployment de produção `AKfycbwgfTogb7m-…` promovido com
+//   `clasp deploy --deploymentId … --versionNumber 590`. Mesma URL `/exec`.
+//   Smoke pós-deploy em produção: **8/8 PASSOU** (`prod-590-2026-12-04`).
+//   Print confirma o **botão "Consulta Anvisa" visível** no painel de filtros de
+//   Recebidos (canto inferior direito). Rollback = versão 589.
+// - O botão estava ausente porque a produção @589 era de 27/11: o botão e a
+//   consulta v3 foram adicionados em 02/12 e só foram ao `@HEAD`/`/dev` via
+//   `clasp push` — `push` não promove `versionNumber`.
 //
 // ## 📁 03/12 — Reorganização do repositório (documentação, sem mudança de código)
 //
