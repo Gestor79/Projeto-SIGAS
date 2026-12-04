@@ -3677,12 +3677,12 @@
       <p id="anvisaMsg" style="font-size:.8rem; color:#64748b; line-height:1.5; margin:0 0 10px;"></p>
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
         <div class="fg"><label>Tipo de filtro</label><select id="anvisaTipo" class="fc">
+          <option value="registro" selected>Registro</option>
+          <option value="numeroRegistro">Nº do registro</option>
           <option value="nomeProduto">Nome do produto</option>
           <option value="razaoSocial">Razão social</option>
           <option value="cnpj">CNPJ</option>
           <option value="numeroProcesso">Nº do processo</option>
-          <option value="registro">Registro</option>
-          <option value="numeroRegistro">Nº do registro</option>
         </select></div>
         <div class="fg" style="flex:1 1 260px;"><label>Valor da busca</label><input type="text" id="anvisaTermo" class="fc" placeholder="Digite o valor a consultar"></div>
         <button class="btn-filter btn-consultarAnvisa" id="btnConsultarAnvisa" onclick="consultarAnvisa()"><i class="fa-solid fa-magnifying-glass"></i> Consultar</button>
@@ -5894,6 +5894,7 @@ console.error('Erro ao montar PDF de recebimento:', e);
       '<div class="rec-itens-head rec-ws-footer"><strong><i class="fa-solid fa-boxes-stacked"></i> Itens do Recebimento</strong>' +
         '<div style="display:flex;gap:5px;">' +
           '<button type="button" class="btn-receber" id="btnAddItem"><i class="fa-solid fa-plus"></i> Add Item</button>' +
+          '<button type="button" class="btn-filter" onclick="abrirModalAnvisa()"><i class="fa-solid fa-magnifying-glass"></i> Consulta Anvisa</button>' +
           '<button type="button" class="btn-cancel" onclick="fecharWorkspaceRecebimento()">Cancelar</button>' +
           '<button type="button" class="btn-save" id="btnConfirmarRecebimento">Confirmar Recebimento</button>' +
         '</div>' +
