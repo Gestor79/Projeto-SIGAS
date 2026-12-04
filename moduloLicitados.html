@@ -4923,42 +4923,41 @@ function mostrarListaRecebimento() {
 
 function abrirWorkspaceRecebimento(numOF, itemNo) {
   if (!podeEditar()) { exibirMsg('Perfil CONVIDADO: somente leitura.', 'warning'); return; }
-  // Garante que recWorkspace existe (será criado se foi removido ao fechar)
-  var ws = document.getElementById('recWorkspace');
-  if (!ws) {
-    // Cria o workspace do zero (inclui botão Consulta Anvisa)
-    var anchor = document.querySelector('.content');
-    if (!anchor) anchor = document.body;
-    var w = document.createElement('div');
-    w.id = 'recWorkspace';
-    w.className = 'rec-workspace hidden';
-    w.innerHTML =
-      '<div class="rec-ws-head">' +
-        '<button type="button" class="btn-ws-back" onclick="fecharWorkspaceRecebimento()"><i class="fa-solid fa-arrow-left"></i> Voltar à Lista</button>' +
-        '<h4><i class="fa-solid fa-boxes-packing"></i> <span id="recWsTitle">Novo Recebimento</span></h4><span></span>' +
+  // Remove workspace antigo para garantir que o novo seja criado com botão Consulta Anvisa
+  var wsOld = document.getElementById('recWorkspace');
+  if (wsOld) wsOld.remove();
+  // Cria o workspace do zero (sempre com botão Consulta Anvisa)
+  var anchor = document.querySelector('.content');
+  if (!anchor) anchor = document.body;
+  var w = document.createElement('div');
+  w.id = 'recWorkspace';
+  w.className = 'rec-workspace hidden';
+  w.innerHTML =
+    '<div class="rec-ws-head">' +
+      '<button type="button" class="btn-ws-back" onclick="fecharWorkspaceRecebimento()"><i class="fa-solid fa-arrow-left"></i> Voltar à Lista</button>' +
+      '<h4><i class="fa-solid fa-boxes-packing"></i> <span id="recWsTitle">Novo Recebimento</span></h4><span></span>' +
+    '</div>' +
+    '<div class="ws-grid">' +
+      '<div class="fg"><label>Nº da OF *</label><select id="rOf" class="fc"></select></div>' +
+      '<div class="fg"><label>Empresa</label><input type="text" id="rEmpresa" class="fc" readonly></div>' +
+      '<div class="fg"><label>Processo</label><input type="text" id="rProcesso" class="fc" readonly></div>' +
+      '<div class="fg"><label>Empenho</label><input type="text" id="rEmpenho" class="fc" readonly></div>' +
+      '<div class="fg"><label>P.E</label><input type="text" id="rPe" class="fc" readonly></div>' +
+      '<div class="fg"><label>A.R.P</label><input type="text" id="rArp" class="fc" readonly></div>' +
+      '<div class="fg"><label>Nº da NF</label><input type="text" id="rNf" class="fc" placeholder="Ex: 12345"></div>' +
+      '<div class="fg"><label>Valor Total</label><input type="text" id="rVTotal" class="fc" readonly></div>' +
+    '</div>' +
+    '<div class="rec-itens-head rec-ws-footer"><strong><i class="fa-solid fa-boxes-stacked"></i> Itens do Recebimento</strong>' +
+      '<div style="display:flex;gap:5px;">' +
+        '<button type="button" class="btn-receber" id="btnAddItem"><i class="fa-solid fa-plus"></i> Add Item</button>' +
+        '<button type="button" class="btn-filter" onclick="abrirModalAnvisa()"><i class="fa-solid fa-magnifying-glass"></i> Consulta Anvisa</button>' +
+        '<button type="button" class="btn-cancel" onclick="fecharWorkspaceRecebimento()">Cancelar</button>' +
+        '<button type="button" class="btn-save" id="btnConfirmarRecebimento">Confirmar Recebimento</button>' +
       '</div>' +
-      '<div class="ws-grid">' +
-        '<div class="fg"><label>Nº da OF *</label><select id="rOf" class="fc"></select></div>' +
-        '<div class="fg"><label>Empresa</label><input type="text" id="rEmpresa" class="fc" readonly></div>' +
-        '<div class="fg"><label>Processo</label><input type="text" id="rProcesso" class="fc" readonly></div>' +
-        '<div class="fg"><label>Empenho</label><input type="text" id="rEmpenho" class="fc" readonly></div>' +
-        '<div class="fg"><label>P.E</label><input type="text" id="rPe" class="fc" readonly></div>' +
-        '<div class="fg"><label>A.R.P</label><input type="text" id="rArp" class="fc" readonly></div>' +
-        '<div class="fg"><label>Nº da NF</label><input type="text" id="rNf" class="fc" placeholder="Ex: 12345"></div>' +
-        '<div class="fg"><label>Valor Total</label><input type="text" id="rVTotal" class="fc" readonly></div>' +
-      '</div>' +
-      '<div class="rec-itens-head rec-ws-footer"><strong><i class="fa-solid fa-boxes-stacked"></i> Itens do Recebimento</strong>' +
-        '<div style="display:flex;gap:5px;">' +
-          '<button type="button" class="btn-receber" id="btnAddItem"><i class="fa-solid fa-plus"></i> Add Item</button>' +
-          '<button type="button" class="btn-filter" onclick="abrirModalAnvisa()"><i class="fa-solid fa-magnifying-glass"></i> Consulta Anvisa</button>' +
-          '<button type="button" class="btn-cancel" onclick="fecharWorkspaceRecebimento()">Cancelar</button>' +
-          '<button type="button" class="btn-save" id="btnConfirmarRecebimento">Confirmar Recebimento</button>' +
-        '</div>' +
-      '</div>' +
-      '<div id="recItensWrap"></div>';
-    anchor.appendChild(w);
-    ws = w;
-  }
+    '</div>' +
+    '<div id="recItensWrap"></div>';
+  anchor.appendChild(w);
+  ws = w;
   recOfDados = null; recItens = [];
   var lw = document.getElementById('recListWrap');
   if (lw) lw.classList.add('hidden');
