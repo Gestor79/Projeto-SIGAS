@@ -1,5 +1,13 @@
 # CHECKPOINT CONTINUIDADE - 02/12/2026
 
+## 🔄 ATUALIZAÇÃO 09/12/2026 (2ª) — Deploy manual @602 sincronizado
+
+- O proprietário fez produção **manual @602** — "Correção do botão consultar Anvisa
+  que estava fora do padrão". `clasp clone` (19 arquivos) mostrou **só
+  `moduloLicitados.html`** diferente: CSS `.btn-filter` com padding/border/radius/
+  cursor/font (commit `a8451b1`). Arquivo local e remoto funcionalmente idênticos.
+  Rollback = 601. `@601` segue documentado abaixo.
+
 ## ✅ ATUALIZAÇÃO 09/12/2026 — Ciclo do botão Consulta Anvisa FECHADO
 
 - **Produção @601** (mesma URL `/exec`): botão "Consulta Anvisa" visível no modal

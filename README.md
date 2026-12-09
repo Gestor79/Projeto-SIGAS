@@ -88,10 +88,11 @@ powershell -ExecutionPolicy Bypass -File gerar-espelho-memoria.ps1
 
 ## Continuidade
 
-> **Estado atual (09/12):** produção em **@601** — botão "Consulta Anvisa" visível
-> no modal Recebimento (`moduloLicitados.html`, HTML estático do `recWorkspace`,
+> **Estado atual (09/12):** produção em **@602** — ajuste manual do botão "Consultar"
+> da Consulta Anvisa (CSS `.btn-filter`), sincronizado via `clasp clone` (commit `a8451b1`).
+> @601 trouxe o botão "Consulta Anvisa" ao modal Recebimento (`moduloLicitados.html`,
 > commit `abdc12d`), abre o modal com filtro "Registro" padrão; smoke 8/8 PASSOU.
-> Rollback = 600 (ou 591). ⚠️ Todo deploy exige `clasp push --force` antes de
+> Rollback = 601. ⚠️ Todo deploy exige `clasp push --force` antes de
 > `clasp version`/`clasp deploy`. Ver `sigasMemory.md` § 09/12.
 
 > **Sincronização obrigatória (04/12):** ao registrar qualquer mudança de

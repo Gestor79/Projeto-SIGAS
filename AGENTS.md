@@ -9,11 +9,12 @@ A documentação histórica vive em `documentacao/`; os 19 arquivos do contrato 
 clasp e os scripts oficiais (`verificar-escopo-clasp.ps1`,
 `gerar-espelho-memoria.ps1`) permanecem na raiz.
 
-> **Estado atual (09/12):** produção em **@601** — botão "Consulta Anvisa" no
-> modal Recebimento (HTML estático do `recWorkspace` em `moduloLicitados.html`,
-> commit `abdc12d`), validado em navegador real (visível, modal abre, filtro
-> "Registro" padrão) + smoke 8/8. Rollback = 600 (ou 591). ⚠️ Todo deploy exige
-> `clasp push --force` antes de `clasp version`/`clasp deploy`.
+> **Estado atual (09/12):** produção em **@602** — ajuste manual do botão "Consultar"
+> da Consulta Anvisa (CSS `.btn-filter`), sincronizado via `clasp clone` (commit `a8451b1`).
+> @601 trouxe o botão "Consulta Anvisa" ao modal Recebimento (commit `abdc12d`),
+> validado em navegador real (visível, modal abre, filtro "Registro" padrão) + smoke 8/8.
+> Rollback = 601. ⚠️ Todo deploy exige `clasp push --force` antes de
+> `clasp version`/`clasp deploy`.
 
 > **REGRA DE SINCRONIZAÇÃO (04/12/2026) — OBRIGATÓRIA:**
 > Toda mudança de estado (item concluído, versão, contagem, deploy, próximo

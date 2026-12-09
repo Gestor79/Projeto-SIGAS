@@ -1,5 +1,20 @@
 # SIGAS — Memória de Correções
 
+## 🔄 09/12 — Deploy manual @602 (ajuste do botão Consultar) sincronizado
+
+- **O que aconteceu:** o proprietário fez uma produção **manual** direto no Apps Script,
+  criando a versão **@602** — *"Correção do botão consultar Anvisa que estava fora do
+  padrão"*. O `clasp clone` (19 arquivos) confirmou que **apenas `moduloLicitados.html`**
+  diferiu do repositório: a classe CSS `.btn-filter` ganhou
+  `padding: 9px 18px`, `border: none`, `border-radius: var(--r-md)`, `cursor: pointer`,
+  `font-family: 'Poppins'`, `font-weight: 600` e `font-size: .85rem` (o botão "Consultar"
+  da Consulta Anvisa estava visualmente fora do padrão dos demais botões SIGAS).
+- **Sincronização:** mudança aplicada ao repositório local (commit `a8451b1`) com
+  indentação normalizada; `clasp clone` e arquivo local são **funcionalmente idênticos**
+  (comparamos com whitespace removido). `clasp push --force` + `clasp version` subsequentes
+  não são necessários: o código já está em produção @602. Rollback = **@601**.
+- Validação: 6 blocos `<script>` OK, `git diff --check` limpo.
+
 ## ✅ 09/12 — Botão "Consulta Anvisa" no modal Recebimento (CICLO FECHADO)
 
 - **Causa raiz:** o botão só tinha sido adicionado no `buildWorkspace()` (fallback) e no
