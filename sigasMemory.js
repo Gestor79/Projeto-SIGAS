@@ -14,6 +14,38 @@
 //
 // # SIGAS — Memória de Correções
 //
+// ## ✅ 09/12 — Lupa Consulta Anvisa ao lado do campo Anvisa (@603)
+//
+// - **Requisito:** ao adicionar itens no Recebimento, cada item tem campo **Anvisa**;
+//   acrescentar ao lado um botão **só com lupa** para consultar o registro exibido. Itens
+//   **sem** registro salvo mantêm o botão antigo "Consulta Anvisa" do modal Recebimento
+//   (inalterado); a nova lupa é **desabilitada** quando o campo está vazio.
+// - **Comportamento adaptativo definido com o proprietário:**
+//   - **1 resultado** (caso esperado) → loading (`showLoading`) + **gera e baixa o PDF**
+//     direto, sem abrir o modal;
+//   - **>1 resultado** → abre o modal Consulta Anvisa com a lista para o usuário escolher
+//     qual PDF baixar;
+//   - **0 resultado** → aviso "Registro não encontrado na base Anvisa".
+// - **Implementação em `moduloLicitados.html` (commit `862eb17`):**
+//   - CSS `.anvisa-field` + `.btn-anvisa-lupa` (azul `--brand`, hover, disabled);
+//   - helper `consultarAnvisaRegistroPdf(registro)` — valida vazio, `showLoading`, chama
+//     `anvisaConsultarRegistros({ registro: v }, tokenAtual)`, decide PDF/lista/aviso;
+//   - gerador de PDF extraído para `gerarPdfAnvisaItem(it)` — `baixarPdfAnvisa(i)` e a lupa
+//     reutilizam a **mesma** lógica (sem duplicar código);
+//   - lupa no modal Add Item (`btnAddAnvisaLupa`, habilitada em `popularCamposModalAddItem`
+//     e desabilitada em `resetarModalAddItem`) e em cada card de `renderRecItens`
+//     (`disabled` se `it.anvisa` vazio).
+// - **Deploy:** `clasp push --force` 19 arquivos + versão **@603** + deployment promovido
+//   (mesma URL `/exec`). Rollback = **@602**.
+// - **Validação real @603 (sessão ao vivo com perfil Google):**
+//   - lupa presente no modal, `icone:true`, `onclick:"consultarAnvisaRegistroPdf(...)"`,
+//     `disabled:true` quando campo vazio; botão antigo do Recebimento segue visível;
+//   - clique com registro `10378330022` → mensagem **"PDF do registro gerado e baixado."**
+//     e arquivo `SIGAS_Anvisa_10378330022_20261209_0839.pdf` (827 KB) em Downloads;
+//   - smoke pós-deploy **8/8 PASSOU**; 6 blocos `<script>` OK, `git diff --check` limpo.
+//   - ⚠️ Não havia OFs pendentes na base de teste: o teste com registro usou injeção
+//     temporária no campo (somente na sessão do navegador, sem gravar dados).
+//
 // ## 🔄 09/12 — Deploy manual @602 (ajuste do botão Consultar) sincronizado
 //
 // - **O que aconteceu:** o proprietário fez uma produção **manual** direto no Apps Script,

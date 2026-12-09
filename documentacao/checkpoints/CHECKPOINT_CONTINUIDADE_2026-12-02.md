@@ -1,5 +1,15 @@
 # CHECKPOINT CONTINUIDADE - 02/12/2026
 
+## ✅ ATUALIZAÇÃO 09/12/2026 (3ª) — Lupa Anvisa @603 implantada
+
+- **Produção @603** (commit `862eb17`): botão-lupa (ícone `fa-magnifying-glass`) ao
+  lado do campo Anvisa no modal Add Item e nos cards do Recebimento. Botão antigo do
+  modal (itens sem registro) intacto. Comportamento: 1 resultado → PDF direto;
+  >1 → modal com lista; 0 → aviso. Helper `consultarAnvisaRegistroPdf` + gerador
+  `gerarPdfAnvisaItem` reutilizado por `baixarPdfAnvisa`.
+- Validado ao vivo: PDF `SIGAS_Anvisa_10378330022_20261209_0839.pdf` (827 KB) baixado
+  via clique na lupa; smoke 8/8 PASSOU. Rollback = 602. Ver `sigasMemory.md` § 09/12.
+
 ## 🔄 ATUALIZAÇÃO 09/12/2026 (2ª) — Deploy manual @602 sincronizado
 
 - O proprietário fez produção **manual @602** — "Correção do botão consultar Anvisa

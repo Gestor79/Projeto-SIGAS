@@ -15,13 +15,14 @@
 // atualizadas. Mapa completo: `documentacao/LEIA-ME.md`.
 //
 // **VALORES CORRENTES (autoritativos — o restante do documento é histórico de ciclo):**
-// - Deploy de produção: **@602** (09/12) — ajuste manual do botão "Consultar" da
-//   Consulta Anvisa (CSS `.btn-filter`) feito pelo proprietário e sincronizado via
-//   `clasp clone` (commit `a8451b1`). @601 havia trazido o botão "Consulta Anvisa" ao
-//   HTML estático do `recWorkspace` (commit `abdc12d`), validado em navegador real:
-//   botão visível, modal abre, filtro "Registro" padrão; smoke 8/8 PASSOU.
+// - Deploy de produção: **@603** (09/12) — lupa de Consulta Anvisa ao lado do campo
+//   Anvisa no Recebimento (commit `862eb17`). 1 resultado -> PDF direto; >1 -> modal
+//   com lista; 0 -> aviso. Botão antigo do modal permanece. Validado ao vivo: PDF
+//   `SIGAS_Anvisa_10378330022_20261209_0839.pdf` baixado; smoke 8/8 PASSOU.
+//   @602 = ajuste manual do botão "Consultar" (CSS `.btn-filter`, commit `a8451b1`);
+//   @601 = botão "Consulta Anvisa" no HTML estático do `recWorkspace` (`abdc12d`).
 //   ⚠️ TODO deploy deve ser precedido de `clasp push --force` (version/deploy NÃO enviam arquivos).
-//   Rollback = 601. Detalhes em `sigasMemory.md` § 09/12.
+//   Rollback = 602. Detalhes em `sigasMemory.md` § 09/12.
 // - Push do clasp: **19 arquivos** (R6 em `sigasMemory.md` corrigida em 03/12).
 // - Suíte: `TESTES_VERSAO` **v1.42**, catálogo **49 casos** (`testeSistema.js:403,466-514`).
 // - Diagnóstico: **v4.24**, 28 testes, contrato de **113 funções** (`diagnosticos.js:294-310`).
