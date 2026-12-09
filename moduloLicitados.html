@@ -7712,8 +7712,12 @@ function consultarAnvisaRegistroPdf(registro) {
   showLoading('Consultando registro Anvisa ' + v + '...');
   google.script.run
     .withSuccessHandler(function (r) {
-      hideLoading();
+      // O loading é encerrado em CADA desfecho:
+      //  - falha/0 resultados/>1: aqui mesmo;
+      //  - 1 resultado: só DEPOIS que o PDF foi gerado (via callback onDone),
+      //    pois libPdf + logo são assíncronos e podem levar alguns segundos.
       if (!r || !r.sucesso) {
+        hideLoading();
         exibirMsg('Falha ao consultar a base Anvisa: ' + ((r && r.mensagem) || 'erro desconhecido'), 'error');
         return;
       }
@@ -7721,10 +7725,11 @@ function consultarAnvisaRegistroPdf(registro) {
       anvisaItens = itens;
       anvisaUltimoFiltro = { tipo: 'registro', valor: v };
       anvisaBaseAtualizada = r.atualizadoEm || '';
-      if (!itens.length) { exibirMsg('Registro ' + v + ' não encontrado na base Anvisa.', 'warning'); return; }
+      if (!itens.length) { hideLoading(); exibirMsg('Registro ' + v + ' não encontrado na base Anvisa.', 'warning'); return; }
       if (itens.length === 1) {
-        gerarPdfAnvisaItem(itens[0]);   // caso esperado: 1 resultado -> PDF direto
+        gerarPdfAnvisaItem(itens[0], hideLoading);   // loading só some quando o PDF terminar
       } else {
+        hideLoading();
         // Mais de um resultado: mostra a lista no modal para o usuário escolher.
         // Abre direto (sem abrirModalAnvisa, que limparia a lista e sobrescreveria a msg).
         var m = document.getElementById('modalAnvisa');
@@ -7750,8 +7755,11 @@ function baixarPdfAnvisa(i) {
 }
 // Gera o PDF de UM registro Anvisa (molde padrão SIGAS). Reutilizado pelo
 // botão "Baixar" do modal e pela lupa do campo Anvisa no Recebimento.
-function gerarPdfAnvisaItem(it) {
-  if (!it) return;
+// onDone (opcional): chamado SEMPRE ao finalizar — sucesso ou erro — para que
+// o loading da lupa só seja encerrado depois que o PDF estiver pronto.
+function gerarPdfAnvisaItem(it, onDone) {
+  var finalizar = function () { if (typeof onDone === 'function') onDone(); };
+  if (!it) { finalizar(); return; }
   var rodar = function () {
     obterLogoSigasPNG(function (logoPng) {
       try {
@@ -7835,11 +7843,16 @@ function gerarPdfAnvisaItem(it) {
         exibirMsg('PDF do registro gerado e baixado.', 'success');
       } catch (e) {
         exibirMsg('Erro ao gerar PDF: ' + e.message, 'error');
+      } finally {
+        finalizar();   // encerra o loading da lupa somente após doc.save()
       }
     });
   };
   if (!window.jspdf || !window.jspdf.jsPDF) {
-    sigasLazy.libPdf().then(rodar).catch(function (e) { exibirMsg('Lib PDF não carregada: ' + e.message, 'error'); });
+    sigasLazy.libPdf().then(rodar).catch(function (e) {
+      exibirMsg('Lib PDF não carregada: ' + e.message, 'error');
+      finalizar();
+    });
     return;
   }
   rodar();
