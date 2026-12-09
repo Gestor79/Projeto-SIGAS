@@ -15,6 +15,11 @@
 // atualizadas. Mapa completo: `documentacao/LEIA-ME.md`.
 //
 // **VALORES CORRENTES (autoritativos — o restante do documento é histórico de ciclo):**
+// - Deploy de produção: **@601** (09/12) — botão "Consulta Anvisa" no HTML estático do
+//   `recWorkspace` em `moduloLicitados.html` (commit `abdc12d`). Validação em navegador
+//   real: botão visível, modal abre, filtro "Registro" padrão; smoke 8/8 PASSOU.
+//   ⚠️ TODO deploy deve ser precedido de `clasp push --force` (version/deploy NÃO enviam arquivos).
+//   Rollback = 600 (ou 591). Detalhes em `sigasMemory.md` § 09/12.
 // - Push do clasp: **19 arquivos** (R6 em `sigasMemory.md` corrigida em 03/12).
 // - Suíte: `TESTES_VERSAO` **v1.42**, catálogo **49 casos** (`testeSistema.js:403,466-514`).
 // - Diagnóstico: **v4.24**, 28 testes, contrato de **113 funções** (`diagnosticos.js:294-310`).

@@ -1,5 +1,18 @@
 # CHECKPOINT CONTINUIDADE - 02/12/2026
 
+## ✅ ATUALIZAÇÃO 09/12/2026 — Ciclo do botão Consulta Anvisa FECHADO
+
+- **Produção @601** (mesma URL `/exec`): botão "Consulta Anvisa" visível no modal
+  Recebimento. Correção definitiva no **HTML estático** do `recWorkspace` em
+  `moduloLicitados.html` (commit `abdc12d`), após `clasp push --force` 19 arquivos.
+- **Validação em navegador real:** `MODAL_RECEBIMENTO` = `ws:true`, `temBotao:true`,
+  `onclick:"abrirModalAnvisa()"`, `icone:true`, `visivel:true`;
+  `MODAL_ANVISA` = `modalAberto:true`, `filtro:"registro"`. **RESULTADO=PASSOU**.
+- Smoke pós-deploy **8/8 PASSOU** (`prod-601-2026-12-09`). Rollback = 600 (ou 591).
+- ⚠️ Lição: `clasp version`/`deploy` não enviam arquivos — sempre `clasp push --force` antes.
+- Detalhes completos: `sigasMemory.md` § 09/12. Arquivos sincronizados neste commit:
+  `Agents.js`, `sigasMemory.md`, `sigasMemory.js`, `README.md`, `AGENTS.md`, este checkpoint.
+
 ## Deploy Status
 - ../../moduloLicitados.html ✅ **clasp push** de 19 arquivos feito em 02/12
   (`@HEAD`/`/dev` atualizados). ⚠️ **Não** houve promoção de `versionNumber`:

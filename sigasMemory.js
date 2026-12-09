@@ -14,6 +14,36 @@
 //
 // # SIGAS — Memória de Correções
 //
+// ## ✅ 09/12 — Botão "Consulta Anvisa" no modal Recebimento (CICLO FECHADO)
+//
+// - **Causa raiz:** o botão só tinha sido adicionado no `buildWorkspace()` (fallback) e no
+//   `abrirWorkspaceRecebimento()` (criação dinâmica), mas **nunca no HTML estático** de
+//   `moduloLicitados.html` (linhas 3289-3296, dentro de `#recWorkspace` em `#viewRecebimento`).
+//   O `init()` (IIFE) retorna early quando `recWorkspace` já existe no HTML servido, de modo
+//   que o caminho real de exibição nunca passava pelo código com o botão. Somado a isso,
+//   as versões @593–@600 foram criadas **sem `clasp push`** — eram snapshots do código antigo.
+// - **Correção definitive (commit `abdc12d`):** botão
+//   `<button class="btn-filter" onclick="abrirModalAnvisa()">Consulta Anvisa</button>`
+//   (ícone `fa-magnifying-glass`) adicionado **diretamente no HTML estático** do
+//   `recWorkspace`. Commits anteriores do ciclo: `1d05b03` (filtro Registro padrão + botão
+//   no fallback), `efd2c77` (remove `recWorkspace` ao fechar), `2623344` (remove e recria
+//   sempre) — todos em `moduloLicitados.html`.
+// - **Deploy:** `clasp push --force` 19 arquivos (07:21) + versão **@601** +
+//   deployment promovido na mesma URL `/exec`. Rollback = versão 600 (ou 591).
+// - **Validação EM PRODUÇÃO @601 (navegador real, robô smoke):**
+//   - `MODAL_RECEBIMENTO`: `ws:true`, botões
+//     `Voltar à Lista | Add Item | Consulta Anvisa | Cancelar | Confirmar Recebimento`,
+//     `temBotao:true`, `onclick:"abrirModalAnvisa()"`, `icone:true`, **`visivel:true`**.
+//   - `MODAL_ANVISA`: ao clicar, **`modalAberto:true`**, **`filtro:"registro"`**
+//     (`filtroSelecionado:"Registro"`).
+//   - Smoke pós-deploy **8/8 PASSOU** (`prod-601-2026-12-09`).
+//   - Modo de verificação adicionado ao robô: `--verificar-anvisa-modal` (inspeção de DOM +
+//     clique real, **guardas de teste/diagnóstico intactas**; robô em `smoke-p1-1/` ignorado
+//     pelo git).
+// - **Lição operacional:** `clasp version`/`clasp deploy` **não enviam arquivos** — todo
+//   deploy deve ser precedido de `clasp push --force`. Verificar sempre o HTML estático
+//   servido, não apenas o código dinâmico.
+//
 // ## 🔍 04/12 — Correção de validade e destaque da Situação (Anvisa)
 //
 // - **Causa raiz confirmada na base oficial:** registro `10378330022` tem

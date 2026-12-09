@@ -88,6 +88,12 @@ powershell -ExecutionPolicy Bypass -File gerar-espelho-memoria.ps1
 
 ## Continuidade
 
+> **Estado atual (09/12):** produção em **@601** — botão "Consulta Anvisa" visível
+> no modal Recebimento (`moduloLicitados.html`, HTML estático do `recWorkspace`,
+> commit `abdc12d`), abre o modal com filtro "Registro" padrão; smoke 8/8 PASSOU.
+> Rollback = 600 (ou 591). ⚠️ Todo deploy exige `clasp push --force` antes de
+> `clasp version`/`clasp deploy`. Ver `sigasMemory.md` § 09/12.
+
 > **Sincronização obrigatória (04/12):** ao registrar qualquer mudança de
 > estado (concluído/versão/contagem/deploy/próximo passo), atualize no **mesmo
 > commit**: `Agents.js`, `sigasMemory.md`, `sigasMemory.js` (regenerado pelo

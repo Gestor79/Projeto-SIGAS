@@ -9,6 +9,12 @@ A documentação histórica vive em `documentacao/`; os 19 arquivos do contrato 
 clasp e os scripts oficiais (`verificar-escopo-clasp.ps1`,
 `gerar-espelho-memoria.ps1`) permanecem na raiz.
 
+> **Estado atual (09/12):** produção em **@601** — botão "Consulta Anvisa" no
+> modal Recebimento (HTML estático do `recWorkspace` em `moduloLicitados.html`,
+> commit `abdc12d`), validado em navegador real (visível, modal abre, filtro
+> "Registro" padrão) + smoke 8/8. Rollback = 600 (ou 591). ⚠️ Todo deploy exige
+> `clasp push --force` antes de `clasp version`/`clasp deploy`.
+
 > **REGRA DE SINCRONIZAÇÃO (04/12/2026) — OBRIGATÓRIA:**
 > Toda mudança de estado (item concluído, versão, contagem, deploy, próximo
 > passo) deve ser refletida **no mesmo commit** em **todas** as fontes que a
