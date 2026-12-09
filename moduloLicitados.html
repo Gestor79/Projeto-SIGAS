@@ -3147,101 +3147,83 @@
         <!-- ############################################################ -->
         <!-- ############ BLOCO: PROCESSOS - INÍCIO #################### -->
         <!-- ############################################################ -->
+        <!-- ✅ PADRÃO ITENS: table-layout fixed + widths percentuais -->
+        <style>
+          #viewProcessos table,
+          #viewProcessos table * {
+            box-sizing: border-box !important;
+          }
+          #viewProcessos table {
+            table-layout: fixed !important;
+            width: 100% !important;
+            border-collapse: collapse !important;
+          }
+          #viewProcessos th,
+          #viewProcessos td {
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            white-space: normal !important;
+            word-break: break-word !important;
+            overflow-wrap: break-word !important;
+            max-width: 0 !important;
+          }
+          #viewProcessos th:nth-child(1),
+          #viewProcessos td:nth-child(1) { width: 8% !important; }     /* Nº Processo */
+          #viewProcessos th:nth-child(2),
+          #viewProcessos td:nth-child(2) { width: 12% !important; }    /* Ata/Contrato */
+          #viewProcessos th:nth-child(3),
+          #viewProcessos td:nth-child(3) { width: 10% !important; }    /* Item */
+          #viewProcessos th:nth-child(4),
+          #viewProcessos td:nth-child(4) { width: 35% !important; }    /* Descrição */
+          #viewProcessos th:nth-child(5),
+          #viewProcessos td:nth-child(5) { width: 5% !important; }     /* QTD */
+          #viewProcessos th:nth-child(6),
+          #viewProcessos td:nth-child(6) { width: 10% !important; }    /* STATUS GERAL */
+          #viewProcessos th:nth-child(7),
+          #viewProcessos td:nth-child(7) { width: 10% !important; }    /* PRIORIDADE */
+          #viewProcessos th:nth-child(8),
+          #viewProcessos td:nth-child(8) { width: 12% !important; }    /* STATUS TRAMITAÇÃO */
+          #viewProcessos th:nth-child(9),
+          #viewProcessos td:nth-child(9) { width: 10% !important; }    /* Data Tramitação */
+          #viewProcessos th:nth-child(10),
+          #viewProcessos td:nth-child(10) { width: 10% !important; }   /* Data Retorno */
+          #viewProcessos th:nth-child(11),
+          #viewProcessos td:nth-child(11) { width: 10% !important; }   /* EMPENHO */
+          #viewProcessos th:nth-child(12),
+          #viewProcessos td:nth-child(12) { width: 12% !important; }   /* STATUS EMPENHO */
+          #viewProcessos th:nth-child(13),
+          #viewProcessos td:nth-child(13) { width: 8% !important; }    /* Nº da OF */
+          #viewProcessos th:nth-child(14),
+          #viewProcessos td:nth-child(14) { width: 8% !important; }    /* STATUS OF */
+          #viewProcessos th:nth-child(15),
+          #viewProcessos td:nth-child(15) { width: 5% !important; }    /* Ações */
+        </style>
         <section class="view" id="viewProcessos">
-          <div id="processosContent">
-            <!-- Cards de status -->
-            <div class="processos-cards">
-              <div class="processos-card processos-enviados">
-                <div class="processos-card-titulo">Processos Enviados</div>
-                <div class="processos-card-contador">0</div>
-              </div>
-              <div class="processos-card processos-retornados">
-                <div class="processos-card-titulo">Processos Retornados</div>
-                <div class="processos-card-contador">0</div>
-              </div>
-              <div class="processos-card processos-ofs">
-                <div class="processos-card-titulo">Processos c/ OFS</div>
-                <div class="processos-card-contador">0</div>
-              </div>
-              <div class="processos-card processos-finalizados">
-                <div class="processos-card-titulo">Processos Finalizados</div>
-                <div class="processos-card-contador">0</div>
-              </div>
-              <div class="processos-card processos-baixa">
-                <div class="processos-card-titulo">Processos c/ Baixa Autonomia</div>
-                <div class="processos-card-contador">0</div>
-              </div>
-              <div class="processos-card ultima">
-                <div class="processos-card-titulo">Última</div>
-                <div class="processos-card-contador">0</div>
-              </div>
-            </div>
-
-            <!-- Barra de filtros -->
-            <div class="processos-filtros">
-              <div class="filtro-grupo">
-                <label>C. CUSTO</label>
-                <select id="filtroCCusto" class="fc">
-                  <option value="">Todos</option>
-                  <option value="CTSMC">CTSMC</option>
-                  <option value="S. BUCAL">S. BUCAL</option>
-                </select>
-              </div>
-              <div class="filtro-grupo">
-                <label>Nº DO PROCESSO</label>
-                <input type="text" id="filtroNProc" class="fc" placeholder="Número do processo">
-              </div>
-              <div class="filtro-grupo">
-                <label>DESCRIÇÃO</label>
-                <input type="text" id="filtroDesc" class="fc" placeholder="Descrição">
-              </div>
-              <div class="filtro-grupo">
-                <label>FORNECEDOR</label>
-                <input type="text" id="filtroFornecedor" class="fc" placeholder="Fornecedor">
-              </div>
-              <div class="filtro-grupo">
-                <label>ANO PROCESSO</label>
-                <input type="number" id="filtroAnoProc" class="fc" placeholder="Ano">
-              </div>
-            </div>
-
-            <!-- Botões de ação -->
-            <div class="processos-acoes">
-              <button class="btn btn-primary" onclick="filtrarProcessos()">Filtrar</button>
-              <button class="btn btn-secondary" onclick="limparFiltrosProcessos()">Limpar</button>
-              <button class="btn btn-success" onclick="gerarRelatorioProcessosPDF()">Gerar Reçatorio (PDF)</button>
-              <button class="btn btn-outline" onclick="abrirModalNovoProcesso()">Novo Processo</button>
-            </div>
-
-            <!-- Tabela de processos -->
-            <div class="processos-tabela-container">
-              <section class="table-responsive">
-                <table class="processos-tabela">
-                  <thead>
-                    <tr>
-                      <th>Nº do Processo</th>
-                      <th>Ata/ Contrato</th>
-                      <th>Item</th>
-                      <th>Descrição</th>
-                      <th>QTD</th>
-                      <th>STATUS GERAL</th>
-                      <th>PRIORIDADE</th>
-                      <th>STATUS TRAMITAÇÃO</th>
-                      <th>Data Tramitação</th>
-                      <th>Data Retorno</th>
-                      <th>EMPENHO</th>
-                      <th>STATUS EMPENHO</th>
-                      <th>Nº da OF</th>
-                      <th>STATUS OF</th>
-                      <th>Ações</th>
-                    </tr>
-                  </thead>
-                  <tbody id="processosTabelaBody">
-                    <!-- linhas serão preenchidas por JS -->
-                  </tbody>
-                </table>
-              </section>
-            </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nº do Processo</th>
+                  <th>Ata/ Contrato</th>
+                  <th>Item</th>
+                  <th>Descrição</th>
+                  <th>QTD</th>
+                  <th>STATUS GERAL</th>
+                  <th>PRIORIDADE</th>
+                  <th>STATUS TRAMITAÇÃO</th>
+                  <th>Data Tramitação</th>
+                  <th>Data Retorno</th>
+                  <th>EMPENHO</th>
+                  <th>STATUS EMPENHO</th>
+                  <th>Nº da OF</th>
+                  <th>STATUS OF</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="processosTabelaBody">
+                <!-- linhas serão preenchidas por JS -->
+              </tbody>
+            </table>
           </div>
         </section>
         <!-- ############################################################ -->
