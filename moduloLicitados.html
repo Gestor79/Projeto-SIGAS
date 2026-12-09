@@ -2532,12 +2532,13 @@
     }
     #licListWrap .lic-detalhe {
       display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(0, .95fr) minmax(0, .75fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 14px;
       align-items: start;
     }
     #licListWrap .lic-det-col {
       background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;
+      flex: 1;
     }
     #licListWrap .lic-det-titulo {
       font-weight: 700; font-size: .82rem; margin-bottom: 8px; color: #334155;
@@ -6968,7 +6969,9 @@ function renderizarDetalheLic(codigo, diasVencer, ctl) {
   else if (status === 'Solicitar Prorrogação') pill = 'lic-pill-solicitar';
   else if (status === 'Prorrogação Aceita') pill = 'lic-pill-aceita';
   else if (status === 'Prorrogação Rejeitada') pill = 'lic-pill-rejeitada';
-  h += '<div class="lic-det-col"><div class="lic-det-titulo">VALIDADE DA ATA</div>' +
+  // AÇÕES removido - VALIDADE DA ATA agora ocupa o espaço da direita
+  h += '<div class="lic-det-col" style="flex: 1;">' +
+    '<div class="lic-det-titulo">VALIDADE DA ATA</div>' +
     '<div class="lic-val-card">' +
       '<div class="lic-val-top">' +
         '<span class="lic-pill ' + pill + '">' + esc(status) + '</span>' +
@@ -6989,14 +6992,7 @@ function renderizarDetalheLic(codigo, diasVencer, ctl) {
           (ult ? '<button type="button" id="btnRemoverAcaoLic" class="btn btn-danger" onclick="excluirAcaoControleLic()">Remover Ação</button>' : '') +
         '</div>' +
       '</div></div></div>';
-  h += '<div class="lic-det-col lic-acoes-card"><div class="lic-det-titulo">AÇÕES</div>' +
-    '<div class="lic-val-card">' +
-      '<div class="lic-acoes-linha">' +
-        '<div class="fg"><label>QTD</label><input type="number" id="licAcaoQtd" class="fc" min="0" step="1" placeholder="0" oninput="calcularValorAcaoLic()"></div>' +
-        '<div class="fg"><label>Valor</label><input type="text" id="licAcaoValor" class="fc" value="' + formatarMoedaBR(0) + '" readonly></div>' +
-      '</div>' +
-      '<button type="button" id="btnSolicitarAcaoLic" class="btn-solicitar-lic" onclick="solicitarAcaoLic()">SOLICITAR</button>' +
-    '</div></div>';
+  // Card AÇÕES removido completamente
   box.innerHTML = h;
 }
 /** ⚡ AÇÕES — cálculo instantâneo V. Unit. × QTD (2 casas). */
