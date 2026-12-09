@@ -671,6 +671,19 @@
       background: var(--brand-dark);
     }
 
+    /* Botão-lupa Anvisa (ao lado do campo de registro) */
+    .anvisa-field { display: flex; align-items: center; gap: 6px; }
+    .anvisa-field .fc { flex: 1 1 auto; min-width: 0; }
+    .btn-anvisa-lupa {
+      flex: 0 0 auto; width: 38px; height: 36px; padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--brand); color: #fff; border: none;
+      border-radius: var(--r-md); cursor: pointer; font-size: .9rem;
+      transition: background .2s, opacity .2s;
+    }
+    .btn-anvisa-lupa:hover:not(:disabled) { background: var(--brand-dark); }
+    .btn-anvisa-lupa:disabled { opacity: .45; cursor: not-allowed; }
+
     .btn-clear {
       background: #f1f5f9;
       color: var(--text);
@@ -3462,7 +3475,7 @@
         <div class="fg"><label>Cód. BR</label><input type="text" id="addCodBr" class="fc" readonly></div>
         <div class="fg"><label>Marca</label><input type="text" id="addMarca" class="fc" readonly></div>
         <div class="fg"><label>V. Un.</label><input type="text" id="addVUn" class="fc" readonly></div>
-        <div class="fg"><label>Anvisa</label><input type="text" id="addAnvisa" class="fc" readonly></div>
+        <div class="fg"><label>Anvisa</label><div class="anvisa-field"><input type="text" id="addAnvisa" class="fc" readonly><button type="button" class="btn-anvisa-lupa" id="btnAddAnvisaLupa" onclick="consultarAnvisaRegistroPdf(document.getElementById('addAnvisa').value)" title="Consultar registro Anvisa" data-tooltip="Consultar registro Anvisa" disabled><i class="fa-solid fa-magnifying-glass"></i></button></div></div>
         <div class="fg"><label>Recebido *</label><input type="text" id="addRecebido" class="fc" inputmode="decimal">
         </div>
         <div class="fg"><label>F. Emb.</label><input type="text" id="addFEmb" class="fc"></div>
@@ -5232,6 +5245,7 @@ function resetarModalAddItem() {
   var pend = document.getElementById('addPendencia');
   if (pend) { pend.value = ''; pend.removeAttribute('data-orig'); pend.style.color = ''; pend.style.fontWeight = '700'; }
   var msg = document.getElementById('msgModalAddItem'); if (msg) msg.style.display = 'none';
+  var lupa = document.getElementById('btnAddAnvisaLupa'); if (lupa) lupa.disabled = true;
   var sel = jQuery('#addItemNo'); if (sel.data('select2')) sel.select2('destroy'); sel.empty().append('<option value=""></option>');
 }
 
@@ -5240,6 +5254,8 @@ function popularCamposModalAddItem(row) {
   if (!row) { resetarModalAddItem(); return; }
   set('addDescricao', row.descricao); set('addCodBr', row.codBR); set('addMarca', row.marca);
   set('addVUn', row.vUn); set('addAnvisa', row.anvisa);
+  var lupa = document.getElementById('btnAddAnvisaLupa');
+  if (lupa) lupa.disabled = !String(row.anvisa || '').trim();
   set('addTrocaMarca', row.trocaMarca); set('addCartaTroca', row.cartaTroca);
   set('addCMM', row.emBreve1); set('addAutonProjetada', row.emBreve5);
   var pendEl = document.getElementById('addPendencia');
@@ -5361,7 +5377,9 @@ function renderRecItens() {
     '<div class="item-details">' +
     '<div class="fg"><label>Marca</label><input type="text" class="fc" value="' + esc(it.marca) + '" readonly></div>' +
     '<div class="fg"><label>V. Un.</label><input type="text" class="fc" value="' + esc(it.vUn) + '" readonly style="text-align:right;font-weight:600"></div>' +
-    '<div class="fg"><label>Anvisa</label><input type="text" class="fc" value="' + esc(it.anvisa) + '" readonly></div>' +
+    '<div class="fg"><label>Anvisa</label><div class="anvisa-field"><input type="text" class="fc" value="' + esc(it.anvisa) + '" readonly>' +
+      '<button type="button" class="btn-anvisa-lupa" data-idx="' + idx + '" onclick="consultarAnvisaRegistroPdf(recItens[' + idx + '].anvisa)" title="Consultar registro Anvisa" data-tooltip="Consultar registro Anvisa"' + (String(it.anvisa || '').trim() ? '' : ' disabled') + '><i class="fa-solid fa-magnifying-glass"></i></button>' +
+    '</div></div>' +
     '<div class="fg"><label>Recebido *</label><input type="text" class="fc" data-idx="' + idx + '" data-field="recebido" value="' + esc(it.recebido) + '" inputmode="decimal" style="text-align:right"></div>' +
     '<div class="fg"><label>F. Emb.</label><input type="text" class="fc" data-idx="' + idx + '" data-field="fEmb" value="' + esc(it.fEmb) + '" inputmode="decimal" style="text-align:right"></div>' +
     '<div class="fg"><label>Total</label><input type="text" class="fc" data-cell="total" value="' + esc(it.total ? fmtNum(parseNum(it.total)) : '') + '" readonly style="text-align:right;font-weight:700"></div>' +
@@ -7685,8 +7703,54 @@ function consultarAnvisa() {
     })
     .anvisaConsultarRegistros(filtro, tokenAtual);
 }
+// Lupa ao lado do campo Anvisa (Modal Add Item e cards do Recebimento):
+// consulta o registro e SE adaptar: 1 resultado -> PDF direto; vários -> abre
+// o modal com a lista; nenhum -> aviso. Nunca abre o modal no caso de 1.
+function consultarAnvisaRegistroPdf(registro) {
+  var v = String(registro == null ? '' : registro).trim();
+  if (!v) { exibirMsg('Item sem registro Anvisa cadastrado.', 'warning'); return; }
+  showLoading('Consultando registro Anvisa ' + v + '...');
+  google.script.run
+    .withSuccessHandler(function (r) {
+      hideLoading();
+      if (!r || !r.sucesso) {
+        exibirMsg('Falha ao consultar a base Anvisa: ' + ((r && r.mensagem) || 'erro desconhecido'), 'error');
+        return;
+      }
+      var itens = r.itens || [];
+      anvisaItens = itens;
+      anvisaUltimoFiltro = { tipo: 'registro', valor: v };
+      anvisaBaseAtualizada = r.atualizadoEm || '';
+      if (!itens.length) { exibirMsg('Registro ' + v + ' não encontrado na base Anvisa.', 'warning'); return; }
+      if (itens.length === 1) {
+        gerarPdfAnvisaItem(itens[0]);   // caso esperado: 1 resultado -> PDF direto
+      } else {
+        // Mais de um resultado: mostra a lista no modal para o usuário escolher.
+        // Abre direto (sem abrirModalAnvisa, que limparia a lista e sobrescreveria a msg).
+        var m = document.getElementById('modalAnvisa');
+        if (m) m.classList.add('active');
+        var tipo = document.getElementById('anvisaTipo'), termo = document.getElementById('anvisaTermo');
+        if (tipo) tipo.value = 'registro';
+        if (termo) termo.value = v;
+        anvisaRenderItens();
+        anvisaMsg_('Foram encontrados ' + itens.length + ' registros para ' + v + '. Selecione um e clique em Baixar.');
+      }
+    })
+    .withFailureHandler(function (e) {
+      hideLoading();
+      exibirMsg('Erro de comunicação: ' + e.message, 'error');
+    })
+    .anvisaConsultarRegistros({ registro: v }, tokenAtual);
+}
+
 function baixarPdfAnvisa(i) {
   var it = anvisaItens[i];
+  if (!it) return;
+  gerarPdfAnvisaItem(it);
+}
+// Gera o PDF de UM registro Anvisa (molde padrão SIGAS). Reutilizado pelo
+// botão "Baixar" do modal e pela lupa do campo Anvisa no Recebimento.
+function gerarPdfAnvisaItem(it) {
   if (!it) return;
   var rodar = function () {
     obterLogoSigasPNG(function (logoPng) {
