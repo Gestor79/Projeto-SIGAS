@@ -3148,9 +3148,100 @@
         <!-- ############ BLOCO: PROCESSOS - INÍCIO #################### -->
         <!-- ############################################################ -->
         <section class="view" id="viewProcessos">
-          <div class="dev-placeholder"><i class="fa-solid fa-folder-open"></i>
-            <h3>Processos</h3>
-            <p>Módulo em desenvolvimento.</p>
+          <div id="processosContent">
+            <!-- Cards de status -->
+            <div class="processos-cards">
+              <div class="processos-card processos-enviados">
+                <div class="processos-card-titulo">Processos Enviados</div>
+                <div class="processos-card-contador">0</div>
+              </div>
+              <div class="processos-card processos-retornados">
+                <div class="processos-card-titulo">Processos Retornados</div>
+                <div class="processos-card-contador">0</div>
+              </div>
+              <div class="processos-card processos-ofs">
+                <div class="processos-card-titulo">Processos c/ OFS</div>
+                <div class="processos-card-contador">0</div>
+              </div>
+              <div class="processos-card processos-finalizados">
+                <div class="processos-card-titulo">Processos Finalizados</div>
+                <div class="processos-card-contador">0</div>
+              </div>
+              <div class="processos-card processos-baixa">
+                <div class="processos-card-titulo">Processos c/ Baixa Autonomia</div>
+                <div class="processos-card-contador">0</div>
+              </div>
+              <div class="processos-card ultima">
+                <div class="processos-card-titulo">Última</div>
+                <div class="processos-card-contador">0</div>
+              </div>
+            </div>
+
+            <!-- Barra de filtros -->
+            <div class="processos-filtros">
+              <div class="filtro-grupo">
+                <label>C. CUSTO</label>
+                <select id="filtroCCusto" class="fc">
+                  <option value="">Todos</option>
+                  <option value="CTSMC">CTSMC</option>
+                  <option value="S. BUCAL">S. BUCAL</option>
+                </select>
+              </div>
+              <div class="filtro-grupo">
+                <label>Nº DO PROCESSO</label>
+                <input type="text" id="filtroNProc" class="fc" placeholder="Número do processo">
+              </div>
+              <div class="filtro-grupo">
+                <label>DESCRIÇÃO</label>
+                <input type="text" id="filtroDesc" class="fc" placeholder="Descrição">
+              </div>
+              <div class="filtro-grupo">
+                <label>FORNECEDOR</label>
+                <input type="text" id="filtroFornecedor" class="fc" placeholder="Fornecedor">
+              </div>
+              <div class="filtro-grupo">
+                <label>ANO PROCESSO</label>
+                <input type="number" id="filtroAnoProc" class="fc" placeholder="Ano">
+              </div>
+            </div>
+
+            <!-- Botões de ação -->
+            <div class="processos-acoes">
+              <button class="btn btn-primary" onclick="filtrarProcessos()">Filtrar</button>
+              <button class="btn btn-secondary" onclick="limparFiltrosProcessos()">Limpar</button>
+              <button class="btn btn-success" onclick="gerarRelatorioProcessosPDF()">Gerar Reçatorio (PDF)</button>
+              <button class="btn btn-outline" onclick="abrirModalNovoProcesso()">Novo Processo</button>
+            </div>
+
+            <!-- Tabela de processos -->
+            <div class="processos-tabela-container">
+              <section class="table-responsive">
+                <table class="processos-tabela">
+                  <thead>
+                    <tr>
+                      <th>Nº do Processo</th>
+                      <th>Ata/ Contrato</th>
+                      <th>Item</th>
+                      <th>Descrição</th>
+                      <th>QTD</th>
+                      <th>STATUS GERAL</th>
+                      <th>PRIORIDADE</th>
+                      <th>STATUS TRAMITAÇÃO</th>
+                      <th>Data Tramitação</th>
+                      <th>Data Retorno</th>
+                      <th>EMPENHO</th>
+                      <th>STATUS EMPENHO</th>
+                      <th>Nº da OF</th>
+                      <th>STATUS OF</th>
+                      <th>Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="processosTabelaBody">
+                    <!-- linhas serão preenchidas por JS -->
+                  </tbody>
+                </table>
+              </section>
+            </div>
           </div>
         </section>
         <!-- ############################################################ -->
