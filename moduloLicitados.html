@@ -2532,14 +2532,14 @@
     }
     #licListWrap .lic-detalhe {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
       gap: 14px;
       align-items: start;
     }
     #licListWrap .lic-det-col {
       background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px;
-      flex: 1;
     }
+    #licListWrap .lic-det-col.proc-grande { grid-column: span 2; }
     #licListWrap .lic-det-titulo {
       font-weight: 700; font-size: .82rem; margin-bottom: 8px; color: #334155;
       border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;
@@ -6935,7 +6935,7 @@ function renderizarDetalheLic(codigo, diasVencer, ctl) {
   if (!box) return;
   window.__licCtlDetalhe = ctl;
   var proc = window.__licProcDetalhe || [];
-  var h = '<div class="lic-det-col"><div class="lic-det-titulo">PROCESSOS VINCULADOS</div>';
+  var h = '<div class="lic-det-col proc-grande"><div class="lic-det-titulo">PROCESSOS VINCULADOS</div>';
   if (!proc.length) {
     h += '<div class="lic-det-loading">Nenhum Processo encontrado!</div>';
   }
