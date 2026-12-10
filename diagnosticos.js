@@ -1,6 +1,11 @@
 //===DIAGNOSTICOS.GS - INICIO ====================================================================================//
 /**
- * SIGAS DIAGNOSTIC SUITE - v4.24 (11/11/2026) - SOMENTE LEITURA (não grava nas abas)
+ * SIGAS DIAGNOSTIC SUITE - v4.25 (10/12/2026) - SOMENTE LEITURA (não grava nas abas)
+ *
+ * v4.25 - 10/12/2026: aba Processos — `salvarProcessoAquisicaoLote` entra no
+ *        contrato (grupo `processos`) e os IDs novos da UI (fProcEmpenho,
+ *        procExibirArqTram/ArqFinal/Cancelados, btnAddProcItem, procItensWrap)
+ *        entram no `ui_contratos`. Total do contrato: 119 funções. 28 testes.
  *
  * v4.22 - 11/11/2026: P0-6 — AVATAR ADIADO. Nasce o teste `avatar_p06`,
  *        que confere nas 4 telas que exibem avatar (menuPrincipal,
@@ -299,7 +304,7 @@ function _dgContratoFuncoes() {
     'usuarios': ['listarUsuarios', 'buscarUsuario', 'buscarUsuarioPorId', 'salvarUsuario', 'excluirUsuario', 'resetarSenhaUsuario', 'listarLogs', 'getLogOptions'],
     'licitados': ['listarRegistrosLicitados', 'buscarRegistroLicitadoPorId', 'atualizarRegistroLicitado', 'excluirRegistroLicitado', 'armazenarItemLicitado', 'obterAnosLicitados', 'filtrarRegistrosLicitados', 'listarRecebimentos', 'getOfRecebimentoCompleta', 'confirmarRecebimento', 'obterAnosRecebimento', 'listarItensBR', 'buscarItemBRPorId', 'salvarItemBR', 'excluirItemBR', 'listarBDBRList', 'salvarItemBDBRList', 'excluirItemBDBRList'],
     'licitacoes': ['listarLicitacoes', 'buscarLicitacaoPorId', 'obterAtasLicitacoes', 'obterOpcoesLicitacoes', 'obterProcessosDaAta', 'listarControleProrrogacao', 'obterDetalhesLicacoes', 'salvarControleProrrogacao', 'excluirControleProrrogacao', 'salvarLicitacao', 'salvarLicitacaoLote', 'excluirLicitacao', 'excluirAtaLicitacao', 'prorrogarAta', 'recalcularSaldosAtas'],
-    'processos': ['listarProcessosAquisicao', 'obterOpcoesProcessos', 'buscarProcessoAquisicaoPorId', 'salvarProcessoAquisicao', 'excluirProcessoAquisicao'],
+    'processos': ['listarProcessosAquisicao', 'obterOpcoesProcessos', 'buscarProcessoAquisicaoPorId', 'salvarProcessoAquisicao', 'salvarProcessoAquisicaoLote', 'excluirProcessoAquisicao'],
     'fornecedores': ['listarFornecedores', 'buscarFornecedorPorId', 'salvarFornecedor', 'excluirFornecedor'],
     'manutencao': ['recalcularAgregadosCodigoUnico', 'recalcularAgregadosTodos', 'repararValoresNfZerados', 'reparoGeralBdProcessosV2', 'cancelarSaldoPendenteBdProcessos', 'corrigirDadosImportados', 'realinharRecebimentosBdProcessos', 'listarLancamentosPorCodigo', 'diagnosticarReferenciasDuplicadas'],
     'diagnostico': ['diagnosticarSistema', 'obterRelatorioDiagnostico', 'diagnosticarCardsRecebimento', 'diagPing'],
@@ -1054,7 +1059,7 @@ function _dtCacheSessaoP05() {
   if (semSessao !== null) probs.push('UTEIS.GS: validarTokenSessao("") deve devolver null (fail-closed).');
   if (probs.length) return _dgFail('Contrato do cache de sessao (P0-5) violado (' + probs.length + ').', probs);
   return _dgOk('Cache de sessao (P0-5): chave por token, TTL <= 60s, so validacao positiva, invalidacao no logout e no encerramento de sessoes anteriores.', [
-    'Contrato de 113 funcoes; 28 testes na suite de diagnostico.'
+    'Contrato de 119 funcoes; 28 testes na suite de diagnostico.'
   ]);
 }
 
@@ -1199,7 +1204,7 @@ function diagnosticarSistema(categoria, token) {
   try {
     var exec = _dgExecutar(categoria);
     out.push('═══════════════════════════════════════════════════════');
-    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.24 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' - SOMENTE LEITURA');
+    out.push('🩺 SIGAS DIAGNOSTIC SUITE v4.25 - ' + (categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes') + ' - SOMENTE LEITURA');
     out.push('═══════════════════════════════════════════════════════');
     exec.testes.forEach(function (t) {
       var ic = t.status === 'ok' ? '✅' : (t.status === 'warn' ? '⚠️' : '❌');
@@ -1242,7 +1247,7 @@ function obterRelatorioDiagnostico(token, categoria) {
     return {
       geradoEm: _dgTsHumano(),
       versao: String(obterConstanteGlobal() || '').replace(/<[^>]*>/g, ''),
-      suite: 'v4.24',
+      suite: 'v4.25',
       escopo: categoria ? ('filtro "' + categoria + '"') : 'TODOS os testes',
       resumo: exec.resumo,
       testes: exec.testes.map(function (t) {
@@ -1536,12 +1541,13 @@ function _dgContratoUi() {
       'viewProcessos', 'procListWrap', 'tblProcBody', 'countProcBadge', 'procWorkspace', 'procWsTitle',
       'cardProcEnviados', 'cardProcRetornados', 'cardProcOfs', 'cardProcFinalizados', 'cardProcBaixa', 'cardProcUltima',
       'statProcEnviados', 'statProcRetornados', 'statProcOfs', 'statProcFinalizados', 'statProcBaixa', 'statProcUltima',
-      'filterBarProcessos', 'fProcCCusto', 'fProcNumero', 'fProcDescricao', 'fProcFornecedor', 'fProcAno',
+      'filterBarProcessos', 'fProcCCusto', 'fProcNumero', 'fProcDescricao', 'fProcFornecedor', 'fProcAno', 'fProcEmpenho',
+      'procExibirArqTram', 'procExibirArqFinal', 'procExibirCancelados',
       'btnFiltrarProc', 'btnLimparProc', 'btnPdfProc', 'btnNovoProcesso', 'paginacaoProcessos',
       'procNProcesso', 'procCCusto', 'procStatusGeral', 'procStatusTram', 'procQtd', 'procDataTram', 'procDataRet',
       'procEmpenho', 'procStatusEmp', 'procNumOf', 'procCodUnico', 'procItem', 'procDescricao', 'procAtaContrato',
       'procValidadeAta', 'procFornecedor', 'procCodBR', 'procCodLic', 'procAutonomia', 'procAnoProcesso',
-      'procAnoEmpenho', 'btnConfirmarProc',
+      'procAnoEmpenho', 'btnConfirmarProc', 'btnAddProcItem', 'procItensWrap',
       'paginacaoRecebimento', 'paginacaoItens'],
     moduloUsuarios: ['tblBody', 'tblLogsBody', 'countBadge', 'countLogsBadge', 'filterNome', 'filterPermissao', 'btnFiltrar', 'btnLimparFiltros', 'logDataIni', 'logDataFim', 'logUsuario', 'logAcao', 'btnFiltrarLogs', 'btnLimparLogs', 'btnAtualizarLogs', 'btnGerarPdfLogs', 'btnGerarPdfDiagnostico', 'btnAbrirTestes', 'modalFormUsuario', 'uId', 'uNome', 'uEmail', 'uSenha', 'uPerm', 'fgSenha', 'fotoPreview', 'inputFotoUsuario', 'btnRemoverFoto', 'btnSalvar', 'modalResetSenha', 'btnConfirmarReset', 'modalExcluir', 'btnConfirmarExcluir', 'btnAbrirConfig', 'confgDiag', 'btnFecharConfig', 'diagConsoleWrap', 'diagConsole', 'diagConsoleClock', 'paginacaoUsuarios', 'paginacaoLogs'],
     moduloFornecedores: ['tblFornBody', 'countFornBadge', 'fFornNome', 'btnFiltrarForn', 'btnLimparForn', 'btnAddFornecedor', 'btnPdfFornecedores', 'modalFormFornecedor', 'fornFormTitle', 'foId', 'foNome', 'foReferencia', 'foEmail', 'foEmailAlt', 'foContato', 'foFone1', 'foContato2', 'foFone2', 'foSite', 'foObs', 'btnSalvarFornecedor', 'modalExcluirFornecedor', 'btnConfirmarExcluirFornecedor', 'modalDetalhesFornecedor', 'fornDetGrid', 'paginacaoFornecedores'],

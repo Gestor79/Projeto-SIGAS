@@ -1,6 +1,11 @@
 //===TESTESRUNNER.GS - INICIO ===================================================================//
 /**
- * SIGAS — RUNNER FATIADO DO AMBIENTE DE TESTES (Fase 2) — v1.3 (16/11/2026)
+ * SIGAS — RUNNER FATIADO DO AMBIENTE DE TESTES (Fase 2) — v1.4 (10/12/2026)
+ *
+ * v1.4 — Processos: `_testesFontesFrontend_` passa a expor também
+ *        `_procRegistroOculto` de moduloLicitados.html, para o caso NAV-11
+ *        (testesNavegador.html v1.4) avaliar o código REAL das caixas de
+ *        ocultação da aba Processos. Nenhum contrato do runner mudou.
  *
  * v1.3 — C30 (P1-1): `_testesFontesFrontend_` passa a expor também
  *        `_dataFiltroCliente` e `filtrarPorDataCliente` de
@@ -66,7 +71,7 @@
  *      durante a execução de um caso (o lock é do SCRIPT inteiro; segurá-lo
  *      por minutos bloquearia gravações de produção de outros usuários).
  */
-var TESTES_RUNNER_VERSAO = 'v1.3';
+var TESTES_RUNNER_VERSAO = 'v1.4';
 // Chave padrão do estado ativo (ver _testesChaveEstado_ para o parâmetro interno).
 var PROP_TESTES_ATIVO = 'SIGAS_TESTES_ATIVO';
 var TESTES_MODO_PADRAO = 'rapido';
@@ -294,7 +299,9 @@ function _testesFontesFrontend_() {
   // (o caso NAV-09 avalia o codigo REAL que vai para producao).
   // C30: os helpers do filtro de data do cliente entram no mesmo contrato
   // (o caso NAV-10 avalia o codigo REAL de moduloLicitados.html).
-  var alvos = ['esc', 'escJs', 'parseNumero', 'formatarMoedaBR', 'verificarPendEntregue', 'formatarDataDisplay', 'sigasCarregarAvatarTopo', '_dataFiltroCliente', 'filtrarPorDataCliente'];
+  // Processos: _procRegistroOculto entra no mesmo contrato
+  // (o caso NAV-11 avalia o codigo REAL das caixas de ocultação).
+  var alvos = ['esc', 'escJs', 'parseNumero', 'formatarMoedaBR', 'verificarPendEntregue', 'formatarDataDisplay', 'sigasCarregarAvatarTopo', '_dataFiltroCliente', 'filtrarPorDataCliente', '_procRegistroOculto'];
   var out = {};
   alvos.forEach(function (n) { out[n] = _testesExtrairFuncaoHtml_('moduloLicitados', n); });
   return out;

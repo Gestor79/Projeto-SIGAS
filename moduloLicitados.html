@@ -3210,8 +3210,17 @@
                 <div class="fg"><label>DESCRIÇÃO</label><input type="text" id="fProcDescricao" class="fc" placeholder="Buscar descrição..."></div>
                 <div class="fg"><label>FORNECEDOR</label><input type="text" id="fProcFornecedor" class="fc" placeholder="Buscar fornecedor..."></div>
                 <div class="fg"><label>ANO PROCESSO</label><select id="fProcAno" class="fc"><option value="">Todos</option></select></div>
+                <div class="fg"><label>EMPENHO</label><input type="text" id="fProcEmpenho" class="fc" placeholder="Buscar empenho..."></div>
+                <div class="fg">
+                  <label>EXIBIR TAMBÉM</label>
+                  <div style="display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; min-height:34px;">
+                    <label style="display:flex;align-items:center;gap:6px;color:#fff;font-size:.8rem;font-weight:600;cursor:pointer;"><input type="checkbox" id="procExibirArqTram" style="width:16px;height:16px;cursor:pointer;"> Arquivados (tramitação)</label>
+                    <label style="display:flex;align-items:center;gap:6px;color:#fff;font-size:.8rem;font-weight:600;cursor:pointer;"><input type="checkbox" id="procExibirArqFinal" style="width:16px;height:16px;cursor:pointer;"> Arquivados (status final)</label>
+                    <label style="display:flex;align-items:center;gap:6px;color:#fff;font-size:.8rem;font-weight:600;cursor:pointer;"><input type="checkbox" id="procExibirCancelados" style="width:16px;height:16px;cursor:pointer;"> Cancelados</label>
+                  </div>
+                </div>
                 <div class="filter-actions">
-                  <div style="display:flex; flex-direction:row; gap:8px; flex-wrap:wrap;">
+                  <div style="display:flex; flex-direction:row; gap:8px; flex-wrap:wrap; justify-content:flex-end; margin-left:auto;">
                     <button class="btn-filter" id="btnFiltrarProc"><i class="fa-solid fa-filter"></i> Filtrar</button>
                     <button class="btn-clear" id="btnLimparProc"><i class="fa-solid fa-rotate-left"></i> Limpar</button>
                     <button class="btn-pdf" id="btnPdfProc" onclick="gerarPdfProcessos()"><i class="fa-solid fa-file-pdf"></i> Gerar Relatório</button>
@@ -3286,12 +3295,14 @@
               <div class="fg"><label>Ano Empenho</label><input type="text" id="procAnoEmpenho" class="fc" readonly></div>
             </div>
             <div class="rec-itens-head rec-ws-footer">
-              <strong><i class="fa-solid fa-folder-open"></i> Dados do Processo</strong>
+              <strong><i class="fa-solid fa-boxes-stacked"></i> Itens do Processo</strong>
               <div style="display:flex; flex-direction:row; gap:5px;">
+                <button class="btn-receber" id="btnAddProcItem" type="button"><i class="fa-solid fa-plus"></i> Add Item</button>
                 <button class="btn-cancel" onclick="fecharWorkspaceProc()">Cancelar</button>
                 <button class="btn-save" id="btnConfirmarProc">Confirmar Processo</button>
               </div>
             </div>
+            <div id="procItensWrap"></div>
           </div>
         </section>
         <!-- ############################################################ -->
@@ -8005,6 +8016,8 @@ function gerarPdfAnvisaItem(it, onDone) {
 // (cards via setCard + tabela + paginação), workspace e CRUD.
 var procAllRows = [];
 var procFiltered = [];
+var procBaseRows = [];
+var procItens = [];
 var procOpcoes = { itens: [], anos: [] };
 var procLoaded = false;
 var procCardFiltro = '';
@@ -8019,8 +8032,11 @@ function initProcessos() {
   window.__procInitDone = true;
   _procOn('btnFiltrarProc', 'click', function () { procPagina = 1; aplicarFiltrosProcessos(); });
   _procOn('btnLimparProc', 'click', function () {
-    ['fProcCCusto', 'fProcNumero', 'fProcDescricao', 'fProcFornecedor', 'fProcAno'].forEach(function (id) {
+    ['fProcCCusto', 'fProcNumero', 'fProcDescricao', 'fProcFornecedor', 'fProcAno', 'fProcEmpenho'].forEach(function (id) {
       var el = document.getElementById(id); if (el) el.value = '';
+    });
+    ['procExibirArqTram', 'procExibirArqFinal', 'procExibirCancelados'].forEach(function (id) {
+      var el = document.getElementById(id); if (el) el.checked = false;
     });
     procCardFiltro = '';
     document.querySelectorAll('.proc-card').forEach(function (c) { c.classList.remove('lic-card-active'); });
@@ -8028,12 +8044,16 @@ function initProcessos() {
     aplicarFiltrosProcessos();
   });
   _procOn('btnNovoProcesso', 'click', function () { if (!podeEditar()) { exibirMsg('Sem permissão para criar processos.', 'warning'); return; } abrirWorkspaceProc(); });
+  _procOn('btnAddProcItem', 'click', adicionarItemProc);
   _procOn('btnConfirmarProc', 'click', confirmarProcessoFront);
-  ['fProcNumero', 'fProcDescricao', 'fProcFornecedor'].forEach(function (id) {
+  ['fProcNumero', 'fProcDescricao', 'fProcFornecedor', 'fProcEmpenho'].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) el.addEventListener('input', debounce(function () { procPagina = 1; aplicarFiltrosProcessos(); }, 300));
   });
   ['fProcCCusto', 'fProcAno'].forEach(function (id) {
+    _procOn(id, 'change', function () { procPagina = 1; aplicarFiltrosProcessos(); });
+  });
+  ['procExibirArqTram', 'procExibirArqFinal', 'procExibirCancelados'].forEach(function (id) {
     _procOn(id, 'change', function () { procPagina = 1; aplicarFiltrosProcessos(); });
   });
   document.addEventListener('keydown', function (e) {
@@ -8052,6 +8072,42 @@ window.loader_processos = function () {
   if (!procLoaded) carregarProcessos();
 };
 
+// Helper PURO (sem DOM): true se o registro fica oculto pelas caixas de filtro.
+// Cada caixa controla SOMENTE o seu critério — tramitação ARQUIVADO, status final
+// (COL_PA_STATUSFINAL) ARQUIVADO e status geral CANCELADO são campos distintos.
+function _procRegistroOculto(r, exibirArqTram, exibirArqFinal, exibirCancelados) {
+  var tram = String((r && r.statusTram) || '').toUpperCase().trim();
+  var fin = String((r && r.statusFinal) || '').toUpperCase().trim();
+  var geral = String((r && r.statusGeral) || '').toUpperCase().trim();
+  if (!exibirArqTram && tram === 'ARQUIVADO') return true;
+  if (!exibirArqFinal && fin === 'ARQUIVADO') return true;
+  if (!exibirCancelados && geral === 'CANCELADO') return true;
+  return false;
+}
+
+function _procOcultoPorCheckboxes(r) {
+  var c1 = document.getElementById('procExibirArqTram');
+  var c2 = document.getElementById('procExibirArqFinal');
+  var c3 = document.getElementById('procExibirCancelados');
+  return _procRegistroOculto(r, !!(c1 && c1.checked), !!(c2 && c2.checked), !!(c3 && c3.checked));
+}
+
+function _procAnoAtualPadrao(anosSel) {
+  if (!anosSel) return;
+  var anoAtual = String(new Date().getFullYear());
+  var existe = false;
+  for (var i = 0; i < anosSel.options.length; i++) {
+    if (anosSel.options[i].value === anoAtual) { existe = true; break; }
+  }
+  if (!existe) {
+    var op = document.createElement('option');
+    op.value = anoAtual;
+    op.textContent = anoAtual;
+    anosSel.appendChild(op);
+  }
+  anosSel.value = anoAtual;
+}
+
 function carregarProcessos() {
   var body = document.getElementById('tblProcBody');
   if (body) body.innerHTML = '<tr><td colspan="15"><div class="dots-row"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dots-label">Carregando...</span></div></td></tr>';
@@ -8063,6 +8119,7 @@ function carregarProcessos() {
         var html = '<option value="">Todos</option>';
         (procOpcoes.anos || []).forEach(function (a) { html += '<option value="' + esc(a) + '">' + esc(a) + '</option>'; });
         anosSel.innerHTML = html;
+        _procAnoAtualPadrao(anosSel);
       }
       var itemSel = document.getElementById('procItem');
       if (itemSel) {
@@ -8108,18 +8165,29 @@ function aplicarFiltrosProcessos() {
   var desc = ((document.getElementById('fProcDescricao') || {}).value || '').toLowerCase().trim();
   var forn = ((document.getElementById('fProcFornecedor') || {}).value || '').toLowerCase().trim();
   var ano = (document.getElementById('fProcAno') || {}).value || '';
+  var emp = ((document.getElementById('fProcEmpenho') || {}).value || '').toLowerCase().trim();
   var hoje = new Date();
-  procFiltered = procAllRows.filter(function (r) {
+  // Base (padrão Licitações): filtros de texto/ano/empenho + caixas de ocultos.
+  // Os CARDS são calculados sobre esta base — por isso as caixas atualizam os
+  // totais e as listas de forma coerente.
+  var base = procAllRows.filter(function (r) {
     if (cc && String(r.ccusto || '').toUpperCase() !== cc.toUpperCase()) return false;
     if (num && String(r.nProcesso || '').toLowerCase().indexOf(num) === -1) return false;
     if (desc && String(r.descricao || '').toLowerCase().indexOf(desc) === -1) return false;
     if (forn && String(r.fornecedor || '').toLowerCase().indexOf(forn) === -1) return false;
+    if (emp && String(r.empenho || '').toLowerCase().indexOf(emp) === -1) return false;
     if (ano && String(r.anoProcesso || '') !== ano) return false;
+    if (_procOcultoPorCheckboxes(r)) return false;
+    return true;
+  });
+  procBaseRows = base;
+  procFiltered = base.filter(function (r) {
     var ret = String(r.dataRet || '').trim();
     var of = String(r.numOF || '').trim();
     var sit = String(r.statusGeral || '').toUpperCase();
     var tram = String(r.statusTram || '').toUpperCase();
-    var stFinal = sit === 'FINALIZADO' || tram === 'ARQUIVAR';
+    var fin = String(r.statusFinal || '').toUpperCase();
+    var stFinal = sit === 'FINALIZADO' || tram === 'ARQUIVAR' || tram === 'ARQUIVADO' || fin === 'ARQUIVADO';
     if (procCardFiltro === 'enviados' && (ret || of || stFinal)) return false;
     if (procCardFiltro === 'retornados' && (!ret || of || stFinal)) return false;
     if (procCardFiltro === 'ofs' && !of) return false;
@@ -8145,22 +8213,26 @@ function _procParseDataBR(s) {
 
 // Renderiza cards (setCard, padrão do sistema) + badge + tabela + paginação.
 function renderProcessos() {
+  // Cards sobre a BASE filtrada (texto/ano/empenho + caixas de ocultos):
+  // desmarcar uma caixa remove o grupo dos totais e da lista ao mesmo tempo.
+  var baseCards = Array.isArray(procBaseRows) ? procBaseRows : procAllRows;
   var ret = 0, ofs = 0, fin = 0, baixa = 0;
-  procAllRows.forEach(function (r) {
+  baseCards.forEach(function (r) {
     var temRet = !!String(r.dataRet || '').trim();
     var temOF = !!String(r.numOF || '').trim();
     var sit = String(r.statusGeral || '').toUpperCase();
     var tram = String(r.statusTram || '').toUpperCase();
-    if (!temRet && !temOF && sit !== 'FINALIZADO' && tram !== 'ARQUIVAR') {
+    var finSt = String(r.statusFinal || '').toUpperCase();
+    var stFinal = sit === 'FINALIZADO' || tram === 'ARQUIVAR' || tram === 'ARQUIVADO' || finSt === 'ARQUIVADO';
+    if (!temRet && !temOF && !stFinal) {
       ret++;
       var auto = Number(String(r.prioridade || '').replace(',', '.')) || 0;
       if (auto > 0 && auto <= 3) baixa++;
     }
-    if (temRet && !temOF) ofs = ofs; // retornados sem OF
     if (temOF) ofs++;
-    if (sit === 'FINALIZADO' || tram === 'ARQUIVAR') fin++;
+    if (stFinal) fin++;
   });
-  var retornados = procAllRows.filter(function (r) {
+  var retornados = baseCards.filter(function (r) {
     return !!String(r.dataRet || '').trim() && !String(r.numOF || '').trim();
   }).length;
   setCard('statProcEnviados', ret);
@@ -8168,7 +8240,7 @@ function renderProcessos() {
   setCard('statProcOfs', ofs);
   setCard('statProcFinalizados', fin);
   setCard('statProcBaixa', baixa);
-  setCard('statProcUltima', procAllRows.length);
+  setCard('statProcUltima', baseCards.length);
 
   var badge = document.getElementById('countProcBadge');
   if (badge) badge.textContent = 'Total: ' + procFiltered.length;
@@ -8240,7 +8312,111 @@ function limparCamposProc() {
   ids.forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ''; });
   var q = document.getElementById('procQtd'); if (q) q.value = 0;
   var dt = document.getElementById('procDataTram'); if (dt) dt.value = new Date().toISOString().slice(0, 10);
+  procItens = [];
 }
+// Select2 do campo Item/Descrição (padrão do sistema, dropdown no workspace).
+// dropdownParent = #procWorkspace (o campo vive no workspace, não em modal).
+// Sem jQuery/Select2 (CDN falhou), o <select> nativo já populado continua valendo.
+function _procSelect2Item(valorAtual) {
+  var montar = function () {
+    if (!(window.jQuery && jQuery.fn && jQuery.fn.select2)) return;
+    var j = jQuery('#procItem');
+    if (!j.length) return;
+    var cur = (valorAtual !== undefined && valorAtual !== null) ? String(valorAtual) : String(j.val() || '');
+    if (j.data('select2')) j.select2('destroy');
+    j.empty().append('<option value=""></option>');
+    (procOpcoes.itens || []).forEach(function (it, idx) {
+      j.append('<option value="' + idx + '">' + esc(it.codigo + (it.item ? ' - ' + it.item : '') + (it.descricao ? ' - ' + it.descricao : '')) + '</option>');
+    });
+    j.select2({ placeholder: 'Selecione um item da ata', allowClear: true, width: '100%', dropdownParent: jQuery('#procWorkspace') });
+    j.off('change.procItem').on('change.procItem', function () { aoEscolherItemProc(); });
+    if (cur !== '' && j.find('option[value="' + cur + '"]').length) j.val(cur).trigger('change.select2');
+    else j.val('').trigger('change.select2');
+  };
+  if (window.jQuery && jQuery.fn && jQuery.fn.select2) {
+    montar();
+  } else if (window.sigasLazy && sigasLazy.jQuerySelect2) {
+    sigasLazy.jQuerySelect2().then(montar).catch(function (e) {
+      console.warn('[SIGAS Processos] jQuery/Select2 indisponivel; usando <select> nativo.', e && e.message);
+    });
+  }
+}
+
+function _procCodUnicoDe(itemStr) {
+  var of = val('procNumOf').replace(/\D/g, '').slice(-4);
+  var item = String(itemStr || '').replace(/\D/g, '').slice(-4);
+  var ano = val('procAnoEmpenho') || val('procAnoProcesso');
+  return (of && item && ano) ? (of + item + ano) : '';
+}
+
+// Adiciona o item SELECIONADO (Select2) à lista do processo — padrão licItens/recItens:
+// 1 snapshot por item; na gravação, 1 linha de BDPROCESSOS por item (ver backend).
+function adicionarItemProc() {
+  if (!podeEditar()) { exibirMsg('Sem permissão para criar processos.', 'warning'); return; }
+  var idx = parseInt(val('procItem'), 10);
+  var it = (procOpcoes.itens || [])[idx];
+  if (!it) { exibirMsg('Selecione um item da ata.', 'warning'); return; }
+  for (var i = 0; i < procItens.length; i++) {
+    if (String(procItens[i].codLic || '').toUpperCase() === String(it.codigo || '').toUpperCase() &&
+        String(procItens[i].item || '').toUpperCase() === String(it.item || '').toUpperCase()) {
+      exibirMsg('Este item já foi adicionado ao processo.', 'warning');
+      return;
+    }
+  }
+  procItens.push({
+    id: 0,
+    codLic: it.codigo,
+    codUnico: _procCodUnicoDe(it.item),
+    ataContrato: it.ata,
+    validadeAta: it.validade,
+    fornecedor: it.fornecedor,
+    codBR: it.codigoBR,
+    item: it.item,
+    descricao: it.descricao,
+    qtd: val('procQtd') || it.qtd
+  });
+  renderProcItens();
+}
+
+function removerProcItem(idx) {
+  if (idx < 0 || idx >= procItens.length) return;
+  if (procItens[idx].id && Number(procItens[idx].id) === Number(procEditandoId)) {
+    exibirMsg('O item em edição não pode ser removido aqui — use Excluir na lista.', 'warning');
+    return;
+  }
+  procItens.splice(idx, 1);
+  renderProcItens();
+}
+
+function renderProcItens() {
+  var wrap = document.getElementById('procItensWrap');
+  if (!wrap) return;
+  if (!procItens.length) {
+    wrap.innerHTML = '<div class="itens-vazio">Nenhum item adicionado. Selecione o item e clique em "Add Item" para incluir os itens do processo.</div>';
+    return;
+  }
+  var h = '<div class="rec-itens-table-wrap"><table class="rec-itens-table"><thead><tr>' +
+    '<th>Item</th><th>Descrição</th><th>Cód. BR</th><th>Cód. Licitações</th><th>Ata/Contrato</th>' +
+    '<th>QTD</th><th>Cód. Único</th><th>Ações</th></tr></thead><tbody>';
+  procItens.forEach(function (it, idx) {
+    var acao = (it.id && Number(it.id) === Number(procEditandoId))
+      ? '<span title="Item já gravado: para excluir, use o botão Excluir na lista" style="font-size:.75rem;color:var(--muted)">item atual</span>'
+      : '<button type="button" class="btn-rem-item" title="Remover item" onclick="removerProcItem(' + idx + ')"><i class="fa-solid fa-trash"></i></button>';
+    h += '<tr>' +
+      '<td>' + esc(it.item) + '</td>' +
+      '<td class="cell-desc">' + esc(it.descricao) + '</td>' +
+      '<td>' + esc(it.codBR) + '</td>' +
+      '<td>' + esc(it.codLic) + '</td>' +
+      '<td>' + esc(it.ataContrato) + '</td>' +
+      '<td class="cell-num">' + esc(it.qtd) + '</td>' +
+      '<td>' + esc(it.codUnico) + '</td>' +
+      '<td>' + acao + '</td>' +
+      '</tr>';
+  });
+  h += '</tbody></table></div>';
+  wrap.innerHTML = h;
+}
+
 function abrirWorkspaceProc() {
   var lista = document.getElementById('procListWrap');
   if (lista) lista.classList.add('hidden');
@@ -8250,6 +8426,8 @@ function abrirWorkspaceProc() {
   procEditandoId = 0;
   limparCamposProc();
   var t = document.getElementById('procWsTitle'); if (t) t.textContent = 'Novo Processo';
+  renderProcItens();
+  _procSelect2Item('');
 }
 function fecharWorkspaceProc() { procEditandoId = 0; mostrarListaProcessos(); }
 
@@ -8280,7 +8458,9 @@ function atualizarAnoEmpenho() {
 }
 function atualizarCodUnico() {
   var of = val('procNumOf').replace(/\D/g, '').slice(-4);
-  var item = val('procItem').replace(/\D/g, '').slice(-4);
+  var idx = parseInt(val('procItem'), 10);
+  var itSel = (procOpcoes.itens || [])[idx];
+  var item = itSel ? String(itSel.item || '').replace(/\D/g, '').slice(-4) : '';
   var ano = val('procAnoEmpenho') || val('procAnoProcesso');
   setVal('procCodUnico', (of && item && ano) ? (of + item + ano) : '');
 }
@@ -8307,7 +8487,19 @@ function editarProcesso(id) {
       setVal('procCodBR', d.codBR); setVal('procCodLic', d.codLic);
       setVal('procAutonomia', d.prioridade); setVal('procAnoProcesso', d.anoProcesso);
       setVal('procAnoEmpenho', d.anoEmpenho);
-      // item é somente-leitura na edição (vem da ATA)
+      // Item gravado vira o 1º da lista (não removível aqui; exclusão só pela lista).
+      // Adicionar outro item pelo Select2 cria uma nova linha do mesmo processo.
+      procItens = [{
+        id: d.id, codLic: d.codLic, codUnico: d.codUnico, ataContrato: d.ataContrato,
+        validadeAta: d.validadeAta, fornecedor: d.fornecedor, codBR: d.codBR,
+        item: d.item, descricao: d.descricao, qtd: d.qtd
+      }];
+      renderProcItens();
+      var idxSel = -1;
+      (procOpcoes.itens || []).forEach(function (it, i2) {
+        if (idxSel < 0 && String(it.codigo) === String(d.codLic) && String(it.item) === String(d.item)) idxSel = i2;
+      });
+      _procSelect2Item(idxSel >= 0 ? String(idxSel) : '');
     })
     .withFailureHandler(function (e) { hideLoading(); exibirMsg('Erro: ' + (e && e.message), 'error'); })
     .buscarProcessoAquisicaoPorId(id, tokenAtual);
@@ -8317,16 +8509,32 @@ function confirmarProcessoFront() {
   if (!podeEditar()) { exibirMsg('Sem permissão para gravar processos.', 'warning'); return; }
   var nproc = val('procNProcesso').trim();
   if (!nproc) { exibirMsg('Informe o Nº do Processo.', 'warning'); return; }
+  if (!procItens.length) { exibirMsg('Adicione ao menos 1 item ao processo (selecione o item e clique em "Add Item").', 'warning'); return; }
+  // Edição: a QTD digitada no workspace vale para o item em edição.
+  if (procEditandoId) {
+    procItens.forEach(function (it) {
+      if (Number(it.id) === Number(procEditandoId)) it.qtd = val('procQtd');
+    });
+  }
   var dados = {
     id: procEditandoId,
-    codLic: val('procCodLic'), codUnico: val('procCodUnico'), ccusto: val('procCCusto'),
-    nProcesso: nproc, ataContrato: val('procAtaContrato'), validadeAta: val('procValidadeAta'),
-    fornecedor: val('procFornecedor'), codBR: val('procCodBR'), item: val('procItem'),
-    descricao: val('procDescricao'), qtd: val('procQtd'), statusGeral: val('procStatusGeral'),
+    ccusto: val('procCCusto'), nProcesso: nproc, statusGeral: val('procStatusGeral'),
     prioridade: val('procAutonomia'), statusTram: val('procStatusTram'), dataTram: val('procDataTram'),
     dataRet: val('procDataRet'), empenho: val('procEmpenho'), statusEmp: val('procStatusEmp'),
     numOF: val('procNumOf'), anoProcesso: val('procAnoProcesso'), anoEmpenho: val('procAnoEmpenho')
   };
+  // 1 linha de BDPROCESSOS por item. Itens novos têm o CÓDIGO ÚNICO recalculado
+  // com OF/ano ATUAIS do cabeçalho; o item em edição preserva o código gravado
+  // (vínculo com OFs/Recebimento).
+  var itensSalvar = procItens.map(function (it) {
+    var copia = {
+      id: it.id || 0, codLic: it.codLic, codUnico: it.codUnico, ataContrato: it.ataContrato,
+      validadeAta: it.validadeAta, fornecedor: it.fornecedor, codBR: it.codBR,
+      item: it.item, descricao: it.descricao, qtd: it.qtd
+    };
+    if (!copia.id) copia.codUnico = _procCodUnicoDe(copia.item);
+    return copia;
+  });
   showLoading('Salvando processo...');
   google.script.run
     .withSuccessHandler(function (r) {
@@ -8339,7 +8547,7 @@ function confirmarProcessoFront() {
       carregarProcessos();
     })
     .withFailureHandler(function (e) { hideLoading(); exibirMsg('Erro ao salvar: ' + (e && e.message), 'error'); })
-    .salvarProcessoAquisicao(dados, tokenAtual);
+    .salvarProcessoAquisicaoLote(dados, itensSalvar, tokenAtual);
 }
 
 function excluirProcesso(id) {

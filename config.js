@@ -323,7 +323,7 @@ const FUNCOES_ESCRITA_COM_GUARD = [
   'salvarLicitacao', 'salvarLicitacaoLote', 'excluirLicitacao',
   'excluirAtaLicitacao', 'prorrogarAta', 'recalcularSaldosAtas',
   'salvarControleProrrogacao', 'excluirControleProrrogacao',
-  'salvarProcessoAquisicao', 'excluirProcessoAquisicao',
+  'salvarProcessoAquisicao', 'salvarProcessoAquisicaoLote', 'excluirProcessoAquisicao',
   'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar',
   'testesForcarLimpeza', 'testesRegistrarResultadosNavegador'
 ];

@@ -94,6 +94,14 @@ powershell -ExecutionPolicy Bypass -File gerar-espelho-memoria.ps1
 > Rollback = 603. Ver `sigasMemory.md` § 10/12. ⚠️ Todo deploy exige `clasp push --force`
 > antes de `clasp version`/`clasp deploy`.
 
+> **Ajustes finos da aba Processos (10/12, local — SEM deploy):** ano padrão dinâmico,
+> 3 caixas independentes de ocultos (tramitação `ARQUIVADO` × STATUSFINAL col. 58
+> `ARQUIVADO` × status geral `CANCELADO`, com cards sobre a base filtrada), filtro
+> EMPENHO, botões à direita, Select2 no Item/Descrição e múltiplos itens como
+> 1 linha/item (`salvarProcessoAquisicaoLote`, atômico, preserva 22..58). Suíte
+> v1.43/51 casos (PROC-01), diagnóstico v4.25 (119 funções), NAV-11. Produção
+> continua @616 até autorização explícita de push/deploy. Ver `sigasMemory.md` § 10/12 (ajustes).
+
 > **Estado anterior (09/12):** produção em **@603** — lupa de Consulta Anvisa ao lado do
 > campo Anvisa no Recebimento (commit `862eb17`): 1 resultado gera PDF direto, >1 abre
 > lista, 0 avisa; botão antigo do modal permanece. PDF validado em navegador real,

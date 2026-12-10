@@ -3659,6 +3659,22 @@ function _recalcularSaldosAtasSemLock(token) {
 function _procLargura_() { return COL_PA_STATUSOF + 1; }
 
 /**
+ * STATUS FINAL (col. 58) em faixa esparsa de 1 coluna — NÃO alargar a leitura
+ * principal (0..22): a largura de escrita `_procLargura_()` continua 23 e as
+ * colunas 22..58 são preservadas na edição (nunca lidas para reescrever aqui).
+ */
+function _procStatusFinalPorLinha_(sh, ultima, larguraTotal) {
+  var out = [];
+  try {
+    if (ultima >= 2 && larguraTotal > COL_PA_STATUSFINAL) {
+      var d = sh.getRange(2, COL_PA_STATUSFINAL + 1, ultima - 1, 1).getValues();
+      for (var i = 0; i < d.length; i++) out.push(_str(d[i][0]).trim());
+    }
+  } catch (e) { out = []; }
+  return out;
+}
+
+/**
  * Lista todos os processos de aquisição para a aba Processos.
  * Leitura fail-closed: sem sessão válida devolve [].
  */
@@ -3678,6 +3694,9 @@ function listarProcessosAquisicao(token) {
     } else {
       d = sh.getRange(2, 1, ultima - 1, largura).getValues();
     }
+    var statusFinalPorLinha = (off === 0)
+      ? _procStatusFinalPorLinha_(sh, ultima, sh.getMaxColumns())
+      : null;
     var out = [];
     for (var i = 0; i < d.length; i++) {
       var r = d[i];
@@ -3708,7 +3727,10 @@ function listarProcessosAquisicao(token) {
         numOF: _str(r[COL_PA_NUMOF - off]).trim(),
         anoProcesso: _str(r[COL_PA_ANOPROCESSO - off]).trim(),
         anoEmpenho: _str(r[COL_PA_ANOEMPENHO - off]).trim(),
-        statusOF: _str(r[COL_PA_STATUSOF - off]).trim()
+        statusOF: _str(r[COL_PA_STATUSOF - off]).trim(),
+        statusFinal: off === 1
+          ? _str(r[COL_PA_STATUSFINAL - off]).trim()
+          : _str(statusFinalPorLinha[i] || '').trim()
       });
     }
     return out;
@@ -3848,6 +3870,123 @@ function _salvarProcessoAquisicaoSemLock(dados, token) {
     return { sucesso: true, mensagem: 'Processo salvo com sucesso.', id: novoId };
   } catch (e) {
     registrarLog('ERRO', ator, 'salvarProcessoAquisicao', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro ao salvar processo: ' + e.message };
+  }
+}
+
+/**
+ * Salva processo com vários itens (workspace Novo/Editar da aba Processos).
+ * Modelo REAL de BDPROCESSOS: 1 linha por item (ITEM/DESCRICAO/QTD/CODUNICO
+ * por linha) — itens novos viram linhas novas com o mesmo cabeçalho; o item
+ * com id>0 atualiza SÓ a própria linha. Valida tudo antes de gravar (lote
+ * atômico, padrão salvarLicitacaoLote) e preserva STATUS OF (22) e 23..58.
+ */
+function salvarProcessoAquisicaoLote(dados, itens, token) {
+  return _executarComLock(function () {
+    return _salvarProcessoAquisicaoLoteSemLock(dados, itens, token);
+  }, 60000);
+}
+function _salvarProcessoAquisicaoLoteSemLock(dados, itens, token) {
+  var sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  var ator = sessao.email;
+  try {
+    dados = dados || {};
+    itens = itens || [];
+    if (!_str(dados.nProcesso).trim()) return { sucesso: false, mensagem: 'Informe o Nº do Processo.' };
+    if (!itens.length) return { sucesso: false, mensagem: 'Adicione ao menos 1 item ao processo.' };
+    // Validação de TODOS os itens antes de qualquer escrita.
+    var idsVistos = {}, chavesVistas = {};
+    for (var v = 0; v < itens.length; v++) {
+      var itV = itens[v] || {};
+      var idV = Number(itV.id) || 0;
+      if (idV && idsVistos[idV]) return { sucesso: false, mensagem: 'Item ' + (v + 1) + ' duplicado na lista (processo em edição repetido).' };
+      if (idV) idsVistos[idV] = true;
+      if (!idV && !_str(itV.item).trim() && !_str(itV.codLic).trim()) {
+        return { sucesso: false, mensagem: 'Item ' + (v + 1) + ': selecione um item da ata. Nenhum registro foi gravado.' };
+      }
+      var chave = (_str(itV.codLic).trim().toUpperCase() + '|' + _str(itV.item).trim().toUpperCase());
+      if (chave !== '|') {
+        if (chavesVistas[chave]) return { sucesso: false, mensagem: 'Item ' + (v + 1) + ' duplicado na lista. Nenhum registro foi gravado.' };
+        chavesVistas[chave] = true;
+      }
+    }
+
+    var sh = _ssSigas().getSheetByName(ABA_BDPROCESSOS);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDPROCESSOS DE AQUISIÇÃO não encontrada.' };
+    var d = sh.getDataRange().getValues();
+    var linhaPorId = {};
+    for (var i = 1; i < d.length; i++) {
+      var idLin = Number(d[i][COL_PA_ID]);
+      if (!isNaN(idLin) && idLin) linhaPorId[idLin] = i;
+    }
+    for (var e1 = 0; e1 < itens.length; e1++) {
+      var idE = Number((itens[e1] || {}).id) || 0;
+      if (idE && linhaPorId[idE] === undefined) {
+        return { sucesso: false, mensagem: 'Processo não encontrado para edição (ID ' + idE + '). Nenhum registro foi gravado.' };
+      }
+    }
+
+    var largura = _procLargura_();
+    var proximo = _proximoIdDeValores(d, COL_PA_ID);
+    var novos = [], edicoes = [], ids = [];
+    for (var k = 0; k < itens.length; k++) {
+      var it = itens[k] || {};
+      var idItem = Number(it.id) || 0;
+      var ehNovo = !idItem;
+      var idFinal = ehNovo ? proximo++ : idItem;
+      ids.push(idFinal);
+      var linhaDados = new Array(largura);
+      for (var c = 0; c < largura; c++) linhaDados[c] = '';
+      linhaDados[COL_PA_ID] = idFinal;
+      linhaDados[COL_PA_CODLIC] = _str(it.codLic);
+      linhaDados[COL_PA_CODUNICO] = _str(it.codUnico);
+      linhaDados[COL_PA_CCUSTO] = _str(dados.ccusto);
+      linhaDados[COL_PA_NPROCESSO] = _str(dados.nProcesso);
+      linhaDados[COL_PA_ATACONTRATO] = _str(it.ataContrato);
+      linhaDados[COL_PA_VALIDADEATA] = _str(it.validadeAta);
+      linhaDados[COL_PA_FORNECEDOR] = _str(it.fornecedor);
+      linhaDados[COL_PA_CODBR] = _str(it.codBR);
+      linhaDados[COL_PA_ITEM] = _str(it.item);
+      linhaDados[COL_PA_DESCRICAO] = _str(it.descricao);
+      linhaDados[COL_PA_QTD] = _numBR(it.qtd);
+      linhaDados[COL_PA_STATUSGERAL] = _str(dados.statusGeral);
+      linhaDados[COL_PA_PRIORIDADE] = _str(dados.prioridade);
+      linhaDados[COL_PA_STATUSTRAM] = _str(dados.statusTram);
+      linhaDados[COL_PA_DATATRAM] = _str(dados.dataTram);
+      linhaDados[COL_PA_DATARET] = _str(dados.dataRet);
+      linhaDados[COL_PA_EMPENHO] = _str(dados.empenho);
+      linhaDados[COL_PA_STATUSEMP] = _str(dados.statusEmp);
+      linhaDados[COL_PA_NUMOF] = _str(dados.numOF);
+      linhaDados[COL_PA_ANOPROCESSO] = _str(dados.anoProcesso);
+      linhaDados[COL_PA_ANOEMPENHO] = _str(dados.anoEmpenho);
+      if (ehNovo) {
+        novos.push(linhaDados);
+      } else {
+        // Preserva STATUS OF (col 22) e TODAS as colunas 23..58 da linha
+        // original — OFs/Recebimento intocados, inclusive COL_PA_STATUSFINAL.
+        var lin = linhaPorId[idFinal];
+        linhaDados[COL_PA_STATUSOF] = d[lin][COL_PA_STATUSOF];
+        for (var kk = largura; kk < d[lin].length; kk++) linhaDados[kk] = d[lin][kk];
+        edicoes.push({ linha: lin + 1, linhaDados: linhaDados });
+      }
+    }
+
+    for (var n1 = 0; n1 < novos.length; n1++) sh.appendRow(novos[n1]);
+    for (var n2 = 0; n2 < edicoes.length; n2++) {
+      sh.getRange(edicoes[n2].linha, 1, 1, edicoes[n2].linhaDados.length).setValues([edicoes[n2].linhaDados]);
+    }
+    registrarLog('SALVAR_PROCESSO_LOTE', ator, 'salvarProcessoAquisicaoLote', 'SUCESSO',
+      'PROCESSO: ' + _str(dados.nProcesso),
+      'ITENS: ' + itens.length + ' | NOVOS: ' + novos.length + ' | EDITADOS: ' + edicoes.length);
+    return {
+      sucesso: true,
+      mensagem: itens.length + ' item(ns) do processo ' + _str(dados.nProcesso) + ' salvo(s).',
+      ids: ids,
+      total: itens.length
+    };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'salvarProcessoAquisicaoLote', 'ERRO', e.message, '');
     return { sucesso: false, mensagem: 'Erro ao salvar processo: ' + e.message };
   }
 }

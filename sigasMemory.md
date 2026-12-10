@@ -1,5 +1,60 @@
 # SIGAS — Memória de Correções
 
+## ✅ 10/12 — Ajustes finos da aba Processos (implementado LOCAL, sem deploy)
+
+- **Escopo:** somente a aba **Processos** de `moduloLicitados.html` + backend
+  correspondente (`mdlicitados.js` BLOCO 9). Nenhum módulo/card novo.
+  **Nenhum `clasp push`/version/deploy foi executado** — produção segue **@616**
+  até autorização explícita do proprietário.
+- **Decisões confirmadas pelo proprietário (10/12):** (1) tramitação conta como
+  arquivado **somente** com o literal `ARQUIVADO` (o legado `ARQUIVAR` do select
+  continua valendo nos cards antigos, mas não abre a caixa); (2) múltiplos itens
+  = **1 linha de BDPROCESSOS por item** (sem mudança de schema — mesmo modelo de
+  Licitações em lote e Recebimento, chave `CODUNICO` por linha).
+- **Filtros:** ano inicia no **ano atual dinâmico** (`_procAnoAtualPadrao`,
+  `new Date().getFullYear()`; opção criada se o ano não existir na base);
+  novo filtro **EMPENHO** (`fProcEmpenho`, parcial + debounce 300ms, na limpeza);
+  3 caixas independentes ocultas por padrão — tramitação `ARQUIVADO`
+  (`procExibirArqTram`), `COL_PA_STATUSFINAL` (58) `ARQUIVADO`
+  (`procExibirArqFinal`), status geral `CANCELADO` (`procExibirCancelados`) —
+  helper puro `_procRegistroOculto(r, …)` (NAV-11): nenhuma caixa abre o grupo
+  da outra. **Cards calculados sobre a base filtrada** (texto/ano/empenho +
+  caixas), padrão Licitações: desmarcar uma caixa remove o grupo dos totais e
+  da lista ao mesmo tempo. Botões Filtrar/Limpar/Gerar Relatório/Novo Processo
+  alinhados à direita (`justify-content:flex-end; margin-left:auto`).
+- **Item/Descrição com Select2:** `procItem` inicializado por `_procSelect2Item`
+  (padrão SIGAS, fallback `<select>` nativo sem CDN) com
+  `dropdownParent: #procWorkspace` ao abrir Novo/Editar. Código Único passou a
+  usar o item real de `procOpcoes.itens` (antes usava o índice do select).
+- **Múltiplos itens:** `procItens` + `adicionarItemProc`/`renderProcItens`/
+  `removerProcItem` no workspace (`#procItensWrap`, botão "Add Item" — padrão
+  `licItens`/`recItens`). Na edição, o item gravado entra como 1º da lista e
+  não é removível no workspace (exclusão só pela lista); itens novos viram
+  linhas novas do mesmo processo. Gravação server-side atômica nova:
+  `salvarProcessoAquisicaoLote(dados, itens, token)` — valida **todos** os itens
+  antes de escrever, 1 `appendRow`/edição por item, IDs sequenciais
+  (`_proximoIdDeValores`), guard `exigirSessao(PERMISSAO_COLAB)`, lock 60s e 1
+  log `SALVAR_PROCESSO_LOTE`. O `salvarProcessoAquisicao` individual foi mantido.
+- **Coluna 58 OF/Recebimento:** leitura de `STATUSFINAL` em **faixa esparsa de
+  1 coluna** (`_procStatusFinalPorLinha_`) — a largura de escrita segue 23
+  (`_procLargura_()`), e a edição (individual e em lote) copia e regrava a
+  linha original a partir da col. 22, **preservando 23..58 sem tocar**.
+- **Contratos/testes:** `config.js` (lote em `FUNCOES_ESCRITA_COM_GUARD`),
+  `diagnosticos.js` **v4.25** (grupo `processos` com 6 funções; contrato de
+  **119**; +6 IDs de UI no `_dgContratoUi`), suíte **v1.43 / 51 casos** com o
+  caso novo **PROC-01** (cobre as 6 funções de Processos — que estavam sem
+  cobertura; trava do `AMB-01` corrigida de 113 para 119), runner/navegador
+  **v1.4** com o caso **NAV-11** (lógica real de `_procRegistroOculto`).
+- **Validação local (sem Apps Script):** `node --check` OK nos 11 `.js`;
+  20/20 blocos `<script>` compilam; harness Node com o código REAL extraído
+  (planilha falsa): lote novo/editado, preservação da col. 58, aborto atômico
+  sem gravação (inválido/duplicado/id inexistente/sem sessão) e 10/10 do
+  helper puro — **26/26 OK**; contrato de UI 56/56 IDs presentes; cobertura
+  estática 119 com 0 faltantes. `git diff --check` e escopo do clasp no fecho.
+- **Pendente:** suíte real no editor (`testarSistemaCompleto()` v1.43) +
+  `diagnosticarSistema()` v4.25 + smoke — só rodam no Apps Script/Chrome, e o
+  deploy depende de autorização explícita (push `--force` antes de version).
+
 ## ✅ 10/12 — Aba Processos COMPLETA no padrão do sistema (@616)
 
 - **Requisito:** implementar a aba **Processos** (já existia como `dev-placeholder`

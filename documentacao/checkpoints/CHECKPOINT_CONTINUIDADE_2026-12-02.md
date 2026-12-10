@@ -1,5 +1,26 @@
 # CHECKPOINT CONTINUIDADE - 02/12/2026
 
+## ✅ ATUALIZAÇÃO 10/12/2026 (2ª) — Ajustes finos da aba Processos (local, SEM deploy)
+
+- **Escopo:** só a aba Processos (`moduloLicitados.html` + `mdlicitados.js` BLOCO 9).
+  **Nenhum `clasp push`/version/deploy** — produção segue **@616** até autorização.
+- **Decisões do proprietário:** tramitação só com literal `ARQUIVADO` (legado
+  `ARQUIVAR` não abre a caixa); múltiplos itens = **1 linha/item** em BDPROCESSOS
+  (sem mudança de schema). Col. 58 lida em faixa esparsa; escrita preserva 22..58.
+- **Implementado:** ano padrão dinâmico; caixas `procExibirArqTram`/`ArqFinal`/
+  `Cancelados` independentes (cards sobre a base filtrada); filtro `fProcEmpenho`;
+  botões à direita; Select2 em `procItem` (`#procWorkspace`); `procItens`/
+  `adicionarItemProc`/`renderProcItens`/`removerProcItem`; backend atômico
+  `salvarProcessoAquisicaoLote` (guard COLAB, lock, log `SALVAR_PROCESSO_LOTE`).
+- **Contratos/testes:** config (guard), diagnosticos v4.25/119 (+6 IDs UI),
+  suíte v1.43/51 casos com PROC-01, runner/nav v1.4 com NAV-11.
+- **Validação local:** node --check 11/11 .js; 20/20 blocos `<script>`; harness
+  com código real (planilha falsa) 26/26 — lote novo/editado, col. 58 preservada,
+  aborto atômico sem gravar, helper puro 10/10; UI 56/56; cobertura 119/0 faltantes.
+- **Pendente (só no Apps Script/Chrome):** `testarSistemaCompleto()` v1.43,
+  `diagnosticarSistema()` v4.25, smoke e — após autorização — push/deploy.
+  Detalhes: `sigasMemory.md` § 10/12 (ajustes).
+
 ## ✅ ATUALIZAÇÃO 10/12/2026 — Aba Processos completa @616
 
 - **Produção @616** (commit `c4f5019`): aba Processos (antes `dev-placeholder`)

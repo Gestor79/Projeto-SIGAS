@@ -400,9 +400,9 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.42';
+var TESTES_VERSAO = 'v1.43';
 
-// Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 113 funções
+// Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 119 funções
 // públicas do contrato estão cobertas (inclui 'testes', 'licitacoes', 'anvisa' e
 // '_bootstrapApp'). Se entrar função nova no contrato e ninguém cobrir, vira 1
 // → suíte vermelha de propósito (força o autor a escrever o teste antes do push).
@@ -419,6 +419,7 @@ var TESTES_MAPA_ERROS = {
   E_LOG_LIMITE: { causa: 'C28: listarLogs/getLogOptions voltaram a ler a aba LOGS inteira (getDataRange) e a devolver volume ilimitado.', correcao: 'Manter _janelaLogs_ com getRange das últimas LOG_LIMITE_LINHAS linhas, filtro de LOG_RETENCAO_DIAS no payload e o guard exigirLeitura em ambas as funções públicas.', arquivo: 'mdusuarios.js (_janelaLogs_ / listarLogs / getLogOptions)' },
   E_PAGINACAO: { causa: 'C29: a tabela de Recebidos voltou a montar todos os registros no DOM, ou a paginação passou a chamar o servidor/alterar cards e badges.', correcao: 'Manter PAGINA_RECEBIDOS_TAM, o slice em renderTabela, os controles sem google.script.run e os cards/badge calculados sobre filteredRegistros (lista completa).', arquivo: 'moduloLicitados.html (renderTabela / paginação)' },
   E_PROC_ATA: { causa: 'L1: leitura de processos da ata quebrou o vínculo por CODLIC, os filtros STATUS GERAL != CANCELADO / TRAMITAÇÃO = TRAMITADO ou o payload de 6 campos.', correcao: 'Manter obterProcessosDaAta separada do listarLicitacoes, as 2 faixas esparsas (índices COL_PA_*), o guard exigirLeitura e os 6 campos do payload; nunca alterar prorrogarAta/saldos.', arquivo: 'mdlicitados.js (obterProcessosDaAta)' },
+  E_PROCESSOS: { causa: 'Aba Processos: ano padrão deixou de ser o ano atual dinâmico, caixas de ocultos misturaram tramitação/status final/status geral, STATUSFINAL (col. 58) sumiu da leitura ou voltou a ser reescrito, ou a gravação de múltiplos itens deixou de ser 1 linha/item atômica.', correcao: 'Manter _procRegistroOculto com os 3 critérios independentes (tramitação ARQUIVADO, COL_PA_STATUSFINAL ARQUIVADO, status geral CANCELADO), a leitura esparsa da col. 58, salvarProcessoAquisicaoLote validando tudo antes de gravar e preservando STATUS OF/23..58 na edição (guard, lock e log).', arquivo: 'moduloLicitados.html / mdlicitados.js (BLOCO 9)' },
   E_CONTROLE_PR: { causa: 'L2: leitura do controle de validade da ata divergiu (limite de 90 dias, status gravado, DIAS dinâmico/congelado ou fail-closed).', correcao: 'Manter listarControleProrrogacao lendo só BdProrrogAta, usando diasVencer recebido da tela, os literais de status e o congelamento de DIAS em Aceita/Rejeitada; nunca tocar em prorrogarAta.', arquivo: 'mdlicitados.js (listarControleProrrogacao / config.js BdProrrogAta)' },
   E_EXPANSAO_LIC: { causa: 'L3/L4: expansão da linha de Licitações quebrada ou escrita vazando para BDLICITAÇÕES/prorrogarAta.', correcao: 'Manter o acordeão em renderLicitacoes, os cards, os IDs no ui_contratos e o CRUD exclusivamente em BdProrrogAta (guard, lock, log e limpeza do registro de teste).', arquivo: 'moduloLicitados.html / mdlicitados.js (controle de prorrogação)' },
   E_DETALHES_LIC: { causa: 'L3 (pré-carga): o mapa de detalhes em lote não trouxe processos/controle ou voltou a fazer uma chamada por item.', correcao: 'Manter obterDetalhesLicacoes lendo BDPROCESSOS em 2 faixas e BdProrrogAta uma vez, com guard de leitura e payload por código.', arquivo: 'mdlicitados.js (obterDetalhesLicacoes)' },
@@ -511,7 +512,8 @@ function testesCatalogo_() {
     { id: 'LIC-05', modulo: 'CONTROLE_PRORROGACAO_L2', nome: 'L2: controle de validade da ata em BdProrrogAta (status por dias, DIAS dinâmico/congelado, sem reler BDLICITAÇÕES)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_CONTROLE_PR', arquivo: 'mdlicitados.js (listarControleProrrogacao) / config.js (BdProrrogAta)', cobre: ['listarControleProrrogacao'], correcao: 'Manter o guard exigirLeitura, o limite de 90 dias, os literais de status, o congelamento de DIAS no terminal e a leitura exclusiva de BdProrrogAta.', executar: testarControleProrrogacaoL2 },
     { id: 'LIC-06', modulo: 'EXPANSAO_LICITACOES_L3L4', nome: 'L3/L4: expansão da linha e CRUD do controle em BdProrrogAta (sem tocar em prorrogarAta/BDLICITAÇÕES)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_EXPANSAO_LIC', arquivo: 'moduloLicitados.html / mdlicitados.js', cobre: ['salvarControleProrrogacao', 'excluirControleProrrogacao'], correcao: 'Manter a expansão acordeão, os cards, os guards de escrita e o CRUD somente em BdProrrogAta, com limpeza do registro de teste.', executar: testarExpansaoLicL3L4 },
     { id: 'LIC-07', modulo: 'PRECARGA_DETALHES_LIC', nome: 'L3: pré-carga em lote dos detalhes de Licitações (1 chamada, mapa por código)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_DETALHES_LIC', arquivo: 'mdlicitados.js (obterDetalhesLicacoes)', cobre: ['obterDetalhesLicacoes'], correcao: 'Manter a leitura única de BDPROCESSOS (2 faixas) e BdProrrogAta e o mapa de detalhes por código.', executar: testarPrecargaDetalhesLic },
-    { id: 'ANVISA-01', modulo: 'INTEGRACAO_ANVISA', nome: 'Consulta Anvisa: guard de leitura, 6 filtros normalizados, base no Drive atualizada diariamente, PDF local', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_ANVISA', arquivo: 'anvisa.js / moduloLicitados.html', cobre: ['anvisaConsultarRegistros', 'anvisaStatusBase', 'anvisaAtualizarBaseDadosAbertos'], correcao: 'Manter exigirLeitura, whitelist de 6 filtros, base no Drive atualizada via trigger diário, PDF gerado no cliente com jsPDF.', executar: testarIntegracaoAnvisa }
+    { id: 'ANVISA-01', modulo: 'INTEGRACAO_ANVISA', nome: 'Consulta Anvisa: guard de leitura, 6 filtros normalizados, base no Drive atualizada diariamente, PDF local', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_ANVISA', arquivo: 'anvisa.js / moduloLicitados.html', cobre: ['anvisaConsultarRegistros', 'anvisaStatusBase', 'anvisaAtualizarBaseDadosAbertos'], correcao: 'Manter exigirLeitura, whitelist de 6 filtros, base no Drive atualizada via trigger diário, PDF gerado no cliente com jsPDF.', executar: testarIntegracaoAnvisa },
+    { id: 'PROC-01', modulo: 'PROCESSOS_AJUSTES', nome: 'Aba Processos: ano atual padrão, caixas de ocultos independentes, filtro de empenho, Select2 do item e lote 1 linha/item preservando a col. 58', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_PROCESSOS', arquivo: 'moduloLicitados.html / mdlicitados.js (BLOCO 9)', cobre: ['listarProcessosAquisicao', 'obterOpcoesProcessos', 'buscarProcessoAquisicaoPorId', 'salvarProcessoAquisicao', 'salvarProcessoAquisicaoLote', 'excluirProcessoAquisicao'], correcao: 'Manter o ano padrão dinâmico, os 3 critérios de ocultação separados (tramitação, COL_PA_STATUSFINAL, status geral), leitura esparsa da col. 58 e a gravação em lote validando tudo antes de escrever, preservando 22..58.', executar: testarProcessosAbaAjustes }
   ];
 }
 
@@ -636,7 +638,7 @@ function testarAmbienteTestesF1(rel) {
 
   // 6) cobertura das públicas com trava de regressão
   var cov = _testesCobertura_(cat);
-  _assert(cov.total === 113, 'contrato de públicas com 113 funções (tem ' + cov.total + ')', mod, rel);
+  _assert(cov.total === 119, 'contrato de públicas com 119 funções (tem ' + cov.total + ')', mod, rel);
   _assert(cov.faltam.length <= TESTES_COBERTURA_FALTA_MAX,
     'cobertura sem regressão: faltam ' + cov.faltam.length + ' de ' + cov.total + ' (máximo permitido ' + TESTES_COBERTURA_FALTA_MAX + ')', mod, rel);
   Logger.log('📊 COBERTURA DAS FUNÇÕES PÚBLICAS: ' + (cov.total - cov.faltam.length) + '/' + cov.total + ' (' + cov.pct + '%) — meta 100%');
@@ -1093,6 +1095,73 @@ function testarEscritaEmLoteP12(rel) {
   } else {
     var r = confirmarRecebimento({ itens: [{ codigoUnico: 'TESTE_P12_FALSO', recebido: 1 }] }, 'TOKEN_FALSO_P12_123456');
     _assert(r && r.sucesso === false, 'P1-2: confirmarRecebimento com token falso deve falhar (fail-closed C02)', mod, rel);
+  }
+}
+
+/**
+ * PROC-01 — ajustes finos da aba Processos (10/12/2026).
+ * ESTÁTICO de propósito (lê o HTML real + fontes do backend): ano padrão
+ * dinâmico, 3 caixas independentes (tramitação ARQUIVADO × STATUSFINAL
+ * ARQUIVADO × status geral CANCELADO), filtro de empenho, botões à direita,
+ * Select2 do item no workspace e lote 1 linha/item que valida tudo antes de
+ * gravar e preserva STATUS OF + colunas 23..58 (inclusive a 58) na edição.
+ * Runtime do helper puro é coberto pelo NAV-11 (testesNavegador.html).
+ */
+function testarProcessosAbaAjustes(rel) {
+  var mod = 'PROCESSOS_AJUSTES';
+  var srcHtml = '';
+  try { srcHtml = String(HtmlService.createTemplateFromFile('moduloLicitados').getRawContent() || ''); } catch (e) { }
+  _assert(!!srcHtml, 'PROC-01: moduloLicitados.html deve ser legível', mod, rel);
+  _assert(srcHtml.indexOf('id="fProcEmpenho"') !== -1, 'PROC-01: filtro de EMPENHO da aba Processos deve existir', mod, rel);
+  ['procExibirArqTram', 'procExibirArqFinal', 'procExibirCancelados', 'btnAddProcItem', 'procItensWrap'].forEach(function (id) {
+    _assert(srcHtml.indexOf('id="' + id + '"') !== -1, 'PROC-01: ID ' + id + ' deve existir na aba Processos', mod, rel);
+  });
+  _assert(srcHtml.indexOf('new Date().getFullYear()') !== -1,
+    'PROC-01: ano do filtro deve iniciar no ano atual dinâmico', mod, rel);
+  _assert(srcHtml.indexOf('function _procRegistroOculto(r, exibirArqTram, exibirArqFinal, exibirCancelados)') !== -1,
+    'PROC-01: helper puro dos critérios de ocultação deve existir', mod, rel);
+  _assert(srcHtml.indexOf("tram === 'ARQUIVADO'") !== -1 && srcHtml.indexOf("fin === 'ARQUIVADO'") !== -1 &&
+          srcHtml.indexOf("geral === 'CANCELADO'") !== -1,
+    'PROC-01: tramitação, STATUSFINAL e status geral são critérios SEPARADOS', mod, rel);
+  _assert(srcHtml.indexOf('justify-content:flex-end; margin-left:auto') !== -1,
+    'PROC-01: botões da barra de Processos devem ficar à direita', mod, rel);
+  var iS2i = srcHtml.indexOf('function _procSelect2Item(');
+  var iS2f = srcHtml.indexOf('function _procCodUnicoDe(');
+  var trechoS2 = (iS2i !== -1 && iS2f > iS2i) ? srcHtml.substring(iS2i, iS2f) : '';
+  _assert(!!trechoS2 && trechoS2.indexOf("dropdownParent: jQuery('#procWorkspace')") !== -1,
+    'PROC-01: Select2 do item deve usar dropdownParent no workspace de Processos', mod, rel);
+  _assert(srcHtml.indexOf('function adicionarItemProc()') !== -1 &&
+          srcHtml.indexOf('function removerProcItem(') !== -1 &&
+          srcHtml.indexOf('function renderProcItens()') !== -1,
+    'PROC-01: fluxo de múltiplos itens (add/remover/render) deve existir', mod, rel);
+  _assert(srcHtml.indexOf('.salvarProcessoAquisicaoLote(dados, itensSalvar, tokenAtual)') !== -1,
+    'PROC-01: frontend deve salvar pelo lote server-side', mod, rel);
+
+  var srcLista = '', srcLoteWrap = '', srcLote = '';
+  try { srcLista = Function.prototype.toString.call(listarProcessosAquisicao); } catch (e2) { }
+  try { srcLoteWrap = Function.prototype.toString.call(salvarProcessoAquisicaoLote); } catch (e3) { }
+  try { srcLote = Function.prototype.toString.call(_salvarProcessoAquisicaoLoteSemLock); } catch (e4) { }
+  _assert(!!srcLista && !!srcLote, 'PROC-01: fontes de Processos devem ser inspecionáveis', mod, rel);
+  _assert(srcLista.indexOf('COL_PA_STATUSFINAL') !== -1 && srcLista.indexOf('statusFinal') !== -1,
+    'PROC-01: leitura deve incluir STATUSFINAL (col. 58) em faixa esparsa', mod, rel);
+  _assert(srcLoteWrap.indexOf('_executarComLock') !== -1 && srcLoteWrap.indexOf('_salvarProcessoAquisicaoLoteSemLock') !== -1,
+    'PROC-01: lote deve passar pelo lock (delegação C12)', mod, rel);
+  _assert(srcLote.indexOf('exigirSessao(token, PERMISSAO_COLAB)') !== -1,
+    'PROC-01: lote deve manter o guard de escrita (C02)', mod, rel);
+  _assert(srcLote.indexOf('Nenhum registro foi gravado') !== -1 &&
+          srcLote.indexOf('Nenhum registro foi gravado') < srcLote.indexOf('appendRow'),
+    'PROC-01: lote deve validar TODOS os itens antes de gravar', mod, rel);
+  _assert(srcLote.indexOf('linhaDados[COL_PA_STATUSOF]') !== -1 && srcLote.indexOf('kk < d[lin].length') !== -1,
+    'PROC-01: edição em lote deve preservar STATUS OF e colunas 23..58 (col. 58 incluída)', mod, rel);
+  _assert(srcLote.indexOf("registrarLog('SALVAR_PROCESSO_LOTE'") !== -1,
+    'PROC-01: lote deve registrar log da gravação', mod, rel);
+
+  var ctx = _editorDoProprietario();
+  if (ctx && ctx.ok) {
+    _assert(true, 'SKIP runtime do editor: bypass do proprietário — fail-closed real validado no Web App/SEGU-01', mod, rel);
+  } else {
+    var r = salvarProcessoAquisicaoLote({ nProcesso: '5800.0000.2026' }, [{ item: '1', codLic: 'TESTE' }], 'TOKEN_FALSO_PROC_123456');
+    _assert(r && r.sucesso === false, 'PROC-01: lote com token falso deve falhar (fail-closed C02), sem gravar', mod, rel);
   }
 }
 

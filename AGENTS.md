@@ -16,6 +16,14 @@ clasp e os scripts oficiais (`verificar-escopo-clasp.ps1`,
 > Smoke 8/8 PASSOU. Rollback = 603. ⚠️ Todo deploy exige `clasp push --force` antes de
 > `clasp version`/`clasp deploy`. Ver `sigasMemory.md` § 10/12.
 
+> **Ajustes finos Processos (10/12, IMPLEMENTADOS LOCALMENTE — sem deploy):** ano padrão
+> dinâmico, caixas independentes (tramitação `ARQUIVADO` × STATUSFINAL 58 `ARQUIVADO` ×
+> geral `CANCELADO`; cards na base filtrada), filtro EMPENHO, botões à direita, Select2
+> no Item/Descrição (`#procWorkspace`) e múltiplos itens 1 linha/item via
+> `salvarProcessoAquisicaoLote` (atômico, preserva 22..58). Decisões do proprietário:
+> tramitação só `ARQUIVADO`; sem mudança de schema. Suíte v1.43/51 (PROC-01), diag.
+> v4.25/119, NAV-11. **Produção segue @616** — nenhum push/deploy sem autorização.
+
 > **Estado anterior (09/12):** produção em **@603** — lupa de Consulta Anvisa ao lado do
 > campo Anvisa no Recebimento (commit `862eb17`): 1 resultado gera PDF direto, >1 abre
 > lista, 0 avisa; botão antigo do modal permanece. PDF validado em navegador real +
