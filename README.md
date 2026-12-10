@@ -88,7 +88,13 @@ powershell -ExecutionPolicy Bypass -File gerar-espelho-memoria.ps1
 
 ## Continuidade
 
-> **Estado atual (09/12):** produção em **@603** — lupa de Consulta Anvisa ao lado do
+> **Estado atual (10/12):** produção em **@616** — aba **Processos** completa no
+> padrão do sistema (commit `c4f5019`): 6 cards clicáveis, filtros, tabela 15 colunas,
+> workspace e CRUD em BDPROCESSOS (escrita só colunas 0..21). Smoke 8/8 PASSOU.
+> Rollback = 603. Ver `sigasMemory.md` § 10/12. ⚠️ Todo deploy exige `clasp push --force`
+> antes de `clasp version`/`clasp deploy`.
+
+> **Estado anterior (09/12):** produção em **@603** — lupa de Consulta Anvisa ao lado do
 > campo Anvisa no Recebimento (commit `862eb17`): 1 resultado gera PDF direto, >1 abre
 > lista, 0 avisa; botão antigo do modal permanece. PDF validado em navegador real,
 > smoke 8/8 PASSOU. @602 = ajuste manual do botão "Consultar" (CSS `.btn-filter`);

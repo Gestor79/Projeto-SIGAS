@@ -1,5 +1,23 @@
 # CHECKPOINT CONTINUIDADE - 02/12/2026
 
+## ✅ ATUALIZAÇÃO 10/12/2026 — Aba Processos completa @616
+
+- **Produção @616** (commit `c4f5019`): aba Processos (antes `dev-placeholder`)
+  reescrita no **padrão do sistema**: 6 cards clicáveis (`stats-grid`), `filter-bar`
+  com 5 filtros + 4 botões, `.tbl-wrap` com badge e 15 colunas, paginação e
+  workspace Novo/Editar — usando SOMENTE classes existentes no SIGAS.
+- **JS completo**: `initProcessos`, `loader_processos` (guard `__moduloFresco`),
+  `carregarProcessos`, `aplicarFiltrosProcessos`, `filtrarCardProc`, `renderProcessos`,
+  CRUD e `gerarPdfProcessos`. Geração automática de CÓDIGO ÚNICO (OF+Item+Ano).
+- **Backend** (`mdlicitados.js` BLOCO 9): `listarProcessosAquisicao`,
+  `obterOpcoesProcessos`, `buscarProcessoAquisicaoPorId`, `salvarProcessoAquisicao`,
+  `excluirProcessoAquisicao`. Escrita SOMENTE colunas 0..21 — STATUS OF (22) e
+  23..58 preservados (abam OFS/Recebimento). Guards `exigirLeitura`/`exigirSessao`.
+- **Contratos**: `config.js` (guard leitura/escrita) e `diagnosticos.js` (grupo
+  `processos` + 53 IDs). Card de menu fantasma "Gestão de Processos" removido.
+- Validação: 6 blocos script OK, node --check OK, git diff --check limpo,
+  smoke 8/8 PASSOU. Rollback = 603. Ver `sigasMemory.md` § 10/12.
+
 ## ✅ ATUALIZAÇÃO 09/12/2026 (3ª) — Lupa Anvisa @603 implantada
 
 - **Produção @603** (commit `862eb17`): botão-lupa (ícone `fa-magnifying-glass`) ao

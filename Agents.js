@@ -15,6 +15,11 @@
 // atualizadas. Mapa completo: `documentacao/LEIA-ME.md`.
 //
 // **VALORES CORRENTES (autoritativos — o restante do documento é histórico de ciclo):**
+// - Deploy de produção: **@616** (10/12) — aba Processos COMPLETA no padrão do
+//   sistema (commit `c4f5019`): 6 cards clicáveis + filter-bar + tbl-wrap + workspace
+//   + backend CRUD em BDPROCESSOS (colunas 0..21; STATUS OF/23..58 preservados).
+//   Anteriormente era dev-placeholder sem JS. Card de menu fantasma removido.
+//   Smoke 8/8 PASSOU; 53 IDs no contrato; guards OK. Rollback = 603.
 // - Deploy de produção: **@603** (09/12) — lupa de Consulta Anvisa ao lado do campo
 //   Anvisa no Recebimento (commit `862eb17`). 1 resultado -> PDF direto; >1 -> modal
 //   com lista; 0 -> aviso. Botão antigo do modal permanece. Validado ao vivo: PDF

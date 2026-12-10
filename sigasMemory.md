@@ -1,5 +1,41 @@
 # SIGAS — Memória de Correções
 
+## ✅ 10/12 — Aba Processos COMPLETA no padrão do sistema (@616)
+
+- **Requisito:** implementar a aba **Processos** (já existia como `dev-placeholder`
+  em `moduloLicitados.html`) tratando da aba **BDPROCESSOS DE AQUISIÇÃO**, seguindo
+  **rigorosamente o padrão do sistema** (não criar módulo novo nem card no menu).
+- **Erro anterior corrigido:** a implementação anterior usava classes que NÃO existem
+  no sistema (`.processos-cards`, `.table-responsive`, `.filtro-grupo`, `btn-secondary`)
+  e não tinha NENHUM JavaScript (`loader_processos` ausente) — por isso ficou tudo
+  "bugado"/invisível e a tabela vazia.
+- **Frontend (`moduloLicitados.html`, padrão idêntico a Licitações/Recebimento):**
+  - 6 cards clicáveis (`stats-grid` → `.stat-card` com `setCard` no render): Enviados
+    (sem retorno), Retornados (sem OF), c/ OFS, Finalizados, c/ Baixa Autonomia
+    (≤3 meses, sem retorno), Última (7 dias);
+  - `filter-bar#filterBarProcessos` com C. CUSTO, Nº DO PROCESSO, DESCRIÇÃO,
+    FORNECEDOR, ANO PROCESSO + botões `.btn-filter` (Filtrar), `.btn-clear` (Limpar),
+    `.btn-pdf` (Gerar Relatório), `.btn-receber` (Novo Processo);
+  - `.tbl-wrap` com `tbl-head` + `badge-count#countProcBadge`, tabela 15 colunas,
+    `.dots-row` no loading, `action-cell` com btn-edit/btn-del, paginação;
+  - workspace `#procWorkspace` (Novo/Editar) com os 22 campos editáveis + geração
+    automática de CÓDIGO ÚNICO (OF + Item + Ano) e ANO PROCESSO/ANO EMPENHO;
+  - JS: `initProcessos`, `window.loader_processos` (guard `__moduloFresco`),
+    `carregarProcessos`, `aplicarFiltrosProcessos`, `filtrarCardProc`, `renderProcessos`,
+    paginação, CRUD, `gerarPdfProcessos`. Escrita escondida para CONVIDADO (`podeEditar`).
+- **Backend (`mdlicitados.js`, BLOCO 9):** `listarProcessosAquisicao`,
+  `obterOpcoesProcessos`, `buscarProcessoAquisicaoPorId`, `salvarProcessoAquisicao`,
+  `excluirProcessoAquisicao`. Leitura colunas 0..22 (STATUS OF só para exibição);
+  escrita **somente 0..21**, preservando STATUS OF (col 22, aba OFS) e 23..58
+  (entrega/OFs). Guard `exigirLeitura` (leitura) e `exigirSessao(PERMISSAO_COLAB)`
+  (escrita) + `_executarComLock(60000)` + `_gerarProximoId` + `registrarLog`.
+- **Contratos:** `config.js` (guard leitura/escrita), `diagnosticos.js` (grupo
+  `'processos'` + 53 IDs da UI em `_dgContratoUi`). Card "Gestão de Processos"
+  adicionado por engano no `menuPrincipal.html` foi **removido**.
+- **Deploy:** `clasp push --force` 19 arquivos + versão **@616** (mesmo `/exec`).
+- **Validação:** 6 blocos `<script>` OK, `node --check` OK em 8 .js, `git diff --check`
+  limpo, 53 IDs do contrato presentes, guards OK, smoke 8/8 PASSOU.
+
 ## ✅ 09/12 — Lupa Consulta Anvisa ao lado do campo Anvisa (@603)
 
 - **Requisito:** ao adicionar itens no Recebimento, cada item tem campo **Anvisa**;
