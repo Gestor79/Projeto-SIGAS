@@ -3646,6 +3646,245 @@ function _recalcularSaldosAtasSemLock(token) {
 // ############ BLOCO 8: LICITAÇÕES (BDLICITAÇÕES) - FINAL #############
 // #####################################################################
 
+// #####################################################################
+// ############ BLOCO 9: PROCESSOS (BDPROCESSOS DE AQUISIÇÃO) - INÍCIO ##
+// #####################################################################
+// Aba Processos do módulo Licitações. Lê/grava SOMENTE as 22 colunas
+// COL_PA_ID..COL_PA_ANOEMPENHO; as demais colunas da aba (OF/entrega/etc.)
+// são tratadas pelas abas OFS/Recebimento e não são tocadas aqui.
+// Padrão idêntico ao CRUD de BDLICITAÇÕES: exigirLeitura/exigirSessao,
+// leitura a partir da coluna 1, _gerarProximoId, _executarComLock, registrarLog.
+
+/** Colunas que a aba Processos lê/grava (0..22, inclui STATUS OF para exibição). */
+function _procLargura_() { return COL_PA_STATUSOF + 1; }
+
+/**
+ * Lista todos os processos de aquisição para a aba Processos.
+ * Leitura fail-closed: sem sessão válida devolve [].
+ */
+function listarProcessosAquisicao(token) {
+  try {
+    if (!exigirLeitura(token).ok) return [];
+    var sh = _ssSigas().getSheetByName(ABA_BDPROCESSOS);
+    if (!sh) return [];
+    var ultima = sh.getLastRow();
+    if (ultima < 2) return [];
+    var largura = _procLargura_();
+    var d = null;
+    var off = 0;
+    if (sh.getMaxColumns() < largura) {
+      d = sh.getDataRange().getValues();
+      off = 1;
+    } else {
+      d = sh.getRange(2, 1, ultima - 1, largura).getValues();
+    }
+    var out = [];
+    for (var i = 0; i < d.length; i++) {
+      var r = d[i];
+      var nproc = _str(r[COL_PA_NPROCESSO - off]).trim();
+      var id = _str(r[COL_PA_ID - off]).trim();
+      if (!nproc && !id) continue;
+      out.push({
+        linha: i + 2,
+        id: id,
+        codLic: _str(r[COL_PA_CODLIC - off]).trim(),
+        codUnico: _str(r[COL_PA_CODUNICO - off]).trim(),
+        ccusto: _str(r[COL_PA_CCUSTO - off]).trim(),
+        nProcesso: nproc,
+        ataContrato: _str(r[COL_PA_ATACONTRATO - off]).trim(),
+        validadeAta: _fmtDataBR(r[COL_PA_VALIDADEATA - off]),
+        fornecedor: _str(r[COL_PA_FORNECEDOR - off]).trim(),
+        codBR: _str(r[COL_PA_CODBR - off]).trim(),
+        item: _str(r[COL_PA_ITEM - off]).trim(),
+        descricao: _str(r[COL_PA_DESCRICAO - off]).trim(),
+        qtd: _str(r[COL_PA_QTD - off]).trim(),
+        statusGeral: _str(r[COL_PA_STATUSGERAL - off]).trim(),
+        prioridade: _str(r[COL_PA_PRIORIDADE - off]).trim(),
+        statusTram: _str(r[COL_PA_STATUSTRAM - off]).trim(),
+        dataTram: _fmtDataBR(r[COL_PA_DATATRAM - off]),
+        dataRet: _fmtDataBR(r[COL_PA_DATARET - off]),
+        empenho: _str(r[COL_PA_EMPENHO - off]).trim(),
+        statusEmp: _str(r[COL_PA_STATUSEMP - off]).trim(),
+        numOF: _str(r[COL_PA_NUMOF - off]).trim(),
+        anoProcesso: _str(r[COL_PA_ANOPROCESSO - off]).trim(),
+        anoEmpenho: _str(r[COL_PA_ANOEMPENHO - off]).trim(),
+        statusOF: _str(r[COL_PA_STATUSOF - off]).trim()
+      });
+    }
+    return out;
+  } catch (e) {
+    Logger.log('listarProcessosAquisicao: ' + e.message);
+    return [];
+  }
+}
+
+/**
+ * Opções para o formulário de Processos: itens da ATA (BDLICITAÇÕES) e anos
+ * distintos de BDPROCESSOS.COL_PA_ANOPROCESSO.
+ */
+function obterOpcoesProcessos(token) {
+  try {
+    if (!exigirLeitura(token).ok) return { sucesso: false, mensagem: MSG_LEITURA_NEGADA, itens: [], anos: [] };
+    var itens = [];
+    var shLic = _ssSigas().getSheetByName(ABA_BDLICITACOES);
+    if (shLic) {
+      var dl = shLic.getDataRange().getValues();
+      var larguraLic = COL_LIC_LINK_ATA + 1;
+      for (var i = 1; i < dl.length; i++) {
+        var codigo = _str(dl[i][COL_LIC_CODIGO]).trim();
+        if (!codigo) continue;
+        itens.push({
+          codigo: codigo,
+          codigoBR: _str(dl[i][COL_LIC_CODIGO]).trim(),
+          item: _str(dl[i][COL_LIC_LOTEITEM]).trim(),
+          descricao: _str(dl[i][COL_LIC_DESCRICAO]).trim(),
+          ata: _str(dl[i][COL_LIC_ATA]).trim(),
+          validade: _fmtDataBR(dl[i][COL_LIC_VALIDADE]),
+          fornecedor: _str(dl[i][COL_LIC_FORNECEDOR]).trim(),
+          qtd: _str(dl[i][COL_LIC_QTDLICITADA]).trim()
+        });
+      }
+    }
+    var anos = [];
+    var sh = _ssSigas().getSheetByName(ABA_BDPROCESSOS);
+    if (sh) {
+      var ultima = sh.getLastRow();
+      if (ultima >= 2) {
+        var largura = COL_PA_ANOPROCESSO + 1;
+        var d = sh.getMaxColumns() < largura
+          ? sh.getDataRange().getValues()
+          : sh.getRange(2, 1, ultima - 1, largura).getValues();
+        var vistos = {};
+        for (var j = 0; j < d.length; j++) {
+          var a = _str(d[j][COL_PA_ANOPROCESSO]).trim();
+          if (a && !vistos[a]) { vistos[a] = true; anos.push(a); }
+        }
+      }
+    }
+    anos.sort();
+    return { sucesso: true, itens: itens, anos: anos };
+  } catch (e) {
+    Logger.log('obterOpcoesProcessos: ' + e.message);
+    return { sucesso: false, mensagem: e.message, itens: [], anos: [] };
+  }
+}
+
+/**
+ * Busca um processo por ID para edição.
+ */
+function buscarProcessoAquisicaoPorId(id, token) {
+  try {
+    if (!exigirLeitura(token).ok) return { sucesso: false, mensagem: MSG_LEITURA_NEGADA, dados: null };
+    var lista = listarProcessosAquisicao(token);
+    for (var i = 0; i < lista.length; i++) {
+      if (String(lista[i].id) === String(id)) return { sucesso: true, dados: lista[i] };
+    }
+    return { sucesso: false, mensagem: 'Processo não encontrado.', dados: null };
+  } catch (e) {
+    return { sucesso: false, mensagem: e.message, dados: null };
+  }
+}
+
+/**
+ * Cria/edita um processo de aquisição. Escreve SOMENTE colunas 0..21.
+ */
+function salvarProcessoAquisicao(dados, token) {
+  return _executarComLock(function () {
+    return _salvarProcessoAquisicaoSemLock(dados, token);
+  }, 60000);
+}
+function _salvarProcessoAquisicaoSemLock(dados, token) {
+  var sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  var ator = sessao.email;
+  try {
+    var sh = _ssSigas().getSheetByName(ABA_BDPROCESSOS);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDPROCESSOS DE AQUISIÇÃO não encontrada.' };
+    var d = sh.getDataRange().getValues();
+    var id = Number(dados && dados.id) || 0;
+    var ehNovo = !id;
+    var linha = -1;
+    for (var i = 1; i < d.length; i++) {
+      if (Number(d[i][COL_PA_ID]) === id) { linha = i; break; }
+    }
+    if (!ehNovo && linha === -1) return { sucesso: false, mensagem: 'Processo não encontrado para edição.' };
+    var novoId = ehNovo ? _gerarProximoId(sh, COL_PA_ID) : id;
+    var largura = _procLargura_();
+    var linhaDados = new Array(largura);
+    for (var c = 0; c < largura; c++) linhaDados[c] = '';
+    linhaDados[COL_PA_ID] = novoId;
+    linhaDados[COL_PA_CODLIC] = _str(dados.codLic);
+    linhaDados[COL_PA_CODUNICO] = _str(dados.codUnico);
+    linhaDados[COL_PA_CCUSTO] = _str(dados.ccusto);
+    linhaDados[COL_PA_NPROCESSO] = _str(dados.nProcesso);
+    linhaDados[COL_PA_ATACONTRATO] = _str(dados.ataContrato);
+    linhaDados[COL_PA_VALIDADEATA] = _str(dados.validadeAta);
+    linhaDados[COL_PA_FORNECEDOR] = _str(dados.fornecedor);
+    linhaDados[COL_PA_CODBR] = _str(dados.codBR);
+    linhaDados[COL_PA_ITEM] = _str(dados.item);
+    linhaDados[COL_PA_DESCRICAO] = _str(dados.descricao);
+    linhaDados[COL_PA_QTD] = _numBR(dados.qtd);
+    linhaDados[COL_PA_STATUSGERAL] = _str(dados.statusGeral);
+    linhaDados[COL_PA_PRIORIDADE] = _str(dados.prioridade);
+    linhaDados[COL_PA_STATUSTRAM] = _str(dados.statusTram);
+    linhaDados[COL_PA_DATATRAM] = _str(dados.dataTram);
+    linhaDados[COL_PA_DATARET] = _str(dados.dataRet);
+    linhaDados[COL_PA_EMPENHO] = _str(dados.empenho);
+    linhaDados[COL_PA_STATUSEMP] = _str(dados.statusEmp);
+    linhaDados[COL_PA_NUMOF] = _str(dados.numOF);
+    linhaDados[COL_PA_ANOPROCESSO] = _str(dados.anoProcesso);
+    linhaDados[COL_PA_ANOEMPENHO] = _str(dados.anoEmpenho);
+
+    if (ehNovo) {
+      sh.appendRow(linhaDados);
+      registrarLog('CRIAR_PROCESSO', ator, 'salvarProcessoAquisicao', 'SUCESSO', 'NOVO REGISTRO', 'PROCESSO: ' + _str(dados.nProcesso));
+    } else {
+      // Preserva STATUS OF (col 22, tratado pela aba OFS) e colunas 23..58.
+      linhaDados[COL_PA_STATUSOF] = d[linha][COL_PA_STATUSOF];
+      for (var k = largura; k < d[linha].length; k++) linhaDados[k] = d[linha][k];
+      sh.getRange(linha + 1, 1, 1, linhaDados.length).setValues([linhaDados]);
+      registrarLog('EDITAR_PROCESSO', ator, 'salvarProcessoAquisicao', 'SUCESSO', 'ID: ' + id, 'PROCESSO: ' + _str(dados.nProcesso));
+    }
+    return { sucesso: true, mensagem: 'Processo salvo com sucesso.', id: novoId };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'salvarProcessoAquisicao', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro ao salvar processo: ' + e.message };
+  }
+}
+
+/**
+ * Exclui um processo de aquisição (exclusão física da linha).
+ */
+function excluirProcessoAquisicao(id, token) {
+  return _executarComLock(function () {
+    return _excluirProcessoAquisicaoSemLock(id, token);
+  }, 60000);
+}
+function _excluirProcessoAquisicaoSemLock(id, token) {
+  var sessao = exigirSessao(token, PERMISSAO_COLAB);
+  if (!sessao.ok) return { sucesso: false, mensagem: sessao.mensagem };
+  var ator = sessao.email;
+  try {
+    var sh = _ssSigas().getSheetByName(ABA_BDPROCESSOS);
+    if (!sh) return { sucesso: false, mensagem: 'Aba BDPROCESSOS DE AQUISIÇÃO não encontrada.' };
+    var d = sh.getDataRange().getValues();
+    var linha = -1;
+    for (var i = 1; i < d.length; i++) {
+      if (Number(d[i][COL_PA_ID]) === Number(id)) { linha = i + 1; break; }
+    }
+    if (linha === -1) return { sucesso: false, mensagem: 'Processo não encontrado.' };
+    sh.deleteRow(linha);
+    registrarLog('EXCLUIR_PROCESSO', ator, 'excluirProcessoAquisicao', 'SUCESSO', String(id), 'LINHA: ' + linha);
+    return { sucesso: true, mensagem: 'Processo excluído com sucesso.' };
+  } catch (e) {
+    registrarLog('ERRO', ator, 'excluirProcessoAquisicao', 'ERRO', e.message, '');
+    return { sucesso: false, mensagem: 'Erro ao excluir processo: ' + e.message };
+  }
+}
+
+// #####################################################################
+// ############ BLOCO 9: PROCESSOS (BDPROCESSOS DE AQUISIÇÃO) - FINAL ###
+// #####################################################################
 
 //===MDLICITADOS.GS - FINAL ===================================================================//
 

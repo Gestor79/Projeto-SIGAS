@@ -323,6 +323,7 @@ const FUNCOES_ESCRITA_COM_GUARD = [
   'salvarLicitacao', 'salvarLicitacaoLote', 'excluirLicitacao',
   'excluirAtaLicitacao', 'prorrogarAta', 'recalcularSaldosAtas',
   'salvarControleProrrogacao', 'excluirControleProrrogacao',
+  'salvarProcessoAquisicao', 'excluirProcessoAquisicao',
   'testesIniciar', 'testesStatus', 'testesExecutarProximo', 'testesFinalizar',
   'testesForcarLimpeza', 'testesRegistrarResultadosNavegador'
 ];
@@ -340,6 +341,7 @@ const FUNCOES_LEITURA_COM_GUARD = [
   'obterAnosLicitados', 'listarRecebimentos', 'getOfRecebimentoCompleta',
   'obterAnosRecebimento', 'listarItensBR', 'buscarItemBRPorId', 'listarBDBRList',
   'listarLicitacoes', 'buscarLicitacaoPorId', 'obterAtasLicitacoes', 'obterOpcoesLicitacoes', 'obterProcessosDaAta', 'listarControleProrrogacao', 'obterDetalhesLicacoes',
+  'listarProcessosAquisicao', 'obterOpcoesProcessos', 'buscarProcessoAquisicaoPorId',
   'obterRelatorioDiagnostico', 'testarAmbiente',
   'anvisaConsultarRegistros', 'anvisaStatusBase'
 ];

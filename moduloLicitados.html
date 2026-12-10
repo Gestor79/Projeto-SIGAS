@@ -3147,83 +3147,151 @@
         <!-- ############################################################ -->
         <!-- ############ BLOCO: PROCESSOS - INÍCIO #################### -->
         <!-- ############################################################ -->
-        <!-- ✅ PADRÃO ITENS: table-layout fixed + widths percentuais -->
-        <style>
-          #viewProcessos table,
-          #viewProcessos table * {
-            box-sizing: border-box !important;
-          }
-          #viewProcessos table {
-            table-layout: fixed !important;
-            width: 100% !important;
-            border-collapse: collapse !important;
-          }
-          #viewProcessos th,
-          #viewProcessos td {
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
-            white-space: normal !important;
-            word-break: break-word !important;
-            overflow-wrap: break-word !important;
-            max-width: 0 !important;
-          }
-          #viewProcessos th:nth-child(1),
-          #viewProcessos td:nth-child(1) { width: 8% !important; }     /* Nº Processo */
-          #viewProcessos th:nth-child(2),
-          #viewProcessos td:nth-child(2) { width: 12% !important; }    /* Ata/Contrato */
-          #viewProcessos th:nth-child(3),
-          #viewProcessos td:nth-child(3) { width: 10% !important; }    /* Item */
-          #viewProcessos th:nth-child(4),
-          #viewProcessos td:nth-child(4) { width: 35% !important; }    /* Descrição */
-          #viewProcessos th:nth-child(5),
-          #viewProcessos td:nth-child(5) { width: 5% !important; }     /* QTD */
-          #viewProcessos th:nth-child(6),
-          #viewProcessos td:nth-child(6) { width: 10% !important; }    /* STATUS GERAL */
-          #viewProcessos th:nth-child(7),
-          #viewProcessos td:nth-child(7) { width: 10% !important; }    /* PRIORIDADE */
-          #viewProcessos th:nth-child(8),
-          #viewProcessos td:nth-child(8) { width: 12% !important; }    /* STATUS TRAMITAÇÃO */
-          #viewProcessos th:nth-child(9),
-          #viewProcessos td:nth-child(9) { width: 10% !important; }    /* Data Tramitação */
-          #viewProcessos th:nth-child(10),
-          #viewProcessos td:nth-child(10) { width: 10% !important; }   /* Data Retorno */
-          #viewProcessos th:nth-child(11),
-          #viewProcessos td:nth-child(11) { width: 10% !important; }   /* EMPENHO */
-          #viewProcessos th:nth-child(12),
-          #viewProcessos td:nth-child(12) { width: 12% !important; }   /* STATUS EMPENHO */
-          #viewProcessos th:nth-child(13),
-          #viewProcessos td:nth-child(13) { width: 8% !important; }    /* Nº da OF */
-          #viewProcessos th:nth-child(14),
-          #viewProcessos td:nth-child(14) { width: 8% !important; }    /* STATUS OF */
-          #viewProcessos th:nth-child(15),
-          #viewProcessos td:nth-child(15) { width: 5% !important; }    /* Ações */
-        </style>
         <section class="view" id="viewProcessos">
-          <div class="table-responsive">
-            <table>
-              <thead>
-                <tr>
-                  <th>Nº do Processo</th>
-                  <th>Ata/ Contrato</th>
-                  <th>Item</th>
-                  <th>Descrição</th>
-                  <th>QTD</th>
-                  <th>STATUS GERAL</th>
-                  <th>PRIORIDADE</th>
-                  <th>STATUS TRAMITAÇÃO</th>
-                  <th>Data Tramitação</th>
-                  <th>Data Retorno</th>
-                  <th>EMPENHO</th>
-                  <th>STATUS EMPENHO</th>
-                  <th>Nº da OF</th>
-                  <th>STATUS OF</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody id="processosTabelaBody">
-                <!-- linhas serão preenchidas por JS -->
-              </tbody>
-            </table>
+          <div id="procListWrap">
+            <!-- ✅ PADRÃO SISTEMA: 6 cards clicáveis (stats-grid) -->
+            <div class="stats-grid">
+              <div class="stat-card total proc-card" id="cardProcEnviados" onclick="filtrarCardProc('enviados')" style="cursor:pointer" title="Processos enviados, sem retorno. Clique para filtrar.">
+                <div class="stat-icon"><i class="fa-solid fa-paper-plane"></i></div>
+                <div class="stat-content">
+                  <div class="label">Processos Enviados</div>
+                  <div class="label" style="font-size:.8rem; margin-top:2px">Sem retorno</div>
+                  <div class="number" id="statProcEnviados">0</div>
+                </div>
+              </div>
+              <div class="stat-card filtrados proc-card" id="cardProcRetornados" onclick="filtrarCardProc('retornados')" style="cursor:pointer" title="Processos retornados, sem OF. Clique para filtrar.">
+                <div class="stat-icon"><i class="fa-solid fa-rotate-left"></i></div>
+                <div class="stat-content">
+                  <div class="label">Processos Retornados</div>
+                  <div class="label" style="font-size:.8rem; margin-top:2px">Sem OF</div>
+                  <div class="number" id="statProcRetornados">0</div>
+                </div>
+              </div>
+              <div class="stat-card pendencias proc-card" id="cardProcOfs" onclick="filtrarCardProc('ofs')" style="cursor:pointer" title="Processos com OF. Clique para filtrar.">
+                <div class="stat-icon"><i class="fa-solid fa-file-invoice"></i></div>
+                <div class="stat-content">
+                  <div class="label">Processos c/ OFS</div>
+                  <div class="number" id="statProcOfs">0</div>
+                </div>
+              </div>
+              <div class="stat-card financeiro proc-card" id="cardProcFinalizados" onclick="filtrarCardProc('finalizados')" style="cursor:pointer" title="Processos finalizados. Clique para filtrar.">
+                <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
+                <div class="stat-content">
+                  <div class="label">Processos Finalizados</div>
+                  <div class="number" id="statProcFinalizados">0</div>
+                </div>
+              </div>
+              <div class="stat-card vencidos proc-card" id="cardProcBaixa" onclick="filtrarCardProc('baixa')" style="cursor:pointer" title="Sem retorno, com autonomia de 3 meses ou menos. Clique para filtrar.">
+                <div class="stat-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+                <div class="stat-content">
+                  <div class="label">c/ Baixa Autonomia</div>
+                  <div class="label" style="font-size:.8rem; margin-top:2px">Até 3 meses</div>
+                  <div class="number" id="statProcBaixa">0</div>
+                </div>
+              </div>
+              <div class="stat-card fornecedores proc-card" id="cardProcUltima" onclick="filtrarCardProc('ultima')" style="cursor:pointer" title="Últimos processos. Clique para filtrar.">
+                <div class="stat-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                <div class="stat-content">
+                  <div class="label">Última</div>
+                  <div class="number" id="statProcUltima">0</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ✅ PADRÃO SISTEMA: barra de filtros -->
+            <div class="filter-bar" id="filterBarProcessos">
+              <div class="filter-bar-head" onclick="alternarFiltros('filterBarProcessos')">
+                <span class="filter-bar-title"><i class="fa-solid fa-filter"></i> Filtros de Busca</span>
+                <button type="button" class="filter-toggle" title="Expandir/Recolher filtros"><i class="fa-solid fa-chevron-up"></i></button>
+              </div>
+              <div class="filter-body">
+                <div class="fg"><label>C. CUSTO</label><select id="fProcCCusto" class="fc"><option value="">Todos</option><option value="CTSMC">CTSMC</option><option value="S. BUCAL">S. BUCAL</option></select></div>
+                <div class="fg"><label>Nº DO PROCESSO</label><input type="text" id="fProcNumero" class="fc" placeholder="Ex: 5800.8738.2026"></div>
+                <div class="fg"><label>DESCRIÇÃO</label><input type="text" id="fProcDescricao" class="fc" placeholder="Buscar descrição..."></div>
+                <div class="fg"><label>FORNECEDOR</label><input type="text" id="fProcFornecedor" class="fc" placeholder="Buscar fornecedor..."></div>
+                <div class="fg"><label>ANO PROCESSO</label><select id="fProcAno" class="fc"><option value="">Todos</option></select></div>
+                <div class="filter-actions">
+                  <div style="display:flex; flex-direction:row; gap:8px; flex-wrap:wrap;">
+                    <button class="btn-filter" id="btnFiltrarProc"><i class="fa-solid fa-filter"></i> Filtrar</button>
+                    <button class="btn-clear" id="btnLimparProc"><i class="fa-solid fa-rotate-left"></i> Limpar</button>
+                    <button class="btn-pdf" id="btnPdfProc" onclick="gerarPdfProcessos()"><i class="fa-solid fa-file-pdf"></i> Gerar Relatório</button>
+                    <button class="btn-receber" id="btnNovoProcesso"><i class="fa-solid fa-plus"></i> Novo Processo</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ✅ PADRÃO SISTEMA: tbl-wrap com tbl-head + badge -->
+            <div class="tbl-wrap">
+              <div class="tbl-head">
+                <h4><i class="fa-solid fa-folder-open"></i> Processos de Aquisição</h4>
+                <span class="badge-count" id="countProcBadge">Total: 0</span>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nº do Processo</th>
+                    <th>Ata/ Contrato</th>
+                    <th>Item</th>
+                    <th class="wrap-cell">Descrição</th>
+                    <th>QTD</th>
+                    <th>STATUS GERAL</th>
+                    <th>PRIORIDADE</th>
+                    <th>STATUS TRAMITAÇÃO</th>
+                    <th>Data Tramitação</th>
+                    <th>Data Retorno</th>
+                    <th>EMPENHO</th>
+                    <th>STATUS EMPENHO</th>
+                    <th>Nº da OF</th>
+                    <th>STATUS OF</th>
+                    <th class="action-head" style="text-align:center">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="tblProcBody">
+                  <tr><td colspan="15"><div class="dots-row"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dots-label">Carregando...</span></div></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div id="paginacaoProcessos" class="sigas-paginacao" style="display:flex;align-items:center;justify-content:center;gap:.75rem;flex-wrap:wrap;padding:.85rem 0;color:var(--muted);font-size:.86rem"></div>
+          </div>
+
+          <!-- ✅ PADRÃO SISTEMA: workspace Novo/Editar (igual licWorkspace/recWorkspace) -->
+          <div id="procWorkspace" class="rec-workspace hidden">
+            <div class="rec-ws-head">
+              <button class="btn-ws-back" onclick="fecharWorkspaceProc()"><i class="fa-solid fa-arrow-left"></i> Voltar à Lista</button>
+              <h4><i class="fa-solid fa-folder-open"></i> <span id="procWsTitle">Novo Processo</span></h4>
+              <span></span>
+            </div>
+            <div class="ws-grid">
+              <div class="fg"><label>Nº do Processo *</label><input type="text" id="procNProcesso" class="fc" placeholder="Ex: 5800.8738.2026" oninput="atualizarAnoProc()"></div>
+              <div class="fg"><label>C. CUSTO *</label><select id="procCCusto" class="fc"><option value="">Selecione</option><option value="CTSMC">CTSMC</option><option value="S. BUCAL">S. BUCAL</option></select></div>
+              <div class="fg"><label>STATUS GERAL</label><select id="procStatusGeral" class="fc"><option value="">Selecione</option><option value="MÉDIA">MÉDIA</option><option value="URGENTE">URGENTE</option><option value="CANCELADO">CANCELADO</option></select></div>
+              <div class="fg"><label>STATUS TRAMITAÇÃO</label><select id="procStatusTram" class="fc"><option value="">Selecione</option><option value="TRAMITAR">TRAMITAR</option><option value="TRAMITADO">TRAMITADO</option><option value="NÃO TRAMITADO">NÃO TRAMITADO</option><option value="ARQUIVAR">ARQUIVAR</option></select></div>
+              <div class="fg"><label>QTD</label><input type="number" id="procQtd" class="fc" min="0" step="1" value="0"></div>
+              <div class="fg"><label>Data Tramitação</label><input type="date" id="procDataTram" class="fc"></div>
+              <div class="fg"><label>Data Retorno</label><input type="date" id="procDataRet" class="fc"></div>
+              <div class="fg"><label>EMPENHO</label><input type="text" id="procEmpenho" class="fc" placeholder="Ex: 1234.5678.2026" oninput="atualizarAnoEmpenho()"></div>
+              <div class="fg"><label>STATUS EMPENHO</label><select id="procStatusEmp" class="fc"><option value="">Selecione</option><option value="A CONFERIR">A CONFERIR</option><option value="CONFERIDO">CONFERIDO</option><option value="ENVIADA">ENVIADA</option><option value="CANCELADA">CANCELADA</option><option value="AGUARDAR">AGUARDAR</option></select></div>
+              <div class="fg"><label>Nº da OF</label><input type="text" id="procNumOf" class="fc" placeholder="Ex: 0042" oninput="atualizarCodUnico()"></div>
+              <div class="fg"><label>CÓDIGO ÚNICO</label><input type="text" id="procCodUnico" class="fc" readonly placeholder="Gerado com OF + Item + Ano"></div>
+              <div class="fg" style="grid-column: span 2;"><label>Item / Descrição</label><select id="procItem" class="fc" onchange="aoEscolherItemProc()"><option value="">Selecione um item da ata</option></select></div>
+              <div class="fg" style="grid-column: span 2;"><label>Descrição</label><input type="text" id="procDescricao" class="fc" readonly></div>
+              <div class="fg"><label>Ata/ Contrato</label><input type="text" id="procAtaContrato" class="fc" readonly></div>
+              <div class="fg"><label>Validade da Ata</label><input type="text" id="procValidadeAta" class="fc" readonly></div>
+              <div class="fg"><label>Fornecedor</label><input type="text" id="procFornecedor" class="fc" readonly></div>
+              <div class="fg"><label>Cód. BR</label><input type="text" id="procCodBR" class="fc" readonly></div>
+              <div class="fg"><label>Cód. Licitações</label><input type="text" id="procCodLic" class="fc" readonly></div>
+              <div class="fg"><label>Autonomia (meses)</label><input type="text" id="procAutonomia" class="fc" readonly></div>
+              <div class="fg"><label>Ano Processo</label><input type="text" id="procAnoProcesso" class="fc" readonly></div>
+              <div class="fg"><label>Ano Empenho</label><input type="text" id="procAnoEmpenho" class="fc" readonly></div>
+            </div>
+            <div class="rec-itens-head rec-ws-footer">
+              <strong><i class="fa-solid fa-folder-open"></i> Dados do Processo</strong>
+              <div style="display:flex; flex-direction:row; gap:5px;">
+                <button class="btn-cancel" onclick="fecharWorkspaceProc()">Cancelar</button>
+                <button class="btn-save" id="btnConfirmarProc">Confirmar Processo</button>
+              </div>
+            </div>
           </div>
         </section>
         <!-- ############################################################ -->
@@ -7927,6 +7995,415 @@ function gerarPdfAnvisaItem(it, onDone) {
   rodar();
 }
 // ############ BLOCO: CONSULTA ANVISA - FIM ####################
+
+// #######################################################################
+// ############ BLOCO: PROCESSOS - JS (BDPROCESSOS DE AQUISIÇÃO) - INÍCIO ##
+// #######################################################################
+// Padrão idêntico ao das abas Licitações/Recebimento: initProcessos (binds),
+// loader_processos (guard __moduloFresco), carregarProcessos (google.script.run
+// + dotsRow + __moduloMarca), aplicarFiltrosProcessos -> renderProcessos
+// (cards via setCard + tabela + paginação), workspace e CRUD.
+var procAllRows = [];
+var procFiltered = [];
+var procOpcoes = { itens: [], anos: [] };
+var procLoaded = false;
+var procCardFiltro = '';
+var procPagina = 1;
+var PAGINA_PROC_TAM = 1000;
+var procEditandoId = 0;
+
+function _procOn(id, ev, fn) { var el = document.getElementById(id); if (el) el.addEventListener(ev, fn); }
+
+function initProcessos() {
+  if (window.__procInitDone) return;
+  window.__procInitDone = true;
+  _procOn('btnFiltrarProc', 'click', function () { procPagina = 1; aplicarFiltrosProcessos(); });
+  _procOn('btnLimparProc', 'click', function () {
+    ['fProcCCusto', 'fProcNumero', 'fProcDescricao', 'fProcFornecedor', 'fProcAno'].forEach(function (id) {
+      var el = document.getElementById(id); if (el) el.value = '';
+    });
+    procCardFiltro = '';
+    document.querySelectorAll('.proc-card').forEach(function (c) { c.classList.remove('lic-card-active'); });
+    procPagina = 1;
+    aplicarFiltrosProcessos();
+  });
+  _procOn('btnNovoProcesso', 'click', function () { if (!podeEditar()) { exibirMsg('Sem permissão para criar processos.', 'warning'); return; } abrirWorkspaceProc(); });
+  _procOn('btnConfirmarProc', 'click', confirmarProcessoFront);
+  ['fProcNumero', 'fProcDescricao', 'fProcFornecedor'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', debounce(function () { procPagina = 1; aplicarFiltrosProcessos(); }, 300));
+  });
+  ['fProcCCusto', 'fProcAno'].forEach(function (id) {
+    _procOn(id, 'change', function () { procPagina = 1; aplicarFiltrosProcessos(); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      var ws = document.getElementById('procWorkspace');
+      if (ws && !ws.classList.contains('hidden')) fecharWorkspaceProc();
+    }
+  });
+}
+
+// Loader padrão do sistema (chamado pelo handler de tabs, linha ~4177).
+window.loader_processos = function () {
+  initProcessos();
+  if (procLoaded && __moduloFresco('processos')) return;
+  if (!__moduloFresco('processos')) procLoaded = false;
+  if (!procLoaded) carregarProcessos();
+};
+
+function carregarProcessos() {
+  var body = document.getElementById('tblProcBody');
+  if (body) body.innerHTML = '<tr><td colspan="15"><div class="dots-row"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dots-label">Carregando...</span></div></td></tr>';
+  google.script.run
+    .withSuccessHandler(function (op) {
+      procOpcoes = op || { itens: [], anos: [] };
+      var anosSel = document.getElementById('fProcAno');
+      if (anosSel) {
+        var html = '<option value="">Todos</option>';
+        (procOpcoes.anos || []).forEach(function (a) { html += '<option value="' + esc(a) + '">' + esc(a) + '</option>'; });
+        anosSel.innerHTML = html;
+      }
+      var itemSel = document.getElementById('procItem');
+      if (itemSel) {
+        var ih = '<option value="">Selecione um item da ata</option>';
+        (procOpcoes.itens || []).forEach(function (it, idx) {
+          ih += '<option value="' + idx + '">' + esc(it.codigo + (it.item ? ' - ' + it.item : '') + (it.descricao ? ' - ' + it.descricao : '')) + '</option>';
+        });
+        itemSel.innerHTML = ih;
+      }
+      google.script.run
+        .withSuccessHandler(function (r) {
+          procAllRows = Array.isArray(r) ? r : [];
+          procLoaded = true;
+          __moduloMarca('processos');
+          aplicarFiltrosProcessos();
+        })
+        .withFailureHandler(function (e) {
+          if (body) body.innerHTML = '<tr><td colspan="15"><div class="lic-detalhe-erro">Erro ao carregar processos: ' + esc(e && e.message) + '</div></td></tr>';
+        })
+        .listarProcessosAquisicao(tokenAtual);
+    })
+    .withFailureHandler(function (e) {
+      exibirMsg('Erro ao carregar opções: ' + (e && e.message), 'error');
+    })
+    .obterOpcoesProcessos(tokenAtual);
+}
+
+// Cards clicáveis (padrão Licitações: alterna lic-card-active + filtro).
+function filtrarCardProc(tipo) {
+  procCardFiltro = (procCardFiltro === tipo) ? '' : tipo;
+  document.querySelectorAll('.proc-card').forEach(function (c) { c.classList.remove('lic-card-active'); });
+  if (procCardFiltro) {
+    var card = document.getElementById('cardProc' + tipo.charAt(0).toUpperCase() + tipo.slice(1));
+    if (card) card.classList.add('lic-card-active');
+  }
+  procPagina = 1;
+  aplicarFiltrosProcessos();
+}
+
+function aplicarFiltrosProcessos() {
+  var cc = (document.getElementById('fProcCCusto') || {}).value || '';
+  var num = ((document.getElementById('fProcNumero') || {}).value || '').toLowerCase().trim();
+  var desc = ((document.getElementById('fProcDescricao') || {}).value || '').toLowerCase().trim();
+  var forn = ((document.getElementById('fProcFornecedor') || {}).value || '').toLowerCase().trim();
+  var ano = (document.getElementById('fProcAno') || {}).value || '';
+  var hoje = new Date();
+  procFiltered = procAllRows.filter(function (r) {
+    if (cc && String(r.ccusto || '').toUpperCase() !== cc.toUpperCase()) return false;
+    if (num && String(r.nProcesso || '').toLowerCase().indexOf(num) === -1) return false;
+    if (desc && String(r.descricao || '').toLowerCase().indexOf(desc) === -1) return false;
+    if (forn && String(r.fornecedor || '').toLowerCase().indexOf(forn) === -1) return false;
+    if (ano && String(r.anoProcesso || '') !== ano) return false;
+    var ret = String(r.dataRet || '').trim();
+    var of = String(r.numOF || '').trim();
+    var sit = String(r.statusGeral || '').toUpperCase();
+    var tram = String(r.statusTram || '').toUpperCase();
+    var stFinal = sit === 'FINALIZADO' || tram === 'ARQUIVAR';
+    if (procCardFiltro === 'enviados' && (ret || of || stFinal)) return false;
+    if (procCardFiltro === 'retornados' && (!ret || of || stFinal)) return false;
+    if (procCardFiltro === 'ofs' && !of) return false;
+    if (procCardFiltro === 'finalizados' && !stFinal) return false;
+    if (procCardFiltro === 'baixa') {
+      var auto = Number(String(r.prioridade || '').replace(',', '.')) || 0;
+      if (ret || auto > 3) return false;
+    }
+    if (procCardFiltro === 'ultima') {
+      var d = _procParseDataBR(r.dataTram || r.dataRet);
+      if (!d || (hoje - d) > 7 * 24 * 3600 * 1000) return false;
+    }
+    return true;
+  });
+  renderProcessos();
+}
+
+function _procParseDataBR(s) {
+  var m = String(s || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!m) return null;
+  return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+}
+
+// Renderiza cards (setCard, padrão do sistema) + badge + tabela + paginação.
+function renderProcessos() {
+  var ret = 0, ofs = 0, fin = 0, baixa = 0;
+  procAllRows.forEach(function (r) {
+    var temRet = !!String(r.dataRet || '').trim();
+    var temOF = !!String(r.numOF || '').trim();
+    var sit = String(r.statusGeral || '').toUpperCase();
+    var tram = String(r.statusTram || '').toUpperCase();
+    if (!temRet && !temOF && sit !== 'FINALIZADO' && tram !== 'ARQUIVAR') {
+      ret++;
+      var auto = Number(String(r.prioridade || '').replace(',', '.')) || 0;
+      if (auto > 0 && auto <= 3) baixa++;
+    }
+    if (temRet && !temOF) ofs = ofs; // retornados sem OF
+    if (temOF) ofs++;
+    if (sit === 'FINALIZADO' || tram === 'ARQUIVAR') fin++;
+  });
+  var retornados = procAllRows.filter(function (r) {
+    return !!String(r.dataRet || '').trim() && !String(r.numOF || '').trim();
+  }).length;
+  setCard('statProcEnviados', ret);
+  setCard('statProcRetornados', retornados);
+  setCard('statProcOfs', ofs);
+  setCard('statProcFinalizados', fin);
+  setCard('statProcBaixa', baixa);
+  setCard('statProcUltima', procAllRows.length);
+
+  var badge = document.getElementById('countProcBadge');
+  if (badge) badge.textContent = 'Total: ' + procFiltered.length;
+
+  var body = document.getElementById('tblProcBody');
+  if (!body) return;
+  var total = procFiltered.length;
+  var paginas = Math.max(1, Math.ceil(total / PAGINA_PROC_TAM));
+  if (procPagina > paginas) procPagina = paginas;
+  var ini = (procPagina - 1) * PAGINA_PROC_TAM;
+  var fim = Math.min(ini + PAGINA_PROC_TAM, total);
+  if (!total) {
+    body.innerHTML = '<tr><td colspan="15" style="text-align:center;padding:1.5rem;color:var(--muted)">Nenhum processo encontrado.</td></tr>';
+  } else {
+    var h = '';
+    for (var i = ini; i < fim; i++) {
+      var r = procFiltered[i];
+      h += '<tr>' +
+        '<td>' + esc(r.nProcesso) + '</td>' +
+        '<td>' + esc(r.ataContrato) + '</td>' +
+        '<td>' + esc(r.item) + '</td>' +
+        '<td class="wrap-cell wrap-item">' + esc(r.descricao) + '</td>' +
+        '<td>' + esc(r.qtd) + '</td>' +
+        '<td>' + esc(r.statusGeral) + '</td>' +
+        '<td>' + esc(r.prioridade) + '</td>' +
+        '<td>' + esc(r.statusTram) + '</td>' +
+        '<td>' + esc(r.dataTram) + '</td>' +
+        '<td>' + esc(r.dataRet) + '</td>' +
+        '<td>' + esc(r.empenho) + '</td>' +
+        '<td>' + esc(r.statusEmp) + '</td>' +
+        '<td>' + esc(r.numOF) + '</td>' +
+        '<td>' + esc(r.statusOF) + '</td>' +
+        '<td class="action-cell">' +
+          '<button class="btn-tbl btn-edit" data-tooltip="Editar" onclick="editarProcesso(\'' + escJs(r.id) + '\')"><i class="fa-solid fa-pen"></i></button>' +
+          '<button class="btn-tbl btn-del" data-tooltip="Excluir" onclick="excluirProcesso(\'' + escJs(r.id) + '\')"><i class="fa-solid fa-trash"></i></button>' +
+        '</td></tr>';
+    }
+    body.innerHTML = h;
+  }
+  renderControlesPaginacaoProcessos(total, paginas);
+}
+
+function renderControlesPaginacaoProcessos(total, paginas) {
+  var el = document.getElementById('paginacaoProcessos');
+  if (!el) return;
+  if (total <= PAGINA_PROC_TAM) { el.innerHTML = 'Exibindo ' + total + ' processo(s)'; return; }
+  var h = '<span>Exibindo ' + ((procPagina - 1) * PAGINA_PROC_TAM + 1) + '–' + Math.min(procPagina * PAGINA_PROC_TAM, total) + ' de ' + total + '</span>';
+  h += '<button class="btn-clear" onclick="irParaPaginaProcessos(1)"' + (procPagina === 1 ? ' disabled' : '') + '>«</button>';
+  h += '<button class="btn-clear" onclick="irParaPaginaProcessos(' + (procPagina - 1) + ')"' + (procPagina === 1 ? ' disabled' : '') + '>‹</button>';
+  h += '<span>Página ' + procPagina + ' de ' + paginas + '</span>';
+  h += '<button class="btn-clear" onclick="irParaPaginaProcessos(' + (procPagina + 1) + ')"' + (procPagina === paginas ? ' disabled' : '') + '>›</button>';
+  h += '<button class="btn-clear" onclick="irParaPaginaProcessos(' + paginas + ')"' + (procPagina === paginas ? ' disabled' : '') + '>»</button>';
+  el.innerHTML = h;
+}
+function irParaPaginaProcessos(p) { procPagina = p; renderProcessos(); }
+
+// ---------- Workspace Novo/Editar ----------
+function mostrarListaProcessos() {
+  var ws = document.getElementById('procWorkspace');
+  if (ws) ws.classList.add('hidden');
+  var lista = document.getElementById('procListWrap');
+  if (lista) lista.classList.remove('hidden');
+}
+function limparCamposProc() {
+  var ids = ['procNProcesso', 'procCCusto', 'procStatusGeral', 'procStatusTram', 'procQtd', 'procDataTram',
+    'procDataRet', 'procEmpenho', 'procStatusEmp', 'procNumOf', 'procCodUnico', 'procItem', 'procDescricao',
+    'procAtaContrato', 'procValidadeAta', 'procFornecedor', 'procCodBR', 'procCodLic', 'procAutonomia',
+    'procAnoProcesso', 'procAnoEmpenho'];
+  ids.forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ''; });
+  var q = document.getElementById('procQtd'); if (q) q.value = 0;
+  var dt = document.getElementById('procDataTram'); if (dt) dt.value = new Date().toISOString().slice(0, 10);
+}
+function abrirWorkspaceProc() {
+  var lista = document.getElementById('procListWrap');
+  if (lista) lista.classList.add('hidden');
+  var ws = document.getElementById('procWorkspace');
+  if (!ws) return;
+  ws.classList.remove('hidden');
+  procEditandoId = 0;
+  limparCamposProc();
+  var t = document.getElementById('procWsTitle'); if (t) t.textContent = 'Novo Processo';
+}
+function fecharWorkspaceProc() { procEditandoId = 0; mostrarListaProcessos(); }
+
+function aoEscolherItemProc() {
+  var sel = document.getElementById('procItem');
+  var idx = sel ? parseInt(sel.value, 10) : -1;
+  var it = (procOpcoes.itens || [])[idx];
+  if (!it) return;
+  setVal('procDescricao', it.descricao);
+  setVal('procAtaContrato', it.ata);
+  setVal('procValidadeAta', it.validade);
+  setVal('procFornecedor', it.fornecedor);
+  setVal('procCodBR', it.codigoBR);
+  setVal('procCodLic', it.codigo);
+  setVal('procQtd', it.qtd);
+}
+function atualizarAnoProc() {
+  var v = val('procNProcesso').trim();
+  var m = v.match(/(\d{4})$/);
+  setVal('procAnoProcesso', m ? m[1] : '');
+  atualizarCodUnico();
+}
+function atualizarAnoEmpenho() {
+  var v = val('procEmpenho').trim();
+  var m = v.match(/(\d{4})$/);
+  setVal('procAnoEmpenho', m ? m[1] : '');
+  atualizarCodUnico();
+}
+function atualizarCodUnico() {
+  var of = val('procNumOf').replace(/\D/g, '').slice(-4);
+  var item = val('procItem').replace(/\D/g, '').slice(-4);
+  var ano = val('procAnoEmpenho') || val('procAnoProcesso');
+  setVal('procCodUnico', (of && item && ano) ? (of + item + ano) : '');
+}
+
+function editarProcesso(id) {
+  if (!podeEditar()) { exibirMsg('Sem permissão para editar processos.', 'warning'); return; }
+  showLoading('Carregando processo...');
+  google.script.run
+    .withSuccessHandler(function (r) {
+      hideLoading();
+      if (!r || !r.sucesso || !r.dados) { exibirMsg('Processo não encontrado.', 'error'); return; }
+      var d = r.dados;
+      var lista = document.getElementById('procListWrap'); if (lista) lista.classList.add('hidden');
+      var ws = document.getElementById('procWorkspace'); if (ws) ws.classList.remove('hidden');
+      var t = document.getElementById('procWsTitle'); if (t) t.textContent = 'Editar Processo';
+      procEditandoId = d.id;
+      setVal('procNProcesso', d.nProcesso); setVal('procCCusto', d.ccusto);
+      setVal('procStatusGeral', d.statusGeral); setVal('procStatusTram', d.statusTram);
+      setVal('procQtd', d.qtd); setVal('procDataTram', d.dataTram); setVal('procDataRet', d.dataRet);
+      setVal('procEmpenho', d.empenho); setVal('procStatusEmp', d.statusEmp);
+      setVal('procNumOf', d.numOF); setVal('procCodUnico', d.codUnico);
+      setVal('procDescricao', d.descricao); setVal('procAtaContrato', d.ataContrato);
+      setVal('procValidadeAta', d.validadeAta); setVal('procFornecedor', d.fornecedor);
+      setVal('procCodBR', d.codBR); setVal('procCodLic', d.codLic);
+      setVal('procAutonomia', d.prioridade); setVal('procAnoProcesso', d.anoProcesso);
+      setVal('procAnoEmpenho', d.anoEmpenho);
+      // item é somente-leitura na edição (vem da ATA)
+    })
+    .withFailureHandler(function (e) { hideLoading(); exibirMsg('Erro: ' + (e && e.message), 'error'); })
+    .buscarProcessoAquisicaoPorId(id, tokenAtual);
+}
+
+function confirmarProcessoFront() {
+  if (!podeEditar()) { exibirMsg('Sem permissão para gravar processos.', 'warning'); return; }
+  var nproc = val('procNProcesso').trim();
+  if (!nproc) { exibirMsg('Informe o Nº do Processo.', 'warning'); return; }
+  var dados = {
+    id: procEditandoId,
+    codLic: val('procCodLic'), codUnico: val('procCodUnico'), ccusto: val('procCCusto'),
+    nProcesso: nproc, ataContrato: val('procAtaContrato'), validadeAta: val('procValidadeAta'),
+    fornecedor: val('procFornecedor'), codBR: val('procCodBR'), item: val('procItem'),
+    descricao: val('procDescricao'), qtd: val('procQtd'), statusGeral: val('procStatusGeral'),
+    prioridade: val('procAutonomia'), statusTram: val('procStatusTram'), dataTram: val('procDataTram'),
+    dataRet: val('procDataRet'), empenho: val('procEmpenho'), statusEmp: val('procStatusEmp'),
+    numOF: val('procNumOf'), anoProcesso: val('procAnoProcesso'), anoEmpenho: val('procAnoEmpenho')
+  };
+  showLoading('Salvando processo...');
+  google.script.run
+    .withSuccessHandler(function (r) {
+      hideLoading();
+      if (!r || !r.sucesso) { exibirMsg('Falha ao salvar: ' + ((r && r.mensagem) || 'erro'), 'error'); return; }
+      exibirMsg(r.mensagem || 'Processo salvo.', 'success');
+      __moduloInvalida('processos');
+      procLoaded = false;
+      fecharWorkspaceProc();
+      carregarProcessos();
+    })
+    .withFailureHandler(function (e) { hideLoading(); exibirMsg('Erro ao salvar: ' + (e && e.message), 'error'); })
+    .salvarProcessoAquisicao(dados, tokenAtual);
+}
+
+function excluirProcesso(id) {
+  if (!podeEditar()) { exibirMsg('Sem permissão para excluir processos.', 'warning'); return; }
+  if (!window.confirm('Excluir este processo? Esta ação não pode ser desfeita.')) return;
+  showLoading('Excluindo processo...');
+  google.script.run
+    .withSuccessHandler(function (r) {
+      hideLoading();
+      if (!r || !r.sucesso) { exibirMsg('Falha ao excluir: ' + ((r && r.mensagem) || 'erro'), 'error'); return; }
+      exibirMsg(r.mensagem || 'Processo excluído.', 'success');
+      __moduloInvalida('processos');
+      procLoaded = false;
+      carregarProcessos();
+    })
+    .withFailureHandler(function (e) { hideLoading(); exibirMsg('Erro ao excluir: ' + (e && e.message), 'error'); })
+    .excluirProcessoAquisicao(id, tokenAtual);
+}
+
+/** Gerar Relatório PDF dos processos filtrados (molde padrão SIGAS). */
+function gerarPdfProcessos() {
+  if (!procFiltered.length) { exibirMsg('Nenhum processo para exportar.', 'warning'); return; }
+  var rodar = function (logoPng) {
+    try {
+      var jsPDF = window.jspdf.jsPDF;
+      var doc = new jsPDF('l', 'mm', 'a4');
+      var pageW = doc.internal.pageSize.getWidth(), pageH = doc.internal.pageSize.getHeight(), M = 5;
+      doc.setFillColor(30, 64, 175); doc.rect(0, 0, pageW, 22, 'F');
+      var textX = M;
+      if (logoPng) { try { var lh = 14, lw = lh * (257 / 199); doc.addImage(logoPng, 'PNG', M, 4, lw, lh); textX = M + lw + 3; } catch (e) { textX = M; } }
+      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
+      doc.text('SIGAS — Sistema Integrado de Gestão de Aquisição e Suprimentos', textX, 9);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+      doc.text('Relatório de Processos de Aquisição', textX, 16);
+      doc.setTextColor(60, 60, 60); doc.setFontSize(9);
+      doc.text('Emitido em: ' + new Date().toLocaleString('pt-BR') + '   |   Total: ' + procFiltered.length, M, 28);
+      var corpo = procFiltered.map(function (r) {
+        return [r.nProcesso, r.ataContrato, r.item, r.descricao, r.qtd, r.statusGeral,
+          r.prioridade, r.statusTram, r.dataTram, r.dataRet, r.empenho, r.statusEmp, r.numOF, r.statusOF];
+      });
+      doc.autoTable({
+        startY: 32,
+        head: [['Processo', 'Ata', 'Item', 'Descrição', 'QTD', 'Status Geral', 'Autonomia', 'Tramitação', 'D. Tram', 'D. Ret', 'Empenho', 'St. Empenho', 'OF', 'St. OF']],
+        body: corpo, theme: 'grid', styles: { fontSize: 7, cellPadding: 1.5, overflow: 'linebreak' },
+        headStyles: { fillColor: [71, 85, 105], fontSize: 7 },
+        columnStyles: { 3: { cellWidth: 55 } }, margin: { left: M, right: M }
+      });
+      var agora = new Date();
+      var nome = 'SIGAS_Processos_' + String(agora.getFullYear()) + String(agora.getMonth() + 1).padStart(2, '0') + String(agora.getDate()).padStart(2, '0') + '.pdf';
+      doc.save(nome);
+      exibirMsg('Relatório de processos gerado.', 'success');
+    } catch (e) { exibirMsg('Erro ao gerar PDF: ' + e.message, 'error'); }
+  };
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    sigasLazy.libPdf().then(function () { rodar(null); }).catch(function (e) { exibirMsg('Lib PDF não carregada: ' + e.message, 'error'); });
+  } else {
+    if (typeof obterLogoSigasPNG === 'function') obterLogoSigasPNG(rodar); else rodar(null);
+  }
+}
+
+// #######################################################################
+// ############ BLOCO: PROCESSOS - JS - FINAL ##############################
+// #######################################################################
+
 // ############ BLOCO: LICITAÇÕES - JS - FINAL ################
 // ############################################################
   </script>
