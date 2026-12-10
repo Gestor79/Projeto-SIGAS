@@ -98,11 +98,15 @@ powershell -ExecutionPolicy Bypass -File gerar-espelho-memoria.ps1
 > 3 caixas independentes de ocultos (tramitação `ARQUIVADO` × STATUSFINAL col. 58
 > `ARQUIVADO` × status geral `CANCELADO`, com cards sobre a base filtrada), filtro
 > EMPENHO, botões à direita, Select2 no Item/Descrição e múltiplos itens como
-> 1 linha/item (`salvarProcessoAquisicaoLote`, atômico, preserva 22..58). Suíte
+> 1 linha/item (`salvarProcessoAquisicaoLote`, com validação prévia, preserva 22..58; rollback em falha parcial pendente). Suíte
 > v1.43/51 casos (PROC-01), diagnóstico v4.25 (119 funções), NAV-11. Produção
 > continua @616 até autorização explícita de push/deploy. Ver `sigasMemory.md` § 10/12 (ajustes).
 
-> **Estado anterior (09/12):** produção em **@603** — lupa de Consulta Anvisa ao lado do
+> **Ponto de retomada (10/12):** ajustes em 7c8c450 seguem locais, sem deploy.
+> Revisão pendente: Limpar deve restaurar ano atual; edição deve carregar o grupo
+> completo de itens; appendRow sucessivos não garantem rollback de lote parcial.
+> Ver sigasMemory.md e checkpoint mais recente. Produção segue @616.
+>> **Estado anterior (09/12):** produção em **@603** — lupa de Consulta Anvisa ao lado do
 > campo Anvisa no Recebimento (commit `862eb17`): 1 resultado gera PDF direto, >1 abre
 > lista, 0 avisa; botão antigo do modal permanece. PDF validado em navegador real,
 > smoke 8/8 PASSOU. @602 = ajuste manual do botão "Consultar" (CSS `.btn-filter`);

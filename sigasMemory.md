@@ -1,5 +1,17 @@
 # SIGAS — Memória de Correções
 
+## ⏸ 10/12 — Ponto de retomada (revisão pendente; sem deploy)
+
+Ajustes finos estão no commit local 7c8c450; produção permanece @616.
+A revisão do código encontrou três pendências antes de considerar o ciclo concluído:
+1. btnLimparProc limpa fProcAno para vazio (Todos); deve restaurar o ano atual.
+2. editarProcesso(id) carrega somente a linha/item clicada. Revisar uma chave segura
+   para carregar/salvar todos os itens do mesmo processo e manter campos comuns coerentes.
+3. salvarProcessoAquisicaoLote valida antes de gravar, mas usa appendRow por item
+   sem rollback em falha intermediária; não descrever como transação atômica. Testar
+   falha durante gravação e definir uma garantia segura.
+Não fazer push, versionamento ou deploy. Retomar revisão, testes e sincronização
+documental antes de promover qualquer alteração. Detalhes no checkpoint mais recente.
 ## ✅ 10/12 — Ajustes finos da aba Processos (implementado LOCAL, sem deploy)
 
 - **Escopo:** somente a aba **Processos** de `moduloLicitados.html` + backend
@@ -30,7 +42,7 @@
   `removerProcItem` no workspace (`#procItensWrap`, botão "Add Item" — padrão
   `licItens`/`recItens`). Na edição, o item gravado entra como 1º da lista e
   não é removível no workspace (exclusão só pela lista); itens novos viram
-  linhas novas do mesmo processo. Gravação server-side atômica nova:
+  linhas novas do mesmo processo. Gravação server-side em lote, com validação prévia e sem rollback transacional:
   `salvarProcessoAquisicaoLote(dados, itens, token)` — valida **todos** os itens
   antes de escrever, 1 `appendRow`/edição por item, IDs sequenciais
   (`_proximoIdDeValores`), guard `exigirSessao(PERMISSAO_COLAB)`, lock 60s e 1
@@ -47,7 +59,7 @@
   **v1.4** com o caso **NAV-11** (lógica real de `_procRegistroOculto`).
 - **Validação local (sem Apps Script):** `node --check` OK nos 11 `.js`;
   20/20 blocos `<script>` compilam; harness Node com o código REAL extraído
-  (planilha falsa): lote novo/editado, preservação da col. 58, aborto atômico
+  (planilha falsa): lote novo/editado, preservação da col. 58, aborto antes da primeira gravação nas falhas de validação
   sem gravação (inválido/duplicado/id inexistente/sem sessão) e 10/10 do
   helper puro — **26/26 OK**; contrato de UI 56/56 IDs presentes; cobertura
   estática 119 com 0 faltantes. `git diff --check` e escopo do clasp no fecho.

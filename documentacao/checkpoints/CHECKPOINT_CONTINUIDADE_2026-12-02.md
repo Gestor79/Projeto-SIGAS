@@ -1,5 +1,17 @@
 # CHECKPOINT CONTINUIDADE - 02/12/2026
 
+## ⏸ RETOMADA 10/12/2026 — Revisão pendente (sem deploy)
+
+Ajustes finos da aba Processos no módulo Licitações estão no commit local
+7c8c450; produção permanece @616. Antes de fechar o ciclo:
+- corrigir o botão Limpar para selecionar o ano atual;
+- carregar/editar o conjunto completo de itens do processo, não só a linha clicada;
+- rever a garantia de lote: appendRow sucessivos podem deixar gravação parcial;
+  não chamar o fluxo de atômico sem rollback ou garantia equivalente.
+Retomar código e testes; sincronizar as seis fontes no mesmo commit. Sem push,
+versionamento ou deploy até autorização explícita.
+
+
 ## ✅ ATUALIZAÇÃO 10/12/2026 (2ª) — Ajustes finos da aba Processos (local, SEM deploy)
 
 - **Escopo:** só a aba Processos (`moduloLicitados.html` + `mdlicitados.js` BLOCO 9).
@@ -10,13 +22,13 @@
 - **Implementado:** ano padrão dinâmico; caixas `procExibirArqTram`/`ArqFinal`/
   `Cancelados` independentes (cards sobre a base filtrada); filtro `fProcEmpenho`;
   botões à direita; Select2 em `procItem` (`#procWorkspace`); `procItens`/
-  `adicionarItemProc`/`renderProcItens`/`removerProcItem`; backend atômico
+  `adicionarItemProc`/`renderProcItens`/`removerProcItem`; backend em lote com validação prévia, mas sem rollback transacional
   `salvarProcessoAquisicaoLote` (guard COLAB, lock, log `SALVAR_PROCESSO_LOTE`).
 - **Contratos/testes:** config (guard), diagnosticos v4.25/119 (+6 IDs UI),
   suíte v1.43/51 casos com PROC-01, runner/nav v1.4 com NAV-11.
 - **Validação local:** node --check 11/11 .js; 20/20 blocos `<script>`; harness
   com código real (planilha falsa) 26/26 — lote novo/editado, col. 58 preservada,
-  aborto atômico sem gravar, helper puro 10/10; UI 56/56; cobertura 119/0 faltantes.
+  aborto antes da primeira gravação nas falhas de validação; falha intermediária não coberta, helper puro 10/10; UI 56/56; cobertura 119/0 faltantes.
 - **Pendente (só no Apps Script/Chrome):** `testarSistemaCompleto()` v1.43,
   `diagnosticarSistema()` v4.25, smoke e — após autorização — push/deploy.
   Detalhes: `sigasMemory.md` § 10/12 (ajustes).

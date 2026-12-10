@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.60 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.61 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -20,18 +20,23 @@
 //   + backend CRUD em BDPROCESSOS (colunas 0..21; STATUS OF/23..58 preservados).
 //   Anteriormente era dev-placeholder sem JS. Card de menu fantasma removido.
 //   Smoke 8/8 PASSOU; 53 IDs no contrato; guards OK. Rollback = 603.
-// - Ajustes finos da aba Processos IMPLEMENTADOS LOCALMENTE (10/12, SEM deploy):
+// - Ajustes finos da aba Processos IMPLEMENTADOS LOCALMENTE, com revisao pendente (10/12, SEM deploy):
 //   ano padrão dinâmico (ano atual via `new Date().getFullYear()`), 3 caixas
 //   independentes — tramitação `ARQUIVADO` × `COL_PA_STATUSFINAL` (58)
 //   `ARQUIVADO` × status geral `CANCELADO` (ocultos por padrão; cards sobre a
 //   base filtrada), filtro EMPENHO, botões à direita, Select2 no Item/Descrição
 //   (`dropdownParent: #procWorkspace`) e múltiplos itens como 1 linha/item via
-//   `salvarProcessoAquisicaoLote` (atômico; edição preserva STATUS OF e 23..58,
+//   `salvarProcessoAquisicaoLote` (com validacao previa; sem rollback transacional; edicao preserva STATUS OF e 23..58,
 //   inclusive a col. 58; leitura da 58 em faixa esparsa de 1 coluna).
 //   Decisões do proprietário (10/12): tramitação só `ARQUIVADO` (o legado
 //   `ARQUIVAR` do select NÃO conta na caixa) e itens = várias linhas (sem
 //   mudança de schema; OFs/Recebimento intactos). Nenhum `clasp push`/version/
 //   deploy foi executado — produção segue @616 até autorização explícita.
+// - PENDÊNCIAS PARA RETOMADA: o botão Limpar volta o ano para Todos, embora o
+//   padrão solicitado seja o ano atual; editar carrega apenas a linha/item
+//   clicado, não o grupo completo do processo; appendRow por item não garante
+//   rollback se uma gravação falhar no meio. Não declarar concluído nem publicar
+//   até corrigir/revalidar esses pontos. Ver checkpoint mais recente.
 //   Suíte v1.43 (`PROC-01`) + NAV-11; ver `sigasMemory.md` § 10/12 (ajustes).
 // - Deploy de produção: **@603** (09/12) — lupa de Consulta Anvisa ao lado do campo
 //   Anvisa no Recebimento (commit `862eb17`). 1 resultado -> PDF direto; >1 -> modal
@@ -44,7 +49,7 @@
 // - Push do clasp: **19 arquivos** (R6 em `sigasMemory.md` corrigida em 03/12).
 // - Suíte: `TESTES_VERSAO` **v1.43**, catálogo **51 casos** (`testeSistema.js`).
 // - Diagnóstico: **v4.25**, 28 testes, contrato de **119 funções** (`diagnosticos.js`).
-// - `Agents.js` **v5.60**. Números diferentes na tabela/rodapé abaixo são históricos.
+// - `Agents.js` **v5.61**. Números diferentes na tabela/rodapé abaixo são históricos.
 //
 // ## 📌 REGRA DE SINCRONIZAÇÃO — 04/12/2026 (OBRIGATÓRIA)
 //
@@ -1904,4 +1909,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.60 =============================================
+// === FIM DO AGENTS_SIGAS v5.61 =============================================
