@@ -1,6 +1,6 @@
 //===TESTESISTEMA.GS - INICIO ===================================================================//
 /**
- * SIGAS TEST SUITE - v1.42 (versão real em TESTES_VERSAO, linha 403; 49 casos)
+ * SIGAS TEST SUITE - v1.44 (versão real em TESTES_VERSAO, linha ~411; 52 casos)
  * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
  * v1.1 — C02: autorização server-side (guard), contrato das 14 escritas e
  *        sessão temporária com teardown para os testes de CRUD.
@@ -255,7 +255,15 @@
  *        (testesNavegador.html v1.3). Catálogo **40 -> 41 casos**; contrato de
  *        públicas segue **103**. Validação real pendente no editor.
  * 
- * FINALIDADE:
+  * v1.44 - 14/12/2026: retomada da aba Processos (commit local 7c8c450).
+  *        PROC-01 estendido: Limpar restaura o ano atual, edição carrega todos
+  *        os itens do mesmo nProcesso e o lote usa rollback por snapshot.
+  *        PROC-02 NOVO: catálogo 51 no HEAD -> 52 casos.
+  *        Falha parcial injetada na gravação em lote: restaura as edições pelo
+  *        snapshot e remove as linhas novas, sem tocar STATUS OF (22)/23..58.
+  *        Contrato de públicas segue 119; diagnóstico segue v4.25. Sem deploy.
+  *
+  * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
  *   evitando que erros sejam descobertos apenas durante o uso em produção.
  * 
@@ -400,7 +408,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.43';
+var TESTES_VERSAO = 'v1.44';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 119 funções
 // públicas do contrato estão cobertas (inclui 'testes', 'licitacoes', 'anvisa' e
@@ -419,7 +427,7 @@ var TESTES_MAPA_ERROS = {
   E_LOG_LIMITE: { causa: 'C28: listarLogs/getLogOptions voltaram a ler a aba LOGS inteira (getDataRange) e a devolver volume ilimitado.', correcao: 'Manter _janelaLogs_ com getRange das últimas LOG_LIMITE_LINHAS linhas, filtro de LOG_RETENCAO_DIAS no payload e o guard exigirLeitura em ambas as funções públicas.', arquivo: 'mdusuarios.js (_janelaLogs_ / listarLogs / getLogOptions)' },
   E_PAGINACAO: { causa: 'C29: a tabela de Recebidos voltou a montar todos os registros no DOM, ou a paginação passou a chamar o servidor/alterar cards e badges.', correcao: 'Manter PAGINA_RECEBIDOS_TAM, o slice em renderTabela, os controles sem google.script.run e os cards/badge calculados sobre filteredRegistros (lista completa).', arquivo: 'moduloLicitados.html (renderTabela / paginação)' },
   E_PROC_ATA: { causa: 'L1: leitura de processos da ata quebrou o vínculo por CODLIC, os filtros STATUS GERAL != CANCELADO / TRAMITAÇÃO = TRAMITADO ou o payload de 6 campos.', correcao: 'Manter obterProcessosDaAta separada do listarLicitacoes, as 2 faixas esparsas (índices COL_PA_*), o guard exigirLeitura e os 6 campos do payload; nunca alterar prorrogarAta/saldos.', arquivo: 'mdlicitados.js (obterProcessosDaAta)' },
-  E_PROCESSOS: { causa: 'Aba Processos: ano padrão deixou de ser o ano atual dinâmico, caixas de ocultos misturaram tramitação/status final/status geral, STATUSFINAL (col. 58) sumiu da leitura ou voltou a ser reescrito, ou a gravação de múltiplos itens deixou de ser 1 linha/item atômica.', correcao: 'Manter _procRegistroOculto com os 3 critérios independentes (tramitação ARQUIVADO, COL_PA_STATUSFINAL ARQUIVADO, status geral CANCELADO), a leitura esparsa da col. 58, salvarProcessoAquisicaoLote validando tudo antes de gravar e preservando STATUS OF/23..58 na edição (guard, lock e log).', arquivo: 'moduloLicitados.html / mdlicitados.js (BLOCO 9)' },
+  E_PROCESSOS: { causa: 'Aba Processos: ano padrão deixou de ser o ano atual dinâmico (inclusive no Limpar), caixas de ocultos misturaram tramitação/status final/status geral, STATUSFINAL (col. 58) sumiu da leitura, a edição carregou só a linha clicada em vez de todos os itens do mesmo nProcesso, ou a gravação parcial não foi revertida.', correcao: 'Manter _procRegistroOculto com os 3 critérios independentes (tramitação ARQUIVADO, COL_PA_STATUSFINAL ARQUIVADO, status geral CANCELADO), a leitura esparsa da col. 58, a edição agrupada por nProcesso, e salvarProcessoAquisicaoLote validando tudo antes de gravar, preservando STATUS OF/23..58 e usando rollback por snapshot em falha parcial (guard, lock e log).', arquivo: 'moduloLicitados.html / mdlicitados.js (BLOCO 9)' },
   E_CONTROLE_PR: { causa: 'L2: leitura do controle de validade da ata divergiu (limite de 90 dias, status gravado, DIAS dinâmico/congelado ou fail-closed).', correcao: 'Manter listarControleProrrogacao lendo só BdProrrogAta, usando diasVencer recebido da tela, os literais de status e o congelamento de DIAS em Aceita/Rejeitada; nunca tocar em prorrogarAta.', arquivo: 'mdlicitados.js (listarControleProrrogacao / config.js BdProrrogAta)' },
   E_EXPANSAO_LIC: { causa: 'L3/L4: expansão da linha de Licitações quebrada ou escrita vazando para BDLICITAÇÕES/prorrogarAta.', correcao: 'Manter o acordeão em renderLicitacoes, os cards, os IDs no ui_contratos e o CRUD exclusivamente em BdProrrogAta (guard, lock, log e limpeza do registro de teste).', arquivo: 'moduloLicitados.html / mdlicitados.js (controle de prorrogação)' },
   E_DETALHES_LIC: { causa: 'L3 (pré-carga): o mapa de detalhes em lote não trouxe processos/controle ou voltou a fazer uma chamada por item.', correcao: 'Manter obterDetalhesLicacoes lendo BDPROCESSOS em 2 faixas e BdProrrogAta uma vez, com guard de leitura e payload por código.', arquivo: 'mdlicitados.js (obterDetalhesLicacoes)' },
@@ -513,7 +521,8 @@ function testesCatalogo_() {
     { id: 'LIC-06', modulo: 'EXPANSAO_LICITACOES_L3L4', nome: 'L3/L4: expansão da linha e CRUD do controle em BdProrrogAta (sem tocar em prorrogarAta/BDLICITAÇÕES)', severidade: 'alta', limpar: true, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_EXPANSAO_LIC', arquivo: 'moduloLicitados.html / mdlicitados.js', cobre: ['salvarControleProrrogacao', 'excluirControleProrrogacao'], correcao: 'Manter a expansão acordeão, os cards, os guards de escrita e o CRUD somente em BdProrrogAta, com limpeza do registro de teste.', executar: testarExpansaoLicL3L4 },
     { id: 'LIC-07', modulo: 'PRECARGA_DETALHES_LIC', nome: 'L3: pré-carga em lote dos detalhes de Licitações (1 chamada, mapa por código)', severidade: 'media', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_DETALHES_LIC', arquivo: 'mdlicitados.js (obterDetalhesLicacoes)', cobre: ['obterDetalhesLicacoes'], correcao: 'Manter a leitura única de BDPROCESSOS (2 faixas) e BdProrrogAta e o mapa de detalhes por código.', executar: testarPrecargaDetalhesLic },
     { id: 'ANVISA-01', modulo: 'INTEGRACAO_ANVISA', nome: 'Consulta Anvisa: guard de leitura, 6 filtros normalizados, base no Drive atualizada diariamente, PDF local', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_ANVISA', arquivo: 'anvisa.js / moduloLicitados.html', cobre: ['anvisaConsultarRegistros', 'anvisaStatusBase', 'anvisaAtualizarBaseDadosAbertos'], correcao: 'Manter exigirLeitura, whitelist de 6 filtros, base no Drive atualizada via trigger diário, PDF gerado no cliente com jsPDF.', executar: testarIntegracaoAnvisa },
-    { id: 'PROC-01', modulo: 'PROCESSOS_AJUSTES', nome: 'Aba Processos: ano atual padrão, caixas de ocultos independentes, filtro de empenho, Select2 do item e lote 1 linha/item preservando a col. 58', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_PROCESSOS', arquivo: 'moduloLicitados.html / mdlicitados.js (BLOCO 9)', cobre: ['listarProcessosAquisicao', 'obterOpcoesProcessos', 'buscarProcessoAquisicaoPorId', 'salvarProcessoAquisicao', 'salvarProcessoAquisicaoLote', 'excluirProcessoAquisicao'], correcao: 'Manter o ano padrão dinâmico, os 3 critérios de ocultação separados (tramitação, COL_PA_STATUSFINAL, status geral), leitura esparsa da col. 58 e a gravação em lote validando tudo antes de escrever, preservando 22..58.', executar: testarProcessosAbaAjustes }
+    { id: 'PROC-01', modulo: 'PROCESSOS_AJUSTES', nome: 'Aba Processos: ano atual padrão, caixas de ocultos independentes, filtro de empenho, Select2 do item e lote 1 linha/item preservando a col. 58', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_PROCESSOS', arquivo: 'moduloLicitados.html / mdlicitados.js (BLOCO 9)', cobre: ['listarProcessosAquisicao', 'obterOpcoesProcessos', 'buscarProcessoAquisicaoPorId', 'salvarProcessoAquisicao', 'salvarProcessoAquisicaoLote', 'excluirProcessoAquisicao'], correcao: 'Manter o ano padrão dinâmico (inclusive no Limpar), os 3 critérios de ocultação separados, a edição de todos os itens agrupada por nProcesso, a leitura esparsa da col. 58 e a gravação em lote validando tudo antes de escrever, preservando 22..58 e revertendo falha parcial.', executar: testarProcessosAbaAjustes },
+    { id: 'PROC-02', modulo: 'PROCESSOS_ROLLBACK', nome: 'Processos: rollback por snapshot em falha parcial da gravação em lote (STATUS OF/col. 22..58 intactos)', severidade: 'alta', limpar: false, modo: 'rapido', esperaFalha: false, ignorar: false, codigoErro: 'E_PROCESSOS', arquivo: 'mdlicitados.js (_gravarProcessoLoteComRollback)', cobre: [], correcao: 'Manter validação prévia + snapshot das linhas editadas; em falha, restaurar as edições e remover as linhas novas; nunca chamar o fluxo de atômico sem essa garantia.', executar: testarRollbackLoteProcessos }
   ];
 }
 
@@ -1156,6 +1165,28 @@ function testarProcessosAbaAjustes(rel) {
   _assert(srcLote.indexOf("registrarLog('SALVAR_PROCESSO_LOTE'") !== -1,
     'PROC-01: lote deve registrar log da gravação', mod, rel);
 
+  // Retomada 14/12: Limpar restaura o ano; edição traz todos os itens do
+  // processo (chave nProcesso, que embute o ano); lote com rollback por snapshot.
+  var iLimpar = srcHtml.indexOf("_procOn('btnLimparProc'");
+  var iLimparFim = srcHtml.indexOf("_procOn('btnNovoProcesso'");
+  var trechoLimpar = (iLimpar !== -1 && iLimparFim > iLimpar) ? srcHtml.substring(iLimpar, iLimparFim) : '';
+  var arrLimpar = (trechoLimpar.match(/\[[^\]]*\]\.forEach\(function \(id\)/) || [''])[0];
+  _assert(trechoLimpar.indexOf('_procAnoAtualPadrao(') !== -1 && arrLimpar.indexOf("'fProcAno'") === -1,
+    'PROC-01: Limpar deve restaurar o ano atual (fProcAno fora da lista de limpeza)', mod, rel);
+  var iEditar = srcHtml.indexOf('function editarProcesso(id)');
+  var iEditarFim = srcHtml.indexOf('function confirmarProcessoFront()');
+  var trechoEditar = (iEditar !== -1 && iEditarFim > iEditar) ? srcHtml.substring(iEditar, iEditarFim) : '';
+  _assert(trechoEditar.indexOf('Array.isArray(r.itens)') !== -1 && trechoEditar.indexOf('r.itens') !== -1,
+    'PROC-01: edição deve carregar TODOS os itens do processo devolvidos pelo backend', mod, rel);
+  var srcBusca = '';
+  try { srcBusca = Function.prototype.toString.call(buscarProcessoAquisicaoPorId); } catch (e5) { }
+  _assert(srcBusca.indexOf('nProcesso') !== -1 && srcBusca.indexOf('itens.push(lista[j])') !== -1,
+    'PROC-01: busca por ID deve agrupar os itens do mesmo nProcesso', mod, rel);
+  _assert(srcBusca.indexOf('if (chave)') !== -1,
+    'PROC-01: agrupamento exige chave não vazia (não mistura registros sem Nº)', mod, rel);
+  _assert(srcLote.indexOf('_gravarProcessoLoteComRollback(') !== -1 && srcLote.indexOf('revertidas') !== -1,
+    'PROC-01: lote deve usar rollback por snapshot e avisar quando reverter', mod, rel);
+
   var ctx = _editorDoProprietario();
   if (ctx && ctx.ok) {
     _assert(true, 'SKIP runtime do editor: bypass do proprietário — fail-closed real validado no Web App/SEGU-01', mod, rel);
@@ -1163,6 +1194,69 @@ function testarProcessosAbaAjustes(rel) {
     var r = salvarProcessoAquisicaoLote({ nProcesso: '5800.0000.2026' }, [{ item: '1', codLic: 'TESTE' }], 'TOKEN_FALSO_PROC_123456');
     _assert(r && r.sucesso === false, 'PROC-01: lote com token falso deve falhar (fail-closed C02), sem gravar', mod, rel);
   }
+}
+
+/**
+ * PROC-02 — retomada 14/12/2026 (R14): GARANTIA DE FALHA PARCIAL do lote de
+ * Processos. O Apps Script não tem transação atômica; a garantia adotada é
+ * rollback best-effort por snapshot. Este caso injeta uma falha na 2ª escrita
+ * com uma planilha FALSA e prova que as edições já feitas são restauradas com
+ * a linha original (STATUS OF 22 e 23..58 inclusive) e que as linhas novas são
+ * removidas. `logFn` no-op evita poluir a aba LOGS durante o teste.
+ */
+function testarRollbackLoteProcessos(rel) {
+  var mod = 'PROCESSOS_ROLLBACK';
+  var srcHelper = '';
+  try { srcHelper = Function.prototype.toString.call(_gravarProcessoLoteComRollback); } catch (e1) { }
+  _assert(!!srcHelper && srcHelper.indexOf('deleteRows(') !== -1 && srcHelper.indexOf('ROLLBACK_OK') !== -1,
+    'PROC-02: helper de rollback deve existir com remoção de linhas e log', mod, rel);
+  _assert(srcHelper.indexOf('setValues([snap])') !== -1,
+    'PROC-02: rollback deve regravar o snapshot original da linha editada', mod, rel);
+
+  var chamadas = [], nEscrita = 0;
+  var fake = {
+    getMaxRows: function () { return 100; },
+    appendRow: function (linha) { chamadas.push({ op: 'append', valor: linha[0] }); },
+    getRange: function (linha) {
+      return {
+        setValues: function (vals) {
+          nEscrita++;
+          chamadas.push({ op: 'set', linha: linha, valor: vals[0][0], largura: vals[0].length });
+          if (nEscrita === 2) throw new Error('FALHA_INJETADA_PROC02');
+        }
+      };
+    },
+    deleteRows: function (pos, qtd) { chamadas.push({ op: 'delete', pos: pos, qtd: qtd }); }
+  };
+  var r = _gravarProcessoLoteComRollback(
+    fake,
+    [[101], [102], [103]],
+    [{ linha: 5, linhaDados: ['novoA'] }, { linha: 9, linhaDados: ['novoB'] }],
+    [['origA', 'STATUSOF', 'COL58'], ['origB', 'STATUSOF', 'COL58']],
+    10, 'teste@sigas', function () { }
+  );
+  _assert(!!r.erro && r.erro.message.indexOf('FALHA_INJETADA_PROC02') !== -1,
+    'PROC-02: a falha injetada na 2ª escrita deve ser detectada', mod, rel);
+  _assert(r.removidos === 3, 'PROC-02: as 3 linhas novas devem ser removidas no rollback', mod, rel);
+  _assert(r.revertidos === 1, 'PROC-02: a 1 edição já gravada deve ser restaurada', mod, rel);
+  var rest = chamadas.filter(function (c) { return c.op === 'set' && c.linha === 5 && c.valor === 'origA'; });
+  _assert(rest.length >= 1 && rest[0].largura === 3,
+    'PROC-02: a restauração usa o snapshot completo (col. 22/23..58 inclusas)', mod, rel);
+  var del = chamadas.filter(function (c) { return c.op === 'delete'; })[0];
+  _assert(!!del && del.pos === 11 && del.qtd === 3,
+    'PROC-02: deleteRows deve remover exatamente as linhas 11..13', mod, rel);
+
+  // Caminho sem falha não aciona rollback.
+  var nOk = 0;
+  var fakeOk = {
+    getMaxRows: function () { return 50; },
+    appendRow: function () { },
+    getRange: function () { return { setValues: function () { nOk++; } }; },
+    deleteRows: function () { nOk += 100; }
+  };
+  var rOk = _gravarProcessoLoteComRollback(fakeOk, [[1]], [], [], 1, 'teste@sigas', function () { });
+  _assert(!rOk.erro && rOk.revertidos === 0 && rOk.removidos === 0 && nOk === 0,
+    'PROC-02: sem falha, nenhuma linha é removida/restaurada', mod, rel);
 }
 
 /**

@@ -98,14 +98,20 @@ powershell -ExecutionPolicy Bypass -File gerar-espelho-memoria.ps1
 > 3 caixas independentes de ocultos (tramitação `ARQUIVADO` × STATUSFINAL col. 58
 > `ARQUIVADO` × status geral `CANCELADO`, com cards sobre a base filtrada), filtro
 > EMPENHO, botões à direita, Select2 no Item/Descrição e múltiplos itens como
-> 1 linha/item (`salvarProcessoAquisicaoLote`, com validação prévia, preserva 22..58; rollback em falha parcial pendente). Suíte
-> v1.43/51 casos (PROC-01), diagnóstico v4.25 (119 funções), NAV-11. Produção
-> continua @616 até autorização explícita de push/deploy. Ver `sigasMemory.md` § 10/12 (ajustes).
+> 1 linha/item (`salvarProcessoAquisicaoLote`, com validação prévia, preserva 22..58).
+>
+> **Retomada 14/12 (local — SEM deploy):** as 3 pendências da revisão foram
+> corrigidas: `btnLimparProc` restaura o ano atual; `editarProcesso` carrega todos
+> os itens do mesmo **nProcesso** (o número embute o ano; chave vazia não agrupa);
+> `salvarProcessoAquisicaoLote` usa rollback por snapshot em falha parcial
+> (`_gravarProcessoLoteComRollback`), sem tocar STATUS OF (22)/23..58 — e NÃO é
+> chamado de atômico. Suíte **v1.44/52 casos** (PROC-01 estendido + PROC-02 de
+> rollback; 51 no HEAD), diagnóstico v4.25 (119 funções),
+> NAV-11. Validação local: harness 18/18, PROC-01 27/27, PROC-02 8/8. Produção
+> continua @616 até autorização explícita de push/deploy. Ver `sigasMemory.md` § 14/12.
 
-> **Ponto de retomada (10/12):** ajustes em 7c8c450 seguem locais, sem deploy.
-> Revisão pendente: Limpar deve restaurar ano atual; edição deve carregar o grupo
-> completo de itens; appendRow sucessivos não garantem rollback de lote parcial.
-> Ver sigasMemory.md e checkpoint mais recente. Produção segue @616.
+> **Retomada anterior (10/12):** as três pendências acima foram tratadas em 14/12;
+> o estado atual é o parágrafo "Retomada 14/12". Nenhum push/deploy foi feito.
 >> **Estado anterior (09/12):** produção em **@603** — lupa de Consulta Anvisa ao lado do
 > campo Anvisa no Recebimento (commit `862eb17`): 1 resultado gera PDF direto, >1 abre
 > lista, 0 avisa; botão antigo do modal permanece. PDF validado em navegador real,

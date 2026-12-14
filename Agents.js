@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.61 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.62 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -20,24 +20,33 @@
 //   + backend CRUD em BDPROCESSOS (colunas 0..21; STATUS OF/23..58 preservados).
 //   Anteriormente era dev-placeholder sem JS. Card de menu fantasma removido.
 //   Smoke 8/8 PASSOU; 53 IDs no contrato; guards OK. Rollback = 603.
-// - Ajustes finos da aba Processos IMPLEMENTADOS LOCALMENTE, com revisao pendente (10/12, SEM deploy):
+// - Ajustes finos da aba Processos IMPLEMENTADOS LOCALMENTE (10/12, SEM deploy):
 //   ano padrão dinâmico (ano atual via `new Date().getFullYear()`), 3 caixas
 //   independentes — tramitação `ARQUIVADO` × `COL_PA_STATUSFINAL` (58)
 //   `ARQUIVADO` × status geral `CANCELADO` (ocultos por padrão; cards sobre a
 //   base filtrada), filtro EMPENHO, botões à direita, Select2 no Item/Descrição
 //   (`dropdownParent: #procWorkspace`) e múltiplos itens como 1 linha/item via
-//   `salvarProcessoAquisicaoLote` (com validacao previa; sem rollback transacional; edicao preserva STATUS OF e 23..58,
-//   inclusive a col. 58; leitura da 58 em faixa esparsa de 1 coluna).
+//   `salvarProcessoAquisicaoLote` (validação prévia; edição preserva STATUS OF e
+//   23..58, inclusive a col. 58; leitura da 58 em faixa esparsa de 1 coluna).
 //   Decisões do proprietário (10/12): tramitação só `ARQUIVADO` (o legado
 //   `ARQUIVAR` do select NÃO conta na caixa) e itens = várias linhas (sem
-//   mudança de schema; OFs/Recebimento intactos). Nenhum `clasp push`/version/
-//   deploy foi executado — produção segue @616 até autorização explícita.
-// - PENDÊNCIAS PARA RETOMADA: o botão Limpar volta o ano para Todos, embora o
-//   padrão solicitado seja o ano atual; editar carrega apenas a linha/item
-//   clicado, não o grupo completo do processo; appendRow por item não garante
-//   rollback se uma gravação falhar no meio. Não declarar concluído nem publicar
-//   até corrigir/revalidar esses pontos. Ver checkpoint mais recente.
-//   Suíte v1.43 (`PROC-01`) + NAV-11; ver `sigasMemory.md` § 10/12 (ajustes).
+//   mudança de schema; OFs/Recebimento intactos).
+// - Retomada 14/12 (LOCAL, SEM deploy): as 3 pendências da revisão de 10/12
+//   foram corrigidas: (1) `btnLimparProc` restaura o ano atual via
+//   `_procAnoAtualPadrao` (não zera `fProcAno`; demais filtros/caixas/cards
+//   seguem o padrão); (2) `buscarProcessoAquisicaoPorId` devolve TODOS os itens
+//   do mesmo processo agrupados APENAS por `nProcesso` (trim+upper; o número
+//   embute o ano, ex.: `5800.0000.2026`; chave vazia NÃO agrupa) e
+//   `editarProcesso` carrega `r.itens`, mantendo os campos comuns coerentes;
+//   (3) `salvarProcessoAquisicaoLote` NÃO é atômico: usa
+//   `_gravarProcessoLoteComRollback` (snapshot + restauração das edições e
+//   remoção das linhas novas em falha parcial), sem tocar STATUS OF (22) nem
+//   23..58; rollback best-effort e auditado. Suíte **v1.44** (`PROC-01`
+//   estendido + `PROC-02` de rollback) + NAV-11.
+//   Nenhum `clasp push`/version/deploy — produção segue @616 até autorização.
+// - Validação local 14/12: `node --check` + harness com código real 18/18
+//   (agrupamento/limpar/edição) + suíte `PROC-01` 27/27 e `PROC-02` 8/8.
+//   Suíte real no editor, diagnóstico v4.25, smoke e deploy seguem pendentes.
 // - Deploy de produção: **@603** (09/12) — lupa de Consulta Anvisa ao lado do campo
 //   Anvisa no Recebimento (commit `862eb17`). 1 resultado -> PDF direto; >1 -> modal
 //   com lista; 0 -> aviso. Botão antigo do modal permanece. Validado ao vivo: PDF
@@ -47,9 +56,10 @@
 //   ⚠️ TODO deploy deve ser precedido de `clasp push --force` (version/deploy NÃO enviam arquivos).
 //   Rollback = 602. Detalhes em `sigasMemory.md` § 09/12.
 // - Push do clasp: **19 arquivos** (R6 em `sigasMemory.md` corrigida em 03/12).
-// - Suíte: `TESTES_VERSAO` **v1.43**, catálogo **51 casos** (`testeSistema.js`).
+// - Suíte: `TESTES_VERSAO` **v1.44**, catálogo **52 casos** (`testeSistema.js`):
+//   **51** no HEAD + `PROC-02` (confirmado por eval de `testesCatalogo_()`).
 // - Diagnóstico: **v4.25**, 28 testes, contrato de **119 funções** (`diagnosticos.js`).
-// - `Agents.js` **v5.61**. Números diferentes na tabela/rodapé abaixo são históricos.
+// - `Agents.js` **v5.62**. Números diferentes na tabela/rodapé abaixo são históricos.
 //
 // ## 📌 REGRA DE SINCRONIZAÇÃO — 04/12/2026 (OBRIGATÓRIA)
 //
@@ -1909,4 +1919,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.61 =============================================
+// === FIM DO AGENTS_SIGAS v5.62 =============================================

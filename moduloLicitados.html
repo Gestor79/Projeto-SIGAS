@@ -8032,9 +8032,11 @@ function initProcessos() {
   window.__procInitDone = true;
   _procOn('btnFiltrarProc', 'click', function () { procPagina = 1; aplicarFiltrosProcessos(); });
   _procOn('btnLimparProc', 'click', function () {
-    ['fProcCCusto', 'fProcNumero', 'fProcDescricao', 'fProcFornecedor', 'fProcAno', 'fProcEmpenho'].forEach(function (id) {
+    // Ano NÃO fica vazio: volta ao ano atual dinâmico (padrão do sistema).
+    ['fProcCCusto', 'fProcNumero', 'fProcDescricao', 'fProcFornecedor', 'fProcEmpenho'].forEach(function (id) {
       var el = document.getElementById(id); if (el) el.value = '';
     });
+    _procAnoAtualPadrao(document.getElementById('fProcAno'));
     ['procExibirArqTram', 'procExibirArqFinal', 'procExibirCancelados'].forEach(function (id) {
       var el = document.getElementById(id); if (el) el.checked = false;
     });
@@ -8487,13 +8489,18 @@ function editarProcesso(id) {
       setVal('procCodBR', d.codBR); setVal('procCodLic', d.codLic);
       setVal('procAutonomia', d.prioridade); setVal('procAnoProcesso', d.anoProcesso);
       setVal('procAnoEmpenho', d.anoEmpenho);
-      // Item gravado vira o 1º da lista (não removível aqui; exclusão só pela lista).
-      // Adicionar outro item pelo Select2 cria uma nova linha do mesmo processo.
-      procItens = [{
-        id: d.id, codLic: d.codLic, codUnico: d.codUnico, ataContrato: d.ataContrato,
-        validadeAta: d.validadeAta, fornecedor: d.fornecedor, codBR: d.codBR,
-        item: d.item, descricao: d.descricao, qtd: d.qtd
-      }];
+      // Carrega TODOS os itens do mesmo processo (agrupados por nProcesso no
+      // backend, onde o número embute o ano — ex.: 5800.0000.2026). O item
+      // clicado vem 1º e é o único não-removível aqui; adicionar outro item
+      // pelo Select2 cria uma nova linha do mesmo processo.
+      var todos = (Array.isArray(r.itens) && r.itens.length) ? r.itens : [d];
+      procItens = todos.map(function (x) {
+        return {
+          id: x.id, codLic: x.codLic, codUnico: x.codUnico, ataContrato: x.ataContrato,
+          validadeAta: x.validadeAta, fornecedor: x.fornecedor, codBR: x.codBR,
+          item: x.item, descricao: x.descricao, qtd: x.qtd
+        };
+      });
       renderProcItens();
       var idxSel = -1;
       (procOpcoes.itens || []).forEach(function (it, i2) {

@@ -20,14 +20,17 @@ clasp e os scripts oficiais (`verificar-escopo-clasp.ps1`,
 > dinâmico, caixas independentes (tramitação `ARQUIVADO` × STATUSFINAL 58 `ARQUIVADO` ×
 > geral `CANCELADO`; cards na base filtrada), filtro EMPENHO, botões à direita, Select2
 > no Item/Descrição (`#procWorkspace`) e múltiplos itens 1 linha/item via
-> `salvarProcessoAquisicaoLote` (com validação prévia, preserva 22..58; rollback em falha parcial pendente). Decisões do proprietário:
-> tramitação só `ARQUIVADO`; sem mudança de schema. Suíte v1.43/51 (PROC-01), diag.
-> v4.25/119, NAV-11. **Produção segue @616** — nenhum push/deploy sem autorização.
-
-> **Retomada 10/12:** commit local 7c8c450, sem deploy; produção @616.
-> Pendências: Limpar deve restaurar o ano atual; edição deve carregar todos os itens
-> do processo; gravação item a item não garante rollback de lote parcial.
-> Ver sigasMemory.md e checkpoint mais recente.
+> `salvarProcessoAquisicaoLote` (validação prévia, preserva 22..58). Decisões do
+> proprietário: tramitação só `ARQUIVADO`; sem mudança de schema.
+>
+> **Retomada 14/12 (LOCAL — sem deploy):** pendências de 10/12 corrigidas:
+> Limpar restaura o ano atual; edição carrega todos os itens do mesmo **nProcesso**
+> (número embute o ano; chave vazia não agrupa); gravação em lote usa rollback por
+> snapshot (`_gravarProcessoLoteComRollback`) em falha parcial, sem tocar STATUS OF
+> (22)/23..58 — não chamada de atômica. Suíte **v1.44/52** (PROC-01 + PROC-02;
+> 51 no HEAD), diag. v4.25/119, NAV-11. Validação local:
+> harness 18/18, PROC-01 27/27, PROC-02 8/8. **Produção segue @616** — nenhum
+> push/deploy sem autorização. Ver `sigasMemory.md` § 14/12 e checkpoint.
 >> **Estado anterior (09/12):** produção em **@603** — lupa de Consulta Anvisa ao lado do
 > campo Anvisa no Recebimento (commit `862eb17`): 1 resultado gera PDF direto, >1 abre
 > lista, 0 avisa; botão antigo do modal permanece. PDF validado em navegador real +

@@ -14,18 +14,41 @@
 //
 // # SIGAS — Memória de Correções
 //
-// ## ⏸ 10/12 — Ponto de retomada (revisão pendente; sem deploy)
+// ## ✅ 14/12 — Retomada da aba Processos: 3 pendências corrigidas (LOCAL, sem deploy)
 //
-// Ajustes finos estão no commit local 7c8c450; produção permanece @616.
-// A revisão do código encontrou três pendências antes de considerar o ciclo concluído:
-// 1. btnLimparProc limpa fProcAno para vazio (Todos); deve restaurar o ano atual.
-// 2. editarProcesso(id) carrega somente a linha/item clicada. Revisar uma chave segura
-//    para carregar/salvar todos os itens do mesmo processo e manter campos comuns coerentes.
-// 3. salvarProcessoAquisicaoLote valida antes de gravar, mas usa appendRow por item
-//    sem rollback em falha intermediária; não descrever como transação atômica. Testar
-//    falha durante gravação e definir uma garantia segura.
-// Não fazer push, versionamento ou deploy. Retomar revisão, testes e sincronização
-// documental antes de promover qualquer alteração. Detalhes no checkpoint mais recente.
+// Ponto de retomada de 10/12 (commit local `7c8c450`; produção **@616**) encerrado
+// neste ciclo. **Nenhum `clasp push`/`version`/`deploy` foi executado.** Decisões do
+// proprietário nesta retomada: chave de agrupamento = **apenas `nProcesso`**;
+// garantia de gravação = **snapshot + restauração**.
+//
+// 1. **Limpar:** `btnLimparProc` não zera mais `fProcAno`; chama
+//    `_procAnoAtualPadrao`, que cria/seleciona o ano atual (`new Date().getFullYear()`).
+//    Demais filtros, caixas e cards seguem o comportamento de 10/12.
+// 2. **Edição de todos os itens:** `buscarProcessoAquisicaoPorId` devolve a linha
+//    clicada em `dados` e **todos** os itens com o mesmo `nProcesso` em `itens`
+//    (trim + upper). O Nº do Processo já embute o ano (`5800.0000.2026`; ver
+//    `atualizarAnoProc`), logo distingue processos diferentes; se a chave estiver
+//    **vazia, não agrupa** (devolve só a linha clicada). `editarProcesso` monta
+//    `procItens` a partir de `r.itens` (clicado primeiro, único não-removível); o
+//    lote reaplica os campos comuns do cabeçalho a todas as linhas — coerência mantida.
+// 3. **Falha parcial no lote:** `salvarProcessoAquisicaoLote` **não é transação
+//    atômica** (Apps Script não oferece). Passou a usar
+//    `_gravarProcessoLoteComRollback(sh, novos, edicoes, snapshot, linhaOriginalFim, ator, logFn)`:
+//    valida tudo antes de gravar, tira snapshot das linhas editadas (com STATUS OF
+//    22 e 23..58) e, se qualquer `appendRow`/`setValues` falhar, restaura as edições
+//    já feitas e remove as linhas novas (`deleteRows` desde a última linha original).
+//    Rollback **best-effort** e auditado (`ROLLBACK_OK`/`ROLLBACK_FALHA`); colunas
+//    22..58 não são alteradas pela gravação nem pela restauração.
+// - **Cobertura:** PROC-01 estendido (Limpar/agrupamento/chave vazia/rollback no
+//   source) + caso novo **PROC-02** (planilha falsa, falha na 2ª escrita: 1 edição
+//   restaurada, 3 linhas novas removidas, snapshot completo regravado). Suíte
+//   **v1.44 / 52 casos** — **51** no HEAD + PROC-02 (confirmado por eval de
+//   `testesCatalogo_()`: 52 entradas, 52 IDs únicos).
+//   Diagnóstico segue **v4.25 / 119** e NAV-11 (inalterados, sem evidência p/ bump).
+// - **Validação local:** `node --check`; harness com código real **18/18**; suíte
+//   `PROC-01` **27/27** e `PROC-02` **8/8**; `git diff --check` e escopo do clasp no fecho.
+// - **Pendente (sem autorização):** suíte real no editor, diagnóstico v4.25, smoke e
+//   deploy. Produção permanece **@616**; rollback = 603.
 // ## ✅ 10/12 — Ajustes finos da aba Processos (implementado LOCAL, sem deploy)
 //
 // - **Escopo:** somente a aba **Processos** de `moduloLicitados.html` + backend
@@ -56,7 +79,7 @@
 //   `removerProcItem` no workspace (`#procItensWrap`, botão "Add Item" — padrão
 //   `licItens`/`recItens`). Na edição, o item gravado entra como 1º da lista e
 //   não é removível no workspace (exclusão só pela lista); itens novos viram
-//   linhas novas do mesmo processo. Gravação server-side em lote, com validação prévia e sem rollback transacional:
+//   linhas novas do mesmo processo. Gravação server-side em lote, com validação prévia e rollback por snapshot em falha parcial (14/12):
 //   `salvarProcessoAquisicaoLote(dados, itens, token)` — valida **todos** os itens
 //   antes de escrever, 1 `appendRow`/edição por item, IDs sequenciais
 //   (`_proximoIdDeValores`), guard `exigirSessao(PERMISSAO_COLAB)`, lock 60s e 1
@@ -67,9 +90,10 @@
 //   linha original a partir da col. 22, **preservando 23..58 sem tocar**.
 // - **Contratos/testes:** `config.js` (lote em `FUNCOES_ESCRITA_COM_GUARD`),
 //   `diagnosticos.js` **v4.25** (grupo `processos` com 6 funções; contrato de
-//   **119**; +6 IDs de UI no `_dgContratoUi`), suíte **v1.43 / 51 casos** com o
-//   caso novo **PROC-01** (cobre as 6 funções de Processos — que estavam sem
-//   cobertura; trava do `AMB-01` corrigida de 113 para 119), runner/navegador
+//   **119**; +6 IDs de UI no `_dgContratoUi`), suíte **v1.44 / 52 casos** com
+//   **PROC-01** (cobre as 6 funções de Processos — estavam sem cobertura; trava do
+//   `AMB-01` corrigida de 113 para 119) e **PROC-02** (rollback; 51 no HEAD),
+//   runner/navegador
 //   **v1.4** com o caso **NAV-11** (lógica real de `_procRegistroOculto`).
 // - **Validação local (sem Apps Script):** `node --check` OK nos 11 `.js`;
 //   20/20 blocos `<script>` compilam; harness Node com o código REAL extraído
@@ -77,9 +101,10 @@
 //   sem gravação (inválido/duplicado/id inexistente/sem sessão) e 10/10 do
 //   helper puro — **26/26 OK**; contrato de UI 56/56 IDs presentes; cobertura
 //   estática 119 com 0 faltantes. `git diff --check` e escopo do clasp no fecho.
-// - **Pendente:** suíte real no editor (`testarSistemaCompleto()` v1.43) +
+// - **Pendente:** suíte real no editor (`testarSistemaCompleto()` v1.44) +
 //   `diagnosticarSistema()` v4.25 + smoke — só rodam no Apps Script/Chrome, e o
 //   deploy depende de autorização explícita (push `--force` antes de version).
+//   As três pendências desta seção foram corrigidas em 14/12 (§ no topo).
 //
 // ## ✅ 10/12 — Aba Processos COMPLETA no padrão do sistema (@616)
 //

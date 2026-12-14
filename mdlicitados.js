@@ -3793,17 +3793,34 @@ function obterOpcoesProcessos(token) {
 
 /**
  * Busca um processo por ID para edição.
+ * Devolve a linha clicada EM `dados` e TODOS os itens do mesmo processo em
+ * `itens`. A chave de agrupamento é APENAS nProcesso (trim + upper): o Nº do
+ * Processo do SIGAS já embute o ano no formato `5800.0000.2026` (ver
+ * `atualizarAnoProc`, que extrai os 4 dígitos finais), portanto distingue
+ * processos diferentes. Se nProcesso estiver VAZIO, não agrupa nada — devolve
+ * só a linha clicada, para nunca misturar registros sem chave.
  */
 function buscarProcessoAquisicaoPorId(id, token) {
   try {
-    if (!exigirLeitura(token).ok) return { sucesso: false, mensagem: MSG_LEITURA_NEGADA, dados: null };
+    if (!exigirLeitura(token).ok) return { sucesso: false, mensagem: MSG_LEITURA_NEGADA, dados: null, itens: [] };
     var lista = listarProcessosAquisicao(token);
-    for (var i = 0; i < lista.length; i++) {
-      if (String(lista[i].id) === String(id)) return { sucesso: true, dados: lista[i] };
+    var alvo = null;
+    var i = -1;
+    for (i = 0; i < lista.length; i++) {
+      if (String(lista[i].id) === String(id)) { alvo = lista[i]; break; }
     }
-    return { sucesso: false, mensagem: 'Processo não encontrado.', dados: null };
+    if (!alvo) return { sucesso: false, mensagem: 'Processo não encontrado.', dados: null, itens: [] };
+    var chave = _str(alvo.nProcesso).trim().toUpperCase();
+    var itens = [alvo]; // item clicado primeiro = "item atual" do workspace
+    if (chave) {
+      for (var j = 0; j < lista.length; j++) {
+        if (j === i) continue;
+        if (_str(lista[j].nProcesso).trim().toUpperCase() === chave) itens.push(lista[j]);
+      }
+    }
+    return { sucesso: true, dados: alvo, itens: itens, nProcesso: chave, totalItens: itens.length };
   } catch (e) {
-    return { sucesso: false, mensagem: e.message, dados: null };
+    return { sucesso: false, mensagem: e.message, dados: null, itens: [] };
   }
 }
 
@@ -3878,8 +3895,11 @@ function _salvarProcessoAquisicaoSemLock(dados, token) {
  * Salva processo com vários itens (workspace Novo/Editar da aba Processos).
  * Modelo REAL de BDPROCESSOS: 1 linha por item (ITEM/DESCRICAO/QTD/CODUNICO
  * por linha) — itens novos viram linhas novas com o mesmo cabeçalho; o item
- * com id>0 atualiza SÓ a própria linha. Valida tudo antes de gravar (lote
- * atômico, padrão salvarLicitacaoLote) e preserva STATUS OF (22) e 23..58.
+ * com id>0 atualiza SÓ a própria linha. Valida TODOS os itens antes de gravar
+ * e preserva STATUS OF (22) e 23..58. NÃO é transação atômica (o Apps Script
+ * não oferece): em falha parcial, restaura as edições já feitas e remove as
+ * linhas novas (rollback best-effort por snapshot — ver
+ * `_gravarProcessoLoteComRollback`).
  */
 function salvarProcessoAquisicaoLote(dados, itens, token) {
   return _executarComLock(function () {
@@ -3972,9 +3992,16 @@ function _salvarProcessoAquisicaoLoteSemLock(dados, itens, token) {
       }
     }
 
-    for (var n1 = 0; n1 < novos.length; n1++) sh.appendRow(novos[n1]);
-    for (var n2 = 0; n2 < edicoes.length; n2++) {
-      sh.getRange(edicoes[n2].linha, 1, 1, edicoes[n2].linhaDados.length).setValues([edicoes[n2].linhaDados]);
+    // Snapshot das linhas editadas (inclui STATUS OF 22 e 23..58) e da última
+    // linha com dados ANTES dos appendRow — onde as linhas novas serão gravadas.
+    var snapshot = edicoes.map(function (ed) { return (d[ed.linha - 1] || []).slice(); });
+    var res = _gravarProcessoLoteComRollback(sh, novos, edicoes, snapshot, d.length, ator);
+    if (res.erro) {
+      return {
+        sucesso: false,
+        mensagem: 'Erro ao salvar processo (alterações revertidas): ' + res.erro.message,
+        rollback: { revertidos: res.revertidos, removidos: res.removidos }
+      };
     }
     registrarLog('SALVAR_PROCESSO_LOTE', ator, 'salvarProcessoAquisicaoLote', 'SUCESSO',
       'PROCESSO: ' + _str(dados.nProcesso),
@@ -3989,6 +4016,52 @@ function _salvarProcessoAquisicaoLoteSemLock(dados, itens, token) {
     registrarLog('ERRO', ator, 'salvarProcessoAquisicaoLote', 'ERRO', e.message, '');
     return { sucesso: false, mensagem: 'Erro ao salvar processo: ' + e.message };
   }
+}
+
+/**
+ * GARANTIA DE FALHA PARCIAL do lote de Processos (retomada 14/12/2026).
+ * Escreve novos + edições; se QUALQUER escrita falhar, restaura as edições já
+ * feitas a partir do snapshot (linha original completa, com STATUS OF 22 e
+ * 23..58 intactos) e remove as linhas appendadas. NÃO é transação atômica:
+ * o Apps Script não oferece rollback; a garantia é best-effort e auditada.
+ * `sh` é parâmetro para permitir teste com planilha falsa (PROC-02); `logFn`
+ * permite suprimir o log no teste (produção usa `registrarLog`).
+ * Retorna { erro, revertidos, removidos }.
+ */
+function _gravarProcessoLoteComRollback(sh, novos, edicoes, snapshot, linhaOriginalFim, ator, logFn) {
+  var log = (typeof logFn === 'function') ? logFn : registrarLog;
+  var nAppended = 0, nEdited = 0, erro = null;
+  try {
+    for (var i = 0; i < novos.length; i++) { sh.appendRow(novos[i]); nAppended++; }
+    for (var j = 0; j < edicoes.length; j++) {
+      sh.getRange(edicoes[j].linha, 1, 1, edicoes[j].linhaDados.length).setValues([edicoes[j].linhaDados]);
+      nEdited++;
+    }
+  } catch (e) {
+    erro = e;
+  }
+  if (!erro) return { erro: null, revertidos: 0, removidos: 0 };
+
+  var revertidos = 0, removidos = 0;
+  try {
+    for (var r = 0; r < nEdited; r++) {
+      var snap = snapshot[r];
+      if (snap && snap.length) {
+        sh.getRange(edicoes[r].linha, 1, 1, snap.length).setValues([snap]);
+        revertidos++;
+      }
+    }
+    if (nAppended > 0 && linhaOriginalFim + 1 <= sh.getMaxRows()) {
+      sh.deleteRows(linhaOriginalFim + 1, nAppended);
+      removidos = nAppended;
+    }
+    log('ERRO', ator, 'salvarProcessoAquisicaoLote', 'ROLLBACK_OK',
+      'Falha: ' + erro.message, 'EDITADOS_REVERTIDOS: ' + revertidos + ' | NOVOS_REMOVIDOS: ' + removidos);
+  } catch (e2) {
+    log('ERRO', ator, 'salvarProcessoAquisicaoLote', 'ROLLBACK_FALHA',
+      'Falha: ' + erro.message, 'Rollback: ' + e2.message + ' | EDITADOS: ' + nEdited + ' | NOVOS: ' + nAppended);
+  }
+  return { erro: erro, revertidos: revertidos, removidos: removidos };
 }
 
 /**

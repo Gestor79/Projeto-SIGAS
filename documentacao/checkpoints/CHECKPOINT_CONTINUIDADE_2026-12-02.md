@@ -1,6 +1,32 @@
 # CHECKPOINT CONTINUIDADE - 02/12/2026
 
-## ⏸ RETOMADA 10/12/2026 — Revisão pendente (sem deploy)
+## ✅ ATUALIZAÇÃO 14/12/2026 — Retomada da aba Processos (local, SEM deploy)
+
+Retomada a partir do commit local `7c8c450`, com `Agents.js` como fonte de
+verdade. Antes de alterar, o fluxo real foi conferido no frontend
+(`moduloLicitados.html`) e no backend (`mdlicitados.js` BLOCO 9). Decisões do
+proprietário: chave de agrupamento = **apenas `nProcesso`**; garantia de
+gravação = **snapshot + restauração**. Nenhum `clasp push`/`version`/`deploy`.
+
+- **Limpar:** `btnLimparProc` chama `_procAnoAtualPadrao` (ano atual) e não zera
+  `fProcAno`; demais filtros, caixas e cards inalterados.
+- **Edição:** `buscarProcessoAquisicaoPorId` devolve `dados` (linha clicada) e
+  `itens` (todas as linhas com o mesmo `nProcesso`, trim+upper; o número embute
+  o ano — distingue processos; chave vazia não agrupa). `editarProcesso` carrega
+  `r.itens`; o lote reaplica os campos comuns do cabeçalho a todas as linhas.
+- **Lote:** `salvarProcessoAquisicaoLote` NÃO é atômico — usa
+  `_gravarProcessoLoteComRollback` (snapshot das linhas editadas + remoção das
+  linhas novas em falha parcial), sem tocar STATUS OF (22)/23..58. Rollback
+  best-effort e auditado (`ROLLBACK_OK`/`ROLLBACK_FALHA`).
+- **Cobertura/versões:** PROC-01 estendido + PROC-02 novo; suíte **v1.44 / 52
+  casos** (51 no HEAD + PROC-02; confirmado por eval de `testesCatalogo_()`);
+  diagnóstico **v4.25 / 119** e NAV-11 inalterados; `Agents.js` **v5.62**.
+- **Validação local:** `node --check`; harness com código real 18/18; PROC-01
+  27/27 e PROC-02 8/8; `git diff --check` e `verificar-escopo-clasp.ps1` no fecho.
+- **Produção:** segue **@616** (rollback = 603) até autorização explícita.
+  Pendente: suíte real no editor, diagnóstico, smoke e deploy.
+
+## ⏸ RETOMADA 10/12/2026 — RESOLVIDA em 14/12 (sem deploy)
 
 Ajustes finos da aba Processos no módulo Licitações estão no commit local
 7c8c450; produção permanece @616. Antes de fechar o ciclo:
@@ -9,7 +35,8 @@ Ajustes finos da aba Processos no módulo Licitações estão no commit local
 - rever a garantia de lote: appendRow sucessivos podem deixar gravação parcial;
   não chamar o fluxo de atômico sem rollback ou garantia equivalente.
 Retomar código e testes; sincronizar as seis fontes no mesmo commit. Sem push,
-versionamento ou deploy até autorização explícita.
+versionamento ou deploy até autorização explícita. **RESOLVIDO em 14/12**: ver
+seção no topo deste checkpoint e `sigasMemory.md` § 14/12.
 
 
 ## ✅ ATUALIZAÇÃO 10/12/2026 (2ª) — Ajustes finos da aba Processos (local, SEM deploy)
@@ -22,14 +49,15 @@ versionamento ou deploy até autorização explícita.
 - **Implementado:** ano padrão dinâmico; caixas `procExibirArqTram`/`ArqFinal`/
   `Cancelados` independentes (cards sobre a base filtrada); filtro `fProcEmpenho`;
   botões à direita; Select2 em `procItem` (`#procWorkspace`); `procItens`/
-  `adicionarItemProc`/`renderProcItens`/`removerProcItem`; backend em lote com validação prévia, mas sem rollback transacional
+  `adicionarItemProc`/`renderProcItens`/`removerProcItem`; backend em lote com validação prévia e rollback por snapshot (14/12)
   `salvarProcessoAquisicaoLote` (guard COLAB, lock, log `SALVAR_PROCESSO_LOTE`).
 - **Contratos/testes:** config (guard), diagnosticos v4.25/119 (+6 IDs UI),
-  suíte v1.43/51 casos com PROC-01, runner/nav v1.4 com NAV-11.
+  suíte v1.44/52 casos com PROC-01 + PROC-02 (rollback), runner/nav v1.4 com NAV-11.
 - **Validação local:** node --check 11/11 .js; 20/20 blocos `<script>`; harness
   com código real (planilha falsa) 26/26 — lote novo/editado, col. 58 preservada,
-  aborto antes da primeira gravação nas falhas de validação; falha intermediária não coberta, helper puro 10/10; UI 56/56; cobertura 119/0 faltantes.
-- **Pendente (só no Apps Script/Chrome):** `testarSistemaCompleto()` v1.43,
+  aborto antes da primeira gravação nas falhas de validação; falha intermediária
+  coberta em 14/12 por PROC-02 (8/8); helper puro 10/10; UI 56/56; cobertura 119/0 faltantes.
+- **Pendente (só no Apps Script/Chrome):** `testarSistemaCompleto()` v1.44,
   `diagnosticarSistema()` v4.25, smoke e — após autorização — push/deploy.
   Detalhes: `sigasMemory.md` § 10/12 (ajustes).
 
