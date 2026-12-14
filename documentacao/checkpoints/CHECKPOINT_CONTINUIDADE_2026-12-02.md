@@ -1,10 +1,10 @@
 # CHECKPOINT CONTINUIDADE - 02/12/2026
 
-## 14/12/2026 - Processos: cabecalho enxuto e modal de item (local, SEM deploy)
+## 14/12/2026 - Processos: cabecalho enxuto e modal de item (deploy manual @639)
 
 No workspace de Processos, o cabecalho contem dados comuns; Item, descricao, codigos, ata/validade, fornecedor, AUTONOMIA, QTD e Codigo Unico ficam no modal `modalProcItem`. Novo/Editar suporta lista de varios itens, edicao de cada item no modal e confirmacao final do conjunto. Modal original de Recebimento preservado. Anos de processo/empenho ficam ocultos para o backend. Select2 usa o modal como dropdownParent, com fallback nativo. Contrato UI atualizado; PROC-01 v1.46, catalogo 52 casos; diagnostico v4.25/119.
 
-**Validacao local:** node --check em 11/11 arquivos JS, git diff --check limpo, escopo clasp 19/19. **Nao executados:** suite no editor, diagnostico real, navegador e smoke. Producao segue @616; nenhum clasp push, versionamento ou deploy. Ver `sigasMemory.md` (14/12 - modal exclusivo de item).
+**Validacao local antes do deploy:** node --check em 11/11 arquivos JS, git diff --check limpo, escopo clasp 19/19. O proprietario fez deploy manual para testes; `clasp deployments` confirmou `AKfycbzoIYWtmSNN1a1Ub7jpOcEJ-jiWXFL-YXHa87DjwhHyrxJKKk6LzCGmIwtTvu87E5G2Iw` em @639. Suite no editor, diagnostico real, navegador e smoke ainda nao executados. @616 era o deploy anterior conhecido. Ver `sigasMemory.md` (14/12 - modal exclusivo de item).
 ## ✅ ATUALIZAÇÃO 14/12/2026 (2º lote) — Processos: zeros, AUTONOMIA/CMM, col. 49 e Última OF (local, SEM deploy)
 
 Continuação do HEAD `5b1da62` (Limpar/agrupamento/rollback por snapshot conferidos

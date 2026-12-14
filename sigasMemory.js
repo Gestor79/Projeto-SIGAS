@@ -14,12 +14,13 @@
 //
 // # SIGAS — Memória de Correções
 //
-// ## 14/12 - Processos: cabecalho enxuto e modal exclusivo de item (LOCAL, sem deploy)
+// ## 14/12 - Processos: cabecalho enxuto e modal exclusivo de item (deploy manual @639)
 //
 // O workspace de Novo/Editar Processo agora mantem no cabecalho somente os dados comuns. Item/descricao, BR, codigo de licitacoes, ata, validade, fornecedor, AUTONOMIA, QTD e Codigo Unico ficam em `modalProcItem`. Add Item abre o modal; o item entra na lista do workspace e so e gravado ao confirmar o processo. Na edicao, o conjunto completo continua carregado; cada linha abre o modal preenchido e salva a alteracao no snapshot antes da gravacao final. Itens ja gravados nao podem ser removidos nesse workspace. O modal original de Recebimento foi restaurado/preservado; `procAnoProcesso` e `procAnoEmpenho` seguem ocultos para o backend. Select2 usa `dropdownParent: #modalProcItem` e mantem o fallback nativo.
 //
 // - Contrato UI e criterios PROC-01 atualizados; suite v1.46, catalogo de 52 casos; diagnostico continua v4.25/119 funcoes.
-// - Concluido: node --check em 11/11 arquivos JS, git diff --check limpo e verificar-escopo-clasp.ps1 19/19. Editor Apps Script, navegador e smoke nao executados. Producao segue @616; nenhum push, versionamento ou deploy foi realizado.
+// - Deploy manual feito pelo proprietario para testes: `clasp deployments` confirmou o deployment `AKfycbzoIYWtmSNN1a1Ub7jpOcEJ-jiWXFL-YXHa87DjwhHyrxJKKk6LzCGmIwtTvu87E5G2Iw` apontando para **@639** (descrição: “Implantação manual feita pelo usuario”). Esta confirmação prova o registro do deployment, não a validação funcional.
+// - Concluido localmente: `node --check` em 11/11 arquivos JS, `git diff --check` limpo e `verificar-escopo-clasp.ps1` 19/19 antes do deploy. Suite no editor, diagnostico real, navegador e smoke ainda nao executados. @616 é o deploy anterior conhecido; nao foi criada outra versao/deployment durante o registro desta atualizacao.
 // ## ✅ 14/12 (2º lote) — Processos: zeros, AUTONOMIA/CMM, Finalizados (col. 49) e Última OF (LOCAL, sem deploy)
 //
 // Continuação do HEAD `5b1da62` (Limpar/agrupamento por `nProcesso`/rollback por

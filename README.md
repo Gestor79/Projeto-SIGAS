@@ -4,12 +4,13 @@ Sistema de gestão de licitações, recebimentos e fornecedores construído em
 **Google Apps Script (V8)** com **Google Sheets** como banco de dados e
 **HtmlService** como frontend.
 
-## 14/12 - Processos: cabecalho enxuto e modal exclusivo de item (LOCAL, sem deploy)
+## 14/12 - Processos: cabecalho enxuto e modal exclusivo de item (deploy manual @639)
 
 O workspace de Novo/Editar Processo agora mantem no cabecalho somente os dados comuns. Item/descricao, BR, codigo de licitacoes, ata, validade, fornecedor, AUTONOMIA, QTD e Codigo Unico ficam em `modalProcItem`. Add Item abre o modal; o item entra na lista do workspace e so e gravado ao confirmar o processo. Na edicao, o conjunto completo continua carregado; cada linha abre o modal preenchido e salva a alteracao no snapshot antes da gravacao final. Itens ja gravados nao podem ser removidos nesse workspace. O modal original de Recebimento foi restaurado/preservado; `procAnoProcesso` e `procAnoEmpenho` seguem ocultos para o backend. Select2 usa `dropdownParent: #modalProcItem` e mantem o fallback nativo.
 
 - Contrato UI e criterios PROC-01 atualizados; suite v1.46, catalogo de 52 casos; diagnostico continua v4.25/119 funcoes.
-- Concluido: node --check em 11/11 arquivos JS, git diff --check limpo e verificar-escopo-clasp.ps1 19/19. Editor Apps Script, navegador e smoke nao executados. Producao segue @616; nenhum push, versionamento ou deploy foi realizado.
+- O proprietario fez deploy manual para testes. `clasp deployments` confirmou `AKfycbzoIYWtmSNN1a1Ub7jpOcEJ-jiWXFL-YXHa87DjwhHyrxJKKk6LzCGmIwtTvu87E5G2Iw` em **@639**. O registro confirma a implantacao, ainda sem validacao funcional.
+- Validacao local antes do deploy: `node --check` 11/11, `git diff --check` limpo e escopo clasp 19/19. Suite no editor, diagnostico real, navegador e smoke continuam pendentes; @616 era o deploy anterior conhecido.
 ## Estrutura
 
 > **Organização de 03/12/2026:** a documentação histórica saiu da raiz e foi
@@ -94,7 +95,7 @@ powershell -ExecutionPolicy Bypass -File gerar-espelho-memoria.ps1
 
 ## Continuidade
 
-> **Estado atual (10/12):** produção em **@616** — aba **Processos** completa no
+> **Deploy anterior (10/12):** **@616** — aba **Processos** completa no
 > padrão do sistema (commit `c4f5019`): 6 cards clicáveis, filtros, tabela 15 colunas,
 > workspace e CRUD em BDPROCESSOS (escrita só colunas 0..21). Smoke 8/8 PASSOU.
 > Rollback = 603. Ver `sigasMemory.md` § 10/12. ⚠️ Todo deploy exige `clasp push --force`
@@ -106,15 +107,16 @@ powershell -ExecutionPolicy Bypass -File gerar-espelho-memoria.ps1
 > EMPENHO, botões à direita, Select2 no Item/Descrição e múltiplos itens como
 > 1 linha/item (`salvarProcessoAquisicaoLote`, com validação prévia, preserva 22..58).
 >
-> **Retomada 14/12 (local — SEM deploy):** as 3 pendências da revisão foram
+> **Retomada 14/12 (incluída no deploy manual @639):** as 3 pendências da revisão foram
 > corrigidas: `btnLimparProc` restaura o ano atual; `editarProcesso` carrega todos
 > os itens do mesmo **nProcesso** (o número embute o ano; chave vazia não agrupa);
 > `salvarProcessoAquisicaoLote` usa rollback por snapshot em falha parcial
 > (`_gravarProcessoLoteComRollback`), sem tocar STATUS OF (22)/23..58 — e NÃO é
 > chamado de atômico. Suíte **v1.44/52 casos** (PROC-01 estendido + PROC-02 de
 > rollback; 51 no HEAD), diagnóstico v4.25 (119 funções),
-> NAV-11. Validação local: harness 18/18, PROC-01 27/27, PROC-02 8/8. Produção
-> continua @616 até autorização explícita de push/deploy. Ver `sigasMemory.md` § 14/12.
+> NAV-11. Validação local: harness 18/18, PROC-01 27/27, PROC-02 8/8. O deployment
+> @639 foi confirmado em `clasp deployments` e aguarda validação funcional. Ver
+> `sigasMemory.md` § 14/12.
 
 > **Ajustes 14/12 (2º lote, local — SEM deploy):** Código Único com OF de 4 dígitos
 > com zeros (frontend + servidor); AUTONOMIA (`COL_PA_PRIORIDADE`) vinda da CMM
@@ -123,10 +125,11 @@ powershell -ExecutionPolicy Bypass -File gerar-espelho-memoria.ps1
 > card Última OF com a maior sequência numérica do ano filtrado. Filtros já eram
 > dinâmicos (conferido). Suíte v1.45 (PROC-01 estendido), NAV-12, runner/nav v1.5.
 > ⚠️ Colisões de `nProcesso` entre CCUSTOs na base real seguem **não verificadas**
-> (sem acesso de leitura à planilha neste ambiente). Produção continua @616.
+> (sem acesso de leitura à planilha neste ambiente). O deploy manual @639 está pendente
+> de validação funcional.
 
 > **Retomada anterior (10/12):** as três pendências acima foram tratadas em 14/12;
-> o estado atual é o parágrafo "Retomada 14/12". Nenhum push/deploy foi feito.
+> o estado de código é o parágrafo "Retomada 14/12"; deploy manual @639 registrado.
 > **Estado anterior (09/12):** produção em **@603** — lupa de Consulta Anvisa ao lado do
 > campo Anvisa no Recebimento (commit `862eb17`): 1 resultado gera PDF direto, >1 abre
 > lista, 0 avisa; botão antigo do modal permanece. PDF validado em navegador real,

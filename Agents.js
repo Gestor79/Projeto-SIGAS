@@ -2,7 +2,7 @@
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
-// ## 📁 REORGANIZAÇÃO DO REPOSITÓRIO — 03/12/2026 (v5.59)
+// ## 📁 REORGANIZAÇÃO DO REPOSITÓRIO — 03/12/2026 (v5.59)...
 //
 // A documentação histórica foi movida para `documentacao/` com `git mv`:
 // `checkpoints/`, `relatorios/`, `prompts/`, `consultas/` e `artefatos/`.
@@ -15,7 +15,7 @@
 // atualizadas. Mapa completo: `documentacao/LEIA-ME.md`.
 //
 // **VALORES CORRENTES (autoritativos — o restante do documento é histórico de ciclo):**
-// - Refatoração visual da aba Processos (14/12, LOCAL, SEM deploy): cabeçalho do
+// - Refatoração visual da aba Processos (14/12, deploy manual @639): cabeçalho do
 //   workspace fica só com dados comuns; Item/Descrição, BR, Licitações, ata,
 //   validade, fornecedor, AUTONOMIA, QTD e Código Único ficam no modal exclusivo
 //   `modalProcItem`. Novo processo permite acumular vários itens; edição carrega
@@ -23,10 +23,11 @@
 //   Modal original de Recebimento restaurado/preservado. Select2 usa
 //   `dropdownParent: #modalProcItem`; anos usados pelo backend seguem ocultos.
 //   Contrato UI atualizado; PROC-01 passa a v1.46 (52 casos). Ainda pendem
-//   suíte no editor, diagnóstico, navegador e smoke. Produção segue @616; nenhum
-//   push/version/deploy foi executado. Validacao local: node --check 11/11 JS,
+//   suíte no editor, diagnóstico, navegador e smoke. O proprietário publicou
+//   manualmente para teste: deployment `AKfycbzoIYWtmSNN1a1Ub7jpOcEJ-jiWXFL-YXHa87DjwhHyrxJKKk6LzCGmIwtTvu87E5G2Iw`
+//   em @639 (`clasp deployments`). Validacao local: node --check 11/11 JS,
 //   git diff --check limpo e escopo clasp 19/19. Editor, navegador e smoke pendentes.
-// - Deploy de produção: **@616** (10/12) — aba Processos COMPLETA no padrão do
+// - Deploy anterior: **@616** (10/12) — aba Processos COMPLETA no padrão do
 //   sistema (commit `c4f5019`): 6 cards clicáveis + filter-bar + tbl-wrap + workspace
 //   + backend CRUD em BDPROCESSOS (colunas 0..21; STATUS OF/23..58 preservados).
 //   Anteriormente era dev-placeholder sem JS. Card de menu fantasma removido.
@@ -42,7 +43,7 @@
 //   Decisões do proprietário (10/12): tramitação só `ARQUIVADO` (o legado
 //   `ARQUIVAR` do select NÃO conta na caixa) e itens = várias linhas (sem
 //   mudança de schema; OFs/Recebimento intactos).
-// - Retomada 14/12 (LOCAL, SEM deploy): as 3 pendências da revisão de 10/12
+// - Retomada 14/12 (incluída no deploy manual @639): as 3 pendências da revisão de 10/12
 //   foram corrigidas: (1) `btnLimparProc` restaura o ano atual via
 //   `_procAnoAtualPadrao` (não zera `fProcAno`; demais filtros/caixas/cards
 //   seguem o padrão); (2) `buscarProcessoAquisicaoPorId` devolve TODOS os itens
@@ -54,10 +55,11 @@
 //   remoção das linhas novas em falha parcial), sem tocar STATUS OF (22) nem
 //   23..58; rollback best-effort e auditado. Suíte **v1.44** (`PROC-01`
 //   estendido + `PROC-02` de rollback) + NAV-11.
-//   Nenhum `clasp push`/version/deploy — produção segue @616 até autorização.
+//   O deploy @639 foi feito manualmente pelo proprietário para teste.
 // - Validação local 14/12: `node --check` + harness com código real 18/18
 //   (agrupamento/limpar/edição) + suíte `PROC-01` 27/27 e `PROC-02` 8/8.
-//   Suíte real no editor, diagnóstico v4.25, smoke e deploy seguem pendentes.
+//   Suíte real no editor, diagnóstico v4.25, navegador e smoke seguem pendentes;
+//   publicação @639 registrada, validação funcional ainda não confirmada.
 // - Ajustes finos 2 da aba Processos (14/12, LOCAL, SEM deploy): Código Único
 //   com OF de 4 dígitos com zeros (frontend + servidor; sequência = 1º grupo
 //   numérico da OF, ex.: `0526/2026` → `0526`); AUTONOMIA em

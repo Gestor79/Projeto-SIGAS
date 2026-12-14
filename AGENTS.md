@@ -9,8 +9,8 @@ A documentação histórica vive em `documentacao/`; os 19 arquivos do contrato 
 clasp e os scripts oficiais (`verificar-escopo-clasp.ps1`,
 `gerar-espelho-memoria.ps1`) permanecem na raiz.
 
-> **Processos (14/12, LOCAL - sem deploy):** workspace reorganizado com cabecalho de dados comuns e campos de item dentro do modal `modalProcItem`; suporta varios itens e editar cada linha carregada. Modal original de Recebimento preservado. PROC-01 v1.46/52 e contrato UI atualizados. Suite no editor, diagnostico, navegador e smoke ainda nao executados. Producao segue @616; sem push/version/deploy.
-> **Estado atual (10/12):** produção em **@616** — aba **Processos** completa no padrão
+> **Processos (14/12, deploy manual @639):** workspace reorganizado com cabecalho de dados comuns e campos de item dentro do modal `modalProcItem`; suporta varios itens e editar cada linha carregada. Modal original de Recebimento preservado. PROC-01 v1.46/52 e contrato UI atualizados. Suite no editor, diagnostico, navegador e smoke ainda nao executados. Deployment `AKfycbzoIYWtmSNN1a1Ub7jpOcEJ-jiWXFL-YXHa87DjwhHyrxJKKk6LzCGmIwtTvu87E5G2Iw` aponta para @639 (confirmado por `clasp deployments`); criado manualmente pelo proprietario para testes. Rollback anterior conhecido: @616; @639 ainda precisa de validação funcional.
+> **Deploy anterior (10/12):** **@616** — aba **Processos** completa no padrão
 > do sistema (commit `c4f5019`): 6 cards clicáveis, filter-bar, tabela 15 colunas,
 > workspace e CRUD backend em BDPROCESSOS (escrita só colunas 0..21; STATUS OF e
 > 23..58 preservados para as abas OFS/Recebimento). Card de menu fantasma removido.
@@ -24,14 +24,16 @@ clasp e os scripts oficiais (`verificar-escopo-clasp.ps1`,
 > `salvarProcessoAquisicaoLote` (validação prévia, preserva 22..58). Decisões do
 > proprietário: tramitação só `ARQUIVADO`; sem mudança de schema.
 >
-> **Retomada 14/12 (LOCAL — sem deploy):** pendências de 10/12 corrigidas:
+> **Retomada 14/12 (deploy manual @639):** pendências de 10/12 corrigidas:
 > Limpar restaura o ano atual; edição carrega todos os itens do mesmo **nProcesso**
 > (número embute o ano; chave vazia não agrupa); gravação em lote usa rollback por
 > snapshot (`_gravarProcessoLoteComRollback`) em falha parcial, sem tocar STATUS OF
 > (22)/23..58 — não chamada de atômica. Suíte **v1.44/52** (PROC-01 + PROC-02;
 > 51 no HEAD), diag. v4.25/119, NAV-11. Validação local:
-> harness 18/18, PROC-01 27/27, PROC-02 8/8. **Produção segue @616** — nenhum
-> push/deploy sem autorização. Ver `sigasMemory.md` § 14/12 e checkpoint.
+> harness 18/18, PROC-01 27/27, PROC-02 8/8. Depois da refatoração de UI,
+> o proprietário fez deploy manual @639 para testar. `clasp deployments` confirmou
+> o deployment; suíte no editor, diagnóstico, navegador e smoke ainda pendentes.
+> Ver `sigasMemory.md` § 14/12 e checkpoint.
 >
 > **Ajustes 14/12 (2º lote, LOCAL — sem deploy):** Código Único com OF de 4 dígitos
 > com zeros (frontend + servidor); AUTONOMIA (`COL_PA_PRIORIDADE`=13) da CMM
@@ -42,7 +44,7 @@ clasp e os scripts oficiais (`verificar-escopo-clasp.ps1`,
 > diag. v4.25/119, **NAV-12**, runner/nav v1.5; harness local 30/30.
 > ⚠️ Colisões de `nProcesso` entre CCUSTOs na base real **não verificadas**
 > (sem acesso de leitura à planilha neste ambiente) — pendência registrada.
-> **Produção segue @616.** Ver `sigasMemory.md` § 14/12 (2º lote).
+> **No registro do 2º lote, antes do deploy @639, a produção estava em @616.** Ver `sigasMemory.md` § 14/12 (2º lote).
 
 > **Estado anterior (09/12):** produção em **@603** — lupa de Consulta Anvisa ao lado do
 > campo Anvisa no Recebimento (commit `862eb17`): 1 resultado gera PDF direto, >1 abre
