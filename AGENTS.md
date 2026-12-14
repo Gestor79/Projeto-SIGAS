@@ -9,6 +9,7 @@ A documentação histórica vive em `documentacao/`; os 19 arquivos do contrato 
 clasp e os scripts oficiais (`verificar-escopo-clasp.ps1`,
 `gerar-espelho-memoria.ps1`) permanecem na raiz.
 
+> **Processos (14/12, LOCAL - sem deploy):** workspace reorganizado com cabecalho de dados comuns e campos de item dentro do modal `modalProcItem`; suporta varios itens e editar cada linha carregada. Modal original de Recebimento preservado. PROC-01 v1.46/52 e contrato UI atualizados. Suite no editor, diagnostico, navegador e smoke ainda nao executados. Producao segue @616; sem push/version/deploy.
 > **Estado atual (10/12):** produção em **@616** — aba **Processos** completa no padrão
 > do sistema (commit `c4f5019`): 6 cards clicáveis, filter-bar, tabela 15 colunas,
 > workspace e CRUD backend em BDPROCESSOS (escrita só colunas 0..21; STATUS OF e

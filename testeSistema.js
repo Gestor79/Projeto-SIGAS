@@ -1,6 +1,6 @@
 //===TESTESISTEMA.GS - INICIO ===================================================================//
 /**
- * SIGAS TEST SUITE - v1.44 (versão real em TESTES_VERSAO, linha ~411; 52 casos)
+ * SIGAS TEST SUITE - v1.46 (versão real em TESTES_VERSAO, linha ~411; 52 casos)
  * Suíte de Testes Automatizados (Unitários e de Integração) do SIGAS.
  * v1.1 — C02: autorização server-side (guard), contrato das 14 escritas e
  *        sessão temporária com teardown para os testes de CRUD.
@@ -416,7 +416,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.45';
+var TESTES_VERSAO = 'v1.46';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 119 funções
 // públicas do contrato estão cobertas (inclui 'testes', 'licitacoes', 'anvisa' e
@@ -1145,8 +1145,21 @@ function testarProcessosAbaAjustes(rel) {
   var iS2i = srcHtml.indexOf('function _procSelect2Item(');
   var iS2f = srcHtml.indexOf('function _procCodUnicoDe(');
   var trechoS2 = (iS2i !== -1 && iS2f > iS2i) ? srcHtml.substring(iS2i, iS2f) : '';
-  _assert(!!trechoS2 && trechoS2.indexOf("dropdownParent: jQuery('#procWorkspace')") !== -1,
-    'PROC-01: Select2 do item deve usar dropdownParent no workspace de Processos', mod, rel);
+  _assert(!!trechoS2 && trechoS2.indexOf("dropdownParent: jQuery('#modalProcItem')") !== -1,
+    'PROC-01: Select2 do item deve usar dropdownParent no modal de Processos', mod, rel);
+  _assert(srcHtml.indexOf('id="modalProcItem"') !== -1 && srcHtml.indexOf('id="btnConfirmarProcItem"') !== -1 &&
+          srcHtml.indexOf("_procOn('btnConfirmarProcItem', 'click', adicionarItemProc)") !== -1,
+    'PROC-01: modal exclusivo de item deve estar conectado ao handler de confirmação', mod, rel);
+  var iWs = srcHtml.indexOf('<div id="procWorkspace"');
+  var iWsFim = srcHtml.indexOf('<!-- ############ BLOCO: PROCESSOS - FINAL', iWs);
+  var trechoWs = (iWs !== -1 && iWsFim > iWs) ? srcHtml.substring(iWs, iWsFim) : '';
+  _assert(!!trechoWs && trechoWs.indexOf('id="procQtd"') === -1 && trechoWs.indexOf('id="procCodUnico"') === -1 &&
+          trechoWs.indexOf('id="procItem"') === -1 && trechoWs.indexOf('id="procItemQtd"') === -1,
+    'PROC-01: cabeçalho do processo não deve conter campos específicos dos itens', mod, rel);
+  _assert(srcHtml.indexOf('id="procItemQtd"') !== -1 && srcHtml.indexOf('id="procItemCodUnico"') !== -1 &&
+          srcHtml.indexOf('function abrirModalProcItem(indice)') !== -1 &&
+          srcHtml.indexOf('onclick="abrirModalProcItem(') !== -1,
+    'PROC-01: QTD/Código Único devem ficar no modal e permitir editar item existente', mod, rel);
   _assert(srcHtml.indexOf('function adicionarItemProc()') !== -1 &&
           srcHtml.indexOf('function removerProcItem(') !== -1 &&
           srcHtml.indexOf('function renderProcItens()') !== -1,
@@ -1211,8 +1224,8 @@ function testarProcessosAbaAjustes(rel) {
     'PROC-01: Código Único do servidor deve preencher a OF com zeros à esquerda', mod, rel);
   _assert(srcHtml.indexOf("padStart(4, '0')") !== -1,
     'PROC-01: Código Único do frontend deve preencher a OF com zeros à esquerda', mod, rel);
-  _assert(srcHtml.indexOf("setVal('procAutonomia', it.autonomia") !== -1,
-    'PROC-01: ao escolher o item, AUTONOMIA deve vir da opção (CMM)', mod, rel);
+  _assert(srcHtml.indexOf("setVal('procItemAutonomia', it.autonomia") !== -1,
+    'PROC-01: ao escolher o item, AUTONOMIA deve vir da opção (CMM) no modal', mod, rel);
   _assert(srcLista.indexOf('COL_PA_DATAFINENT') !== -1 && srcLista.indexOf('dataFinEnt') !== -1,
     'PROC-01: leitura deve incluir DATA DE FINALIZAÇÃO (col. 49) em faixa esparsa', mod, rel);
   _assert(srcHtml.indexOf('function _procEhFinalizado_(') !== -1 &&

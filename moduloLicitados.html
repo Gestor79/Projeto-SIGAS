@@ -3276,24 +3276,14 @@
               <div class="fg"><label>C. CUSTO *</label><select id="procCCusto" class="fc"><option value="">Selecione</option><option value="CTSMC">CTSMC</option><option value="S. BUCAL">S. BUCAL</option></select></div>
               <div class="fg"><label>STATUS GERAL</label><select id="procStatusGeral" class="fc"><option value="">Selecione</option><option value="MÉDIA">MÉDIA</option><option value="URGENTE">URGENTE</option><option value="CANCELADO">CANCELADO</option></select></div>
               <div class="fg"><label>STATUS TRAMITAÇÃO</label><select id="procStatusTram" class="fc"><option value="">Selecione</option><option value="TRAMITAR">TRAMITAR</option><option value="TRAMITADO">TRAMITADO</option><option value="NÃO TRAMITADO">NÃO TRAMITADO</option><option value="ARQUIVAR">ARQUIVAR</option></select></div>
-              <div class="fg"><label>QTD</label><input type="number" id="procQtd" class="fc" min="0" step="1" value="0"></div>
               <div class="fg"><label>Data Tramitação</label><input type="date" id="procDataTram" class="fc"></div>
               <div class="fg"><label>Data Retorno</label><input type="date" id="procDataRet" class="fc"></div>
               <div class="fg"><label>EMPENHO</label><input type="text" id="procEmpenho" class="fc" placeholder="Ex: 1234.5678.2026" oninput="atualizarAnoEmpenho()"></div>
               <div class="fg"><label>STATUS EMPENHO</label><select id="procStatusEmp" class="fc"><option value="">Selecione</option><option value="A CONFERIR">A CONFERIR</option><option value="CONFERIDO">CONFERIDO</option><option value="ENVIADA">ENVIADA</option><option value="CANCELADA">CANCELADA</option><option value="AGUARDAR">AGUARDAR</option></select></div>
               <div class="fg"><label>Nº da OF</label><input type="text" id="procNumOf" class="fc" placeholder="Ex: 0042" oninput="atualizarCodUnico()"></div>
-              <div class="fg"><label>CÓDIGO ÚNICO</label><input type="text" id="procCodUnico" class="fc" readonly placeholder="Gerado com OF + Item + Ano"></div>
-              <div class="fg" style="grid-column: span 2;"><label>Item / Descrição</label><select id="procItem" class="fc" onchange="aoEscolherItemProc()"><option value="">Selecione um item da ata</option></select></div>
-              <div class="fg" style="grid-column: span 2;"><label>Descrição</label><input type="text" id="procDescricao" class="fc" readonly></div>
-              <div class="fg"><label>Ata/ Contrato</label><input type="text" id="procAtaContrato" class="fc" readonly></div>
-              <div class="fg"><label>Validade da Ata</label><input type="text" id="procValidadeAta" class="fc" readonly></div>
-              <div class="fg"><label>Fornecedor</label><input type="text" id="procFornecedor" class="fc" readonly></div>
-              <div class="fg"><label>Cód. BR</label><input type="text" id="procCodBR" class="fc" readonly></div>
-              <div class="fg"><label>Cód. Licitações</label><input type="text" id="procCodLic" class="fc" readonly></div>
-              <div class="fg"><label>Autonomia (meses)</label><input type="text" id="procAutonomia" class="fc" readonly></div>
-              <div class="fg"><label>Ano Processo</label><input type="text" id="procAnoProcesso" class="fc" readonly></div>
-              <div class="fg"><label>Ano Empenho</label><input type="text" id="procAnoEmpenho" class="fc" readonly></div>
             </div>
+            <input type="hidden" id="procAnoProcesso">
+            <input type="hidden" id="procAnoEmpenho">
             <div class="rec-itens-head rec-ws-footer">
               <strong><i class="fa-solid fa-boxes-stacked"></i> Itens do Processo</strong>
               <div style="display:flex; flex-direction:row; gap:5px;">
@@ -3670,6 +3660,36 @@
   <!-- ############ BLOCO: MODAIS RECEBIMENTO - FINAL ############ -->
   <!-- ############################################################ -->
 
+<!-- ############################################################ -->
+<!-- ############ BLOCO: MODAL PROCESSOS ITEM - INÍCIO ################## -->
+<div class="modal-overlay" id="modalProcItem">
+  <div class="modal modal-form">
+    <h4 id="procItemModalTitle"><i class="fa-solid fa-box"></i> Adicionar Item ao Processo</h4>
+    <div class="msg" id="msgModalProcItem" style="display:none;"></div>
+    <input type="hidden" id="procItemEditIndex" value="-1">
+    <div class="form-grid">
+    <div class="fg"><label>Item</label><select id="procItemNo" class="fc"></select></div>
+    <div class="fg"><label>Descrição</label><input type="text" id="procItemDescricao" class="fc" readonly></div>
+    <div class="fg"><label>Cód. BR</label><input type="text" id="procItemCodBr" class="fc" readonly></div>
+    <div class="fg"><label>Cód. Licitações</label><input type="text" id="procItemCodLic" class="fc" readonly></div>
+    <div class="fg"><label>Ata/ Contrato</label><input type="text" id="procItemAtaContrato" class="fc" readonly></div>
+    <div class="fg"><label>Validade</label><input type="text" id="procItemValidadeAta" class="fc" readonly></div>
+    <div class="fg"><label>Fornecedor</label><input type="text" id="procItemFornecedor" class="fc" readonly></div>
+    <div class="fg"><label>AUTONOMIA (meses)</label><input type="text" id="procItemAutonomia" class="fc" readonly></div>
+    <div class="fg"><label>QTD</label><input type="text" id="procItemQtd" class="fc" inputmode="decimal"></div>
+    <div class="fg"><label>Cód. Único</label><input type="text" id="procItemCodUnico" class="fc" readonly></div>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="btn-cancel" onclick="fecharModalProcItem()">Cancelar</button>
+      <button type="button" class="btn-save" id="btnConfirmarProcItem">Adicionar Item</button>
+    </div>
+  </div>
+</div>
+<!-- ############################################################ -->
+<!-- ############ BLOCO: MODAL PROCESSOS ITEM - FINAL ################## -->
+
+<!-- ############################################################ -->
+<!-- ############ BLOCO: MODAL ITEM BR - INÍCIO ################## -->
 <!-- ############################################################ -->
 <!-- ############ BLOCO: MODAL ITEM BR - INÍCIO ################## -->
 <!-- ############################################################ -->
@@ -8019,6 +8039,7 @@ var procFiltered = [];
 var procBaseRows = [];
 var procUltimaOF = null;
 var procItens = [];
+var procItemEditIdx = -1;
 var procOpcoes = { itens: [], anos: [] };
 var procLoaded = false;
 var procCardFiltro = '';
@@ -8047,7 +8068,8 @@ function initProcessos() {
     aplicarFiltrosProcessos();
   });
   _procOn('btnNovoProcesso', 'click', function () { if (!podeEditar()) { exibirMsg('Sem permissão para criar processos.', 'warning'); return; } abrirWorkspaceProc(); });
-  _procOn('btnAddProcItem', 'click', adicionarItemProc);
+  _procOn('btnAddProcItem', 'click', function () { abrirModalProcItem(-1); });
+  _procOn('btnConfirmarProcItem', 'click', adicionarItemProc);
   _procOn('btnConfirmarProc', 'click', confirmarProcessoFront);
   ['fProcNumero', 'fProcDescricao', 'fProcFornecedor', 'fProcEmpenho'].forEach(function (id) {
     var el = document.getElementById(id);
@@ -8161,6 +8183,9 @@ function carregarProcessos() {
         anosSel.innerHTML = html;
         _procAnoAtualPadrao(anosSel);
       }
+      // O select #procItem foi removido do header; a população dos itens
+      // agora é feita pelo _procSelect2Item() quando o workspace é aberto.
+      // Mantemos o bloco apenas se o elemento existir (compatibilidade).
       var itemSel = document.getElementById('procItem');
       if (itemSel) {
         var ih = '<option value="">Selecione um item da ata</option>';
@@ -8339,40 +8364,37 @@ function mostrarListaProcessos() {
   if (lista) lista.classList.remove('hidden');
 }
 function limparCamposProc() {
-  var ids = ['procNProcesso', 'procCCusto', 'procStatusGeral', 'procStatusTram', 'procQtd', 'procDataTram',
-    'procDataRet', 'procEmpenho', 'procStatusEmp', 'procNumOf', 'procCodUnico', 'procItem', 'procDescricao',
-    'procAtaContrato', 'procValidadeAta', 'procFornecedor', 'procCodBR', 'procCodLic', 'procAutonomia',
-    'procAnoProcesso', 'procAnoEmpenho'];
+  var ids = ['procNProcesso', 'procCCusto', 'procStatusGeral', 'procStatusTram', 'procDataTram',
+    'procDataRet', 'procEmpenho', 'procStatusEmp', 'procNumOf', 'procAnoProcesso', 'procAnoEmpenho'];
   ids.forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ''; });
-  var q = document.getElementById('procQtd'); if (q) q.value = 0;
   var dt = document.getElementById('procDataTram'); if (dt) dt.value = new Date().toISOString().slice(0, 10);
   procItens = [];
+  procItemEditIdx = -1;
 }
 // Select2 do campo Item/Descrição (padrão do sistema, dropdown no workspace).
 // dropdownParent = #procWorkspace (o campo vive no workspace, não em modal).
 // Sem jQuery/Select2 (CDN falhou), o <select> nativo já populado continua valendo.
 function _procSelect2Item(valorAtual) {
-  var montar = function () {
-    if (!(window.jQuery && jQuery.fn && jQuery.fn.select2)) return;
-    var j = jQuery('#procItem');
-    if (!j.length) return;
-    var cur = (valorAtual !== undefined && valorAtual !== null) ? String(valorAtual) : String(j.val() || '');
-    if (j.data('select2')) j.select2('destroy');
-    j.empty().append('<option value=""></option>');
-    (procOpcoes.itens || []).forEach(function (it, idx) {
-      j.append('<option value="' + idx + '">' + esc(it.codigo + (it.item ? ' - ' + it.item : '') + (it.descricao ? ' - ' + it.descricao : '')) + '</option>');
-    });
-    j.select2({ placeholder: 'Selecione um item da ata', allowClear: true, width: '100%', dropdownParent: jQuery('#procWorkspace') });
-    j.off('change.procItem').on('change.procItem', function () { aoEscolherItemProc(); });
-    if (cur !== '' && j.find('option[value="' + cur + '"]').length) j.val(cur).trigger('change.select2');
-    else j.val('').trigger('change.select2');
-  };
+  var sel = document.getElementById('procItemNo');
+  if (!sel) return;
+  var atual = (valorAtual !== undefined && valorAtual !== null) ? String(valorAtual) : '';
+  if (window.jQuery && jQuery.fn && jQuery.fn.select2 && jQuery(sel).data('select2')) jQuery(sel).select2('destroy');
+  sel.innerHTML = '<option value="">Selecione um item da ata</option>';
+  (procOpcoes.itens || []).forEach(function (it, idx) {
+    var opt = document.createElement('option');
+    opt.value = String(idx);
+    opt.textContent = it.codigo + (it.item ? ' - ' + it.item : '') + (it.descricao ? ' - ' + it.descricao : '');
+    sel.appendChild(opt);
+  });
   if (window.jQuery && jQuery.fn && jQuery.fn.select2) {
-    montar();
-  } else if (window.sigasLazy && sigasLazy.jQuerySelect2) {
-    sigasLazy.jQuerySelect2().then(montar).catch(function (e) {
-      console.warn('[SIGAS Processos] jQuery/Select2 indisponivel; usando <select> nativo.', e && e.message);
-    });
+    var j = jQuery(sel);
+    j.select2({ placeholder: 'Selecione um item da ata', allowClear: true, width: '100%', dropdownParent: jQuery('#modalProcItem') });
+    j.off('change.procItemNo').on('change.procItemNo', aoEscolherItemProc);
+    if (atual && j.find('option[value="' + atual + '"]').length) j.val(atual).trigger('change.select2');
+    else j.val('').trigger('change.select2');
+  } else {
+    sel.onchange = aoEscolherItemProc;
+    sel.value = atual;
   }
 }
 
@@ -8391,36 +8413,59 @@ function _procCodUnicoDe(itemStr) {
 // 1 snapshot por item; na gravação, 1 linha de BDPROCESSOS por item (ver backend).
 function adicionarItemProc() {
   if (!podeEditar()) { exibirMsg('Sem permissão para criar processos.', 'warning'); return; }
-  var idx = parseInt(val('procItem'), 10);
-  var it = (procOpcoes.itens || [])[idx];
-  if (!it) { exibirMsg('Selecione um item da ata.', 'warning'); return; }
-  for (var i = 0; i < procItens.length; i++) {
-    if (String(procItens[i].codLic || '').toUpperCase() === String(it.codigo || '').toUpperCase() &&
-        String(procItens[i].item || '').toUpperCase() === String(it.item || '').toUpperCase()) {
-      exibirMsg('Este item já foi adicionado ao processo.', 'warning');
+  // Verifica se o modal de Processos está aberto
+  var modal = document.getElementById('modalProcItem');
+  var idx, it;
+  if (modal && modal.classList.contains('active')) {
+    // Modal aberto: usa campos do modal #procItemNo
+    var sel = document.getElementById('procItemNo');
+    idx = sel ? parseInt(sel.value, 10) : -1;
+    it = (procOpcoes.itens || [])[idx];
+    var editIdx = parseInt(val('procItemEditIndex'), 10);
+    if (editIdx >= 0 && editIdx < procItens.length) {
+      var existente = procItens[editIdx];
+      var qtdEditada = val('procItemQtd');
+      if (!String(qtdEditada || '').trim()) { exibirMsg('Informe a quantidade do item.', 'warning'); return; }
+      existente.qtd = qtdEditada;
+      renderProcItens();
+      fecharModalProcItem();
       return;
     }
+    if (!it) { exibirMsg('Selecione um item da ata.', 'warning'); return; }
+    // Cria objeto a partir dos campos do modal
+    var novoItem = {
+      id: 0,
+      codLic: val('procItemCodLic'),
+      codUnico: val('procItemCodUnico'),
+      ataContrato: val('procItemAtaContrato'),
+      validadeAta: val('procItemValidadeAta'),
+      fornecedor: val('procItemFornecedor'),
+      codBR: val('procItemCodBr'),
+      autonomia: val('procItemAutonomia'),
+      item: it.item,
+      descricao: val('procItemDescricao'),
+      qtd: val('procItemQtd') || it.qtd
+    };
+    // Valida duplicidade
+    for (var i = 0; i < procItens.length; i++) {
+      if (String(procItens[i].codLic || '').toUpperCase() === String(novoItem.codLic || '').toUpperCase() &&
+          String(procItens[i].item || '').toUpperCase() === String(novoItem.item || '').toUpperCase()) {
+        exibirMsg('Este item já foi adicionado ao processo.', 'warning');
+        return;
+      }
+    }
+    procItens.push(novoItem);
+    renderProcItens();
+    fecharModalProcItem();
+    return;
   }
-  procItens.push({
-    id: 0,
-    codLic: it.codigo,
-    codUnico: _procCodUnicoDe(it.item),
-    ataContrato: it.ata,
-    validadeAta: it.validade,
-    fornecedor: it.fornecedor,
-    codBR: it.codigoBR || '',
-    autonomia: it.autonomia || '',
-    item: it.item,
-    descricao: it.descricao,
-    qtd: val('procQtd') || it.qtd
-  });
-  renderProcItens();
+  exibirMsg('Abra Add Item para escolher e incluir um item no processo.', 'warning');
 }
 
 function removerProcItem(idx) {
   if (idx < 0 || idx >= procItens.length) return;
-  if (procItens[idx].id && Number(procItens[idx].id) === Number(procEditandoId)) {
-    exibirMsg('O item em edição não pode ser removido aqui — use Excluir na lista.', 'warning');
+  if (procItens[idx].id) {
+    exibirMsg('Itens já gravados não podem ser removidos aqui. Use Excluir na lista.', 'warning');
     return;
   }
   procItens.splice(idx, 1);
@@ -8441,6 +8486,8 @@ function renderProcItens() {
     var acao = (it.id && Number(it.id) === Number(procEditandoId))
       ? '<span title="Item já gravado: para excluir, use o botão Excluir na lista" style="font-size:.75rem;color:var(--muted)">item atual</span>'
       : '<button type="button" class="btn-rem-item" title="Remover item" onclick="removerProcItem(' + idx + ')"><i class="fa-solid fa-trash"></i></button>';
+    acao = '<button type="button" class="btn-tbl btn-edit" title="Editar item" onclick="abrirModalProcItem(' + idx + ')"><i class="fa-solid fa-pen"></i></button> ' +
+      ((it.id) ? '' : acao);
     h += '<tr>' +
       '<td>' + esc(it.item) + '</td>' +
       '<td class="cell-desc">' + esc(it.descricao) + '</td>' +
@@ -8469,21 +8516,91 @@ function abrirWorkspaceProc() {
   renderProcItens();
   _procSelect2Item('');
 }
-function fecharWorkspaceProc() { procEditandoId = 0; mostrarListaProcessos(); }
+function fecharWorkspaceProc() {
+  fecharModalProcItem();
+  procEditandoId = 0;
+  mostrarListaProcessos();
+}
+function fecharModalProcItem() {
+  var modal = document.getElementById('modalProcItem');
+  if (modal) modal.classList.remove('active');
+  procItemEditIdx = -1;
+  var idx = document.getElementById('procItemEditIndex');
+  if (idx) idx.value = '-1';
+  var sel = document.getElementById('procItemNo');
+  if (sel) sel.disabled = false;
+  if (window.jQuery && jQuery.fn && jQuery.fn.select2 && jQuery('#procItemNo').data('select2')) jQuery('#procItemNo').prop('disabled', false);
+}
+function abrirModalProcItem(indice) {
+  if (!podeEditar()) { exibirMsg('Sem permissao para alterar itens do processo.', 'warning'); return; }
+  var modal = document.getElementById('modalProcItem');
+  if (!modal) return;
+  var edicao = (typeof indice === 'number' && indice >= 0 && indice < procItens.length);
+  procItemEditIdx = edicao ? indice : -1;
+  var atual = edicao ? procItens[indice] : null;
+  var hidden = document.getElementById('procItemEditIndex');
+  if (hidden) hidden.value = edicao ? String(indice) : '-1';
+  var title = document.getElementById('procItemModalTitle');
+  if (title) title.innerHTML = '<i class="fa-solid fa-' + (edicao ? 'pen' : 'box') + '"></i> ' + (edicao ? 'Editar Item do Processo' : 'Adicionar Item ao Processo');
+  var btn = document.getElementById('btnConfirmarProcItem');
+  if (btn) btn.textContent = edicao ? 'Salvar Item' : 'Adicionar Item';
+  modal.classList.add('active');
+  _procSelect2Item('');
+  var sel = document.getElementById('procItemNo');
+  if (edicao) {
+    var encontrado = -1;
+    (procOpcoes.itens || []).forEach(function (op, i) {
+      if (encontrado < 0 && String(op.codigo) === String(atual.codLic) && String(op.item) === String(atual.item)) encontrado = i;
+    });
+    if (sel && encontrado >= 0) {
+      sel.value = String(encontrado);
+      if (window.jQuery && jQuery.fn && jQuery.fn.select2 && jQuery(sel).data('select2')) jQuery(sel).val(String(encontrado)).trigger('change.select2');
+    }
+    setVal('procItemDescricao', atual.descricao);
+    setVal('procItemCodBr', atual.codBR);
+    setVal('procItemCodLic', atual.codLic);
+    setVal('procItemAtaContrato', atual.ataContrato);
+    setVal('procItemValidadeAta', atual.validadeAta);
+    setVal('procItemFornecedor', atual.fornecedor);
+    setVal('procItemAutonomia', atual.autonomia || atual.prioridade || '');
+    setVal('procItemQtd', atual.qtd);
+    setVal('procItemCodUnico', atual.codUnico);
+    if (sel) sel.disabled = true;
+    if (window.jQuery && jQuery.fn && jQuery.fn.select2 && jQuery('#procItemNo').data('select2')) jQuery('#procItemNo').prop('disabled', true);
+  } else {
+    if (sel) { sel.disabled = false; sel.value = ''; }
+    ['procItemDescricao', 'procItemCodBr', 'procItemCodLic', 'procItemAtaContrato',
+      'procItemValidadeAta', 'procItemFornecedor', 'procItemAutonomia', 'procItemQtd',
+      'procItemCodUnico'].forEach(function (id) { setVal(id, ''); });
+  }
+}
 
 function aoEscolherItemProc() {
-  var sel = document.getElementById('procItem');
+  if (procItemEditIdx >= 0) return;
+  // Agora preenche o modal de Processos (#modalProcItem / #procItemNo)
+  // e NÃO mais o modal de Recebimento nem os campos do workspace.
+  var sel = document.getElementById('procItemNo');
   var idx = sel ? parseInt(sel.value, 10) : -1;
   var it = (procOpcoes.itens || [])[idx];
   if (!it) return;
-  setVal('procDescricao', it.descricao);
-  setVal('procAtaContrato', it.ata);
-  setVal('procValidadeAta', it.validade);
-  setVal('procFornecedor', it.fornecedor);
-  setVal('procCodBR', it.codigoBR || '');
-  setVal('procCodLic', it.codigo);
-  setVal('procAutonomia', it.autonomia || '');
-  setVal('procQtd', it.qtd);
+  setVal('procItemDescricao', it.descricao);
+  setVal('procItemCodBr', it.codigoBR || '');
+  setVal('procItemCodLic', it.codigo);
+  setVal('procItemAtaContrato', it.ata);
+  setVal('procItemValidadeAta', it.validade);
+  setVal('procItemFornecedor', it.fornecedor);
+  // AUTONOMIA: regra CMM (descrição → BR LISTA ITEMS col 0 → CMM col 1, cod. 26)
+  // Já vem preenchida do opcoes, mas garantimos o valor
+  setVal('procItemAutonomia', it.autonomia || '');
+  setVal('procItemQtd', it.qtd || '');
+  // Atualiza Código Único no modal do processo
+  var idx2 = parseInt(val('procItemNo'), 10);
+  var itSel2 = (procOpcoes.itens || [])[idx2];
+  var item = itSel2 ? String(itSel2.item || '').replace(/\D/g, '').slice(-4) : '';
+  var of = val('procNumOf').match(/\d+/);
+  var ofDig = of ? of[0].slice(-4) : '';
+  var ano = val('procAnoEmpenho') || val('procAnoProcesso');
+  setVal('procItemCodUnico', (ofDig && item && ano) ? (ofDig + item + ano) : '');
 }
 function atualizarAnoProc() {
   var v = val('procNProcesso').trim();
@@ -8501,11 +8618,22 @@ function atualizarCodUnico() {
   var mOfU = val('procNumOf').match(/\d+/);
   var ofDig = mOfU ? mOfU[0].slice(-4) : '';
   var of = ofDig ? ofDig.padStart(4, '0') : '';
-  var idx = parseInt(val('procItem'), 10);
+  // Tenta pegar o item do modal #procItemNo (se aberto) ou do workspace #procItem (se ainda existir)
+  var idx = -1;
+  var modal = document.getElementById('modalProcItem');
+  if (modal && modal.classList.contains('active')) {
+    var sel = document.getElementById('procItemNo');
+    idx = sel ? parseInt(sel.value, 10) : -1;
+  } else {
+    var wsel = document.getElementById('procItem');
+    idx = wsel ? parseInt(wsel.value, 10) : -1;
+  }
   var itSel = (procOpcoes.itens || [])[idx];
   var item = itSel ? String(itSel.item || '').replace(/\D/g, '').slice(-4) : '';
   var ano = val('procAnoEmpenho') || val('procAnoProcesso');
-  setVal('procCodUnico', (of && item && ano) ? (of + item + ano) : '');
+  if (modal && modal.classList.contains('active') && procItemEditIdx < 0) {
+    setVal('procItemCodUnico', (of && item && ano) ? (of + item + ano) : '');
+  }
 }
 
 function editarProcesso(id) {
@@ -8522,17 +8650,14 @@ function editarProcesso(id) {
       procEditandoId = d.id;
       setVal('procNProcesso', d.nProcesso); setVal('procCCusto', d.ccusto);
       setVal('procStatusGeral', d.statusGeral); setVal('procStatusTram', d.statusTram);
-      setVal('procQtd', d.qtd); setVal('procDataTram', d.dataTram); setVal('procDataRet', d.dataRet);
+      setVal('procDataTram', d.dataTram); setVal('procDataRet', d.dataRet);
       setVal('procEmpenho', d.empenho); setVal('procStatusEmp', d.statusEmp);
-      setVal('procNumOf', d.numOF); setVal('procCodUnico', d.codUnico);
-      setVal('procDescricao', d.descricao); setVal('procAtaContrato', d.ataContrato);
-      setVal('procValidadeAta', d.validadeAta); setVal('procFornecedor', d.fornecedor);
-      setVal('procCodBR', d.codBR); setVal('procCodLic', d.codLic);
-      setVal('procAutonomia', d.prioridade); setVal('procAnoProcesso', d.anoProcesso);
-      setVal('procAnoEmpenho', d.anoEmpenho);
+      setVal('procNumOf', d.numOF);
+      setVal('procAnoProcesso', d.anoProcesso || (String(d.nProcesso || '').match(/(\d{4})$/) || [])[1] || '');
+      setVal('procAnoEmpenho', d.anoEmpenho || (String(d.empenho || '').match(/(\d{4})$/) || [])[1] || '');
       // Carrega TODOS os itens do mesmo processo (agrupados por nProcesso no
       // backend, onde o número embute o ano — ex.: 5800.0000.2026). O item
-      // clicado vem 1º e é o único não-removível aqui; adicionar outro item
+      // Todos os itens gravados ficam preservados; cada linha pode ser editada no modal.
       // pelo Select2 cria uma nova linha do mesmo processo.
       var todos = (Array.isArray(r.itens) && r.itens.length) ? r.itens : [d];
       procItens = todos.map(function (x) {
@@ -8559,16 +8684,10 @@ function confirmarProcessoFront() {
   var nproc = val('procNProcesso').trim();
   if (!nproc) { exibirMsg('Informe o Nº do Processo.', 'warning'); return; }
   if (!procItens.length) { exibirMsg('Adicione ao menos 1 item ao processo (selecione o item e clique em "Add Item").', 'warning'); return; }
-  // Edição: a QTD digitada no workspace vale para o item em edição.
-  if (procEditandoId) {
-    procItens.forEach(function (it) {
-      if (Number(it.id) === Number(procEditandoId)) it.qtd = val('procQtd');
-    });
-  }
   var dados = {
     id: procEditandoId,
     ccusto: val('procCCusto'), nProcesso: nproc, statusGeral: val('procStatusGeral'),
-    prioridade: val('procAutonomia'), statusTram: val('procStatusTram'), dataTram: val('procDataTram'),
+    prioridade: '', statusTram: val('procStatusTram'), dataTram: val('procDataTram'),
     dataRet: val('procDataRet'), empenho: val('procEmpenho'), statusEmp: val('procStatusEmp'),
     numOF: val('procNumOf'), anoProcesso: val('procAnoProcesso'), anoEmpenho: val('procAnoEmpenho')
   };

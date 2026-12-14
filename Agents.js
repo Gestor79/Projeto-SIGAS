@@ -1,4 +1,4 @@
-// === INICIO DO AGENTS_SIGAS v5.63 ==========================================
+// === INICIO DO AGENTS_SIGAS v5.64 ==========================================
 //
 // # SIGAS — Documento Mestre de Configuração, Arquitetura e Continuidade
 //
@@ -15,6 +15,17 @@
 // atualizadas. Mapa completo: `documentacao/LEIA-ME.md`.
 //
 // **VALORES CORRENTES (autoritativos — o restante do documento é histórico de ciclo):**
+// - Refatoração visual da aba Processos (14/12, LOCAL, SEM deploy): cabeçalho do
+//   workspace fica só com dados comuns; Item/Descrição, BR, Licitações, ata,
+//   validade, fornecedor, AUTONOMIA, QTD e Código Único ficam no modal exclusivo
+//   `modalProcItem`. Novo processo permite acumular vários itens; edição carrega
+//   o conjunto e abre cada item preenchido, atualizando apenas a QTD no snapshot.
+//   Modal original de Recebimento restaurado/preservado. Select2 usa
+//   `dropdownParent: #modalProcItem`; anos usados pelo backend seguem ocultos.
+//   Contrato UI atualizado; PROC-01 passa a v1.46 (52 casos). Ainda pendem
+//   suíte no editor, diagnóstico, navegador e smoke. Produção segue @616; nenhum
+//   push/version/deploy foi executado. Validacao local: node --check 11/11 JS,
+//   git diff --check limpo e escopo clasp 19/19. Editor, navegador e smoke pendentes.
 // - Deploy de produção: **@616** (10/12) — aba Processos COMPLETA no padrão do
 //   sistema (commit `c4f5019`): 6 cards clicáveis + filter-bar + tbl-wrap + workspace
 //   + backend CRUD em BDPROCESSOS (colunas 0..21; STATUS OF/23..58 preservados).
@@ -25,7 +36,7 @@
 //   independentes — tramitação `ARQUIVADO` × `COL_PA_STATUSFINAL` (58)
 //   `ARQUIVADO` × status geral `CANCELADO` (ocultos por padrão; cards sobre a
 //   base filtrada), filtro EMPENHO, botões à direita, Select2 no Item/Descrição
-//   (`dropdownParent: #procWorkspace`) e múltiplos itens como 1 linha/item via
+//   (`dropdownParent: #modalProcItem`) e múltiplos itens como 1 linha/item via
 //   `salvarProcessoAquisicaoLote` (validação prévia; edição preserva STATUS OF e
 //   23..58, inclusive a col. 58; leitura da 58 em faixa esparsa de 1 coluna).
 //   Decisões do proprietário (10/12): tramitação só `ARQUIVADO` (o legado
@@ -71,10 +82,10 @@
 //   ⚠️ TODO deploy deve ser precedido de `clasp push --force` (version/deploy NÃO enviam arquivos).
 //   Rollback = 602. Detalhes em `sigasMemory.md` § 09/12.
 // - Push do clasp: **19 arquivos** (R6 em `sigasMemory.md` corrigida em 03/12).
-// - Suíte: `TESTES_VERSAO` **v1.45**, catálogo **52 casos** (`testeSistema.js`):
+// - Suíte: `TESTES_VERSAO` **v1.46**, catálogo **52 casos** (`testeSistema.js`):
 //   `PROC-01` estendido (2º lote) + `PROC-02` (confirmado por eval de `testesCatalogo_()`).
 // - Diagnóstico: **v4.25**, 28 testes, contrato de **119 funções** (`diagnosticos.js`).
-// - `Agents.js` **v5.63**. Números diferentes na tabela/rodapé abaixo são históricos.
+// - `Agents.js` **v5.64**. Números diferentes na tabela/rodapé abaixo são históricos.
 //
 // ## 📌 REGRA DE SINCRONIZAÇÃO — 04/12/2026 (OBRIGATÓRIA)
 //
@@ -1934,4 +1945,4 @@
 // > rota, ID ou contrato novo precisa entrar neste documento e na Suite de diagnóstico
 // > no mesmo ciclo.
 //
-// === FIM DO AGENTS_SIGAS v5.63 =============================================
+// === FIM DO AGENTS_SIGAS v5.64 =============================================
