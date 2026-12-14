@@ -3174,7 +3174,7 @@
                   <div class="number" id="statProcOfs">0</div>
                 </div>
               </div>
-              <div class="stat-card financeiro proc-card" id="cardProcFinalizados" onclick="filtrarCardProc('finalizados')" style="cursor:pointer" title="Processos finalizados. Clique para filtrar.">
+              <div class="stat-card financeiro proc-card" id="cardProcFinalizados" onclick="filtrarCardProc('finalizados')" style="cursor:pointer" title="Processos com Data de Finalização preenchida. Clique para filtrar.">
                 <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
                 <div class="stat-content">
                   <div class="label">Processos Finalizados</div>
@@ -3189,10 +3189,10 @@
                   <div class="number" id="statProcBaixa">0</div>
                 </div>
               </div>
-              <div class="stat-card fornecedores proc-card" id="cardProcUltima" onclick="filtrarCardProc('ultima')" style="cursor:pointer" title="Últimos processos. Clique para filtrar.">
+              <div class="stat-card fornecedores proc-card" id="cardProcUltima" onclick="filtrarCardProc('ultima')" style="cursor:pointer" title="Último nº de OF do ano filtrado. Clique para filtrar.">
                 <div class="stat-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
                 <div class="stat-content">
-                  <div class="label">Última</div>
+                  <div class="label">Última OF</div>
                   <div class="number" id="statProcUltima">0</div>
                 </div>
               </div>
@@ -8017,6 +8017,7 @@ function gerarPdfAnvisaItem(it, onDone) {
 var procAllRows = [];
 var procFiltered = [];
 var procBaseRows = [];
+var procUltimaOF = null;
 var procItens = [];
 var procOpcoes = { itens: [], anos: [] };
 var procLoaded = false;
@@ -8094,6 +8095,43 @@ function _procOcultoPorCheckboxes(r) {
   return _procRegistroOculto(r, !!(c1 && c1.checked), !!(c2 && c2.checked), !!(c3 && c3.checked));
 }
 
+// Helper PURO: finalizado = DATA DE FINALIZAÇÃO (COL_PA_DATAFINENT=49) preenchida.
+function _procEhFinalizado_(r) {
+  return !!String((r && r.dataFinEnt) || '').trim();
+}
+
+// Helper PURO: interpreta o Nº de OF gravado ("0526/2026", "526/2026" ou "0526").
+// anoFallback = anoProcesso do registro quando a OF não traz o sufixo.
+function _procParseOF_(valor, anoFallback) {
+  var m = String(valor == null ? '' : valor).trim().match(/^(\d{1,6})(?:\s*\/\s*(\d{4}))?$/);
+  if (!m) return null;
+  var num = parseInt(m[1], 10);
+  var ano = m[2] || String(anoFallback || '').replace(/\D/g, '').slice(-4);
+  return {
+    num: num,
+    ano: ano,
+    rotulo: String(num).padStart(4, '0') + (ano ? '/' + ano : '')
+  };
+}
+
+// Helper PURO: maior sequência numérica de OF entre as linhas, respeitando o
+// ano selecionado no filtro quando informado. Comparação NUMÉRICA (nunca
+// lexicográfica) e rótulo com zeros preservados. Sem OF no ano ⇒ null.
+function _procUltimaOF_(rows, anoSel) {
+  var melhor = null;
+  var anoAlvo = String(anoSel || '');
+  (rows || []).forEach(function (r) {
+    var p = _procParseOF_(r && r.numOF, r && r.anoProcesso);
+    if (!p) return;
+    if (anoAlvo && p.ano !== anoAlvo) return;
+    if (!melhor || Number(p.ano || 0) > Number(melhor.ano || 0) ||
+        (p.ano === melhor.ano && p.num > melhor.num)) {
+      melhor = p;
+    }
+  });
+  return melhor;
+}
+
 function _procAnoAtualPadrao(anosSel) {
   if (!anosSel) return;
   var anoAtual = String(new Date().getFullYear());
@@ -8168,7 +8206,6 @@ function aplicarFiltrosProcessos() {
   var forn = ((document.getElementById('fProcFornecedor') || {}).value || '').toLowerCase().trim();
   var ano = (document.getElementById('fProcAno') || {}).value || '';
   var emp = ((document.getElementById('fProcEmpenho') || {}).value || '').toLowerCase().trim();
-  var hoje = new Date();
   // Base (padrão Licitações): filtros de texto/ano/empenho + caixas de ocultos.
   // Os CARDS são calculados sobre esta base — por isso as caixas atualizam os
   // totais e as listas de forma coerente.
@@ -8183,13 +8220,11 @@ function aplicarFiltrosProcessos() {
     return true;
   });
   procBaseRows = base;
+  procUltimaOF = _procUltimaOF_(base, ano);
   procFiltered = base.filter(function (r) {
     var ret = String(r.dataRet || '').trim();
     var of = String(r.numOF || '').trim();
-    var sit = String(r.statusGeral || '').toUpperCase();
-    var tram = String(r.statusTram || '').toUpperCase();
-    var fin = String(r.statusFinal || '').toUpperCase();
-    var stFinal = sit === 'FINALIZADO' || tram === 'ARQUIVAR' || tram === 'ARQUIVADO' || fin === 'ARQUIVADO';
+    var stFinal = _procEhFinalizado_(r);
     if (procCardFiltro === 'enviados' && (ret || of || stFinal)) return false;
     if (procCardFiltro === 'retornados' && (!ret || of || stFinal)) return false;
     if (procCardFiltro === 'ofs' && !of) return false;
@@ -8199,8 +8234,8 @@ function aplicarFiltrosProcessos() {
       if (ret || auto > 3) return false;
     }
     if (procCardFiltro === 'ultima') {
-      var d = _procParseDataBR(r.dataTram || r.dataRet);
-      if (!d || (hoje - d) > 7 * 24 * 3600 * 1000) return false;
+      var pOf = _procParseOF_(r.numOF, r.anoProcesso);
+      if (!procUltimaOF || !pOf || pOf.num !== procUltimaOF.num || pOf.ano !== procUltimaOF.ano) return false;
     }
     return true;
   });
@@ -8222,10 +8257,7 @@ function renderProcessos() {
   baseCards.forEach(function (r) {
     var temRet = !!String(r.dataRet || '').trim();
     var temOF = !!String(r.numOF || '').trim();
-    var sit = String(r.statusGeral || '').toUpperCase();
-    var tram = String(r.statusTram || '').toUpperCase();
-    var finSt = String(r.statusFinal || '').toUpperCase();
-    var stFinal = sit === 'FINALIZADO' || tram === 'ARQUIVAR' || tram === 'ARQUIVADO' || finSt === 'ARQUIVADO';
+    var stFinal = _procEhFinalizado_(r);
     if (!temRet && !temOF && !stFinal) {
       ret++;
       var auto = Number(String(r.prioridade || '').replace(',', '.')) || 0;
@@ -8242,7 +8274,7 @@ function renderProcessos() {
   setCard('statProcOfs', ofs);
   setCard('statProcFinalizados', fin);
   setCard('statProcBaixa', baixa);
-  setCard('statProcUltima', baseCards.length);
+  setCard('statProcUltima', procUltimaOF ? procUltimaOF.rotulo : '—');
 
   var badge = document.getElementById('countProcBadge');
   if (badge) badge.textContent = 'Total: ' + procFiltered.length;
@@ -8345,7 +8377,11 @@ function _procSelect2Item(valorAtual) {
 }
 
 function _procCodUnicoDe(itemStr) {
-  var of = val('procNumOf').replace(/\D/g, '').slice(-4);
+  // OF sempre com 4 dígitos COM ZEROS (formato histórico do Código Único,
+  // ex.: OF 0042 + item 46 + 2026 = 0042462026) — nunca via número.
+  var mOf = val('procNumOf').match(/\d+/);
+  var ofDig = mOf ? mOf[0].slice(-4) : '';
+  var of = ofDig ? ofDig.padStart(4, '0') : '';
   var item = String(itemStr || '').replace(/\D/g, '').slice(-4);
   var ano = val('procAnoEmpenho') || val('procAnoProcesso');
   return (of && item && ano) ? (of + item + ano) : '';
@@ -8372,7 +8408,8 @@ function adicionarItemProc() {
     ataContrato: it.ata,
     validadeAta: it.validade,
     fornecedor: it.fornecedor,
-    codBR: it.codigoBR,
+    codBR: it.codigoBR || '',
+    autonomia: it.autonomia || '',
     item: it.item,
     descricao: it.descricao,
     qtd: val('procQtd') || it.qtd
@@ -8399,7 +8436,7 @@ function renderProcItens() {
   }
   var h = '<div class="rec-itens-table-wrap"><table class="rec-itens-table"><thead><tr>' +
     '<th>Item</th><th>Descrição</th><th>Cód. BR</th><th>Cód. Licitações</th><th>Ata/Contrato</th>' +
-    '<th>QTD</th><th>Cód. Único</th><th>Ações</th></tr></thead><tbody>';
+    '<th>Autonomia</th><th>QTD</th><th>Cód. Único</th><th>Ações</th></tr></thead><tbody>';
   procItens.forEach(function (it, idx) {
     var acao = (it.id && Number(it.id) === Number(procEditandoId))
       ? '<span title="Item já gravado: para excluir, use o botão Excluir na lista" style="font-size:.75rem;color:var(--muted)">item atual</span>'
@@ -8410,6 +8447,7 @@ function renderProcItens() {
       '<td>' + esc(it.codBR) + '</td>' +
       '<td>' + esc(it.codLic) + '</td>' +
       '<td>' + esc(it.ataContrato) + '</td>' +
+      '<td class="cell-num">' + esc(it.autonomia || it.prioridade || '') + '</td>' +
       '<td class="cell-num">' + esc(it.qtd) + '</td>' +
       '<td>' + esc(it.codUnico) + '</td>' +
       '<td>' + acao + '</td>' +
@@ -8442,8 +8480,9 @@ function aoEscolherItemProc() {
   setVal('procAtaContrato', it.ata);
   setVal('procValidadeAta', it.validade);
   setVal('procFornecedor', it.fornecedor);
-  setVal('procCodBR', it.codigoBR);
+  setVal('procCodBR', it.codigoBR || '');
   setVal('procCodLic', it.codigo);
+  setVal('procAutonomia', it.autonomia || '');
   setVal('procQtd', it.qtd);
 }
 function atualizarAnoProc() {
@@ -8459,7 +8498,9 @@ function atualizarAnoEmpenho() {
   atualizarCodUnico();
 }
 function atualizarCodUnico() {
-  var of = val('procNumOf').replace(/\D/g, '').slice(-4);
+  var mOfU = val('procNumOf').match(/\d+/);
+  var ofDig = mOfU ? mOfU[0].slice(-4) : '';
+  var of = ofDig ? ofDig.padStart(4, '0') : '';
   var idx = parseInt(val('procItem'), 10);
   var itSel = (procOpcoes.itens || [])[idx];
   var item = itSel ? String(itSel.item || '').replace(/\D/g, '').slice(-4) : '';
@@ -8498,6 +8539,7 @@ function editarProcesso(id) {
         return {
           id: x.id, codLic: x.codLic, codUnico: x.codUnico, ataContrato: x.ataContrato,
           validadeAta: x.validadeAta, fornecedor: x.fornecedor, codBR: x.codBR,
+          autonomia: x.prioridade || '',
           item: x.item, descricao: x.descricao, qtd: x.qtd
         };
       });
@@ -8537,6 +8579,7 @@ function confirmarProcessoFront() {
     var copia = {
       id: it.id || 0, codLic: it.codLic, codUnico: it.codUnico, ataContrato: it.ataContrato,
       validadeAta: it.validadeAta, fornecedor: it.fornecedor, codBR: it.codBR,
+      prioridade: it.autonomia || it.prioridade || '',
       item: it.item, descricao: it.descricao, qtd: it.qtd
     };
     if (!copia.id) copia.codUnico = _procCodUnicoDe(copia.item);

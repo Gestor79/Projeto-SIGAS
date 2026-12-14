@@ -59,6 +59,9 @@ const ABA_BDBR = 'BDBR';
 const ABA_BDBR_LIST = 'BDBRList';
 // Catálogo de descrições usado pela aba Licitações (sem ID; 4 colunas).
 const ABA_LISTA_ITEMS = 'LISTA ITEMS';
+// Aba CMM (consumo médio mensal) já existente na planilha — usada pela aba
+// Processos SOMENTE LEITURA para AUTONOMIA (COL_PA_PRIORIDADE) por Código BR.
+const ABA_CMM = 'CMM';
 
 // === ABAS DE HISTÓRIO DO AMBIENTE DE TESTES (Fase 2) ===
 // Criadas SOB DEMANDA pelo runner (testesIniciar / registros do navegador),
@@ -271,6 +274,13 @@ const COL_LI_CODIGO_BR = 0;
 const COL_LI_DESCRICAO = 1;
 const COL_LI_CLASSIFICACAO = 2;
 const COL_LI_PADRONIZACAO = 3;
+
+// === COLUNAS - CMM (índices 0-based, confirmados pelo proprietário em 14/12) ===
+// COL_CMM_CODBR = 1 (segunda coluna) e COL_CMM_AUTONOMIA = 26: são os MESmos
+// índices 0-based usados em todo o config (ex.: COL_LI_CODIGO_BR = 0), NÃO o
+// número da coluna do Sheets. Código BR é texto: preservar zeros à esquerda.
+const COL_CMM_CODBR = 1;
+const COL_CMM_AUTONOMIA = 26;
 
 // === SESSÃO (v2.1 — D1/D2/D4) ===
 const TIMEOUT_INATIVIDADE_MINUTOS = 20;      // D1 (para testar, mude aqui; o cliente lê este valor)

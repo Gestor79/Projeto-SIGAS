@@ -1,6 +1,11 @@
 //===TESTESRUNNER.GS - INICIO ===================================================================//
 /**
- * SIGAS — RUNNER FATIADO DO AMBIENTE DE TESTES (Fase 2) — v1.4 (10/12/2026)
+ * SIGAS — RUNNER FATIADO DO AMBIENTE DE TESTES (Fase 2) — v1.5 (14/12/2026)
+ *
+ * v1.5 — Processos (2º lote): `_testesFontesFrontend_` passa a expor também
+ *        `_procEhFinalizado_`, `_procParseOF_` e `_procUltimaOF_` de
+ *        moduloLicitados.html, para o caso NAV-12 avaliar o código REAL do
+ *        card Finalizados (col. 49) e do card Última OF. Sem mudança de contrato.
  *
  * v1.4 — Processos: `_testesFontesFrontend_` passa a expor também
  *        `_procRegistroOculto` de moduloLicitados.html, para o caso NAV-11
@@ -71,7 +76,7 @@
  *      durante a execução de um caso (o lock é do SCRIPT inteiro; segurá-lo
  *      por minutos bloquearia gravações de produção de outros usuários).
  */
-var TESTES_RUNNER_VERSAO = 'v1.4';
+var TESTES_RUNNER_VERSAO = 'v1.5';
 // Chave padrão do estado ativo (ver _testesChaveEstado_ para o parâmetro interno).
 var PROP_TESTES_ATIVO = 'SIGAS_TESTES_ATIVO';
 var TESTES_MODO_PADRAO = 'rapido';
@@ -301,7 +306,9 @@ function _testesFontesFrontend_() {
   // (o caso NAV-10 avalia o codigo REAL de moduloLicitados.html).
   // Processos: _procRegistroOculto entra no mesmo contrato
   // (o caso NAV-11 avalia o codigo REAL das caixas de ocultação).
-  var alvos = ['esc', 'escJs', 'parseNumero', 'formatarMoedaBR', 'verificarPendEntregue', 'formatarDataDisplay', 'sigasCarregarAvatarTopo', '_dataFiltroCliente', 'filtrarPorDataCliente', '_procRegistroOculto'];
+  // Processos 2º lote: _procEhFinalizado_/_procParseOF_/_procUltimaOF_
+  // (o caso NAV-12 avalia o codigo REAL dos cards Finalizados/Última OF).
+  var alvos = ['esc', 'escJs', 'parseNumero', 'formatarMoedaBR', 'verificarPendEntregue', 'formatarDataDisplay', 'sigasCarregarAvatarTopo', '_dataFiltroCliente', 'filtrarPorDataCliente', '_procRegistroOculto', '_procEhFinalizado_', '_procParseOF_', '_procUltimaOF_'];
   var out = {};
   alvos.forEach(function (n) { out[n] = _testesExtrairFuncaoHtml_('moduloLicitados', n); });
   return out;

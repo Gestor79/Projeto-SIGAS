@@ -263,6 +263,14 @@
   *        snapshot e remove as linhas novas, sem tocar STATUS OF (22)/23..58.
   *        Contrato de públicas segue 119; diagnóstico segue v4.25. Sem deploy.
   *
+  * v1.45 - 14/12/2026: ajustes finos 2 da aba Processos (local, sem deploy).
+  *        PROC-01 estendido: Código Único com OF de 4 dígitos com zeros
+  *        (frontend + servidor), AUTONOMIA da CMM (col. 26) pelo Código BR
+  *        (LISTA ITEMS col. 0 → CMM col. 1), card Finalizados pela DATA DE
+  *        FINALIZAÇÃO (col. 49), card Última OF numérico do ano filtrado e
+  *        binds dinâmicos dos filtros. Runtime dos helpers no NAV-12.
+  *        Catálogo segue 52 casos; contrato segue 119. Sem deploy.
+  *
   * FINALIDADE:
  *   Simular e testar ativamente as funções do sistema antes de publicar novas versões (/exec),
  *   evitando que erros sejam descobertos apenas durante o uso em produção.
@@ -408,7 +416,7 @@ function _imprimirRelatorioTestes(relatorio) {
 //      aumentar o nº de funções sem teste). A meta é 100% (hoje 100%).
 //   5. O relatório imprime tabela de casos + JSON copiável.
 
-var TESTES_VERSAO = 'v1.44';
+var TESTES_VERSAO = 'v1.45';
 
 // Trava de regressão de cobertura (medido em 28/10/2026): 0 — as 119 funções
 // públicas do contrato estão cobertas (inclui 'testes', 'licitacoes', 'anvisa' e
@@ -427,7 +435,7 @@ var TESTES_MAPA_ERROS = {
   E_LOG_LIMITE: { causa: 'C28: listarLogs/getLogOptions voltaram a ler a aba LOGS inteira (getDataRange) e a devolver volume ilimitado.', correcao: 'Manter _janelaLogs_ com getRange das últimas LOG_LIMITE_LINHAS linhas, filtro de LOG_RETENCAO_DIAS no payload e o guard exigirLeitura em ambas as funções públicas.', arquivo: 'mdusuarios.js (_janelaLogs_ / listarLogs / getLogOptions)' },
   E_PAGINACAO: { causa: 'C29: a tabela de Recebidos voltou a montar todos os registros no DOM, ou a paginação passou a chamar o servidor/alterar cards e badges.', correcao: 'Manter PAGINA_RECEBIDOS_TAM, o slice em renderTabela, os controles sem google.script.run e os cards/badge calculados sobre filteredRegistros (lista completa).', arquivo: 'moduloLicitados.html (renderTabela / paginação)' },
   E_PROC_ATA: { causa: 'L1: leitura de processos da ata quebrou o vínculo por CODLIC, os filtros STATUS GERAL != CANCELADO / TRAMITAÇÃO = TRAMITADO ou o payload de 6 campos.', correcao: 'Manter obterProcessosDaAta separada do listarLicitacoes, as 2 faixas esparsas (índices COL_PA_*), o guard exigirLeitura e os 6 campos do payload; nunca alterar prorrogarAta/saldos.', arquivo: 'mdlicitados.js (obterProcessosDaAta)' },
-  E_PROCESSOS: { causa: 'Aba Processos: ano padrão deixou de ser o ano atual dinâmico (inclusive no Limpar), caixas de ocultos misturaram tramitação/status final/status geral, STATUSFINAL (col. 58) sumiu da leitura, a edição carregou só a linha clicada em vez de todos os itens do mesmo nProcesso, ou a gravação parcial não foi revertida.', correcao: 'Manter _procRegistroOculto com os 3 critérios independentes (tramitação ARQUIVADO, COL_PA_STATUSFINAL ARQUIVADO, status geral CANCELADO), a leitura esparsa da col. 58, a edição agrupada por nProcesso, e salvarProcessoAquisicaoLote validando tudo antes de gravar, preservando STATUS OF/23..58 e usando rollback por snapshot em falha parcial (guard, lock e log).', arquivo: 'moduloLicitados.html / mdlicitados.js (BLOCO 9)' },
+  E_PROCESSOS: { causa: 'Aba Processos: ano padrão deixou de ser o ano atual dinâmico (inclusive no Limpar), caixas de ocultos misturaram tramitação/status final/status geral, STATUSFINAL (col. 58) sumiu da leitura, a edição carregou só a linha clicada em vez de todos os itens do mesmo nProcesso, a gravação parcial não foi revertida, o Código Único perdeu os zeros da OF, a AUTONOMIA não veio da CMM pelo Código BR, o card Finalizados ignorou a DATA DE FINALIZAÇÃO (col. 49) ou o card Última OF comparou OF como texto.', correcao: 'Manter _procRegistroOculto com os 3 critérios independentes (tramitação ARQUIVADO, COL_PA_STATUSFINAL ARQUIVADO, status geral CANCELADO), a leitura esparsa das cols. 49/58, a edição agrupada por nProcesso, o lote validando tudo antes de gravar (rollback por snapshot, preserva 22..58), OF de 4 dígitos com zeros no Código Único, AUTONOMIA da CMM col. 26 via LISTA ITEMS→Código BR e Última OF por comparação numérica do ano filtrado.', arquivo: 'moduloLicitados.html / mdlicitados.js (BLOCO 9)' },
   E_CONTROLE_PR: { causa: 'L2: leitura do controle de validade da ata divergiu (limite de 90 dias, status gravado, DIAS dinâmico/congelado ou fail-closed).', correcao: 'Manter listarControleProrrogacao lendo só BdProrrogAta, usando diasVencer recebido da tela, os literais de status e o congelamento de DIAS em Aceita/Rejeitada; nunca tocar em prorrogarAta.', arquivo: 'mdlicitados.js (listarControleProrrogacao / config.js BdProrrogAta)' },
   E_EXPANSAO_LIC: { causa: 'L3/L4: expansão da linha de Licitações quebrada ou escrita vazando para BDLICITAÇÕES/prorrogarAta.', correcao: 'Manter o acordeão em renderLicitacoes, os cards, os IDs no ui_contratos e o CRUD exclusivamente em BdProrrogAta (guard, lock, log e limpeza do registro de teste).', arquivo: 'moduloLicitados.html / mdlicitados.js (controle de prorrogação)' },
   E_DETALHES_LIC: { causa: 'L3 (pré-carga): o mapa de detalhes em lote não trouxe processos/controle ou voltou a fazer uma chamada por item.', correcao: 'Manter obterDetalhesLicacoes lendo BDPROCESSOS em 2 faixas e BdProrrogAta uma vez, com guard de leitura e payload por código.', arquivo: 'mdlicitados.js (obterDetalhesLicacoes)' },
@@ -1186,6 +1194,36 @@ function testarProcessosAbaAjustes(rel) {
     'PROC-01: agrupamento exige chave não vazia (não mistura registros sem Nº)', mod, rel);
   _assert(srcLote.indexOf('_gravarProcessoLoteComRollback(') !== -1 && srcLote.indexOf('revertidas') !== -1,
     'PROC-01: lote deve usar rollback por snapshot e avisar quando reverter', mod, rel);
+
+  // Ajustes 14/12 (2º lote): zeros do CÓDIGO ÚNICO, AUTONOMIA CMM, card
+  // Finalizados pela col. 49, card Última OF numérico e filtros dinâmicos.
+  _assert(typeof ABA_CMM !== 'undefined' && ABA_CMM === 'CMM' &&
+          typeof COL_CMM_CODBR !== 'undefined' && COL_CMM_CODBR === 1 &&
+          typeof COL_CMM_AUTONOMIA !== 'undefined' && COL_CMM_AUTONOMIA === 26,
+    'PROC-01: constantes CMM devem ser ABA_CMM=CMM, CODBR=1 e AUTONOMIA=26 (0-based)', mod, rel);
+  var srcMapa = '', srcCodSrv = '';
+  try { srcMapa = Function.prototype.toString.call(_procMapasAutonomia_); } catch (e6) { }
+  try { srcCodSrv = Function.prototype.toString.call(_procCodUnicoServidor_); } catch (e7) { }
+  _assert(srcMapa.indexOf('COL_LI_CODIGO_BR') !== -1 && srcMapa.indexOf('COL_CMM_CODBR') !== -1 &&
+          srcMapa.indexOf('COL_CMM_AUTONOMIA') !== -1,
+    'PROC-01: autonomia deve cruzar LISTA ITEMS (BR col. 0) → CMM (BR col. 1 → autonomia col. 26)', mod, rel);
+  _assert(srcCodSrv.indexOf("'0000' + of") !== -1,
+    'PROC-01: Código Único do servidor deve preencher a OF com zeros à esquerda', mod, rel);
+  _assert(srcHtml.indexOf("padStart(4, '0')") !== -1,
+    'PROC-01: Código Único do frontend deve preencher a OF com zeros à esquerda', mod, rel);
+  _assert(srcHtml.indexOf("setVal('procAutonomia', it.autonomia") !== -1,
+    'PROC-01: ao escolher o item, AUTONOMIA deve vir da opção (CMM)', mod, rel);
+  _assert(srcLista.indexOf('COL_PA_DATAFINENT') !== -1 && srcLista.indexOf('dataFinEnt') !== -1,
+    'PROC-01: leitura deve incluir DATA DE FINALIZAÇÃO (col. 49) em faixa esparsa', mod, rel);
+  _assert(srcHtml.indexOf('function _procEhFinalizado_(') !== -1 &&
+          srcHtml.indexOf("statProcFinalizados") !== -1,
+    'PROC-01: card Finalizados deve derivar da DATA DE FINALIZAÇÃO preenchida', mod, rel);
+  _assert(srcHtml.indexOf('function _procUltimaOF_(') !== -1 &&
+          srcHtml.indexOf('procUltimaOF ? procUltimaOF.rotulo') !== -1,
+    'PROC-01: card Última OF deve exibir o rótulo da maior sequência do ano filtrado', mod, rel);
+  _assert(srcHtml.indexOf("'fProcNumero', 'fProcDescricao', 'fProcFornecedor', 'fProcEmpenho'") !== -1 &&
+          srcHtml.indexOf("'procExibirArqTram', 'procExibirArqFinal', 'procExibirCancelados'") !== -1,
+    'PROC-01: filtros de texto e caixas devem ser dinâmicos (input/change com debounce)', mod, rel);
 
   var ctx = _editorDoProprietario();
   if (ctx && ctx.ok) {

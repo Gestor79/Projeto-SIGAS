@@ -1,5 +1,34 @@
 # CHECKPOINT CONTINUIDADE - 02/12/2026
 
+## ✅ ATUALIZAÇÃO 14/12/2026 (2º lote) — Processos: zeros, AUTONOMIA/CMM, col. 49 e Última OF (local, SEM deploy)
+
+Continuação do HEAD `5b1da62` (Limpar/agrupamento/rollback por snapshot conferidos
+e mantidos). **Nenhum `clasp push`/version/deploy; produção segue @616.**
+
+- **⚠️ Colisões `nProcesso` × CCUSTO: NÃO verificadas na base real.** Sem acesso
+  de leitura à planilha neste ambiente (clasp = só código; busca local em
+  `documentacao/` não retornou Nºs de processo). Pendência explícita: no editor,
+  agrupar `COL_PA_NPROCESSO`(4) × `COL_PA_CCUSTO`(3) de `BDPROCESSOS DE AQUISIÇÃO`
+  e logar Nºs com >1 CCUSTO + contagem (sem dados sensíveis no registro).
+- **Código Único:** OF com 4 dígitos e zeros à esquerda (sequência = 1º grupo
+  numérico; `0526/2026` → `0526`) no frontend e no servidor (`_procCodUnicoServidor_`
+  para itens novos; edição preserva o gravado).
+- **AUTONOMIA (`COL_PA_PRIORIDADE`):** CMM col. 26 pelo Código BR (LISTA ITEMS
+  col. 0 → CMM col. 1; índices 0-based em `config.js`: `ABA_CMM`, `COL_CMM_CODBR=1`,
+  `COL_CMM_AUTONOMIA=26`). Vale em opções, escolha no workspace, edição (busca) e
+  gravação individual/lote por item. Sem correspondência: mantém prioridade
+  enviada (item → cabeçalho), nada inventado.
+- **Cards:** Finalizados só com `COL_PA_DATAFINENT`(49) preenchida (leitura
+  esparsa; escrita 23..58 intocada). Última OF = maior sequência numérica do ano
+  filtrado sobre a base filtrada (rótulo `0526/2026`; sem OF no ano = `—`; clique
+  filtra essa OF). Filtros conferidos e já dinâmicos (debounce/`change`).
+- **Cobertura:** suíte **v1.45/52** (PROC-01 estendido, 33 `_assert` no fonte),
+  **NAV-12**, runner/navegador **v1.5**; diagnóstico segue **v4.25/119**.
+- **Validação local:** harness `proc-harness2.js` (código real, planilhas falsas)
+  **30/30 OK**; `node --check` + 20/20 blocos `<script>` OK. **Não executados:**
+  suíte no editor, diagnóstico, NAV-12 no navegador, smoke, deploy.
+  Detalhes: `sigasMemory.md` § 14/12 (2º lote).
+
 ## ✅ ATUALIZAÇÃO 14/12/2026 — Retomada da aba Processos (local, SEM deploy)
 
 Retomada a partir do commit local `7c8c450`, com `Agents.js` como fonte de

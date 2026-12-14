@@ -3675,6 +3675,97 @@ function _procStatusFinalPorLinha_(sh, ultima, larguraTotal) {
 }
 
 /**
+ * Leitura esparsa de UMA coluna qualquer (valores crus, linhas 2..ultima).
+ * Usada para DATA DE FINALIZAÇÃO (col. 49) sem alargar a leitura principal
+ * 0..22 nem a largura de escrita (23) — colunas 23..58 nunca são reescritas.
+ */
+function _procLeColuna_(sh, ultima, colIdx) {
+  var out = [];
+  try {
+    if (ultima >= 2 && sh.getMaxColumns() > colIdx) {
+      var d = sh.getRange(2, colIdx + 1, ultima - 1, 1).getValues();
+      for (var i = 0; i < d.length; i++) out.push(d[i][0]);
+    }
+  } catch (e) { out = []; }
+  return out;
+}
+
+/**
+ * CÓDIGO ÚNICO do servidor (itens NOVOS): OF com 4 dígitos COM ZEROS à
+ * esquerda + item (dígitos) + ano — mesmo formato histórico das linhas
+ * (`0042462024` = OF 0042 + item 46 + 2024; ver regra do `_codKey`).
+ * Nunca converter para número (removeria os zeros). '' se faltar parte.
+ */
+function _procCodUnicoServidor_(numOF, itemStr, ano) {
+  // Sequência = PRIMEIRO grupo numérico (a OF gravada pode ser "0526/2026" —
+  // concatenar todos os dígitos misturaria o ano na sequência).
+  var mOf = _str(numOF).match(/\d+/);
+  var of = mOf ? mOf[0].slice(-4) : '';
+  if (of) of = ('0000' + of).slice(-4);
+  var item = _str(itemStr).replace(/\D/g, '').slice(-4);
+  var anoDig = _str(ano).replace(/\D/g, '').slice(-4);
+  return (of && item && anoDig) ? (of + item + anoDig) : '';
+}
+
+/**
+ * Mapas de AUTONOMIA (14/12/2026): descrição (LISTA ITEMS) → Código BR
+ * (LISTA ITEMS col. 0) → AUTONOMIA (CMM col. 26, chave Código BR na col. 1).
+ * Índices 0-based (`COL_LI_*`/`COL_CMM_*`). Código BR é texto (zeros
+ * preservados — comparação só com trim/caixa/acento via `_normLic`).
+ * Sem correspondência nos mapas ⇒ valor NÃO inventado (mapas vazios/parciais).
+ */
+function _procMapasAutonomia_() {
+  var porDescricao = {}, porBR = {};
+  try {
+    var ss = _ssSigas();
+    var shLista = ss.getSheetByName(ABA_LISTA_ITEMS);
+    if (shLista) {
+      var dl = shLista.getDataRange().getValues();
+      for (var i = 1; i < dl.length; i++) {
+        var br = _str(dl[i][COL_LI_CODIGO_BR]).trim();
+        var desc = _normLic(dl[i][COL_LI_DESCRICAO]);
+        if (br && desc && !porDescricao[desc]) porDescricao[desc] = br;
+      }
+    }
+  } catch (e) { }
+  try {
+    var shCmm = _ssSigas().getSheetByName(ABA_CMM);
+    if (shCmm) {
+      var ultima = shCmm.getLastRow();
+      if (ultima >= 2 && shCmm.getMaxColumns() > COL_CMM_AUTONOMIA) {
+        var codigos = shCmm.getRange(2, COL_CMM_CODBR + 1, ultima - 1, 1).getValues();
+        var autos = shCmm.getRange(2, COL_CMM_AUTONOMIA + 1, ultima - 1, 1).getValues();
+        for (var j = 0; j < codigos.length; j++) {
+          var brC = _str(codigos[j][0]).trim();
+          var autoC = _str(autos[j] && autos[j][0]).trim();
+          if (brC && autoC && !porBR[_normLic(brC)]) porBR[_normLic(brC)] = autoC;
+        }
+      }
+    }
+  } catch (e) { }
+  return { porDescricao: porDescricao, porBR: porBR };
+}
+
+/**
+ * Resolve {autonomia, codBR} de um item: tenta o Código BR informado na CMM;
+ * se não casar, resolve o BR pela descrição na LISTA ITEMS e tenta de novo.
+ * Sem correspondência ⇒ autonomia '' (quem chama preserva codBR/prioridade
+ * enviados — nunca grava valor inventado).
+ */
+function _procAutonomiaDoItem_(mapas, codBR, descricao) {
+  var br = _str(codBR).trim();
+  var auto = br ? (mapas.porBR[_normLic(br)] || '') : '';
+  if (!auto) {
+    var brLista = mapas.porDescricao[_normLic(descricao)] || '';
+    if (brLista) {
+      auto = mapas.porBR[_normLic(brLista)] || '';
+      if (auto) br = brLista;
+    }
+  }
+  return { autonomia: auto, codBR: br };
+}
+
+/**
  * Lista todos os processos de aquisição para a aba Processos.
  * Leitura fail-closed: sem sessão válida devolve [].
  */
@@ -3696,6 +3787,9 @@ function listarProcessosAquisicao(token) {
     }
     var statusFinalPorLinha = (off === 0)
       ? _procStatusFinalPorLinha_(sh, ultima, sh.getMaxColumns())
+      : null;
+    var dataFinPorLinha = (off === 0)
+      ? _procLeColuna_(sh, ultima, COL_PA_DATAFINENT)
       : null;
     var out = [];
     for (var i = 0; i < d.length; i++) {
@@ -3730,7 +3824,10 @@ function listarProcessosAquisicao(token) {
         statusOF: _str(r[COL_PA_STATUSOF - off]).trim(),
         statusFinal: off === 1
           ? _str(r[COL_PA_STATUSFINAL - off]).trim()
-          : _str(statusFinalPorLinha[i] || '').trim()
+          : _str(statusFinalPorLinha[i] || '').trim(),
+        dataFinEnt: off === 1
+          ? _fmtDataBR(r[COL_PA_DATAFINENT - off])
+          : _fmtDataBR(dataFinPorLinha[i])
       });
     }
     return out;
@@ -3748,6 +3845,11 @@ function obterOpcoesProcessos(token) {
   try {
     if (!exigirLeitura(token).ok) return { sucesso: false, mensagem: MSG_LEITURA_NEGADA, itens: [], anos: [] };
     var itens = [];
+    // AUTONOMIA por item: descrição da ATA → Código BR na LISTA ITEMS (col. 0)
+    // → CMM (Código BR col. 1 → autonomia col. 26). Sem correspondência:
+    // codigoBR/autonomia vazios (nada inventado — NÃO usar o CODIGO da ata
+    // como se fosse Código BR).
+    var mapasAuto = _procMapasAutonomia_();
     var shLic = _ssSigas().getSheetByName(ABA_BDLICITACOES);
     if (shLic) {
       var dl = shLic.getDataRange().getValues();
@@ -3755,11 +3857,14 @@ function obterOpcoesProcessos(token) {
       for (var i = 1; i < dl.length; i++) {
         var codigo = _str(dl[i][COL_LIC_CODIGO]).trim();
         if (!codigo) continue;
+        var descLic = _str(dl[i][COL_LIC_DESCRICAO]).trim();
+        var resolvido = _procAutonomiaDoItem_(mapasAuto, '', descLic);
         itens.push({
           codigo: codigo,
-          codigoBR: _str(dl[i][COL_LIC_CODIGO]).trim(),
+          codigoBR: resolvido.codBR,
+          autonomia: resolvido.autonomia,
           item: _str(dl[i][COL_LIC_LOTEITEM]).trim(),
-          descricao: _str(dl[i][COL_LIC_DESCRICAO]).trim(),
+          descricao: descLic,
           ata: _str(dl[i][COL_LIC_ATA]).trim(),
           validade: _fmtDataBR(dl[i][COL_LIC_VALIDADE]),
           fornecedor: _str(dl[i][COL_LIC_FORNECEDOR]).trim(),
@@ -3818,6 +3923,18 @@ function buscarProcessoAquisicaoPorId(id, token) {
         if (_str(lista[j].nProcesso).trim().toUpperCase() === chave) itens.push(lista[j]);
       }
     }
+    // AUTONOMIA da CMM na edição: se houver correspondência pelo Código BR
+    // (ou pela descrição na LISTA), o valor da CMM prevalece no retorno —
+    // a gravação em lote reaplica a mesma regra no servidor.
+    try {
+      var mapasEd = _procMapasAutonomia_();
+      itens.forEach(function (x) {
+        if (!x) return;
+        var resolvidoEd = _procAutonomiaDoItem_(mapasEd, x.codBR, x.descricao);
+        if (resolvidoEd.autonomia) x.prioridade = resolvidoEd.autonomia;
+        if (resolvidoEd.codBR) x.codBR = resolvidoEd.codBR;
+      });
+    } catch (eAuto) { }
     return { sucesso: true, dados: alvo, itens: itens, nProcesso: chave, totalItens: itens.length };
   } catch (e) {
     return { sucesso: false, mensagem: e.message, dados: null, itens: [] };
@@ -3848,23 +3965,32 @@ function _salvarProcessoAquisicaoSemLock(dados, token) {
     }
     if (!ehNovo && linha === -1) return { sucesso: false, mensagem: 'Processo não encontrado para edição.' };
     var novoId = ehNovo ? _gerarProximoId(sh, COL_PA_ID) : id;
+    // AUTONOMIA da CMM pelo Código BR (sem correspondência: mantém a enviada).
+    // Item NOVO: Código Único recalculado no servidor com OF de 4 dígitos
+    // com zeros (edicao preserva o código gravado — vínculo OF/Recebimento).
+    var resolvidoAuto = _procAutonomiaDoItem_(_procMapasAutonomia_(), dados && dados.codBR, dados && dados.descricao);
+    var codUnicoFinal = _str(dados.codUnico);
+    if (ehNovo) {
+      var codSrv1 = _procCodUnicoServidor_(dados.numOF, dados.item, dados.anoEmpenho || dados.anoProcesso);
+      if (codSrv1) codUnicoFinal = codSrv1;
+    }
     var largura = _procLargura_();
     var linhaDados = new Array(largura);
     for (var c = 0; c < largura; c++) linhaDados[c] = '';
     linhaDados[COL_PA_ID] = novoId;
     linhaDados[COL_PA_CODLIC] = _str(dados.codLic);
-    linhaDados[COL_PA_CODUNICO] = _str(dados.codUnico);
+    linhaDados[COL_PA_CODUNICO] = codUnicoFinal;
     linhaDados[COL_PA_CCUSTO] = _str(dados.ccusto);
     linhaDados[COL_PA_NPROCESSO] = _str(dados.nProcesso);
     linhaDados[COL_PA_ATACONTRATO] = _str(dados.ataContrato);
     linhaDados[COL_PA_VALIDADEATA] = _str(dados.validadeAta);
     linhaDados[COL_PA_FORNECEDOR] = _str(dados.fornecedor);
-    linhaDados[COL_PA_CODBR] = _str(dados.codBR);
+    linhaDados[COL_PA_CODBR] = _str(resolvidoAuto.codBR || dados.codBR);
     linhaDados[COL_PA_ITEM] = _str(dados.item);
     linhaDados[COL_PA_DESCRICAO] = _str(dados.descricao);
     linhaDados[COL_PA_QTD] = _numBR(dados.qtd);
     linhaDados[COL_PA_STATUSGERAL] = _str(dados.statusGeral);
-    linhaDados[COL_PA_PRIORIDADE] = _str(dados.prioridade);
+    linhaDados[COL_PA_PRIORIDADE] = resolvidoAuto.autonomia || _str(dados.prioridade);
     linhaDados[COL_PA_STATUSTRAM] = _str(dados.statusTram);
     linhaDados[COL_PA_DATATRAM] = _str(dados.dataTram);
     linhaDados[COL_PA_DATARET] = _str(dados.dataRet);
@@ -3949,6 +4075,9 @@ function _salvarProcessoAquisicaoLoteSemLock(dados, itens, token) {
 
     var largura = _procLargura_();
     var proximo = _proximoIdDeValores(d, COL_PA_ID);
+    // AUTONOMIA por item (não mais cabeçalho único): mapas lidos 1 vez;
+    // precedência = CMM → prioridade do item → prioridade do cabeçalho.
+    var mapasAutoLote = _procMapasAutonomia_();
     var novos = [], edicoes = [], ids = [];
     for (var k = 0; k < itens.length; k++) {
       var it = itens[k] || {};
@@ -3958,20 +4087,26 @@ function _salvarProcessoAquisicaoLoteSemLock(dados, itens, token) {
       ids.push(idFinal);
       var linhaDados = new Array(largura);
       for (var c = 0; c < largura; c++) linhaDados[c] = '';
+      var resolvidoIt = _procAutonomiaDoItem_(mapasAutoLote, it.codBR, it.descricao);
+      var codUnicoIt = _str(it.codUnico);
+      if (ehNovo) {
+        var codSrvIt = _procCodUnicoServidor_(dados.numOF, it.item, dados.anoEmpenho || dados.anoProcesso);
+        if (codSrvIt) codUnicoIt = codSrvIt;
+      }
       linhaDados[COL_PA_ID] = idFinal;
       linhaDados[COL_PA_CODLIC] = _str(it.codLic);
-      linhaDados[COL_PA_CODUNICO] = _str(it.codUnico);
+      linhaDados[COL_PA_CODUNICO] = codUnicoIt;
       linhaDados[COL_PA_CCUSTO] = _str(dados.ccusto);
       linhaDados[COL_PA_NPROCESSO] = _str(dados.nProcesso);
       linhaDados[COL_PA_ATACONTRATO] = _str(it.ataContrato);
       linhaDados[COL_PA_VALIDADEATA] = _str(it.validadeAta);
       linhaDados[COL_PA_FORNECEDOR] = _str(it.fornecedor);
-      linhaDados[COL_PA_CODBR] = _str(it.codBR);
+      linhaDados[COL_PA_CODBR] = _str(resolvidoIt.codBR || it.codBR);
       linhaDados[COL_PA_ITEM] = _str(it.item);
       linhaDados[COL_PA_DESCRICAO] = _str(it.descricao);
       linhaDados[COL_PA_QTD] = _numBR(it.qtd);
       linhaDados[COL_PA_STATUSGERAL] = _str(dados.statusGeral);
-      linhaDados[COL_PA_PRIORIDADE] = _str(dados.prioridade);
+      linhaDados[COL_PA_PRIORIDADE] = resolvidoIt.autonomia || _str(it.prioridade) || _str(dados.prioridade);
       linhaDados[COL_PA_STATUSTRAM] = _str(dados.statusTram);
       linhaDados[COL_PA_DATATRAM] = _str(dados.dataTram);
       linhaDados[COL_PA_DATARET] = _str(dados.dataRet);

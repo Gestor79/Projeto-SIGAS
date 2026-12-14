@@ -110,9 +110,18 @@ powershell -ExecutionPolicy Bypass -File gerar-espelho-memoria.ps1
 > NAV-11. Validação local: harness 18/18, PROC-01 27/27, PROC-02 8/8. Produção
 > continua @616 até autorização explícita de push/deploy. Ver `sigasMemory.md` § 14/12.
 
+> **Ajustes 14/12 (2º lote, local — SEM deploy):** Código Único com OF de 4 dígitos
+> com zeros (frontend + servidor); AUTONOMIA (`COL_PA_PRIORIDADE`) vinda da CMM
+> (col. 26) pelo Código BR (LISTA ITEMS col. 0 → CMM col. 1; sem correspondência
+> mantém o enviado); card Finalizados só com DATA DE FINALIZAÇÃO (col. 49);
+> card Última OF com a maior sequência numérica do ano filtrado. Filtros já eram
+> dinâmicos (conferido). Suíte v1.45 (PROC-01 estendido), NAV-12, runner/nav v1.5.
+> ⚠️ Colisões de `nProcesso` entre CCUSTOs na base real seguem **não verificadas**
+> (sem acesso de leitura à planilha neste ambiente). Produção continua @616.
+
 > **Retomada anterior (10/12):** as três pendências acima foram tratadas em 14/12;
 > o estado atual é o parágrafo "Retomada 14/12". Nenhum push/deploy foi feito.
->> **Estado anterior (09/12):** produção em **@603** — lupa de Consulta Anvisa ao lado do
+> **Estado anterior (09/12):** produção em **@603** — lupa de Consulta Anvisa ao lado do
 > campo Anvisa no Recebimento (commit `862eb17`): 1 resultado gera PDF direto, >1 abre
 > lista, 0 avisa; botão antigo do modal permanece. PDF validado em navegador real,
 > smoke 8/8 PASSOU. @602 = ajuste manual do botão "Consultar" (CSS `.btn-filter`);

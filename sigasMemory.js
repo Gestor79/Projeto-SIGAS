@@ -14,6 +14,59 @@
 //
 // # SIGAS — Memória de Correções
 //
+// ## ✅ 14/12 (2º lote) — Processos: zeros, AUTONOMIA/CMM, Finalizados (col. 49) e Última OF (LOCAL, sem deploy)
+//
+// Continuação do HEAD `5b1da62` (Limpar/agrupamento por `nProcesso`/rollback por
+// snapshot **não** foram reimplementados). **Nenhum `clasp push`/version/deploy.**
+// Itens 2 e 6 do pedido são **uma regra só**: `COL_PA_PRIORIDADE` = AUTONOMIA da CMM.
+//
+// - **⚠️ Pendência de verificação (colisões):** se o mesmo `nProcesso` aparece em
+//   CCUSTOs diferentes na base real **não foi verificado** — neste ambiente não há
+//   acesso de leitura à planilha (clasp sincroniza só código; sem credencial
+//   Sheets/API). Método usado: busca local em `documentacao/` por Nºs de processo
+//   (nenhum encontrado) — evidência insuficiente para a base inteira. Para
+//   confirmar no editor (somente leitura, colar e rodar): abrir
+//   `BDPROCESSOS DE AQUISIÇÃO`, agrupar as colunas `COL_PA_NPROCESSO` (4) ×
+//   `COL_PA_CCUSTO` (3) e logar os Nºs com >1 CCUSTO e a contagem. Até lá, o
+//   agrupamento segue só por `nProcesso` (decisão de 14/12).
+// - **Código Único com zeros:** OF sempre com **4 dígitos** (`0042`), sequência =
+//   primeiro grupo numérico da OF gravada (`0526/2026` → `0526`; formato histórico
+//   `0042462026` = OF+item+ano; regra do `_codKey`). Frontend (`_procCodUnicoDe`,
+//   `atualizarCodUnico`) e servidor (`_procCodUnicoServidor_`, itens novos no lote
+//   e no salvar individual) — nunca via `Number`. Edição preserva o código gravado.
+// - **AUTONOMIA/CMM:** constantes novas `ABA_CMM='CMM'`, `COL_CMM_CODBR=1`,
+//   `COL_CMM_AUTONOMIA=26` (0-based, como `COL_LI_CODIGO_BR=0`). Cruzamento:
+//   descrição do item → BR na LISTA ITEMS (col. 0) → CMM (BR col. 1 → autonomia
+//   col. 26), com helpers `_procMapasAutonomia_`/`_procAutonomiaDoItem_` no
+//   servidor. Aplicado em `obterOpcoesProcessos` (opção traz `codigoBR` real +
+//   `autonomia` — o CODIGO da ata não é mais vendido como BR), `aoEscolherItemProc`
+//   (preenche `procAutonomia`), snapshot por item (`autonomia` na tabela) e
+//   gravação (precedência CMM → prioridade do item → cabeçalho; sem
+//   correspondência mantém o enviado, nada inventado). `buscarProcessoAquisicaoPorId`
+//   devolve a autonomia da CMM na edição quando há correspondência.
+// - **Card PROCESSOS FINALIZADOS:** só `COL_PA_DATAFINENT` (49) preenchida
+//   (`_procEhFinalizado_`; leitura esparsa da col. 49, escrita intocada). Saiu a
+//   definição antiga por status geral/tramitação/status final (as caixas de
+//   ocultos seguem independentes).
+// - **Card ÚLTIMA OF:** maior **sequência numérica** da OF no ano filtrado
+//   (`fProcAno`; sufixo da OF ou `anoProcesso` como fallback), comparação
+//   numérica com rótulo formatado (`0526/2026`); sem OF no ano ⇒ `—`. Clique
+//   filtra as linhas dessa OF. Helpers puros `_procParseOF_`/`_procUltimaOF_`.
+// - **Filtros dinâmicos:** já eram (texto/empenho: `input` + debounce 300ms;
+//   CCUSTO/ano/caixas: `change`) — conferido no `initProcessos`, nada a corrigir;
+//   travado no PROC-01. Limpar segue restaurando o ano atual (14/12).
+// - **Cobertura:** suíte **v1.44 → v1.45** (52 casos, sem caso novo), `PROC-01`
+//   estendido (33 `_assert` no fonte); runner/navegador **v1.5** com **NAV-12**;
+//   diagnóstico segue **v4.25/119** (nenhuma função pública nova).
+// - **Validação local (sem Apps Script/Chrome):** harness `proc-harness2.js` com
+//   código real e planilhas falsas (LISTA/CMM/BDPROCESSOS): **30/30 OK** —
+//   zeros (incl. OF `0526/2026`), mapas CMM (direto, via LISTA, sem
+//   correspondência), `listar` com col. 49, lote novo (3 itens: BR direto,
+//   BR corrigido via LISTA, fallback), edição preservando 22..58/col. 49 e
+//   helpers NAV-12 (+ regressão NAV-11). `node --check` e 20/20 blocos
+//   `<script>` OK no fecho. **Não** executados: suíte no editor, diagnóstico,
+//   NAV-12 no navegador, smoke e deploy (produção segue **@616**).
+//
 // ## ✅ 14/12 — Retomada da aba Processos: 3 pendências corrigidas (LOCAL, sem deploy)
 //
 // Ponto de retomada de 10/12 (commit local `7c8c450`; produção **@616**) encerrado

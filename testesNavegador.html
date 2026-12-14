@@ -1,5 +1,10 @@
-<!-- ===TESTESNAVEGADOR.HTML | v1.4 - PARTIAL de telaTestes.html (casos puros do frontend) - INICIO === -->
+<!-- ===TESTESNAVEGADOR.HTML | v1.5 - PARTIAL de telaTestes.html (casos puros do frontend) - INICIO === -->
 <!--
+  v1.5 (14/12/2026) - Processos 2º lote: entra o caso NAV-12 (cards).
+    Ele avalia o codigo REAL de _procEhFinalizado_/_procParseOF_/_procUltimaOF_
+    (fontes extraidas por _testesFontesFrontend_ -> window.__TT_FONTES):
+    finalizado só com DATA DE FINALIZAÇÃO preenchida e Última OF por
+    comparação numérica do ano filtrado, com zeros e sufixo preservados.
   v1.4 (10/12/2026) - Processos: entra o caso NAV-11 (caixas de ocultação).
     Ele avalia o codigo REAL de _procRegistroOculto (fonte extraida do
     servidor por _testesFontesFrontend_ -> window.__TT_FONTES): cada caixa
@@ -102,10 +107,10 @@ function tnIgual(r, obtido, esperado, msg) {
 }
 
 /* ############################################################################
-   BLOCO 3 — CASOS DO NAVEGADOR (NAV-01..NAV-11)
+   BLOCO 3 — CASOS DO NAVEGADOR (NAV-01..NAV-12)
    ############################################################################ */
 var TESTES_NAVEGADOR = {
-  versao: 'v1.4',
+  versao: 'v1.5',
   casos: [
     {
       id: 'NAV-01', modulo: 'NAVEGADOR', nome: 'escape HTML (esc)', severidade: 'media',
@@ -457,6 +462,48 @@ var TESTES_NAVEGADOR = {
         tnIgual(r, oc({ statusTram: 'ARQUIVAR' }, false, false, false), false, 'ARQUIVAR (legado) não conta como ARQUIVADO na tramitação');
         tnIgual(r, oc({ statusTram: ' arquivado ' }, false, false, false), true, 'comparação ignora caixa e espaços');
         tnIgual(r, oc(null, false, false, false), false, 'registro nulo não fica oculto');
+      }
+    },
+    {
+      id: 'NAV-12', modulo: 'NAVEGADOR', nome: 'cards da aba Processos: Finalizados pela data (col. 49) e Última OF numérica do ano', severidade: 'alta',
+      cobre: ['_procEhFinalizado_', '_procParseOF_', '_procUltimaOF_'],
+      codigoErro: 'E_PROCESSOS',
+      correcao: 'Manter _procEhFinalizado_ baseado só na DATA DE FINALIZAÇÃO preenchida e _procUltimaOF_ comparando a sequência da OF numericamente no ano filtrado, exibindo o rótulo com zeros e sufixo (ex.: 0526/2026).',
+      executar: function (r) {
+        var fontes = (typeof window !== 'undefined' && window.__TT_FONTES) ? window.__TT_FONTES : null;
+        if ((!fontes || typeof fontes !== 'object') && typeof estadoTela !== 'undefined' && estadoTela && estadoTela.fontesFrontend) {
+          fontes = estadoTela.fontesFrontend;
+        }
+        if (!fontes || !fontes._procEhFinalizado_ || !fontes._procParseOF_ || !fontes._procUltimaOF_) {
+          tnOk(r, false, 'fontes dos helpers de cards ausentes — abra a tela pelo boot (testarAmbiente) antes de rodar');
+          return;
+        }
+        var api;
+        try {
+          api = new Function(fontes._procEhFinalizado_ + '\n' + fontes._procParseOF_ + '\n' + fontes._procUltimaOF_ +
+            '\nreturn { _procEhFinalizado_: _procEhFinalizado_, _procParseOF_: _procParseOF_, _procUltimaOF_: _procUltimaOF_ };')();
+        } catch (e) {
+          tnOk(r, false, 'não foi possível avaliar as fontes reais dos cards: ' + e.message);
+          return;
+        }
+        tnIgual(r, api._procEhFinalizado_({ dataFinEnt: '10/12/2026' }), true, 'com DATA DE FINALIZAÇÃO é finalizado');
+        tnIgual(r, api._procEhFinalizado_({ dataFinEnt: '' }), false, 'sem DATA DE FINALIZAÇÃO não é finalizado');
+        tnIgual(r, api._procEhFinalizado_({ dataFinEnt: '  ' }), false, 'data só com espaços não conta');
+        tnIgual(r, api._procEhFinalizado_(null), false, 'registro nulo não é finalizado');
+        var rotulo = function (p) { return p ? p.rotulo : 'null'; };
+        tnIgual(r, rotulo(api._procParseOF_('526/2026')), '0526/2026', 'sequência curta ganha zeros e mantém o ano');
+        tnIgual(r, rotulo(api._procParseOF_('0526/2026')), '0526/2026', 'sequência já formatada é preservada');
+        tnIgual(r, rotulo(api._procParseOF_('42', '2026')), '0042/2026', 'sem sufixo usa o ano de referência do registro');
+        tnIgual(r, api._procParseOF_('abc', '2026'), null, 'OF não numérica não é interpretada');
+        var linhas = [
+          { numOF: '0999/2026', anoProcesso: '2026' },
+          { numOF: '1000/2026', anoProcesso: '2026' },
+          { numOF: '2000/2025', anoProcesso: '2025' },
+          { numOF: '', anoProcesso: '2026' }
+        ];
+        tnIgual(r, rotulo(api._procUltimaOF_(linhas, '2026')), '1000/2026', 'ano filtrado: 1000 vence 0999 por comparação numérica');
+        tnIgual(r, rotulo(api._procUltimaOF_(linhas, '')), '1000/2026', 'sem ano filtrado vale a maior sequência/ano');
+        tnIgual(r, api._procUltimaOF_([{ numOF: '0001/2024', anoProcesso: '2024' }], '2026'), null, 'sem OF no ano filtrado devolve null (card vazio)');
       }
     }
   ]

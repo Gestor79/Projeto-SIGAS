@@ -31,7 +31,19 @@ clasp e os scripts oficiais (`verificar-escopo-clasp.ps1`,
 > 51 no HEAD), diag. v4.25/119, NAV-11. Validação local:
 > harness 18/18, PROC-01 27/27, PROC-02 8/8. **Produção segue @616** — nenhum
 > push/deploy sem autorização. Ver `sigasMemory.md` § 14/12 e checkpoint.
->> **Estado anterior (09/12):** produção em **@603** — lupa de Consulta Anvisa ao lado do
+>
+> **Ajustes 14/12 (2º lote, LOCAL — sem deploy):** Código Único com OF de 4 dígitos
+> com zeros (frontend + servidor); AUTONOMIA (`COL_PA_PRIORIDADE`=13) da CMM
+> (col. 26) pelo Código BR (LISTA ITEMS col. 0 → CMM col. 1; sem correspondência
+> mantém o enviado); card Finalizados só com `COL_PA_DATAFINENT` (49); card
+> Última OF = maior sequência numérica do ano filtrado (`—` sem OF no ano);
+> filtros já dinâmicos (conferido). Suíte **v1.45/52** (PROC-01 estendido),
+> diag. v4.25/119, **NAV-12**, runner/nav v1.5; harness local 30/30.
+> ⚠️ Colisões de `nProcesso` entre CCUSTOs na base real **não verificadas**
+> (sem acesso de leitura à planilha neste ambiente) — pendência registrada.
+> **Produção segue @616.** Ver `sigasMemory.md` § 14/12 (2º lote).
+
+> **Estado anterior (09/12):** produção em **@603** — lupa de Consulta Anvisa ao lado do
 > campo Anvisa no Recebimento (commit `862eb17`): 1 resultado gera PDF direto, >1 abre
 > lista, 0 avisa; botão antigo do modal permanece. PDF validado em navegador real +
 > smoke 8/8. @602 = ajuste manual do botão "Consultar" (CSS `.btn-filter`); @601 =
