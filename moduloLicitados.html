@@ -3211,14 +3211,7 @@
                 <div class="fg"><label>FORNECEDOR</label><input type="text" id="fProcFornecedor" class="fc" placeholder="Buscar fornecedor..."></div>
                 <div class="fg"><label>ANO PROCESSO</label><select id="fProcAno" class="fc"><option value="">Todos</option></select></div>
                 <div class="fg"><label>EMPENHO</label><input type="text" id="fProcEmpenho" class="fc" placeholder="Buscar empenho..."></div>
-                <div class="fg">
-                  <label>EXIBIR TAMBÉM</label>
-                  <div style="display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; min-height:34px;">
-                    <label style="display:flex;align-items:center;gap:6px;color:#fff;font-size:.8rem;font-weight:600;cursor:pointer;"><input type="checkbox" id="procExibirArqTram" style="width:16px;height:16px;cursor:pointer;"> Arquivados (tramitação)</label>
-                    <label style="display:flex;align-items:center;gap:6px;color:#fff;font-size:.8rem;font-weight:600;cursor:pointer;"><input type="checkbox" id="procExibirArqFinal" style="width:16px;height:16px;cursor:pointer;"> Arquivados (status final)</label>
-                    <label style="display:flex;align-items:center;gap:6px;color:#fff;font-size:.8rem;font-weight:600;cursor:pointer;"><input type="checkbox" id="procExibirCancelados" style="width:16px;height:16px;cursor:pointer;"> Cancelados</label>
-                  </div>
-                </div>
+
                 <div class="filter-actions">
                   <div style="display:flex; flex-direction:row; gap:8px; flex-wrap:wrap; justify-content:flex-end; margin-left:auto;">
                     <button class="btn-filter" id="btnFiltrarProc"><i class="fa-solid fa-filter"></i> Filtrar</button>
@@ -3232,9 +3225,14 @@
 
             <!-- ✅ PADRÃO SISTEMA: tbl-wrap com tbl-head + badge -->
             <div class="tbl-wrap">
-              <div class="tbl-head">
+              <div class="tbl-head" style="display:flex; align-items:center; gap:12px;">
                 <h4><i class="fa-solid fa-folder-open"></i> Processos de Aquisição</h4>
                 <span class="badge-count" id="countProcBadge">Total: 0</span>
+                <div style="display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; min-height:34px; color:#fff;font-size:.8rem;font-weight:600;">
+                    <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="procExibirArqTram" style="width:16px;height:16px;cursor:pointer;"> Arquivados (tramitação)</label>
+                    <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="procExibirArqFinal" style="width:16px;height:16px;cursor:pointer;"> Arquivados (status final)</label>
+                    <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="procExibirCancelados" style="width:16px;height:16px;cursor:pointer;"> Cancelados</label>
+                </div>
               </div>
               <table>
                 <thead>
